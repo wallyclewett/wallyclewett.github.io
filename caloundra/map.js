@@ -26,7 +26,7 @@ export function seaside(box) {
       ${['N', 'E', 'S', 'W'].map((n, i) => { const a = i * PI / 2, d = (R - 1.2) * rem; return `<text class="point" x="${sin(a) * d}" y="${-cos(a) * d + .33 * rem}">${n}</text>`; }).join('')}
       <g class="needle"><path d="M0 ${(-R + 1.15) * rem}L${1.05 * rem} ${(-R - .7) * rem}q${-1.05 * rem} ${.55 * rem} ${-2.1 * rem} 0z"/></g>
       <text class="knots" y="${1.05 * rem}"></text><text class="from" y="${2.3 * rem}"></text>
-      <text class="breeze" y="${(R + 1.7) * rem}"></text><text class="source" y="${(R + 2.95) * rem}"></text></g><g class="names"></g>`;
+      <text class="breeze" y="${(R + 2) * rem}"></text><text class="source" y="${(R + 3.25) * rem}"></text></g><g class="names"></g>`;
   }
 
   function draw(next) {
@@ -39,6 +39,7 @@ export function seaside(box) {
     put('.source', !w ? '' : w.seen ? `Airport, ${at12(w.seen.t)}` : w.gust ? `Gusts to ${speed(w.gust)}` : 'Forecast');
     const needle = marks.querySelector('.needle');
     needle.style.opacity = still || w.dir == null ? 0 : 1;
+    marks.querySelectorAll('.point').forEach((n, i) => { n.style.opacity = !still && w.dir != null && Math.abs((w.dir - i * 90 + 540) % 360 - 180) < 13 ? 0 : 1; }); // the arrow takes the letter's place
     if (w?.dir != null) { turn += ((w.dir - turn + 540) % 360 + 360) % 360 - 180; needle.style.transform = `rotate(${turn}deg)`; } // the short way round
 
     const busy = new Map();

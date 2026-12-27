@@ -57,7 +57,7 @@ svg { display: block; overflow: hidden; }
 #map .rose text { text-anchor: middle; stroke: none; }
 #map .dial { fill: rgba(var(--deep), .42); }
 #map .ticks { stroke: rgba(255, 255, 255, .8); }
-#map .rose .point { font-size: .95rem; fill: rgba(255, 255, 255, .85); }
+#map .rose .point { font-size: .95rem; fill: rgba(255, 255, 255, .85); transition: opacity .4s; }
 #map .rose .knots { font: 600 4.9rem "Barlow Semi", sans-serif; letter-spacing: -.02em; }
 #map .rose .from { font-size: 1.1rem; font-weight: 500; }
 #map .rose .breeze { font-size: 1.2rem; paint-order: stroke; stroke: rgba(2, 22, 38, .5); }
