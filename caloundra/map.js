@@ -58,13 +58,13 @@ export function seaside(box) {
     moved = true;
   }
 
-  /* ---------- Wind: streaks that drift, faster and longer as it builds ---------- */
+  /* ---------- Wind: streaks that barely drift in light air, stride through a sailing breeze and race in a blow ---------- */
   const dust = Array.from({ length: 190 }, () => ({ x: Math.random(), y: Math.random(), age: Math.random(), pace: .75 + Math.random() * .6 }));
   function breath(dt, at) {
     const c = air.getContext('2d'), wind = s.wind;
     c.clearRect(0, 0, W, H);
     if (wind?.dir == null || wind.speed < .5) return;
-    const a = (wind.dir + 180) * PI / 180, v = rem * (.8 + wind.speed * .34), tail = rem * (.6 + wind.speed * .13), paths = [new Path2D(), new Path2D(), new Path2D()];
+    const a = (wind.dir + 180) * PI / 180, v = 7.5 * rem * (Math.min(wind.speed, 40) / 15) ** 1.5, tail = rem * (.4 + wind.speed * .15), paths = [new Path2D(), new Path2D(), new Path2D()];
     for (const p of dust) {
       p.age += dt * (.16 + wind.speed * .012) * p.pace;
       if (p.age > 1) { p.age = 0; p.x = Math.random(); p.y = Math.random(); }
