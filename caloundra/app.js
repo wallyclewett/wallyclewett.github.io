@@ -416,9 +416,10 @@ function drawWeek() {
   const days = plans() ?? data.weather.daily.filter(d => d.t + 86400 > now()).slice(0, 7).map(d => ({ d }));
   $('week').innerHTML = `<div class="days">${days.map(({ d, ...p }) => {
     // The daily code is the worst hour, day or night; show the worst hour from 9 am to 5 pm instead.
-    const mid = l => (l ?? []).filter(h => h.t >= d.t + 9 * HOUR && h.t <= d.t + 17 * HOUR);
+    // Wind runs to 6 pm, when the sailing window closes.
+    const mid = (l, end = 17) => (l ?? []).filter(h => h.t >= d.t + 9 * HOUR && h.t <= d.t + end * HOUR);
     const light = mid(data.weather.hourly).map(h => h.weather_code);
-    const w = mid(data.wind?.hourly).reduce((a, b) => !a || b.wind_speed_10m > a.wind_speed_10m ? b : a, null);
+    const w = mid(data.wind?.hourly, 18).reduce((a, b) => !a || b.wind_speed_10m > a.wind_speed_10m ? b : a, null);
     return `<div class="day"><h3>${dayName(d) === 'Today' ? 'Today' : weekday(d.t + HOUR)}</h3>
       <p class="temps">${icon(light.length ? Math.max(...light) : d.weather_code)}${num(d.temperature_2m_max)}° <span>${num(d.temperature_2m_min)}°</span></p>
       <p>${w ? `<span>to</span> ${speed(w.wind_speed_10m)} ${unit()} ${compass(w.wind_direction_10m)}` : '–'}, <span>rain</span> ${num(d.precipitation_probability_max)}%</p>
