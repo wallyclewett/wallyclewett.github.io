@@ -1,5 +1,6 @@
 // When to surf, swim and sail. Every threshold is here: change them to suit.
 // Each score runs from 0 to 1. Speeds are knots, heights metres.
+export const SAIL_RANGE = [12, 18]; // knots
 export const GOOD = .55, FAIR = .3;
 const MORNING_ENDS = 11, SAILING_ENDS = 18; // hour of the day
 
@@ -43,7 +44,8 @@ const SCORE = {
   },
   sail(h) {
     if (stormy(h) || h.wind_gusts_10m > 30) return 0;
-    return ramp(h.wind_speed_10m, [6, 0], [10, .6], [12, 1], [18, 1], [25, .2]) * ramp(h.tide ?? .8, [.1, .6], [.6, 1]);
+    const [lo, hi] = SAIL_RANGE; // good inside the range, fair within 2 kn of it
+    return ramp(h.wind_speed_10m, [lo - 3, 0], [lo - 2, .3], [lo, .8], [lo + 1, 1], [hi - 1, 1], [hi, .8], [hi + 2, .3], [hi + 3, 0]) * ramp(h.tide ?? .8, [.1, .6], [.6, 1]);
   },
 };
 

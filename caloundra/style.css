@@ -37,6 +37,7 @@ button {
 button:hover { background: var(--grid); }
 :focus-visible { outline: 2px solid var(--wave); outline-offset: 2px; }
 svg { display: block; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 2rem; padding: 0 .5rem; }
 .top > div:first-child { flex: 1 1 24rem; }
@@ -53,7 +54,7 @@ article, .timeline { background: var(--surface); border-radius: .5rem; padding: 
 .now h2, .now .src { grid-column: 1 / -1; }
 .big { font-size: 4rem; font-weight: 600; line-height: 1; white-space: nowrap; }
 .big small { font-size: 1.5rem; font-weight: 500; color: var(--ink-2); margin-left: .25rem; }
-.tide .big { font-size: 4.75rem; }
+.lead .big { font-size: 4.75rem; }
 .say { font-size: 1.25rem; font-weight: 500; margin-top: .375rem; }
 .src { color: var(--ink-2); font-size: .875rem; }
 .facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); gap: .5rem .75rem; }
@@ -61,7 +62,7 @@ article, .timeline { background: var(--surface); border-radius: .5rem; padding: 
 .facts dd { margin: 0; font-size: 1.25rem; font-weight: 600; white-space: nowrap; }
 .pic { align-self: center; }
 .staff svg { width: 100%; height: 100%; }
-.staff { width: 5rem; height: 7.75rem; }
+.staff { width: 4.25rem; height: 7.75rem; }
 .icon { width: 6rem; height: 6rem; }
 
 .map { position: relative; background: var(--sea); border-radius: .5rem; overflow: hidden; min-height: 36rem; }
@@ -88,6 +89,7 @@ article, .timeline { background: var(--surface); border-radius: .5rem; padding: 
 #chart text { fill: var(--ink-2); font-size: .875rem; }
 #chart text.name { fill: var(--ink); font-size: 1rem; font-weight: 600; }
 #chart text.val { fill: var(--ink); font-weight: 600; }
+#chart text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: .25rem; stroke-linejoin: round; }
 #chart text.num { font-variant-numeric: tabular-nums; }
 #hours { flex: 1 1 0; min-height: 14rem; overflow: auto; margin-top: .5rem; }
 #tip {
@@ -104,13 +106,16 @@ table { border-collapse: collapse; width: 100%; }
 th { font-weight: 500; color: var(--ink-2); text-align: left; font-size: .9375rem; }
 td, th { padding: .25rem .75rem .25rem 0; border-bottom: 1px solid var(--grid); white-space: nowrap; }
 tr:last-child td, tr:last-child th { border-bottom: 0; }
+#hours { position: relative; }
+.at-now td, .at-now th { background: var(--grid); }
+.at-now th { color: var(--ink); }
 #hours td { font-variant-numeric: tabular-nums; }
 #hours thead th { position: sticky; top: 0; background: var(--surface); }
 .key { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; color: var(--ink-2); font-size: .875rem; }
 .key i { display: inline-block; width: .875rem; height: .875rem; border-radius: 2px; margin-right: .375rem; vertical-align: -.125rem; }
 
 .week > div { overflow-x: auto; }
-.days { display: grid; grid-template-columns: repeat(7, minmax(9.5rem, 1fr)); margin-top: .5rem; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(9.5rem, 1fr)); }
 .day { padding: 0 .75rem; border-left: 1px solid var(--grid); display: grid; gap: .125rem; align-content: start; }
 .day:first-child { border: 0; padding-left: 0; }
 .day .temps { display: flex; align-items: center; gap: .375rem; }
@@ -142,7 +147,9 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
   .map { grid-row: 1 / -1; }
   body { padding: .75rem 1rem; gap: .75rem; }
   article, .timeline { padding: .75rem 1.25rem; }
-  .now { grid-template-columns: 1.3fr 1.15fr 1fr 1fr; }
+  .now { grid-template-columns: 1.2fr 1.3fr 1.1fr 1.1fr; }
+  .now .say { font-size: 1.125rem; white-space: nowrap; }
+  .now .facts { grid-template-columns: repeat(3, auto); justify-content: space-between; }
 }
 /* Tall enough to fit everything: lock to one screen, no scrolling. */
 @media (min-width: 1200px) and (min-height: 800px) {

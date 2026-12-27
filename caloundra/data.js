@@ -7,17 +7,18 @@ const QLD = 'https://www.data.qld.gov.au/api/3/action/datastore_search';
 const WAVES = '2bbef99e-9974-49b9-a316-57402b00609c';
 const STORM_TIDE = '7afe7233-fae0-4024-bc98-3a72f05675bd';
 
-export async function getJSON(url, tries = 3) {
+async function get(url, read, tries = 3) {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(15000), cache: 'no-cache' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
+    return await read(res);
   } catch (e) {
     if (tries <= 1) throw e;
     await new Promise(done => setTimeout(done, 2000));
-    return getJSON(url, tries - 1);
+    return get(url, read, tries - 1);
   }
 }
+export const getJSON = url => get(url, res => res.json());
 
 const rows = block => block.time.map((t, i) =>
   Object.fromEntries(Object.keys(block).map(k => [k === 'time' ? 't' : k, k === 'time' ? t : block[k][i]])));
@@ -31,11 +32,18 @@ export async function loadWeather() {
   return { cur: j.current, hourly: rows(j.hourly), daily: rows(j.daily) };
 }
 
-// Sunshine Coast Airport's half-hourly report, relayed by Iowa State University.
+// Sunshine Coast Airport's half-hourly reports for the past day, oldest first,
+// relayed by Iowa State University. Calm or shifting wind has no direction.
 export async function loadAirport() {
-  const { last_ob: o } = await getJSON('https://mesonet.agron.iastate.edu/json/current.py?station=YBSU&network=AU__ASOS');
-  if (o?.['windspeed[kt]'] == null) throw new Error('no wind reading');
-  return { t: Date.parse(o.utc_valid) / 1000, speed: o['windspeed[kt]'], dir: o['winddirection[deg]'], gust: o['windgust[kt]'] ?? null };
+  const text = await get('https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?network=AU__ASOS&station=YBSU' +
+    '&data=sknt&data=drct&data=gust&hours=26&tz=Etc/UTC&format=onlycomma&missing=empty&latlon=no&report_type=3&report_type=4', res => res.text());
+  const value = v => v?.trim() ? +v : null;
+  const list = text.trim().split('\n').slice(1).map(line => {
+    const [, at, sknt, drct, gust] = line.split(',');
+    return { t: Date.parse(`${at?.replace(' ', 'T')}Z`) / 1000, speed: value(sknt), dir: +sknt ? value(drct) : null, gust: value(gust) };
+  }).filter(o => o.t && o.speed != null).sort((a, b) => a.t - b.t);
+  if (!list.length) throw new Error('no wind reading');
+  return list;
 }
 
 // Taken over open water. Checked against the airport for 27 Nov to 27 Dec 2026,

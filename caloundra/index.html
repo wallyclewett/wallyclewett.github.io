@@ -30,24 +30,24 @@
     <p class="key"><span><i class="offshore"></i>Offshore wind</span><span><i class="cross"></i>Cross-shore</span><span><i class="onshore"></i>Onshore</span></p>
   </section>
   <section class="now" aria-label="Conditions now">
-    <article id="tide" class="tide"></article>
+    <article id="wind" class="lead"></article>
+    <article id="tide"></article>
     <article id="surf"></article>
-    <article id="wind"></article>
     <article id="weather"></article>
   </section>
   <section id="best" class="best" aria-label="Next best times"></section>
   <section class="timeline" aria-labelledby="tl-h">
     <div class="bar">
-      <h2 id="tl-h">Next 42 hours</h2>
-      <p class="key"><span><i class="line" style="background:linear-gradient(90deg,var(--tide) 50%,var(--wave) 50%)"></i>Forecast</span><span><i class="line" style="background:var(--ink)"></i>Measured</span><span><i class="line" style="background:var(--wind);opacity:.5"></i>Gusts</span></p>
+      <h2 id="tl-h">Past day and next two days</h2>
+      <p class="key"><span><i class="line" style="background:linear-gradient(90deg,var(--wind) 34%,var(--tide) 34% 67%,var(--wave) 67%)"></i>Forecast</span><span><i class="line" style="background:var(--ink)"></i>Measured</span><span><i class="line" style="background:var(--wind);opacity:.5"></i>Gusts</span></p>
       <button id="table" type="button" aria-pressed="false">Show as table</button>
     </div>
-    <div id="chart" tabindex="0" role="group" aria-label="Tide, waves, wind and rain by hour. Use the left and right arrow keys to read values."></div>
+    <div id="chart" tabindex="0" role="group" aria-label="Wind, tide and waves by hour. Use the left and right arrow keys to read values."></div>
     <div id="hours" hidden></div>
     <div id="tip" hidden></div>
   </section>
 
-  <article class="week"><div class="bar"><h2>Week ahead</h2><p class="key">Surf and swim times are mornings only. Rain and wind are the day's highest.</p></div><div id="week"></div></article>
+  <article class="week"><h2 class="unseen">Week ahead</h2><div id="week"></div></article>
 </main>
 
 <footer>
