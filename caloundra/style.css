@@ -260,7 +260,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
   .i-spray { animation: twinkle 1.7s ease-in-out infinite; transform-origin: center; }
   .i-rise { animation: rise 2s ease-in-out infinite; } .i-fall { animation: rise 2s ease-in-out infinite reverse; }
   .i-drip { animation: bob 2.6s ease-in-out infinite; }
-  .i-sunup { animation: sunup 9s ease-out infinite; } .i-sundown { animation: sundown 9s ease-in-out infinite; }
+  .i-sunup { animation: sunup 10s ease-out infinite; } .i-sundown { animation: sundown 10s ease-in-out -5s infinite; }
   .still *, .over .act *, .gone .act * { animation: none !important; } /* the small forecast icons hold still, all but the current one */
 }
 @keyframes pulse { 0% { transform: none; opacity: .5; } 70%, 100% { transform: scale(3.6); opacity: 0; } }
@@ -277,5 +277,5 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
 @keyframes bob { 50% { transform: translateY(-1.6px); } }
 @keyframes curl { 50% { transform: scale(1.05, .95) translateX(1px); } }
 @keyframes rise { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-2px); } }
-@keyframes sunup { 0% { transform: translateY(14px); opacity: 0; } 8% { opacity: 1; } 40%, 94% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
-@keyframes sundown { 0% { transform: translateY(-14px); opacity: 0; } 8% { transform: translateY(-14px); opacity: 1; } 55%, 94% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes sunup { 0% { transform: translateY(21px); } 32%, 97% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } } /* out of the sea */
+@keyframes sundown { 0% { transform: translateY(-14px); opacity: 0; } 4% { transform: translateY(-14px); opacity: 1; } 45%, 90% { transform: none; } 100% { transform: translateY(11px); } } /* and back under it */

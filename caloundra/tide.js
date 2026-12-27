@@ -54,8 +54,8 @@ export function settle(raw, gauge) {
   const beyond = t => {
     if (!extra.size) return 0;
     if (t <= last) return smooth(t) ?? 0;
-    const then = smooth(t - Math.ceil((t - last) / LAG) * LAG);
-    return then == null ? smooth(last) ?? 0 : then + jump * Math.exp((last - t) / (1.5 * HOUR));
+    const days = Math.ceil((t - last) / LAG), then = smooth(t - days * LAG), since = t - last - (days - 1) * LAG;
+    return then == null ? smooth(last) ?? 0 : then + jump * Math.exp(-since / (1.5 * HOUR)); // easing across each join
   };
   const points = [...said].map(([t, h]) => ({ t, h: h + beyond(t) }));
   const level = t => {
