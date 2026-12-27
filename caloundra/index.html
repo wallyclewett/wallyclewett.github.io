@@ -15,7 +15,6 @@
 <header class="top">
   <div>
     <h1>Caloundra and Golden Beach</h1>
-    <p id="summary">Loading conditions…</p>
   </div>
   <div class="controls">
     <button id="unit" type="button" aria-label="Wind speed unit">Knots</button>
@@ -26,13 +25,17 @@
 </header>
 
 <main>
+  <section class="map">
+    <div id="map"></div>
+    <p class="key"><span><i class="offshore"></i>Offshore wind</span><span><i class="cross"></i>Cross-shore</span><span><i class="onshore"></i>Onshore</span></p>
+  </section>
   <section class="now" aria-label="Conditions now">
     <article id="tide" class="tide"></article>
     <article id="surf"></article>
     <article id="wind"></article>
     <article id="weather"></article>
   </section>
-
+  <section id="best" class="best" aria-label="Next best times"></section>
   <section class="timeline" aria-labelledby="tl-h">
     <div class="bar">
       <h2 id="tl-h">Next 42 hours</h2>
@@ -44,16 +47,13 @@
     <div id="tip" hidden></div>
   </section>
 
-  <section class="lower">
-    <article class="beaches"><div class="bar"><h2>Wind at each beach</h2><p class="key"><span><i class="offshore"></i>Offshore</span><span><i class="cross"></i>Cross-shore</span><span><i class="onshore"></i>Onshore</span></p></div><div id="beaches"></div></article>
-    <article class="week"><h2>Week ahead</h2><div id="week"></div></article>
-  </section>
+  <article class="week"><div class="bar"><h2>Week ahead</h2><p class="key">Surf and swim times are mornings only. Rain and wind are the day's highest.</p></div><div id="week"></div></article>
 </main>
 
 <footer>
   <div id="sources"></div>
-  <p>Data: <a href="https://open-meteo.com/">Open-Meteo</a> and <a href="https://www.data.qld.gov.au/">Queensland Government</a>, CC BY 4.0. Tides adapted from Maritime Safety Queensland.</p>
-  <p>A guide only: not for navigation or safety decisions. Check
+  <p>Data: <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://www.data.qld.gov.au/">Queensland Government</a> (CC BY 4.0, tides adapted), <a href="https://mesonet.agron.iastate.edu/">Iowa State University</a> (airport wind), © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</p>
+  <p>Not for navigation or safety decisions. Check
     <a href="https://www.bom.gov.au/qld/warnings/">BOM warnings</a> and
     <a href="https://beachsafe.org.au/">BeachSafe</a> first.</p>
 </footer>

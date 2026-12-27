@@ -7,10 +7,16 @@ const QLD = 'https://www.data.qld.gov.au/api/3/action/datastore_search';
 const WAVES = '2bbef99e-9974-49b9-a316-57402b00609c';
 const STORM_TIDE = '7afe7233-fae0-4024-bc98-3a72f05675bd';
 
-export async function getJSON(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(25000), cache: 'no-cache' });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+export async function getJSON(url, tries = 3) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000), cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (e) {
+    if (tries <= 1) throw e;
+    await new Promise(done => setTimeout(done, 2000));
+    return getJSON(url, tries - 1);
+  }
 }
 
 const rows = block => block.time.map((t, i) =>
@@ -18,11 +24,27 @@ const rows = block => block.time.map((t, i) =>
 
 export async function loadWeather() {
   const j = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}` +
-    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,is_day,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index' +
-    '&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m' +
-    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,sunrise,sunset,wind_speed_10m_max,wind_direction_10m_dominant' +
-    `&wind_speed_unit=kn&timeformat=unixtime&timezone=${TZ}&past_days=1&forecast_days=8`);
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,is_day,uv_index' +
+    '&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,is_day' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,sunrise,sunset' +
+    `&timeformat=unixtime&timezone=${TZ}&past_days=1&forecast_days=8`);
   return { cur: j.current, hourly: rows(j.hourly), daily: rows(j.daily) };
+}
+
+// Sunshine Coast Airport's half-hourly report, relayed by Iowa State University.
+export async function loadAirport() {
+  const { last_ob: o } = await getJSON('https://mesonet.agron.iastate.edu/json/current.py?station=YBSU&network=AU__ASOS');
+  if (o?.['windspeed[kt]'] == null) throw new Error('no wind reading');
+  return { t: Date.parse(o.utc_valid) / 1000, speed: o['windspeed[kt]'], dir: o['winddirection[deg]'], gust: o['windgust[kt]'] ?? null };
+}
+
+// Taken over open water. Checked against the airport for 27 Nov to 27 Dec 2026,
+// its afternoon wind was within 2 kn on average; the land forecast was 4 kn out.
+export async function loadWind() {
+  const vars = 'wind_speed_10m,wind_direction_10m,wind_gusts_10m';
+  const j = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=153.13&cell_selection=sea` +
+    `&current=${vars}&hourly=${vars}&wind_speed_unit=kn&timeformat=unixtime&timezone=${TZ}&past_days=1&forecast_days=8`);
+  return { cur: j.current, hourly: rows(j.hourly) };
 }
 
 export async function loadSea() {
@@ -45,11 +67,17 @@ async function qld(resource, site, fields, limit) {
   return j.result.records.reverse();
 }
 
-export async function loadBuoy() {
-  return (await qld(WAVES, 'Caloundra', 'Seconds,Hs,Hmax,Tp,Direction,SST', 100)).map(r => ({
+async function buoy(site, limit) {
+  return (await qld(WAVES, site, 'Seconds,Hs,Hmax,Tp,Direction,SST', limit)).map(r => ({
     t: +r.Seconds, hsig: reading(r.Hs), hmax: reading(r.Hmax), tp: reading(r.Tp),
     dir: reading(r.Direction), sst: reading(r.SST),
   })).filter(r => r.hsig != null);
+}
+
+export async function loadBuoy() {
+  const [here, ...near] = await Promise.all([buoy('Caloundra', 100),
+    ...['Mooloolaba', 'North Moreton Bay'].map(s => buoy(s, 4).then(r => ({ name: s, rows: r }), () => null))]);
+  return { rows: here, near: near.filter(Boolean) };
 }
 
 // Every row has the official prediction; the newest rows may lack a level.

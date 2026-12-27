@@ -1,16 +1,7 @@
-import { loadWeather, loadSea, loadBuoy, loadGauge } from './data.js';
+import { loadWeather, loadWind, loadAirport, loadSea, loadBuoy, loadGauge, getJSON } from './data.js';
 import { loadTide, calibrate } from './tide.js';
+import { plan, relation } from './rules.js';
 
-// `faces` is the approximate compass bearing looking straight out to the water.
-const BEACHES = [
-  { name: 'Golden Beach', faces: 90 },
-  { name: 'Bulcock Beach', faces: 160 },
-  { name: 'Kings Beach', faces: 140 },
-  { name: 'Moffat Beach', faces: 60 },
-  { name: 'Dicky Beach', faces: 80 },
-  { name: 'Currimundi', faces: 80 },
-];
-const LIGHT_WIND = 6; // knots: below this, direction hardly matters
 const HOUR = 3600, PAST = 6, AHEAD = 42;
 const REFRESH_MS = 10 * 60 * 1000;
 
@@ -24,14 +15,13 @@ const fmt = opts => { const f = new Intl.DateTimeFormat('en-AU', { timeZone: 'Au
 const clock = fmt({ hour: 'numeric', minute: '2-digit' });
 const hourOnly = fmt({ hour: 'numeric' });
 const weekday = fmt({ weekday: 'short' });
+const longDay = fmt({ weekday: 'long' });
 const fullDate = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
 const dayKey = fmt({ year: 'numeric', month: '2-digit', day: '2-digit' });
 const hourNum = t => Math.floor(((t + 10 * HOUR) % 86400) / HOUR); // Queensland is UTC+10 all year
 
 const NAMES = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 const compass = d => d == null ? '–' : NAMES[Math.round(d / 22.5) % 16];
-const LONG = { N: 'northerly', NE: 'north-easterly', E: 'easterly', SE: 'south-easterly', S: 'southerly', SW: 'south-westerly', W: 'westerly', NW: 'north-westerly' };
-const longName = d => LONG[NAMES[(Math.round(d / 45) * 2) % 16]];
 const num = (v, dp = 0) => v == null ? '–' : v.toFixed(dp);
 
 let knots = store.get('unit', 'kn') === 'kn';
@@ -44,7 +34,10 @@ const SOURCES = {
   gauge: ['Golden Beach tide gauge', loadGauge],
   buoy: ['Caloundra wave buoy', loadBuoy],
   sea: ['Wave forecast', loadSea],
-  weather: ['Weather and wind forecast', loadWeather],
+  airport: ['Airport wind', loadAirport],
+  wind: ['Wind forecast', loadWind],
+  weather: ['Weather forecast', loadWeather],
+  coast: ['Map', async () => data.coast ?? getJSON('coast.json')],
 };
 const status = {};
 
@@ -92,7 +85,7 @@ function tideAt(t) {
 // A live reading, or null once it is too old to call "now".
 const fresh = (list, key) => { const r = list?.findLast(v => v[key] != null); return r && now() - r.t < 3 * HOUR ? r : null; };
 const facts = list => `<dl class="facts">${list.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
-const waiting = (title, key) => `<h2>${title}</h2><p class="say">${status[key]?.error ? 'Not available right now' : 'Loading…'}</p>`;
+const waiting = (title, key) => `<h2>${title}</h2><p class="say">${status[key] ? 'Not available right now' : 'Loading…'}</p>`;
 
 /* ---------- Now panels ---------- */
 function tideNow() {
@@ -112,7 +105,7 @@ function drawTide() {
   const lvl = y(n.height), wave = `M22 ${lvl}q9-5 18 0t18 0V100H22z`;
   const first = n.next[0];
   const cm = Math.round(Math.abs(n.surge ?? 0) * 100);
-  const src = !n.g ? 'Predicted. Gauge reading not available.' : `Gauge read ${num(n.g.level, 2)} m at ${clock(n.g.t)}, ${
+  const src = !n.g ? 'Predicted. Gauge reading not available.' : `Gauge ${num(n.g.level, 2)} m at ${clock(n.g.t)}, ${
     n.surge == null ? 'no prediction to compare' : cm < 3 ? 'as predicted' : `${cm} cm ${n.surge > 0 ? 'above' : 'below'} prediction`}.`;
   $('tide').innerHTML = `<h2>Tide at Golden Beach</h2>
     <div><p class="big">${num(n.height, 1)}<small>m</small></p>
@@ -121,11 +114,11 @@ function drawTide() {
       <path d="${wave}" fill="var(--tide)"/>
       <path d="M22 4V100M22 14h12M22 92h12M22 53h8M22 33.500h5M22 72.500h5" stroke="var(--ink)" stroke-width="1.500" fill="none"/>
       <path d="M8 ${lvl + (n.rising ? 5 : -5)}l5-9 5 9z" transform="rotate(${n.rising ? 0 : 180} 13 ${lvl})" fill="var(--ink)"/></svg></div>
-    ${facts(n.next.slice(0, 4).map(e => [`${e.high ? 'High' : 'Low'}, ${clock(e.t)}`, `${num(e.h, 1)} m`]))}
+    ${facts(n.next.slice(1, 4).map(e => [`${e.high ? 'High' : 'Low'}, ${clock(e.t)}`, `${num(e.h, 1)} m`]))}
     <p class="src">${src}</p>`;
 }
 function surfNow() {
-  const b = fresh(data.buoy, 'hsig'), m = data.sea && nearest(data.sea.hourly, now());
+  const b = fresh(data.buoy?.rows, 'hsig'), m = data.sea && nearest(data.sea.hourly, now());
   if (!b && !m) return null;
   return { b, m, h: b?.hsig ?? m.wave_height, period: b?.tp ?? m?.wave_period, dir: b?.dir ?? m?.wave_direction,
     sst: b?.sst ?? data.sea?.cur.sea_surface_temperature };
@@ -133,46 +126,46 @@ function surfNow() {
 function drawSurf() {
   const s = surfNow();
   if (!s) return $('surf').innerHTML = waiting('Waves off Caloundra', 'sea');
-  const swell = s.m ? `${num(s.m.swell_wave_height, 1)} m, ${num(s.m.swell_wave_period)} s` : '–';
-  $('surf').innerHTML = `<h2>Waves off Caloundra</h2>
+  const near = (data.buoy?.near ?? []).map(n => [n.name, fresh(n.rows, 'hsig')]).filter(n => n[1]);
+  $('surf').innerHTML = `<h2>Waves</h2>
     <div><p class="big">${num(s.h, 1)}<small>m</small></p>
-      <p class="say">${num(s.period)} s from the ${compass(s.dir)}</p></div>
-    <div class="pic dial">${dial(s.dir, 'var(--wave)', num(s.period), 'sec')}</div>
-    ${facts([s.b?.hmax != null ? ['Biggest wave', `${num(s.b.hmax, 1)} m`] : ['Direction', compass(s.dir)], ['Forecast swell', swell], ['Water', `${num(s.sst, 1)}°`]])}
-    <p class="src">${s.b ? `Measured by the wave buoy, ${clock(s.b.t)}` : 'Forecast for open water. Buoy reading not available.'}</p>`;
-}
-function dial(d, colour, value, label) {
-  const ticks = [...Array(16)].map((_, i) => `<path transform="rotate(${i * 22.5})" d="M0-43v${i % 4 ? 4 : 0}" stroke="var(--axis)" stroke-width="1.500"/>`).join('');
-  const letters = [['N', 0, -37], ['E', 39, 4], ['S', 0, 45], ['W', -39, 4]].map(([l, x, y]) =>
-    `<text x="${x}" y="${y}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink-2)">${l}</text>`).join('');
-  return `<svg viewBox="-50 -50 100 100" role="img" aria-label="From the ${compass(d)}">
-    <circle r="43" fill="none" stroke="var(--grid)" stroke-width="1.500"/>${ticks}${letters}
-    ${d == null ? '' : `<path transform="rotate(${d})" d="M-7-31L0-14 7-31 0-27z" fill="${colour}" stroke="var(--surface)" stroke-width="3" paint-order="stroke"/>`}
-    <text y="5" text-anchor="middle" font-size="22" font-weight="600" fill="var(--ink)">${value}</text>
-    <text y="16" text-anchor="middle" font-size="9" fill="var(--ink-2)">${label}</text></svg>`;
+      <p class="say">${num(s.period)} s from the ${compass(s.dir)} ${arrow(s.dir, '1.1em', 'var(--wave)')}</p></div>
+    ${facts([['Water', `${num(s.sst, 1)}°`], ...near.map(([n, r]) => [n.replace('North Moreton Bay', 'N Moreton'), `${num(r.hsig, 1)} m`])])}
+    <p class="src">${s.b ? `Caloundra buoy, ${clock(s.b.t)}` : 'Forecast. Buoy reading not available.'}</p>`;
 }
 const BEAUFORT = [[1, 'Calm'], [4, 'Light air'], [7, 'Light breeze'], [11, 'Gentle breeze'], [17, 'Moderate breeze'], [22, 'Fresh breeze'], [28, 'Strong breeze'], [34, 'Near gale'], [Infinity, 'Gale or stronger']];
+// The feed's own "now", or the matching forecast hour once that is stale.
+const forecastWind = () => {
+  const c = data.wind?.cur;
+  return c && now() - c.time < HOUR ? c : nearest(data.wind?.hourly, now());
+};
+function windNow() {
+  const c = forecastWind(), a = data.airport;
+  // The airport is 25 km north. It reports no direction in light, shifting winds.
+  if (a && now() - a.t < 1.5 * HOUR) return { speed: a.speed, dir: a.dir ?? c?.wind_direction_10m, gust: a.gust, measured: true, src: `Sunshine Coast Airport, ${clock(a.t)}` };
+  return c ? { speed: c.wind_speed_10m, dir: c.wind_direction_10m, gust: c.wind_gusts_10m, src: `Forecast over the water, ${clock(c.time ?? c.t)}` } : null;
+}
 function drawWind() {
-  const c = data.weather?.cur;
-  if (!c) return $('wind').innerHTML = waiting('Wind', 'weather');
-  const ahead = data.weather.hourly.filter(h => h.t > now() && h.t < now() + 12 * HOUR);
+  const c = windNow();
+  if (!c) return $('wind').innerHTML = waiting('Wind', 'wind');
+  const here = forecastWind();
+  const ahead = (data.wind?.hourly ?? []).filter(h => h.t > now() && h.t < now() + 12 * HOUR);
   const peak = ahead.reduce((a, b) => b.wind_speed_10m > a.wind_speed_10m ? b : a, ahead[0]);
   $('wind').innerHTML = `<h2>Wind</h2>
-    <div><p class="big">${speed(c.wind_speed_10m)}<small>${unit()}</small></p>
-      <p class="say">${BEAUFORT.find(b => c.wind_speed_10m < b[0])[1]}</p></div>
-    <div class="pic dial">${dial(c.wind_direction_10m, 'var(--wind)', compass(c.wind_direction_10m), 'wind')}</div>
-    ${facts([['Gusts', `${speed(c.wind_gusts_10m)} ${unit()}`], ['Next 12 h peak', peak ? `${speed(peak.wind_speed_10m)} ${unit()}` : '–'], ['Peak at', peak ? hourOnly(peak.t) : '–']])}
-    <p class="src">Modelled for Golden Beach, ${clock(c.time)}</p>`;
+    <div><p class="big">${speed(c.speed)}<small>${unit()}</small></p>
+      <p class="say">${BEAUFORT.find(b => c.speed < b[0])[1]}, ${compass(c.dir)} ${arrow(c.dir, '1.1em', 'var(--wind)')}</p></div>
+    ${facts([c.measured && here ? ['Forecast here', `${speed(here.wind_speed_10m)} ${unit()} ${compass(here.wind_direction_10m)}`] : ['Gusts', c.gust == null ? '–' : `${speed(c.gust)} ${unit()}`], [peak ? `Peak, ${hourOnly(peak.t)}` : 'Peak', peak ? `${speed(peak.wind_speed_10m)} ${unit()} ${compass(peak.wind_direction_10m)}` : '–']])}
+    <p class="src">${c.src}</p>`;
 }
 const today = () => data.weather?.daily.find(d => dayKey(d.t + HOUR) === dayKey(now()));
 function drawWeather() {
   const c = data.weather?.cur, d = today();
-  if (!c) return $('weather').innerHTML = waiting('Weather', 'weather');
+  if (!c || now() - c.time > 2 * HOUR) return $('weather').innerHTML = waiting('Weather', 'weather');
   $('weather').innerHTML = `<h2>Weather</h2>
     <div><p class="big">${num(c.temperature_2m)}<small>°C</small></p>
       <p class="say">${sky(c.weather_code)[1]}</p></div>
     <div class="pic">${icon(c.weather_code, c.is_day)}</div>
-    ${facts([['Feels like', `${num(c.apparent_temperature)}°`], ['Humidity', `${num(c.relative_humidity_2m)}%`], ['UV / peak', `${num(c.uv_index)} / ${num(d?.uv_index_max)}`], ['Pressure', `${num(c.pressure_msl)} hPa`]])}
+    ${facts([['Feels like', `${num(c.apparent_temperature)}°`], ['Humidity', `${num(c.relative_humidity_2m)}%`], ['UV / peak', `${num(c.uv_index)} / ${num(d?.uv_index_max)}`]])}
     <p class="src">${d ? `Sunrise ${clock(d.sunrise)}, sunset ${clock(d.sunset)}` : ''}</p>`;
 }
 
@@ -182,7 +175,7 @@ function drawChart() {
   const box = $('chart'), W = box.clientWidth, H = box.clientHeight;
   if (!W || !H || box.hidden) return;
   const r = parseFloat(getComputedStyle(document.documentElement).fontSize);
-  const left = W < 700 ? 3.25 * r : 10.5 * r, right = r, top = 3.5 * r, bottom = .75 * r;
+  const left = W < 700 ? 3.25 * r : 8.5 * r, right = r, top = 3.5 * r, bottom = 1.1 * r;
   const t0 = Math.floor(now() / HOUR) * HOUR - PAST * HOUR, t1 = t0 + (PAST + AHEAD) * HOUR;
   const x = t => left + (t - t0) / (t1 - t0) * (W - left - right);
   const inView = l => (l ?? []).filter(p => p.t >= t0 && p.t <= t1);
@@ -212,12 +205,12 @@ function drawChart() {
     }
   }
 
-  const hourly = inView(data.weather?.hourly), sea = inView(data.sea?.hourly);
+  const hourly = inView(data.weather?.hourly), wind = inView(data.wind?.hourly), sea = inView(data.sea?.hourly);
   const plots = [
-    { name: 'Tide', sub: 'Golden Beach, m', weight: 1.3, colour: '--tide', line: inView(data.tide?.points).map(p => [p.t, p.h]), over: inView(data.gauge).filter(p => p.level != null).map(p => [p.t, p.level]), area: true, floor: null, dp: 1 },
-    { name: 'Waves', sub: 'Offshore, m', weight: 1.1, colour: '--wave', line: sea.map(p => [p.t, p.wave_height]), over: inView(data.buoy).map(p => [p.t, p.hsig]), dirs: sea.map(p => [p.t, p.wave_direction]), area: true, floor: 1, dp: 1 },
-    { name: 'Wind', sub: `Speed and gusts, ${unit()}`, weight: 1.2, colour: '--wind', line: hourly.map(p => [p.t, +speed(p.wind_speed_10m)]), gust: hourly.map(p => [p.t, +speed(p.wind_gusts_10m)]), dirs: hourly.map(p => [p.t, p.wind_direction_10m]), floor: knots ? 10 : 20, dp: 0 },
-    { name: 'Rain', sub: 'Chance, %', weight: .7, colour: '--rain', bars: hourly.map(p => [p.t, p.precipitation_probability]), max: 100, dp: 0 },
+    { name: 'Tide', sub: 'Golden Beach, m', weight: 1.2, colour: '--tide', line: inView(data.tide?.points).map(p => [p.t, p.h]), over: inView(data.gauge).filter(p => p.level != null).map(p => [p.t, p.level]), area: true, floor: null, dp: 1 },
+    { name: 'Waves', sub: 'Offshore, m', weight: 1.1, colour: '--wave', line: sea.map(p => [p.t, p.wave_height]), over: inView(data.buoy?.rows).map(p => [p.t, p.hsig]), dirs: sea.map(p => [p.t, p.wave_direction]), area: true, floor: 1, dp: 1 },
+    { name: 'Wind', sub: `With gusts, ${unit()}`, weight: 1.2, colour: '--wind', line: wind.map(p => [p.t, +speed(p.wind_speed_10m)]), gust: wind.map(p => [p.t, +speed(p.wind_gusts_10m)]), dirs: wind.map(p => [p.t, p.wind_direction_10m]), floor: knots ? 10 : 20, dp: 0 },
+    { name: 'Rain', sub: 'Chance, %', weight: .75, colour: '--rain', bars: hourly.map(p => [p.t, p.precipitation_probability]), max: 100, dp: 0 },
   ];
   const gap = (W < 700 ? 2 : .9) * r, total = plots.reduce((s, p) => s + p.weight, 0);
   const room = H - top - bottom - gap * (plots.length - .25);
@@ -275,12 +268,12 @@ function niceMax(v) {
 
 /* ---------- Tooltip and table ---------- */
 function readout(t) {
-  const w = nearest(data.weather?.hourly, t, 1800), s = nearest(data.sea?.hourly, t, 1800), h = tideAt(t);
+  const r = nearest(data.weather?.hourly, t, 1800), w = nearest(data.wind?.hourly, t, 1800), s = nearest(data.sea?.hourly, t, 1800), h = tideAt(t);
   return [
     ['--tide', h == null ? '–' : `${num(h, 1)} m`, 'tide'],
     ['--wave', s ? `${num(s.wave_height, 1)} m ${compass(s.wave_direction)}` : '–', s ? `waves, ${num(s.wave_period)} s` : 'waves'],
     ['--wind', w ? `${speed(w.wind_speed_10m)} ${unit()} ${compass(w.wind_direction_10m)}` : '–', w ? `gusts ${speed(w.wind_gusts_10m)}` : 'wind'],
-    ['--rain', w ? `${num(w.precipitation_probability)}%` : '–', 'chance of rain'],
+    ['--rain', r ? `${num(r.precipitation_probability)}%` : '–', 'chance of rain'],
   ];
 }
 let cursor = null;
@@ -315,49 +308,99 @@ function drawTable() {
     [...Array(AHEAD + 1)].map((_, i) => {
       const t = start + i * HOUR, w = nearest(data.weather?.hourly, t, 0);
       const [a, b, c, d] = readout(t);
-      return `<tr><th>${weekday(t)} ${hourOnly(t)}</th><td>${a[1]}</td><td>${b[1]}${b[1] === '–' ? '' : b[2].slice(5)}</td><td>${c[1]}${w ? `, ${c[2]}` : ''}</td><td>${d[1]}</td><td>${w ? num(w.temperature_2m) + '°' : '–'}</td></tr>`;
+      return `<tr><th>${weekday(t)} ${hourOnly(t)}</th><td>${a[1]}</td><td>${b[1]}${b[1] === '–' ? '' : b[2].slice(5)}</td><td>${c[1]}${c[1] === '–' ? '' : `, ${c[2]}`}</td><td>${d[1]}</td><td>${w ? num(w.temperature_2m) + '°' : '–'}</td></tr>`;
     }).join('')}</tbody></table>`;
 }
 
-/* ---------- Beaches and week ---------- */
-function relation(wind, faces) {
-  const off = Math.abs(((wind - faces + 540) % 360) - 180);
-  return off < 60 ? 'onshore' : off > 120 ? 'offshore' : 'cross';
+/* ---------- Map ---------- */
+const SAY = { onshore: 'onshore', offshore: 'offshore', cross: 'cross-shore' };
+const TWO_LINES = ['Golden Beach', 'Wave buoy'];
+function drawMap() {
+  const box = $('map'), W = box.clientWidth, H = box.clientHeight, c = data.coast;
+  if (!W || !H) return;
+  if (!c) return box.innerHTML = `<p class="say">${status.coast?.error ? 'Map not available right now' : 'Loading…'}</p>`;
+  const r = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const k = Math.min(W / 5500, H / 9600), ox = W / 2 - 150 * k, oy = H / 2 - 0 * k; // metres to pixels
+  const X = x => ox + x * k, Y = y => oy + y * k, out = [];
+  const w = windNow(), s = surfNow(), t = tideNow();
+
+  if (s?.dir != null) { // swell crests lie across the direction of travel
+    const gap = 2.4 * r, reach = Math.hypot(W, H), lines = [];
+    for (let y = -reach; y < reach; y += gap) {
+      let d = `M${-reach} ${y}`;
+      for (let x = -reach; x < reach; x += 5 * r) d += `q${1.25 * r} ${-.4 * r} ${2.5 * r} 0t${2.5 * r} 0`;
+      lines.push(d);
+    }
+    out.push(`<path transform="translate(${W / 2} ${H / 2}) rotate(${s.dir})" d="${lines.join('')}" fill="none" stroke="var(--wave)" stroke-opacity=".32" stroke-width="1.5"/>`);
+  }
+  const shape = `transform="translate(${ox} ${oy}) scale(${k})"`;
+  out.push(`<path ${shape} d="${c.land}" fill="var(--land)" stroke="var(--shore)" stroke-width="${1.25 / k}"/><path ${shape} d="${c.inland}" fill="var(--sea)"/>`);
+  if (w?.dir != null) for (const [x, y] of [[2150, -3700], [2300, 250], [1300, 1500], [2300, 2650], [1000, 4000]]) {
+    const len = (1.1 + Math.min(w.speed, 25) * .09) * r; // longer when stronger
+    out.push(`<g transform="translate(${X(x)} ${Y(y)}) rotate(${w.dir + 180})"><path d="M0 ${len}V${-len + .5 * r}" stroke="var(--wind)" stroke-width="${.17 * r}" stroke-linecap="round"/><path d="M0 ${-len - .3 * r}l${.45 * r} ${r}h${-.9 * r}z" fill="var(--wind)"/></g>`);
+  }
+  const label = (x, y, a, b, end) => out.push(`<text x="${x}" y="${y}" text-anchor="${end ? 'end' : 'start'}"><tspan class="b">${a}</tspan>${TWO_LINES.includes(a) || !end ? `<tspan x="${x}" dy="1.25em">${b}</tspan>` : `<tspan dx=".4em">${b}</tspan>`}</text>`);
+  for (const b of c.beaches) {
+    const rel = w?.dir != null && relation(w.dir, b.faces);
+    out.push(`<path ${shape} d="${b.d}" fill="none" stroke="var(--${rel || 'axis'})" stroke-width="${.45 * r / k}" stroke-linejoin="round"/>`);
+    out.push(`<circle cx="${X(b.x)}" cy="${Y(b.y)}" r="${.4 * r}" fill="var(--${rel || 'axis'})" stroke="var(--ink)" stroke-width="1.5"/>`);
+    label(X(b.x) - .9 * r, Y(b.y) + (TWO_LINES.includes(b.name) ? -.1 : .35) * r, b.name, rel ? SAY[rel] : '', true);
+  }
+  const post = (x, y, a, b, left) => { out.push(`<path d="M${X(x)} ${Y(y) - .45 * r}l${.45 * r} ${.45 * r}-${.45 * r} ${.45 * r}-${.45 * r}-${.45 * r}z" fill="var(--ink)"/>`); label(X(x) + (left ? -.8 : .8) * r, Y(y) - .1 * r, a, b, left); };
+  if (s?.b) post(2470, 4044, 'Wave buoy', `${num(s.h, 1)} m, ${num(s.period)} s`, true);
+  if (t) post(-1033, 2615, 'Tide gauge', `${num(t.height, 1)} m, ${t.rising ? 'rising' : 'falling'}`);
+  box.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Map of Caloundra. ${c.beaches.map(b => `${b.name}: ${w?.dir != null ? SAY[relation(w.dir, b.faces)] : 'no wind reading'}`).join('. ')}">${out.join('')}</svg>`;
 }
-const SAY = { onshore: 'Onshore', offshore: 'Offshore', cross: 'Cross-shore' };
-function drawBeaches() {
-  const c = data.weather?.cur;
-  if (!c) return $('beaches').innerHTML = waiting('', 'weather');
-  const next = data.weather.hourly.filter(h => h.t >= Math.floor(now() / HOUR) * HOUR).slice(0, 13);
-  $('beaches').innerHTML = `<table><thead><tr><th>Beach</th><th>Now</th><th><div class="strip">${next.map((h, i) => `<span>${i % 3 ? '' : hourOnly(h.t).replace(' ', '')}</span>`).join('')}</div></th></tr></thead><tbody>${
-    BEACHES.map(b => `<tr><th scope="row">${b.name}</th><td>${SAY[relation(c.wind_direction_10m, b.faces)]}${c.wind_speed_10m < LIGHT_WIND ? ', light' : ''}</td><td><div class="strip">${
-      next.map(h => { const k = relation(h.wind_direction_10m, b.faces); return `<i class="${k}" title="${hourOnly(h.t)}: ${SAY[k]}, ${speed(h.wind_speed_10m)} ${unit()} ${compass(h.wind_direction_10m)}"></i>`; }).join('')}</div></td></tr>`).join('')}</tbody></table>`;
+
+/* ---------- Best times and week ---------- */
+function plans() {
+  if (!data.weather || !data.wind || !data.sea || !data.coast) return null;
+  const at = l => new Map(l.map(h => [h.t, h])), wind = at(data.wind.hourly), sea = at(data.sea.hourly);
+  const hours = data.weather.hourly.map(h => ({ ...h, ...wind.get(h.t), ...sea.get(h.t), tide: tideAt(h.t) })).filter(h => h.wind_speed_10m != null);
+  return data.weather.daily.filter(d => d.t + 86400 > now()).slice(0, 7).map(d => ({
+    d, ...plan(d, hours.filter(h => h.t >= d.t && h.t < d.t + 86400), data.coast.beaches, now(), hourNum),
+  }));
+}
+const dayName = d => dayKey(d.t + HOUR) === dayKey(now()) ? 'Today' : dayKey(d.t + HOUR) === dayKey(now() + 86400) ? 'Tomorrow' : longDay(d.t + HOUR);
+const span = (p, join = ' to ') => {
+  const [a, b] = [hourOnly(p.from), hourOnly(p.to)];
+  return a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)}${join}${b}` : `${a}${join}${b}`;
+};
+const windText = h => `${speed(h.wind_speed_10m)} ${unit()} ${compass(h.wind_direction_10m)}`;
+const WHY = {
+  surf: p => `${num(p.hour.wave_height, 1)} m at ${num(p.hour.wave_period)} s, wind ${windText(p.hour)}, ${SAY[relation(p.hour.wind_direction_10m, p.beach.faces)]}`,
+  swim: p => `${p.hour.tide == null ? '' : `Tide ${num(p.hour.tide, 1)} m, `}waves ${num(p.hour.wave_height, 1)} m, wind ${windText(p.hour)}`,
+  sail: p => `Wind ${windText(p.hour)}, gusts ${speed(p.hour.wind_gusts_10m)}${p.hour.tide == null ? '' : `, tide ${num(p.hour.tide, 1)} m`}`,
+};
+const TITLE = { surf: 'Surf', swim: 'Swim', sail: 'Sail' };
+function drawBest() {
+  const days = plans();
+  $('best').innerHTML = Object.keys(TITLE).map(k => {
+    if (!days) return `<article>${waiting(TITLE[k], Object.keys(status).find(s => status[s].error) ?? 'sea')}</article>`;
+    // The next good window, unless a fair one comes at least two days sooner.
+    const good = days.findIndex(x => x[k]?.good), any = days.findIndex(x => x[k]);
+    const i = good >= 0 && good - any < 2 ? good : any, p = days[i]?.[k];
+    if (!p) return `<article><h2>${TITLE[k]}</h2><p class="when">Nothing in the next week</p></article>`;
+    return `<article><h2>${TITLE[k]} <span class="chip ${p.good ? 'good' : 'fair'}">${p.good ? 'Good' : 'Fair'}</span></h2>
+      <p class="when">${dayName(days[i].d)}, ${span(p)}</p><p class="src"><b>${p.beach.name}.</b> ${WHY[k](p)}</p></article>`;
+  }).join('');
 }
 function drawWeek() {
   if (!data.weather) return $('week').innerHTML = waiting('', 'weather');
-  const start = data.weather.daily.findIndex(d => dayKey(d.t + HOUR) === dayKey(now()));
-  $('week').innerHTML = `<div class="days">${data.weather.daily.slice(start, start + 7).map((d, i) => {
-    const waves = (data.sea?.hourly ?? []).filter(h => h.t >= d.t && h.t < d.t + 86400).map(h => h.wave_height);
-    const highs = (data.tide?.extremes ?? []).filter(e => e.high && e.t >= d.t && e.t < d.t + 86400);
+  const days = plans() ?? data.weather.daily.filter(d => d.t + 86400 > now()).slice(0, 7).map(d => ({ d }));
+  $('week').innerHTML = `<div class="days">${days.map(({ d, ...p }) => {
     // The daily code is the worst hour, day or night; show the worst hour from 9 am to 5 pm instead.
-    const light = data.weather.hourly.filter(h => h.t >= d.t + 9 * HOUR && h.t <= d.t + 17 * HOUR).map(h => h.weather_code);
-    return `<div class="day"><h3>${i ? weekday(d.t + HOUR) : 'Today'}</h3>
+    const mid = l => (l ?? []).filter(h => h.t >= d.t + 9 * HOUR && h.t <= d.t + 17 * HOUR);
+    const light = mid(data.weather.hourly).map(h => h.weather_code);
+    const w = mid(data.wind?.hourly).reduce((a, b) => !a || b.wind_speed_10m > a.wind_speed_10m ? b : a, null);
+    return `<div class="day"><h3>${dayName(d) === 'Today' ? 'Today' : weekday(d.t + HOUR)}</h3>
       <p class="temps">${icon(light.length ? Math.max(...light) : d.weather_code)}${num(d.temperature_2m_max)}° <span>${num(d.temperature_2m_min)}°</span></p>
-      <p><span>Rain</span> ${num(d.precipitation_probability_max)}%</p>
-      <p><span>Wind</span> ${speed(d.wind_speed_10m_max)} ${unit()} ${arrow(d.wind_direction_10m_dominant, '.8em')}</p>
-      <p><span>Waves</span> ${waves.length ? `${num(Math.max(...waves), 1)} m` : '–'}</p>
-      ${highs.map(e => `<p><span>High</span> ${clock(e.t)}</p>`).join('') || '<p><span>High</span> –</p>'}</div>`;
+      <p>${w ? `${speed(w.wind_speed_10m)} ${unit()} ${compass(w.wind_direction_10m)}` : '–'}, <span>rain</span> ${num(d.precipitation_probability_max)}%</p>
+      ${Object.keys(TITLE).map(k => `<p class="go"><span>${TITLE[k]}</span> ${p[k] ? `<b class="chip ${p[k].good ? 'good' : 'fair'}" title="${p[k].beach.name}. ${WHY[k](p[k])}">${span(p[k], '–').replace(/ /g, '')}</b>` : '–'}</p>`).join('')}</div>`;
   }).join('')}</div>`;
 }
 
 /* ---------- Header, footer, controls ---------- */
-function drawSummary() {
-  const bits = [], n = tideNow(), s = surfNow(), c = data.weather?.cur;
-  if (n?.next[0]) bits.push(`${n.rising ? 'High' : 'Low'} tide at ${clock(n.next[0].t)}`);
-  if (s?.dir != null) bits.push(`${num(s.h, 1)} m waves from the ${longName(s.dir).replace('erly', '')}`);
-  if (c) bits.push(`${speed(c.wind_speed_10m)} ${unit()} ${longName(c.wind_direction_10m)}`);
-  if (bits.length) $('summary').textContent = bits.join(', ') + '.';
-}
 function drawSources() {
   const all = Object.entries(SOURCES).map(([k, [name]]) => ({ name, ...status[k] }));
   const failed = all.filter(s => s.error), oldest = Math.min(...all.filter(s => !s.error).map(s => s.at ?? 0));
@@ -371,8 +414,8 @@ function drawTheme() {
   $('theme').textContent = `Theme: ${pick}`;
 }
 function draw() {
-  drawTheme(); drawSummary(); drawTide(); drawSurf(); drawWind(); drawWeather();
-  drawBeaches(); drawWeek(); drawSources();
+  drawTheme(); drawTide(); drawSurf(); drawWind(); drawWeather();
+  drawMap(); drawBest(); drawWeek(); drawSources();
   if (!$('hours').hidden) drawTable();
   unpoint(); drawChart();
 }
@@ -405,7 +448,8 @@ async function stayAwake() { // stops a wall display from sleeping, where suppor
   try { lock ??= await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } catch { /* not allowed */ }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); refresh(); } });
-new ResizeObserver(() => { unpoint(); drawChart(); }).observe($('chart'));
+const resized = new ResizeObserver(() => { unpoint(); drawChart(); drawMap(); });
+resized.observe($('chart')); resized.observe($('map'));
 
 let minute;
 function tick() {
