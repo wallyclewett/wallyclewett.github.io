@@ -431,8 +431,11 @@ function drawWeek() {
 function drawSources() {
   const all = Object.entries(SOURCES).map(([k, [name]]) => ({ name, ...status[k] }));
   const failed = all.filter(s => s.error), oldest = Math.min(...all.filter(s => !s.error).map(s => s.at ?? 0));
-  $('sources').innerHTML = failed.map(s => `<span class="fail">${s.name}: not available, retrying${s.at ? ` (last update ${clock(s.at)})` : ''}</span>`).join('')
-    + (oldest > 0 && oldest < Infinity ? `<span>${failed.length ? 'Other feeds' : 'All feeds'} checked at ${clock(oldest)}</span>` : '<span>Some feeds are loading</span>');
+  const ago = l => { const at = l.map(s => s.at).filter(Boolean); return at.length ? `, showing data from ${clock(Math.min(...at))}` : ''; };
+  $('sources').innerHTML = [...new Set(failed.map(s => s.why))].map(why => {
+    const l = failed.filter(s => s.why === why), names = l.map((s, i) => i ? s.name.replace(/^[A-Z](?=[a-z]+ )(?!olden|aloundra)/, c => c.toLowerCase()) : s.name);
+    return `<span class="fail">${why === 'no internet' ? 'No internet' : `${names.join(', ')}: ${why}`}${ago(l)}. Next try ${clock(Math.min(...l.map(s => s.next)))}.</span>`;
+  }).join('') + (oldest > 0 && oldest < Infinity ? `<span>${failed.length ? 'Other feeds' : 'All feeds'} checked at ${clock(oldest)}</span>` : failed.length === all.length ? '' : '<span>Some feeds are loading</span>');
 }
 function drawTheme() {
   const pick = store.get('theme', 'auto'), d = today(), t = now();
@@ -460,22 +463,42 @@ $('table').onclick = () => {
   if (on) $('hours').scrollTop = $('hours').querySelector('.at-now').offsetTop - 3 * $('hours').querySelector('tr').offsetHeight;
 };
 
-async function refresh(onlyFailed = false) {
-  const due = Object.entries(SOURCES).filter(([k]) => !onlyFailed || status[k]?.error);
+// The last good copy of each feed is kept in the browser, so a reload during
+// an outage still has something to show. Copies over a day old are ignored.
+const KEEP = ['gauge', 'buoy', 'sea', 'airport', 'wind', 'weather'];
+for (const k of KEEP) {
+  try {
+    const { at, value } = JSON.parse(store.get(`feed-${k}`, 'null')) ?? {};
+    if (now() - at < 86400) { data[k] = value; status[k] = { at }; }
+  } catch { /* unreadable copy */ }
+}
+const busy = new Set();
+async function refresh(which = () => true) {
+  const due = Object.entries(SOURCES).filter(([k]) => !busy.has(k) && which(status[k] ?? {}));
   await Promise.all(due.map(async ([k, [, load]]) => {
+    busy.add(k);
     try {
       data[k] = await load();
       if (data.tide) data.tide = calibrate(data.tide, data.gauge);
       status[k] = { at: now() };
-    } catch (e) { console.warn(k, e); status[k] = { error: true, at: status[k]?.at }; }
+      if (KEEP.includes(k)) store.set(`feed-${k}`, JSON.stringify({ at: now(), value: data[k] }));
+    } catch (e) {
+      console.warn(k, e);
+      // Wait 1, 2, 4, then 8 minutes between tries, or as long as the feed asks, up to half an hour.
+      const fails = (status[k]?.fails ?? 0) + 1, wait = Math.min(e.wait ?? 60 * 2 ** Math.min(fails - 1, 3), 1800);
+      status[k] = { error: true, at: status[k]?.at, fails, next: now() + wait, why: navigator.onLine ? e.why ?? 'not available' : 'no internet' };
+    } finally { busy.delete(k); }
     draw();
   }));
 }
+const isDue = s => s.error ? now() >= s.next : now() - (s.at ?? 0) >= REFRESH_MS / 1000 - 5;
 let lock;
 async function stayAwake() { // stops a wall display from sleeping, where supported
   try { lock ??= await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } catch { /* not allowed */ }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); refresh(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); refresh(isDue); } });
+// After sleep or a dropout, try again as soon as the connection returns.
+addEventListener('online', () => refresh(s => s.error || isDue(s)));
 const resized = new ResizeObserver(() => { unpoint(); drawChart(); drawMap(); });
 resized.observe($('chart')); resized.observe($('map'));
 
@@ -489,8 +512,8 @@ function tick() {
 }
 const opened = Date.now();
 tick(); setInterval(tick, 1000);
-refresh(); setInterval(refresh, REFRESH_MS);
-setInterval(() => refresh(true), 60 * 1000);
+draw(); refresh();
+setInterval(() => refresh(isDue), 60 * 1000);
 stayAwake();
 // Reload once a day so a wall display picks up new versions of this page.
 setInterval(() => { if (Date.now() - opened > 20 * HOUR * 1000 && hourNum(now()) === 3 && navigator.onLine) location.reload(); }, 60 * 1000);

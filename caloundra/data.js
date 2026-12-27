@@ -10,10 +10,14 @@ const STORM_TIDE = '7afe7233-fae0-4024-bc98-3a72f05675bd';
 async function get(url, read, tries = 3) {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(15000), cache: 'no-cache' });
+    if (res.status === 429) { // too many requests: asking again at once only makes it worse
+      const daily = /daily/i.test(await res.text());
+      throw Object.assign(new Error('HTTP 429'), { why: daily ? 'daily limit reached' : 'too many requests', wait: +res.headers.get('retry-after') || 300 });
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await read(res);
   } catch (e) {
-    if (tries <= 1) throw e;
+    if (tries <= 1 || e.wait || !navigator.onLine) throw e;
     await new Promise(done => setTimeout(done, 2000));
     return get(url, read, tries - 1);
   }
