@@ -38,9 +38,8 @@ const enough = (list, what) => { if (!list.length) throw new Error(`no ${what}`)
 /* ---------- Forecasts, from Open-Meteo ---------- */
 export async function loadWeather() {
   const j = await getJSON(`${FORECAST}?${PLACE}&timeformat=unixtime&timezone=Australia%2FBrisbane&past_days=1&forecast_days=3` +
-    '&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,precipitation_probability,uv_index' +
-    '&daily=temperature_2m_max,temperature_2m_min,uv_index_max');
-  return { hourly: enough(rows(j.hourly), 'weather'), daily: rows(j.daily) };
+    '&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,precipitation_probability,uv_index');
+  return { hourly: enough(rows(j.hourly), 'weather') };
 }
 
 // Nine forecast models. Their average, tuned to the airport, beats any one of them.
@@ -89,9 +88,9 @@ async function airport(fields, hours) {
 }
 const number = v => v === '' || v == null ? null : +v;
 export async function loadAirport() {
-  return enough((await airport(['sknt', 'drct', 'gust', 'tmpf', 'relh', 'alti', 'wxcodes'], 50)).map(([t, kn, dir, gust, f, rh, inHg, wx]) => ({
+  return enough((await airport(['sknt', 'drct', 'gust', 'tmpf', 'relh'], 50)).map(([t, kn, dir, gust, f, rh]) => ({
     t, speed: +kn, dir: +kn ? number(dir) : null, gust: number(gust), // no direction when calm or shifting
-    temp: f === '' ? null : round((f - 32) / 1.8, 10), humidity: number(rh), hpa: inHg === '' ? null : Math.round(inHg * 33.8639), wet: /RA|DZ|TS/.test(wx), storm: /TS/.test(wx),
+    temp: f === '' ? null : round((f - 32) / 1.8, 10), humidity: number(rh),
   })), 'airport reading');
 }
 // A month of wind, [time, knots, direction], to tune the forecast with.

@@ -35,7 +35,7 @@ export function seaside(box) {
     const w = s.wind, still = !w || w.speed < 1, put = (c, text) => { marks.querySelector(c).textContent = text; };
     put('.knots', w ? speed(w.speed) : '–');
     put('.from', `${unit() === 'kn' ? 'knots' : 'km/h'}${still ? '' : ` ${compass(w.dir)}`}`);
-    put('.breeze', w ? breeze(w.speed) : 'No wind reading');
+    put('.breeze', !w ? 'No wind reading' : w.seen && w.gust ? `Gusts to ${speed(w.gust)}` : breeze(w.speed)); // the airport only mentions gusts well above the wind
     put('.source', !w ? '' : w.seen ? `Airport, ${at12(w.seen.t)}` : w.gust ? `Gusts to ${speed(w.gust)}` : 'Forecast');
     const needle = marks.querySelector('.needle');
     needle.style.opacity = still || w.dir == null ? 0 : 1;

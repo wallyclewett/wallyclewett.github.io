@@ -62,7 +62,7 @@ export function settle(raw, gauge) {
     const f = (t - points[0].t) / STEP, i = Math.floor(f);
     return i < 0 || i + 1 >= points.length ? null : points[i].h + (points[i + 1].h - points[i].h) * (f - i);
   };
-  return { level, turns: turns(points), above: extra.size && Date.now() / 1000 - last < 3 * HOUR ? smooth(last) : null };
+  return { level, turns: turns(points) };
 }
 
 function solve(A) { // Gaussian elimination, 3 unknowns

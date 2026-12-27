@@ -4,7 +4,7 @@
 export const SAIL_RANGE = [12, 18];               // the wind you like
 const HOURS = { surf: [5, 11], swim: [5, 11], sail: [8, 18] }; // earliest start and latest finish, while it's light
 const SESSION = { surf: [2, 1.5, 1], swim: [1], sail: [3, 2.5, 2] }; // hours, longest first
-export const GREAT = .8, GOOD = .6;
+const GREAT = .8, GOOD = .6;
 const FAIR = { surf: .35, swim: .35, sail: .5 };  // below this, skip it
 const AGAIN = .5;                                 // worth a second go later in the day
 const RARE = { sail: 1.3, surf: 1.25, swim: 1 };  // good wind and good surf come less often, so they win "best of the day"

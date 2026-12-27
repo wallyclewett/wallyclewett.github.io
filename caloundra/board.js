@@ -87,13 +87,11 @@ export function board(box, look) {
       if (done.length > 1) out.push(`<path d="${curve(done)}" class="seen"/>`);
       for (const [cx, cy] of start) for (const c of ['pulse', 'dot']) out.push(`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${.36 * r}" class="${c}"/>`);
       // Name each day's strongest wind.
-      days.forEach((d, i) => {
-        const best = l => l.filter(p => p.t >= d.start + 5 * HOUR && p.t <= d.start + 20 * HOUR).reduce((a, b) => !a || b.speed > a.speed ? b : a, null);
-        const a = i ? null : best(seen), b = best(ahead), top = !b || a && a.speed >= b.speed ? a : b;
-        if (!top || top.speed < 5) return;
-        if (top.t !== stop) out.push(`<circle cx="${f1(x(top.t))}" cy="${f1(y(top.speed))}" r="${.36 * r}" class="${top === a ? 'dot' : 'peak'}"/>`);
+      for (const { peak: top } of days) {
+        if (!top || top.speed < 5) continue;
+        if (top.t !== stop) out.push(`<circle cx="${f1(x(top.t))}" cy="${f1(y(top.speed))}" r="${.36 * r}" class="${top.seen ? 'dot' : 'peak'}"/>`);
         put(Math.min(Math.max(x(top.t), 5 * r), W - 4 * r), y(top.speed) - .95 * r, `<tspan class="big">${speed(top.speed)} ${unit()}</tspan> ${at12(top.t)}`, 'halo ink');
-      });
+      }
       // Speed and direction every three hours: measured where we have it.
       for (const t of ticks) {
         if (hourOf(t) === 0) continue;
@@ -134,8 +132,13 @@ export function board(box, look) {
     svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset=".35" stop-color="#ffe9a8" stop-opacity=".4"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
       <linearGradient id="zones" ${across}>${zones(.05, .26, .42)}</linearGradient><linearGradient id="line" ${across}>${zones(1, 1, 1)}</linearGradient></defs>
       ${beams.join('')}<path d="M${f1(half)} ${f1(.4 * r)}V${f1(top - .5 * r)}M${f1(half)} ${f1(skyB + .5 * r)}V${H}" class="divide"/>${out.join('')}
-      <path d="M${f1(nx)} ${f1(top)}V${f1(skyB + .2 * r)}m0 ${f1(3.1 * r)}V${H}" class="now-line"/>
+      <path class="now-line"/>
       <g class="cursor" visibility="hidden"><path d="M0 ${f1(top)}V${f1(skyB + .2 * r)}m0 ${f1(3.1 * r)}V${H}"/>${['tide', 'wind', 'wave'].map(k => `<circle r="${.36 * r}" class="${k}"/><text class="big ${k}"></text>`).join('')}<rect x="${-2.6 * r}" y="${skyB + .15 * r}" width="${5.2 * r}" height="${1.45 * r}" rx="${.72 * r}"/><text class="hour" y="${skyB + 1.22 * r}" text-anchor="middle"></text></g>`;
+    // The line for now steps around the wind numbers and any words in its way.
+    const words = [...svg.querySelectorAll(':scope > text')].map(n => n.getBBox()).filter(q => q.x - .3 * r < nx && q.x + q.width + .3 * r > nx).map(q => [q.y, q.y + q.height]);
+    let path = '', from = top;
+    for (const [up, down] of [...words, [skyB + .2 * r, skyB + 3.3 * r]].sort((p, q) => p[0] - q[0])) { if (up > from) path += `M${f1(nx)} ${f1(from)}V${f1(up)}`; from = Math.max(from, down); }
+    svg.querySelector('.now-line').setAttribute('d', `${path}M${f1(nx)} ${f1(from)}V${H}`);
     labels.innerHTML = `${some ? `<span class="range-name" style="margin-top:${f1(hi + .3 * r)}px">Your range, ${rangeText()}</span>` : ''}${discs.join('')}<span class="flag" style="left:${f1(Math.min(Math.max(nx, 2.6 * r), W - 2.6 * r))}px;top:${f1(skyB + .15 * r)}px">${clock(now)}</span>`;
     const row = (at, icon, name) => `<p class="row" style="top:${f1(at)}px">${icon}<b>${name}</b></p>`;
     names.innerHTML = row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(waveT - .55 * r, waveIcon(), 'Waves') + axis.join('');

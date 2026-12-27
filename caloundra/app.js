@@ -1,7 +1,7 @@
 import { loadWeather, loadWind, loadRain, loadAirport, loadMonth, loadSea, loadBuoy, loadGauge } from './data.js';
 import { BEACHES } from './beaches.js';
 import { loadTide, settle } from './tide.js';
-import { build, nearest } from './local.js';
+import { build, nearest, peak } from './local.js';
 import { sun, sunHeight } from './model.js';
 import { plan } from './rules.js';
 import { describe, because, whyNot, uvBand, coverUp, DO } from './words.js';
@@ -71,6 +71,7 @@ function think() {
   if (data.tide && (tideKey[0] !== data.tide || tideKey[1] !== data.gauge)) { tide = settle(data.tide, data.gauge); tideKey = [data.tide, data.gauge]; }
   const f = build(data, s => tide?.level(s) ?? null, t, t0 - 3 * HOUR, t0 + 51 * HOUR);
   const days = [t0, t0 + DAY].map(start => ({ start, ...sun(start) }));
+  for (const d of days) d.peak = peak(d, f.hours, data.airport);
   const plans = days.map(d => plan(d, f.at, BEACHES, t));
   const next = tide?.turns.find(e => e.t > t);
   return { t0, now: t, f, days, plans, tide, airport: data.airport, buoy: data.buoy, cursor, rising: next?.high };
@@ -83,7 +84,7 @@ function reading(t, live) {
   const a = seen(data.airport, 1.5), b = seen(data.buoy, 3);
   return {
     h, live, tide: h.tide, temp: a?.temp ?? h.temp, humidity: a?.humidity ?? h.humidity, feels: h.feels,
-    wind: a ? { speed: a.speed, dir: a.dir ?? h.dir, seen: a } : h.speed == null ? null : { speed: h.speed, dir: h.dir, gust: h.gust },
+    wind: a ? { speed: a.speed, dir: a.dir ?? h.dir, gust: a.gust, seen: a } : h.speed == null ? null : { speed: h.speed, dir: h.dir, gust: h.gust },
     wave: b ? { h: b.h, period: b.period ?? h.period, dir: b.dir ?? h.waveDir } : h.wave == null ? null : { h: h.wave, period: h.period, dir: h.waveDir },
   };
 }
@@ -115,7 +116,7 @@ function drawNow() {
 let looking;
 function look(t) {
   if (!m || t === cursor) return;
-  cursor = t;
+  cursor = m.cursor = t;
   looking ??= requestAnimationFrame(() => { looking = null; drawNow(); chart.mark(cursor, m.look); });
 }
 
@@ -137,7 +138,7 @@ function drawDays() {
       <h2 id="day-${i}">${i ? 'Tomorrow' : 'Today'}<span>${weekday(d.start + HOUR)}</span></h2>
       <p class="words">${w.sky ?? (status.weather?.error ? 'Weather not available right now.' : 'Loading…')}</p>
       ${w.max == null ? '' : `<p class="temps"><b>${num(w.max)}°</b><span>${num(w.min)}°</span></p>`}</header>
-      <ul class="facts">${w.rain == null ? '' : fact(dropIcon(), `${Math.round(w.rain * 20) * 5}%`, w.night ? 'Chance of rain tonight' : 'Chance of rain, daytime')}${w.wind ? fact(sockIcon(w.wind.speed), `${speed(w.wind.speed)} ${unit()} ${compass(w.wind.dir)}, ${at12(w.wind.t)}`, 'Strongest wind') : ''}${fact(horizonIcon(true), at12(d.rise), 'Sunrise')}${fact(horizonIcon(false), at12(d.set), 'Sunset')}${w.uv == null ? '' : fact(`<i class="uv uv-${uvBand(w.uv).key}">UV</i>`, num(w.uv), 'Highest UV')}</ul>
+      <ul class="facts">${w.rain == null ? '' : fact(dropIcon(), `${Math.round(w.rain * 20) * 5}%`, w.night ? 'Chance of rain tonight' : 'Chance of rain, daytime')}${d.peak ? fact(sockIcon(d.peak.speed), `${speed(d.peak.speed)} ${unit()} ${compass(d.peak.dir)}, ${at12(d.peak.t)}`, `Strongest wind, ${d.peak.seen ? 'measured' : 'forecast'}`) : ''}${fact(horizonIcon(true), at12(d.rise), 'Sunrise')}${fact(horizonIcon(false), at12(d.set), 'Sunset')}${w.uv == null ? '' : fact(`<i class="uv uv-${uvBand(w.uv).key}">UV</i>`, num(w.uv), 'Highest UV')}</ul>
       ${wait || blank ? `<p class="no-plan">${wait ? 'Working out the plan…' : 'No plan yet: it needs the wind, weather and wave forecasts.'}</p>` : `<ol class="plan">${m.plans[i].map(row).join('')}</ol>`}</section>`;
   }).join('');
   if (html !== shown) { $('days').innerHTML = html; shown = html; } // leave it be, so icons keep moving smoothly
@@ -157,7 +158,7 @@ function drawSources() {
   $('sources').innerHTML = failed.length ? [...new Set(failed.map(s => s.why))].map(why => {
     const l = failed.filter(s => s.why === why), old = l.map(s => s.at).filter(Boolean);
     return `<span class="fail">${why === 'no internet' ? 'No internet' : `${l.map((s, i) => i ? s.name.replace(/^(Airport|Wind|Weather|Rain|Wave|Tide)/, c => c.toLowerCase()) : s.name).join(', ')}: ${why}`}${old.length ? `, showing data from ${clock(Math.min(...old))}` : ''}. Next try ${clock(Math.min(...l.map(s => s.next)))}.</span>`;
-  }).join(' ') : good.length < all.length ? 'Loading…' : `Updated ${clock(Math.max(...good.map(s => s.at)))}. Wind tuned to Sunshine Coast Airport.`;
+  }).join(' ') : good.length < all.length ? 'Loading…' : `Updated ${clock(Math.max(...good.map(s => s.at)))}.${m.f.tuned ? ' Wind tuned to Sunshine Coast Airport.' : ''}`;
 }
 function drawTheme() {
   const pick = store.get('theme', 'auto'), night = sunHeight(now()) < -2;
@@ -225,6 +226,7 @@ setInterval(() => {
   if (minute !== t) { minute = t; if (cursor == null) draw(); }
 }, 1000);
 draw(); refresh(() => true).then(() => chart.start());
+document.fonts.ready.then(soon); // words change size when their font arrives
 setInterval(() => refresh(), 60 * 1000);
 stayAwake();
 // Reload once a day, at 3 am, so an always-on display picks up new versions of this page.

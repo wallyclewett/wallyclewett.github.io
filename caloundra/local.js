@@ -8,7 +8,7 @@ export const nearest = (list, t, within = HOUR) => {
   return best && Math.abs(best.t - t) <= within ? best : null;
 };
 const mix = (a, b, u) => a == null || b == null ? (u < .5 ? a : b) ?? null : a + (b - a) * u;
-export function mixDir(a, b, u) {
+function mixDir(a, b, u) {
   if (a == null || b == null) return (u < .5 ? a : b) ?? null;
   return (a + (((b - a + 540) % 360) - 180) * u + 360) % 360;
 }
@@ -64,11 +64,16 @@ export function build(data, tide, now, t0, t1) {
     for (const k of ['speed', 'gust', 'margin', 'wave', 'period', 'temp', 'feels', 'humidity', 'uv', 'cloud', 'low', 'mid', 'high', 'rain', 'mm']) r[k] = mix(a[k], b[k], u);
     r.dir = mixDir(a.dir, b.dir, u); r.waveDir = mixDir(a.waveDir, b.waveDir, u);
     r.code = (u < .5 ? a : b).code ?? null; r.storm = a.storm || b.storm;
-    r.tide = tide(t); // and how fast it's moving, in metres an hour
-    r.run = r.tide == null ? null : (tide(t + 900) ?? r.tide) * 2 - (tide(t - 900) ?? r.tide) * 2;
+    r.tide = tide(t);
     return r;
   };
   return { hours, at, tuned: !!tune?.tuned };
+}
+// A day's strongest wind between 5 am and 8 pm: measured so far, forecast from there.
+export function peak(day, hours, seen) {
+  const within = l => (l ?? []).filter(p => p.speed != null && p.t >= day.start + 5 * HOUR && p.t <= day.start + 20 * HOUR);
+  const real = within(seen).map(r => ({ ...r, seen: true })), last = real.at(-1)?.t ?? 0;
+  return [...real, ...within(hours).filter(h => h.t > last)].reduce((a, b) => !a || b.speed > a.speed ? b : a, null);
 }
 // The average direction over several records, weighted by speed.
 export const meanDir = (list, key = 'dir') => {

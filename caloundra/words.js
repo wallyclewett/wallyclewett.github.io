@@ -13,10 +13,10 @@ const cover = (c, night) => c < 20 ? night ? 'clear' : 'sunny' : c < 45 ? `mostl
 // By day this covers what's left of 6 am to 6 pm. From 5 pm it covers the evening.
 export function describe(day, hours, now = 0) {
   const between = (a, b) => hours.filter(h => h.t >= day.start + a * HOUR && h.t < day.start + b * HOUR), known = l => l.filter(h => h.temp != null);
-  const out = { wind: top(between(6, 19).filter(h => h.speed != null), 'speed') }, all = known(between(0, 24));
+  const all = known(between(0, 24));
   const night = now > day.start + 17 * HOUR && now < day.start + 24 * HOUR, spell = night ? [17, 24] : [6, 18];
   const full = known(between(...spell)), left = full.filter(h => h.t > now - HOUR / 2), span = left.length > 1 ? left : full;
-  if (all.length < 18 || !span.length) return out;
+  if (all.length < 18 || !span.length) return {};
   const cloud = l => cover(mean(l.map(h => h.cloud)), night), am = span.filter(h => h.t < day.start + 12 * HOUR), pm = span.filter(h => h.t >= day.start + 12 * HOUR);
   const sky = am.length > 1 && pm.length > 1 && cloud(am) !== cloud(pm) ? `${cap(cloud(am))} morning, ${cloud(pm)} afternoon` : cap(cloud(span)) + (night ? ' night' : '');
   const rain = rainDay(span.map(h => h.rain)), wettest = top(span, 'rain');
@@ -27,7 +27,7 @@ export function describe(day, hours, now = 0) {
   const stormy = storm && (last === storm ? `around ${at12(storm.t)}` : last.t >= day.start + 22 * HOUR ? `from ${at12(storm.t)}` : stretch(storm.t, last.t + HOUR));
   // The icon shows the usual sky, unless rain or a storm deserves the spot.
   const code = storm ? 95 : rain > .7 ? 63 : rain > .45 ? 80 : cloud(span).startsWith('mostly') ? 1 : { 'partly cloudy': 2, cloudy: 3 }[cloud(span)] ?? 0;
-  return { ...out, sky: `${sky}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, night, max: Math.max(...all.map(h => h.temp)), min: Math.min(...all.map(h => h.temp)), uv: top(known(between(6, 18)), 'uvTop')?.uvTop };
+  return { sky: `${sky}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, night, max: Math.max(...all.map(h => h.temp)), min: Math.min(...all.map(h => h.temp)), uv: top(known(between(6, 18)), 'uvTop')?.uvTop };
 }
 
 /* ---------- UV ---------- */
