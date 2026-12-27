@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caloundra and Golden Beach conditions</title>
+<meta name="description" content="Tide, surf, wind and weather for Caloundra and Golden Beach, Queensland.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f2029'/%3E%3Cpath d='M3 19c4 0 4-5 8.500-5s4.500 5 8.500 5 4-5 9-5' fill='none' stroke='%2300a888' stroke-width='3.500' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Caloundra and Golden Beach</h1>
+    <p id="summary">Loading conditions…</p>
+  </div>
+  <div class="controls">
+    <button id="unit" type="button" aria-label="Wind speed unit">Knots</button>
+    <button id="theme" type="button" aria-label="Colour theme">Theme: auto</button>
+    <button id="full" type="button">Full screen</button>
+  </div>
+  <div class="clock"><time id="time"></time><span id="date"></span></div>
+</header>
+
+<main>
+  <section class="now" aria-label="Conditions now">
+    <article id="tide" class="tide"></article>
+    <article id="surf"></article>
+    <article id="wind"></article>
+    <article id="weather"></article>
+  </section>
+
+  <section class="timeline" aria-labelledby="tl-h">
+    <div class="bar">
+      <h2 id="tl-h">Next 42 hours</h2>
+      <p class="key"><span><i class="line" style="background:linear-gradient(90deg,var(--tide) 50%,var(--wave) 50%)"></i>Forecast</span><span><i class="line" style="background:var(--ink)"></i>Measured</span><span><i class="line" style="background:var(--wind);opacity:.5"></i>Gusts</span></p>
+      <button id="table" type="button" aria-pressed="false">Show as table</button>
+    </div>
+    <div id="chart" tabindex="0" role="group" aria-label="Tide, waves, wind and rain by hour. Use the left and right arrow keys to read values."></div>
+    <div id="hours" hidden></div>
+    <div id="tip" hidden></div>
+  </section>
+
+  <section class="lower">
+    <article class="beaches"><div class="bar"><h2>Wind at each beach</h2><p class="key"><span><i class="offshore"></i>Offshore</span><span><i class="cross"></i>Cross-shore</span><span><i class="onshore"></i>Onshore</span></p></div><div id="beaches"></div></article>
+    <article class="week"><h2>Week ahead</h2><div id="week"></div></article>
+  </section>
+</main>
+
+<footer>
+  <div id="sources"></div>
+  <p>Data: <a href="https://open-meteo.com/">Open-Meteo</a> and <a href="https://www.data.qld.gov.au/">Queensland Government</a>, CC BY 4.0. Tides adapted from Maritime Safety Queensland.</p>
+  <p>A guide only: not for navigation or safety decisions. Check
+    <a href="https://www.bom.gov.au/qld/warnings/">BOM warnings</a> and
+    <a href="https://beachsafe.org.au/">BeachSafe</a> first.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

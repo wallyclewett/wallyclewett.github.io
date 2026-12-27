@@ -1,0 +1,424 @@
+import { loadWeather, loadSea, loadBuoy, loadGauge } from './data.js';
+import { loadTide, calibrate } from './tide.js';
+
+// `faces` is the approximate compass bearing looking straight out to the water.
+const BEACHES = [
+  { name: 'Golden Beach', faces: 90 },
+  { name: 'Bulcock Beach', faces: 160 },
+  { name: 'Kings Beach', faces: 140 },
+  { name: 'Moffat Beach', faces: 60 },
+  { name: 'Dicky Beach', faces: 80 },
+  { name: 'Currimundi', faces: 80 },
+];
+const LIGHT_WIND = 6; // knots: below this, direction hardly matters
+const HOUR = 3600, PAST = 6, AHEAD = 42;
+const REFRESH_MS = 10 * 60 * 1000;
+
+const $ = id => document.getElementById(id);
+const store = {
+  get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+const now = () => Date.now() / 1000;
+const fmt = opts => { const f = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Brisbane', ...opts }); return t => f.format(t * 1000); };
+const clock = fmt({ hour: 'numeric', minute: '2-digit' });
+const hourOnly = fmt({ hour: 'numeric' });
+const weekday = fmt({ weekday: 'short' });
+const fullDate = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
+const dayKey = fmt({ year: 'numeric', month: '2-digit', day: '2-digit' });
+const hourNum = t => Math.floor(((t + 10 * HOUR) % 86400) / HOUR); // Queensland is UTC+10 all year
+
+const NAMES = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+const compass = d => d == null ? '–' : NAMES[Math.round(d / 22.5) % 16];
+const LONG = { N: 'northerly', NE: 'north-easterly', E: 'easterly', SE: 'south-easterly', S: 'southerly', SW: 'south-westerly', W: 'westerly', NW: 'north-westerly' };
+const longName = d => LONG[NAMES[(Math.round(d / 45) * 2) % 16]];
+const num = (v, dp = 0) => v == null ? '–' : v.toFixed(dp);
+
+let knots = store.get('unit', 'kn') === 'kn';
+const speed = kn => kn == null ? '–' : Math.round(knots ? kn : kn * 1.852);
+const unit = () => knots ? 'kn' : 'km/h';
+
+const data = {};
+const SOURCES = {
+  tide: ['Tide predictions', loadTide],
+  gauge: ['Golden Beach tide gauge', loadGauge],
+  buoy: ['Caloundra wave buoy', loadBuoy],
+  sea: ['Wave forecast', loadSea],
+  weather: ['Weather and wind forecast', loadWeather],
+};
+const status = {};
+
+/* ---------- Icons ---------- */
+const CLOUD = '<path d="M13 35a8 8 0 0 1 .8-16A11 11 0 0 1 35 21.500a7 7 0 0 1-.5 13.500z" fill="var(--axis)"/>';
+const SUN = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f2a600"/>` + [...Array(8)].map((_, i) => {
+  const a = i * Math.PI / 4, p = k => `${(x + Math.cos(a) * r * k).toFixed(1)} ${(y + Math.sin(a) * r * k).toFixed(1)}`;
+  return `<path d="M${p(1.4)}L${p(1.8)}" stroke="#f2a600" stroke-width="2.500" stroke-linecap="round"/>`;
+}).join('');
+const MOON = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M4-9A10 10 0 1 0 9 5 8 8 0 0 1 4-9z" fill="var(--ink-2)"/>`;
+const drops = n => [16, 24, 32].slice(0, n).map(x => `<path d="M${x} 38l-2 6" stroke="var(--wave)" stroke-width="2.500" stroke-linecap="round"/>`).join('');
+const WMO = [
+  [0, 'Clear', 'clear'], [1, 'Mostly clear', 'clear'], [2, 'Partly cloudy', 'part'], [3, 'Overcast', 'cloud'],
+  [48, 'Fog', 'fog'], [57, 'Drizzle', 'drizzle'], [67, 'Rain', 'rain'], [77, 'Snow', 'rain'],
+  [82, 'Showers', 'shower'], [86, 'Snow showers', 'rain'], [99, 'Thunderstorms', 'storm'],
+];
+const sky = code => WMO.find(w => code <= w[0]) ?? WMO[3];
+function icon(code, day = 1) {
+  const [, label, kind] = sky(code);
+  const orb = (x, y, r) => day ? SUN(x, y, r) : MOON(x, y, r / 9);
+  const art = {
+    clear: orb(24, 24, 10), part: orb(32, 15, 7) + CLOUD, cloud: CLOUD,
+    fog: CLOUD + '<path d="M10 40h28M15 45h18" stroke="var(--axis)" stroke-width="2.500" stroke-linecap="round"/>',
+    drizzle: CLOUD + drops(2), rain: CLOUD + drops(3), shower: orb(32, 15, 7) + CLOUD + drops(3),
+    storm: CLOUD + '<path d="M25 31l-6 8h5l-3 7 9-10h-5l3-5z" fill="#f2a600"/>',
+  }[kind];
+  return `<svg class="icon" viewBox="0 0 48 48" role="img" aria-label="${label}">${art}</svg>`;
+}
+// Points the way the wind or swell travels; `d` is where it comes from.
+const arrow = (d, size = '1em', colour = 'currentColor') => d == null ? '' :
+  `<svg viewBox="-10 -10 20 20" style="width:${size};height:${size};display:inline-block;vertical-align:-.12em" aria-hidden="true"><path transform="rotate(${d + 180})" d="M0-9L6 7 0 3.500-6 7z" fill="${colour}"/></svg>`;
+
+/* ---------- Lookups ---------- */
+function nearest(list, t, within = HOUR) {
+  let best = null;
+  for (const r of list ?? []) if (!best || Math.abs(r.t - t) < Math.abs(best.t - t)) best = r;
+  return best && Math.abs(best.t - t) <= within ? best : null;
+}
+function tideAt(t) {
+  const p = data.tide?.points;
+  if (!p || t < p[0].t || t > p.at(-1).t) return null;
+  const i = Math.min(p.length - 2, Math.floor((t - p[0].t) / (p[1].t - p[0].t)));
+  return p[i].h + (p[i + 1].h - p[i].h) * (t - p[i].t) / (p[i + 1].t - p[i].t);
+}
+// A live reading, or null once it is too old to call "now".
+const fresh = (list, key) => { const r = list?.findLast(v => v[key] != null); return r && now() - r.t < 3 * HOUR ? r : null; };
+const facts = list => `<dl class="facts">${list.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+const waiting = (title, key) => `<h2>${title}</h2><p class="say">${status[key]?.error ? 'Not available right now' : 'Loading…'}</p>`;
+
+/* ---------- Now panels ---------- */
+function tideNow() {
+  const t = now(), pred = tideAt(t);
+  if (pred == null) return null;
+  const g = fresh(data.gauge, 'level');
+  const surge = g && g.pred != null ? g.level - g.pred : null;
+  const next = data.tide.extremes.filter(e => e.t > t);
+  return { height: g ? pred + (surge ?? 0) : pred, pred, g, surge, next, rising: next[0]?.high };
+}
+function drawTide() {
+  const n = tideNow();
+  if (!n) return $('tide').innerHTML = waiting('Tide at Golden Beach', 'tide');
+  const day = data.tide.extremes.filter(e => Math.abs(e.t - now()) < 14 * HOUR).map(e => e.h).concat(n.height);
+  const lo = Math.min(...day), hi = Math.max(...day);
+  const y = h => 92 - (h - lo) / (hi - lo || 1) * 78;
+  const lvl = y(n.height), wave = `M22 ${lvl}q9-5 18 0t18 0V100H22z`;
+  const first = n.next[0];
+  const cm = Math.round(Math.abs(n.surge ?? 0) * 100);
+  const src = !n.g ? 'Predicted. Gauge reading not available.' : `Gauge read ${num(n.g.level, 2)} m at ${clock(n.g.t)}, ${
+    n.surge == null ? 'no prediction to compare' : cm < 3 ? 'as predicted' : `${cm} cm ${n.surge > 0 ? 'above' : 'below'} prediction`}.`;
+  $('tide').innerHTML = `<h2>Tide at Golden Beach</h2>
+    <div><p class="big">${num(n.height, 1)}<small>m</small></p>
+      <p class="say">${n.rising ? 'Rising' : 'Falling'} to ${num(first?.h, 1)} m at ${first ? clock(first.t) : '–'}</p></div>
+    <div class="pic staff"><svg viewBox="0 0 66 100" role="img" aria-label="Tide staff between today's low and high">
+      <path d="${wave}" fill="var(--tide)"/>
+      <path d="M22 4V100M22 14h12M22 92h12M22 53h8M22 33.500h5M22 72.500h5" stroke="var(--ink)" stroke-width="1.500" fill="none"/>
+      <path d="M8 ${lvl + (n.rising ? 5 : -5)}l5-9 5 9z" transform="rotate(${n.rising ? 0 : 180} 13 ${lvl})" fill="var(--ink)"/></svg></div>
+    ${facts(n.next.slice(0, 4).map(e => [`${e.high ? 'High' : 'Low'}, ${clock(e.t)}`, `${num(e.h, 1)} m`]))}
+    <p class="src">${src}</p>`;
+}
+function surfNow() {
+  const b = fresh(data.buoy, 'hsig'), m = data.sea && nearest(data.sea.hourly, now());
+  if (!b && !m) return null;
+  return { b, m, h: b?.hsig ?? m.wave_height, period: b?.tp ?? m?.wave_period, dir: b?.dir ?? m?.wave_direction,
+    sst: b?.sst ?? data.sea?.cur.sea_surface_temperature };
+}
+function drawSurf() {
+  const s = surfNow();
+  if (!s) return $('surf').innerHTML = waiting('Waves off Caloundra', 'sea');
+  const swell = s.m ? `${num(s.m.swell_wave_height, 1)} m, ${num(s.m.swell_wave_period)} s` : '–';
+  $('surf').innerHTML = `<h2>Waves off Caloundra</h2>
+    <div><p class="big">${num(s.h, 1)}<small>m</small></p>
+      <p class="say">${num(s.period)} s from the ${compass(s.dir)}</p></div>
+    <div class="pic dial">${dial(s.dir, 'var(--wave)', num(s.period), 'sec')}</div>
+    ${facts([s.b?.hmax != null ? ['Biggest wave', `${num(s.b.hmax, 1)} m`] : ['Direction', compass(s.dir)], ['Forecast swell', swell], ['Water', `${num(s.sst, 1)}°`]])}
+    <p class="src">${s.b ? `Measured by the wave buoy, ${clock(s.b.t)}` : 'Forecast for open water. Buoy reading not available.'}</p>`;
+}
+function dial(d, colour, value, label) {
+  const ticks = [...Array(16)].map((_, i) => `<path transform="rotate(${i * 22.5})" d="M0-43v${i % 4 ? 4 : 0}" stroke="var(--axis)" stroke-width="1.500"/>`).join('');
+  const letters = [['N', 0, -37], ['E', 39, 4], ['S', 0, 45], ['W', -39, 4]].map(([l, x, y]) =>
+    `<text x="${x}" y="${y}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink-2)">${l}</text>`).join('');
+  return `<svg viewBox="-50 -50 100 100" role="img" aria-label="From the ${compass(d)}">
+    <circle r="43" fill="none" stroke="var(--grid)" stroke-width="1.500"/>${ticks}${letters}
+    ${d == null ? '' : `<path transform="rotate(${d})" d="M-7-31L0-14 7-31 0-27z" fill="${colour}" stroke="var(--surface)" stroke-width="3" paint-order="stroke"/>`}
+    <text y="5" text-anchor="middle" font-size="22" font-weight="600" fill="var(--ink)">${value}</text>
+    <text y="16" text-anchor="middle" font-size="9" fill="var(--ink-2)">${label}</text></svg>`;
+}
+const BEAUFORT = [[1, 'Calm'], [4, 'Light air'], [7, 'Light breeze'], [11, 'Gentle breeze'], [17, 'Moderate breeze'], [22, 'Fresh breeze'], [28, 'Strong breeze'], [34, 'Near gale'], [Infinity, 'Gale or stronger']];
+function drawWind() {
+  const c = data.weather?.cur;
+  if (!c) return $('wind').innerHTML = waiting('Wind', 'weather');
+  const ahead = data.weather.hourly.filter(h => h.t > now() && h.t < now() + 12 * HOUR);
+  const peak = ahead.reduce((a, b) => b.wind_speed_10m > a.wind_speed_10m ? b : a, ahead[0]);
+  $('wind').innerHTML = `<h2>Wind</h2>
+    <div><p class="big">${speed(c.wind_speed_10m)}<small>${unit()}</small></p>
+      <p class="say">${BEAUFORT.find(b => c.wind_speed_10m < b[0])[1]}</p></div>
+    <div class="pic dial">${dial(c.wind_direction_10m, 'var(--wind)', compass(c.wind_direction_10m), 'wind')}</div>
+    ${facts([['Gusts', `${speed(c.wind_gusts_10m)} ${unit()}`], ['Next 12 h peak', peak ? `${speed(peak.wind_speed_10m)} ${unit()}` : '–'], ['Peak at', peak ? hourOnly(peak.t) : '–']])}
+    <p class="src">Modelled for Golden Beach, ${clock(c.time)}</p>`;
+}
+const today = () => data.weather?.daily.find(d => dayKey(d.t + HOUR) === dayKey(now()));
+function drawWeather() {
+  const c = data.weather?.cur, d = today();
+  if (!c) return $('weather').innerHTML = waiting('Weather', 'weather');
+  $('weather').innerHTML = `<h2>Weather</h2>
+    <div><p class="big">${num(c.temperature_2m)}<small>°C</small></p>
+      <p class="say">${sky(c.weather_code)[1]}</p></div>
+    <div class="pic">${icon(c.weather_code, c.is_day)}</div>
+    ${facts([['Feels like', `${num(c.apparent_temperature)}°`], ['Humidity', `${num(c.relative_humidity_2m)}%`], ['UV / peak', `${num(c.uv_index)} / ${num(d?.uv_index_max)}`], ['Pressure', `${num(c.pressure_msl)} hPa`]])}
+    <p class="src">${d ? `Sunrise ${clock(d.sunrise)}, sunset ${clock(d.sunset)}` : ''}</p>`;
+}
+
+/* ---------- Timeline: four plots on one time axis ---------- */
+let scale = null;
+function drawChart() {
+  const box = $('chart'), W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H || box.hidden) return;
+  const r = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const left = W < 700 ? 3.25 * r : 10.5 * r, right = r, top = 3.5 * r, bottom = .75 * r;
+  const t0 = Math.floor(now() / HOUR) * HOUR - PAST * HOUR, t1 = t0 + (PAST + AHEAD) * HOUR;
+  const x = t => left + (t - t0) / (t1 - t0) * (W - left - right);
+  const inView = l => (l ?? []).filter(p => p.t >= t0 && p.t <= t1);
+  const out = [];
+  const txt = (tx, ty, s, cls = '', anchor = 'start') => out.push(`<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" class="${cls}" text-anchor="${anchor}">${s}</text>`);
+
+  // Night shading
+  const days = data.weather?.daily ?? [];
+  days.forEach((d, i) => {
+    const a = Math.max(t0, i ? days[i - 1].sunset : d.t), b = Math.min(t1, d.sunrise);
+    if (b > a) out.push(`<rect x="${x(a)}" y="${top}" width="${x(b) - x(a)}" height="${H - top - bottom}" fill="var(--night)"/>`);
+  });
+
+  // Time axis, with sky and temperature above it
+  const step = W < 700 ? 12 : 3;
+  for (let t = t0; t <= t1; t += HOUR) {
+    const h = hourNum(t);
+    if (h % step) continue;
+    out.push(`<path d="M${x(t)} ${top}V${H - bottom}" stroke="var(${h ? '--grid' : '--axis'})"/>`);
+    if (x(t) > left + r && x(t) < W - 2 * r) {
+      txt(x(t), top - .5 * r, h ? hourOnly(t) : weekday(t), h ? '' : 'val', 'middle');
+      const w = nearest(data.weather?.hourly, t, 0);
+      if (w) {
+        out.push(`<g transform="translate(${x(t) - 2 * r} ${.1 * r})">${icon(w.weather_code, w.is_day).replace('class="icon"', `width="${1.75 * r}" height="${1.75 * r}"`)}</g>`);
+        txt(x(t), 1.4 * r, `${num(w.temperature_2m)}°`, 'val');
+      }
+    }
+  }
+
+  const hourly = inView(data.weather?.hourly), sea = inView(data.sea?.hourly);
+  const plots = [
+    { name: 'Tide', sub: 'Golden Beach, m', weight: 1.3, colour: '--tide', line: inView(data.tide?.points).map(p => [p.t, p.h]), over: inView(data.gauge).filter(p => p.level != null).map(p => [p.t, p.level]), area: true, floor: null, dp: 1 },
+    { name: 'Waves', sub: 'Offshore, m', weight: 1.1, colour: '--wave', line: sea.map(p => [p.t, p.wave_height]), over: inView(data.buoy).map(p => [p.t, p.hsig]), dirs: sea.map(p => [p.t, p.wave_direction]), area: true, floor: 1, dp: 1 },
+    { name: 'Wind', sub: `Speed and gusts, ${unit()}`, weight: 1.2, colour: '--wind', line: hourly.map(p => [p.t, +speed(p.wind_speed_10m)]), gust: hourly.map(p => [p.t, +speed(p.wind_gusts_10m)]), dirs: hourly.map(p => [p.t, p.wind_direction_10m]), floor: knots ? 10 : 20, dp: 0 },
+    { name: 'Rain', sub: 'Chance, %', weight: .7, colour: '--rain', bars: hourly.map(p => [p.t, p.precipitation_probability]), max: 100, dp: 0 },
+  ];
+  const gap = (W < 700 ? 2 : .9) * r, total = plots.reduce((s, p) => s + p.weight, 0);
+  const room = H - top - bottom - gap * (plots.length - .25);
+  let y0 = top + gap * (W < 700 ? .9 : .75);
+  for (const p of plots) {
+    const h = room * p.weight / total, y1 = y0 + h;
+    const strip = p.dirs ? .95 * r : 0; // arrows sit in their own band above the plot
+    const vals = [p.line, p.over, p.gust, p.bars].flatMap(s => (s ?? []).map(v => v[1])).filter(v => v != null);
+    const wide = W >= 700;
+    if (wide) { txt(0, y0 + r, p.name, 'name'); txt(0, y0 + 2.2 * r, p.sub); } else txt(left, y0 - .4 * r, p.name, 'name');
+    if (!vals.length) { txt(left + r, y0 + h / 2, 'Not available right now'); y0 = y1 + gap; continue; }
+    const max = p.max ?? niceMax(Math.max(...vals, p.floor ?? 0)), min = Math.min(0, Math.floor(Math.min(...vals) * 2) / 2);
+    const y = v => y1 - (v - min) / (max - min) * (h - strip);
+    for (const v of h - strip < 2.4 * r ? [min, max] : [min, (min + max) / 2, max]) {
+      out.push(`<path d="M${left} ${y(v)}H${W - right}" stroke="var(${v === min ? '--axis' : '--grid'})"/>`);
+      txt(left - .5 * r, y(v) + .3 * r, num(v, p.dp === 0 && v % 1 ? 1 : p.dp), 'num', 'end');
+    }
+    const path = s => s.filter(v => v[1] != null).map((v, i) => `${i ? 'L' : 'M'}${x(v[0]).toFixed(1)} ${y(v[1]).toFixed(1)}`).join('');
+    const stroke = (s, c, w, o = 1) => out.push(`<path d="${path(s)}" fill="none" stroke="var(${c})" stroke-width="${w}" opacity="${o}" stroke-linejoin="round" stroke-linecap="round"/>`);
+    if (p.bars) {
+      const w = Math.min(24, (x(t0 + HOUR) - x(t0)) - 2), k = Math.min(4, w / 2);
+      for (const [t, v] of p.bars) if (v && t < t1) {
+        const b = y(v), c = Math.min(k, y1 - b);
+        out.push(`<path d="M${x(t) - w / 2} ${y1}V${b + c}q0-${c} ${c}-${c}h${w - 2 * c}q${c} 0 ${c} ${c}V${y1}z" fill="var(${p.colour})"/>`);
+      }
+    }
+    if (p.area && p.line.length) out.push(`<path d="${path(p.line)}L${x(p.line.at(-1)[0])} ${y1}L${x(p.line[0][0])} ${y1}z" fill="var(${p.colour})" opacity=".12"/>`);
+    if (p.gust) stroke(p.gust, p.colour, 1.5, .5);
+    if (p.line) stroke(p.line, p.colour, 2.5);
+    if (p.over?.length) stroke(p.over, '--ink', 2);
+    p.dirs?.forEach(([t, d]) => {
+      if (d == null || hourNum(t) % step || x(t) < left + r || x(t) > W - r) return;
+      const s = .042 * r;
+      out.push(`<path transform="translate(${x(t)} ${y0 + .35 * r}) rotate(${d + 180}) scale(${s})" d="M0-9L6 7 0 3.500-6 7z" fill="var(--ink-2)"/>`);
+    });
+    if (p.name === 'Tide') for (const e of data.tide?.extremes ?? []) {
+      if (e.t < t0 + HOUR || e.t > t1 - HOUR) continue;
+      const cy = y(e.h);
+      out.push(`<circle cx="${x(e.t)}" cy="${cy}" r="${.28 * r}" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>`);
+      if (wide) txt(x(e.t), e.high ? cy - .55 * r : cy - .6 * r, `${num(e.h, 1)} m, ${clock(e.t)}`, 'val', 'middle');
+    }
+    y0 = y1 + gap;
+  }
+  const nx = x(now());
+  out.push(`<path d="M${nx} ${top - .2 * r}V${H - bottom}" stroke="var(--ink)" stroke-width="2"/>`);
+  out.push(`<path id="cross" d="M0 ${top}V${H - bottom}" stroke="var(--ink-2)" visibility="hidden"/>`);
+  box.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true">${out.join('')}</svg>`;
+  scale = { x, t0, t1, left, right, W };
+}
+function niceMax(v) {
+  const s = [1, 2, 3, 4, 5, 6, 8, 10];
+  const m = 10 ** Math.floor(Math.log10(v || 1));
+  return s.find(k => k * m >= v * 1.02) * m;
+}
+
+/* ---------- Tooltip and table ---------- */
+function readout(t) {
+  const w = nearest(data.weather?.hourly, t, 1800), s = nearest(data.sea?.hourly, t, 1800), h = tideAt(t);
+  return [
+    ['--tide', h == null ? '–' : `${num(h, 1)} m`, 'tide'],
+    ['--wave', s ? `${num(s.wave_height, 1)} m ${compass(s.wave_direction)}` : '–', s ? `waves, ${num(s.wave_period)} s` : 'waves'],
+    ['--wind', w ? `${speed(w.wind_speed_10m)} ${unit()} ${compass(w.wind_direction_10m)}` : '–', w ? `gusts ${speed(w.wind_gusts_10m)}` : 'wind'],
+    ['--rain', w ? `${num(w.precipitation_probability)}%` : '–', 'chance of rain'],
+  ];
+}
+let cursor = null;
+function point(t) {
+  if (!scale) return;
+  cursor = Math.max(scale.t0, Math.min(scale.t1, Math.round(t / HOUR) * HOUR));
+  const px = scale.x(cursor), line = $('cross'), tip = $('tip');
+  line.setAttribute('transform', `translate(${px} 0)`);
+  line.setAttribute('visibility', 'visible');
+  tip.innerHTML = `<b>${weekday(cursor)} ${hourOnly(cursor)}</b>` + readout(cursor).map(([c, v, l]) => `<div><i style="background:var(${c})"></i><strong>${v}</strong><span>${l}</span></div>`).join('');
+  tip.hidden = false;
+  const at = px + $('chart').offsetLeft, w = tip.offsetWidth;
+  tip.style.left = `${at + w + 24 > scale.W ? at - w - 12 : at + 12}px`;
+  tip.style.top = `${$('chart').offsetTop + 60}px`;
+}
+function unpoint() { cursor = null; $('tip').hidden = true; $('cross')?.setAttribute('visibility', 'hidden'); }
+$('chart').addEventListener('pointermove', e => {
+  if (!scale) return;
+  const px = e.clientX - $('chart').getBoundingClientRect().left;
+  if (px < scale.left) return unpoint();
+  point(scale.t0 + (px - scale.left) / (scale.W - scale.left - scale.right) * (scale.t1 - scale.t0));
+});
+$('chart').addEventListener('pointerleave', unpoint);
+$('chart').addEventListener('blur', unpoint);
+$('chart').addEventListener('keydown', e => {
+  const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (d) { e.preventDefault(); point((cursor ?? now()) + d * HOUR); }
+});
+function drawTable() {
+  const start = Math.floor(now() / HOUR) * HOUR;
+  $('hours').innerHTML = `<table><thead><tr><th>Time</th><th>Tide</th><th>Waves</th><th>Wind</th><th>Rain chance</th><th>Temp</th></tr></thead><tbody>${
+    [...Array(AHEAD + 1)].map((_, i) => {
+      const t = start + i * HOUR, w = nearest(data.weather?.hourly, t, 0);
+      const [a, b, c, d] = readout(t);
+      return `<tr><th>${weekday(t)} ${hourOnly(t)}</th><td>${a[1]}</td><td>${b[1]}${b[1] === '–' ? '' : b[2].slice(5)}</td><td>${c[1]}${w ? `, ${c[2]}` : ''}</td><td>${d[1]}</td><td>${w ? num(w.temperature_2m) + '°' : '–'}</td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+/* ---------- Beaches and week ---------- */
+function relation(wind, faces) {
+  const off = Math.abs(((wind - faces + 540) % 360) - 180);
+  return off < 60 ? 'onshore' : off > 120 ? 'offshore' : 'cross';
+}
+const SAY = { onshore: 'Onshore', offshore: 'Offshore', cross: 'Cross-shore' };
+function drawBeaches() {
+  const c = data.weather?.cur;
+  if (!c) return $('beaches').innerHTML = waiting('', 'weather');
+  const next = data.weather.hourly.filter(h => h.t >= Math.floor(now() / HOUR) * HOUR).slice(0, 13);
+  $('beaches').innerHTML = `<table><thead><tr><th>Beach</th><th>Now</th><th><div class="strip">${next.map((h, i) => `<span>${i % 3 ? '' : hourOnly(h.t).replace(' ', '')}</span>`).join('')}</div></th></tr></thead><tbody>${
+    BEACHES.map(b => `<tr><th scope="row">${b.name}</th><td>${SAY[relation(c.wind_direction_10m, b.faces)]}${c.wind_speed_10m < LIGHT_WIND ? ', light' : ''}</td><td><div class="strip">${
+      next.map(h => { const k = relation(h.wind_direction_10m, b.faces); return `<i class="${k}" title="${hourOnly(h.t)}: ${SAY[k]}, ${speed(h.wind_speed_10m)} ${unit()} ${compass(h.wind_direction_10m)}"></i>`; }).join('')}</div></td></tr>`).join('')}</tbody></table>`;
+}
+function drawWeek() {
+  if (!data.weather) return $('week').innerHTML = waiting('', 'weather');
+  const start = data.weather.daily.findIndex(d => dayKey(d.t + HOUR) === dayKey(now()));
+  $('week').innerHTML = `<div class="days">${data.weather.daily.slice(start, start + 7).map((d, i) => {
+    const waves = (data.sea?.hourly ?? []).filter(h => h.t >= d.t && h.t < d.t + 86400).map(h => h.wave_height);
+    const highs = (data.tide?.extremes ?? []).filter(e => e.high && e.t >= d.t && e.t < d.t + 86400);
+    // The daily code is the worst hour, day or night; show the worst hour from 9 am to 5 pm instead.
+    const light = data.weather.hourly.filter(h => h.t >= d.t + 9 * HOUR && h.t <= d.t + 17 * HOUR).map(h => h.weather_code);
+    return `<div class="day"><h3>${i ? weekday(d.t + HOUR) : 'Today'}</h3>
+      <p class="temps">${icon(light.length ? Math.max(...light) : d.weather_code)}${num(d.temperature_2m_max)}° <span>${num(d.temperature_2m_min)}°</span></p>
+      <p><span>Rain</span> ${num(d.precipitation_probability_max)}%</p>
+      <p><span>Wind</span> ${speed(d.wind_speed_10m_max)} ${unit()} ${arrow(d.wind_direction_10m_dominant, '.8em')}</p>
+      <p><span>Waves</span> ${waves.length ? `${num(Math.max(...waves), 1)} m` : '–'}</p>
+      ${highs.map(e => `<p><span>High</span> ${clock(e.t)}</p>`).join('') || '<p><span>High</span> –</p>'}</div>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- Header, footer, controls ---------- */
+function drawSummary() {
+  const bits = [], n = tideNow(), s = surfNow(), c = data.weather?.cur;
+  if (n?.next[0]) bits.push(`${n.rising ? 'High' : 'Low'} tide at ${clock(n.next[0].t)}`);
+  if (s?.dir != null) bits.push(`${num(s.h, 1)} m waves from the ${longName(s.dir).replace('erly', '')}`);
+  if (c) bits.push(`${speed(c.wind_speed_10m)} ${unit()} ${longName(c.wind_direction_10m)}`);
+  if (bits.length) $('summary').textContent = bits.join(', ') + '.';
+}
+function drawSources() {
+  const all = Object.entries(SOURCES).map(([k, [name]]) => ({ name, ...status[k] }));
+  const failed = all.filter(s => s.error), oldest = Math.min(...all.filter(s => !s.error).map(s => s.at ?? 0));
+  $('sources').innerHTML = failed.map(s => `<span class="fail">${s.name}: not available, retrying${s.at ? ` (last update ${clock(s.at)})` : ''}</span>`).join('')
+    + (oldest > 0 && oldest < Infinity ? `<span>${failed.length ? 'Other feeds' : 'All feeds'} checked at ${clock(oldest)}</span>` : '<span>Some feeds are loading</span>');
+}
+function drawTheme() {
+  const pick = store.get('theme', 'auto'), d = today(), t = now();
+  const night = d ? t < d.sunrise || t > d.sunset : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = pick === 'auto' ? (night ? 'dark' : 'light') : pick;
+  $('theme').textContent = `Theme: ${pick}`;
+}
+function draw() {
+  drawTheme(); drawSummary(); drawTide(); drawSurf(); drawWind(); drawWeather();
+  drawBeaches(); drawWeek(); drawSources();
+  if (!$('hours').hidden) drawTable();
+  unpoint(); drawChart();
+}
+$('unit').onclick = () => { knots = !knots; store.set('unit', knots ? 'kn' : 'kmh'); $('unit').textContent = knots ? 'Knots' : 'km/h'; draw(); };
+$('unit').textContent = knots ? 'Knots' : 'km/h';
+$('theme').onclick = () => { store.set('theme', { auto: 'light', light: 'dark', dark: 'auto' }[store.get('theme', 'auto')]); draw(); };
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+$('full').hidden = !document.fullscreenEnabled;
+$('table').onclick = () => {
+  const on = $('hours').hidden;
+  $('hours').hidden = !on; $('chart').hidden = on;
+  $('table').setAttribute('aria-pressed', on);
+  $('table').textContent = on ? 'Show as chart' : 'Show as table';
+  draw();
+};
+
+async function refresh(onlyFailed = false) {
+  const due = Object.entries(SOURCES).filter(([k]) => !onlyFailed || status[k]?.error);
+  await Promise.all(due.map(async ([k, [, load]]) => {
+    try {
+      data[k] = await load();
+      if (data.tide) data.tide = calibrate(data.tide, data.gauge);
+      status[k] = { at: now() };
+    } catch (e) { console.warn(k, e); status[k] = { error: true, at: status[k]?.at }; }
+    draw();
+  }));
+}
+let lock;
+async function stayAwake() { // stops a wall display from sleeping, where supported
+  try { lock ??= await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } catch { /* not allowed */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); refresh(); } });
+new ResizeObserver(() => { unpoint(); drawChart(); }).observe($('chart'));
+
+let minute;
+function tick() {
+  const t = now();
+  $('time').textContent = clock(t);
+  $('date').textContent = fullDate(t);
+  if (minute !== undefined && minute !== clock(t) && cursor == null) draw();
+  minute = clock(t);
+}
+const opened = Date.now();
+tick(); setInterval(tick, 1000);
+refresh(); setInterval(refresh, REFRESH_MS);
+setInterval(() => refresh(true), 60 * 1000);
+stayAwake();
+// Reload once a day so a wall display picks up new versions of this page.
+setInterval(() => { if (Date.now() - opened > 20 * HOUR * 1000 && hourNum(now()) === 3 && navigator.onLine) location.reload(); }, 60 * 1000);
