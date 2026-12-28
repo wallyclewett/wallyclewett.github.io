@@ -2,7 +2,7 @@
 // a paddler paddling, and a boat with the wind in its sails. Each is a function of time on a 48 by 48 grid,
 // in one ink at a few strengths, so it suits a disc of any colour.
 import BREAKER from './breaker.js';
-const { sin, cos, acos, atan2, hypot, min, max, floor, PI } = Math, TAU = 2 * PI, DEG = PI / 180;
+const { sin, cos, acos, atan2, hypot, min, max, floor, abs, PI } = Math, TAU = 2 * PI, DEG = PI / 180;
 
 /* ---------- Tools ---------- */
 // A smooth path through a table of poses. Each row starts with its moment. With `lap`, what a full turn adds to each number, it loops from 1 back to 0.
@@ -96,24 +96,54 @@ function paddle(c, t) {
 }
 
 /* ---------- Sailing ---------- */
-// Cloth moves like a flag: a wave runs from the mast to the free edge, growing as it goes.
+// A dinghy on a reach, worked out in three dimensions: x ahead, y up, z towards us, with the wind on our side. Sails that are drawing
+// well hold one full curve, so they keep still. The hull rides the waves, and the water and the air run past.
+const RUN = 19; // how far the water slides by in a second
+const chop = x => 1.1 * sin(TAU * x / 40) + .3 * sin(TAU * x / 14.3 + 1), chance = i => abs(sin(i * 127.1) * 437.5) % 1;
 function sail(c, t) {
-  const swing = TAU * t / 3.6, wind = .8 + .2 * sin(TAU * t / 5.3), ripple = (u, v, waves = .95) => wind * u ** 1.3 * sin(TAU * (waves * u + .5 * v - .95 * t)), mix = (a, b, u) => a + (b - a) * u;
-  c.save(); c.translate(24, 36 + .7 * sin(swing + 1.2)); c.rotate(3.4 * sin(swing) * DEG); c.translate(-24, -36);
-  // u runs from the edge on the mast or the stay to the free edge, v from the foot to the head.
-  const main = (u, v) => { const wide = 18.6 * (1 - v) ** .76, r = ripple(u, v) * (1 - v) ** .6; return [24.4 - wide * u + 2.1 * r * u, 30.2 - 25 * v + .9 * u * (1 - v) + 1.5 * r + 1.2 * sin(PI * u) * (1 - v) ** 2]; };
-  const jib = (u, v) => { const r = ripple(u, v + .4, .7) * (1 - v) ** .8, full = 2.4 * sin(PI * v) * u; return [mix(mix(42.4, 27, v), mix(27, 27, v), u) - 2 * r * u + full, mix(mix(31, 8.6, v), mix(29.8, 8.6, v), u) + 1.4 * r + 1.1 * sin(PI * u) * (1 - v) ** 2]; };
-  const cloth = (c, f) => { for (let i = 0; i <= 10; i++) c[i ? 'lineTo' : 'moveTo'](...f(0, i / 10)); for (let i = 20; i >= 0; i--) c.lineTo(...f(1, i / 20)); for (let i = 12; i >= 0; i--) c.lineTo(...f(i / 12, 0)); c.closePath(); };
-  const seam = (c, f, v) => { for (let i = 0; i <= 16; i++) c[i ? 'lineTo' : 'moveTo'](...f(i / 16, v)); };
-  fill(c, .6, c => cloth(c, jib)); fill(c, 1, c => cloth(c, main));
-  c.globalCompositeOperation = 'destination-out'; c.globalAlpha = .75; c.lineWidth = 1; c.lineCap = 'butt';
-  c.beginPath(); for (const v of [.3, .58]) { seam(c, main, v); seam(c, jib, v); } c.stroke(); c.globalCompositeOperation = 'source-over';
-  fill(c, 1, c => {
-    limb(c, [[24.7, 33, .8], [24.7, 4.4, .6]]);
-    c.moveTo(6.4, 33); c.lineTo(43.6, 33); c.quadraticCurveTo(40.6, 39, 36, 42); c.lineTo(12.6, 42); c.quadraticCurveTo(8, 39.4, 6.4, 33); c.closePath();
+  const gust = .5 + .36 * sin(TAU * t / 7.6) + .14 * sin(TAU * t / 3.3 + 1), gone = RUN * t, top = x => 37 - chop(x + gone);
+  const [bow, middle, stern] = [32, 21, 10].map(x => chop(x + gone)), rise = .5 * middle + .25 * (bow + stern);
+  const [ch, sh, cp, sp, cw, sw] = [13 + 5 * gust, 2.5 + .55 * atan2(bow - stern, 22) / DEG, -26].flatMap(a => [cos(a * DEG), sin(a * DEG)]);
+  const at = ([x, y, z]) => { // lean away from us, lift the bow, then turn a little away
+    [y, z] = [y * ch + z * sh, z * ch - y * sh]; [x, y] = [x * cp - y * sp, x * sp + y * cp];
+    return [22.8 + .8 * gust + x * cw - z * sw, 37 - rise - y];
+  };
+  const line = (f, n, first = 'moveTo') => { for (let i = 0; i <= n; i++) c[i ? 'lineTo' : first](...f(i / n)); };
+  const cut = (strength, width, draw) => { c.globalCompositeOperation = 'destination-out'; c.globalAlpha = strength; c.lineWidth = width; c.beginPath(); draw(c); c.stroke(); c.globalCompositeOperation = 'source-over'; };
+  fill(c, .45, c => { // wind in the air, behind the sails
+    for (const [y, late, long] of [[9, 0, 14], [16.5, .37, 17], [25, .7, 14]]) {
+      const p = t / 2.1 + late, x0 = 50 - 82 * (p - floor(p)), edge = side => u => { const x = x0 + long * u; return [x, y + 1.1 * sin(x / 6) + side * .52 * sin(PI * u ** .6)]; };
+      line(edge(1), 10); line(u => edge(-1)(1 - u), 10, 'lineTo'); c.closePath();
+    }
   });
-  c.restore();
-  erase(c, .55, water(t, 38.4)); behind(c, .28, water(t, 38.4)); behind(c, .2, water(t * .8 + 3, 43));
+  // A sail: u runs from the edge on the mast or the stay to the free edge, v from the foot to the head.
+  const sailcloth = (tack, head, foot, angle, round) => (u, v) => {
+    const wide = foot * (.97 * (1 - v) ** round + .03), a = (angle + 12 * v) * DEG, belly = (1.1 + .23 * gust) * wide * u ** .8 * (1 - u) * (1 - .4 * u);
+    return at([0, 1, 2].map(i => tack[i] + (head[i] - tack[i]) * v - [cos(a) * wide * u + sin(a) * belly, 0, sin(a) * wide * u + cos(a) * belly][i]));
+  };
+  for (const [f, strength] of [[sailcloth([15.6, 5.4, 0], [-.3, 28, 0], 13, 15, .94), .68], [sailcloth([1.4, 6.6, 0], [-1, 32.6, 0], 13.8, 12, .68), 1]]) {
+    const whole = c => { line(v => f(0, v), 4); line(v => f(1, 1 - v), 16, 'lineTo'); line(u => f(1 - u, 0), 10, 'lineTo'); c.closePath(); };
+    erase(c, 1, whole); fill(c, strength, whole); cut(.45, .8, () => { for (const v of [.24, .48, .72]) line(u => f(u, v), 12); });
+  }
+  const mast = [[1.4, 4, 0], [-1.1, 34, 0]].map(at);
+  erase(c, 1, c => limb(c, mast.map(p => [...p, 1.1])));
+  fill(c, 1, c => {
+    limb(c, [[...mast[0], .7], [...mast[1], .5]]);
+    const flag = side => u => at([-1.1 - 6.2 * u, 33.2 + side * (1 - u) + .5 * u * sin(TAU * (u - 1.4 * t)), -1.6 * u]); line(flag(-1), 8); line(u => flag(1)(1 - u), 8, 'lineTo'); c.closePath();
+    line(s => at([-14.6 + 31.6 * s, 3.3 + 1.9 * s ** 2.4, 3.3 * (1 - s ** 3) ** .7]), 14); line(s => at([13.6 - 27.4 * s, -1.7 * sin(PI * (.95 - .85 * s)), 1.6 * s]), 12, 'lineTo'); c.closePath(); // the hull
+  });
+  const sea = (y, k) => c => { c.moveTo(-1, 49); for (let x = -1; x <= 49; x += 1.5) c.lineTo(x, y - chop(k * (x + gone) + 9 * (1 - k))); c.lineTo(49, 49); c.closePath(); };
+  erase(c, .6, sea(37, 1));
+  // White water: thrown up at the bow, it stays put on the water, so it slides back along the hull and thins out behind.
+  const stem = at([13.2, 0, 0])[0], met = (stem + gone) / 40 - .1, since = met - floor(met), big = .7 + .6 * chance(floor(met)), lump = (w, long) => abs(sin(PI * w / long + .7 * sin(w / 9))) ** .6;
+  const foam = x => { const far = stem + 2.4 - x; return ease(0, 3.4, far) * (1 + 2.6 * (.5 + .5 * sin(TAU * ((x + gone) / 40 - .2))) * (1 - ease(2, 17, far)) + .5 * (1 - ease(3, 24, far))) * (1 - .8 * ease(24, 44, far)); };
+  const run = stem + 4.4, crest = u => { const x = stem + 2.4 - run * u; return [x, top(x) + .3 - foam(x) * (.3 + .7 * lump(x + gone, 5.4))]; }, under = u => { const x = run * u - 2; return [x, top(x) + .3 + .9 * foam(x) ** .5 * (.35 + .65 * lump(x + gone + 2, 6.7))]; };
+  cut(1, 1.5, () => line(crest, 70));
+  fill(c, 1, c => { line(crest, 70); line(under, 70, 'lineTo'); c.closePath(); splash(c, [stem + 2.2, top(stem) - .6], since / .36, 1.05 * big, .5); splash(c, [stem + 3.4, top(stem) - .2], (since - .05) / .3, .8 * big, .9); });
+  fill(c, .5, c => { // glints on the water, nearer ones faster
+    for (const [y, quick, long, first] of [[42, 1.12, 5, 0], [45.6, 1.4, 7, 11]]) for (let i = 0; i < 3; i++) { const x = 58 - (gone * quick + i * 23 + first) % 69, Y = y - .5 * chop(x + gone); c.moveTo(x, Y); c.quadraticCurveTo(x + long / 2, Y - 1.5, x + long, Y); c.quadraticCurveTo(x + long / 2, Y - .3, x, Y); }
+  });
+  behind(c, .28, sea(37, 1)); behind(c, .2, sea(43.4, .8));
 }
 
 /* ---------- Surfing ---------- */
@@ -151,7 +181,7 @@ function surf(c, t) {
 }
 
 /* ---------- On the page ---------- */
-const DO = { surf, swim, paddle, sail }, STILL = { surf: 3.35, swim: 2.02, paddle: .35, sail: .6 }; // the moment to show people who prefer no movement
+const DO = { surf, swim, paddle, sail }, STILL = { surf: 3.35, swim: 2.02, paddle: .35, sail: .95 }; // the moment to show people who prefer no movement
 export const activityIcon = name => `<canvas class="act" data-do="${name}" aria-hidden="true"></canvas>`;
 export function draw(c, name, t, ink) {
   c.save(); c.fillStyle = ink;

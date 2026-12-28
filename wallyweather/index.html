@@ -28,8 +28,9 @@
   <div class="clock"><div><time id="time"></time><p id="date"></p></div><div id="sky-now"></div></div>
   <ul id="rises" class="rises" aria-label="Sun and moon"></ul>
   <div id="gold" class="gold"><span id="glow"></span><p id="glow-when"></p><p id="glow-wait"></p></div>
+  <button id="clouds" class="clouds" type="button"></button>
   <div id="stats" class="stats" aria-live="off"></div>
-  <p class="photo-credit">Contains modified <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> data 2026</p>
+  <p class="photo-credit">Contains modified <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> data 2026<span>. Clouds: JMA, NOAA</span></p>
 </aside>
 
 <main>
@@ -44,7 +45,7 @@
   <div id="hours" class="hours" tabindex="0" role="region" aria-label="Every hour, as a table" hidden></div>
   <footer>
     <p id="sources"></p>
-    <p class="credit">Check <a href="https://www.bom.gov.au/qld/warnings/">BOM warnings</a> and <a href="https://beachsafe.org.au/">BeachSafe</a> before you go. Data: <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://www.data.qld.gov.au/">Queensland Government</a> (CC BY 4.0, tides adapted), <a href="https://mesonet.agron.iastate.edu/">Iowa State University</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
+    <p class="credit">Check <a href="https://www.bom.gov.au/qld/warnings/">BOM warnings</a> and <a href="https://beachsafe.org.au/">BeachSafe</a> before you go. Data: <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://www.data.qld.gov.au/">Queensland Government</a> (CC BY 4.0, tides adapted), <a href="https://mesonet.agron.iastate.edu/">Iowa State University</a>, <a href="https://registry.opendata.aws/noaa-himawari/">Himawari-9</a> (JMA via NOAA, clouds adapted), © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
   </footer>
 </main>
 <script type="module" src="app.js"></script>

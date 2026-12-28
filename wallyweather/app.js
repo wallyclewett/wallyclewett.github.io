@@ -9,6 +9,7 @@ import { seaside } from './map.js';
 import { board } from './board.js';
 import { weatherIcon, skyName, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, glowIcon, controlIcon } from './icons.js';
 import { activityIcon, play } from './action.js';
+import { canCloud } from './clouds.js';
 import { HOUR, DAY, at12, clock, fullDate, weekday, shortDay, hourOf, midnight, span, compass, num, units, speed, unit } from './format.js';
 
 const $ = id => document.getElementById(id);
@@ -109,7 +110,7 @@ const fill = (id, html) => { const e = $(id); if (e.was !== html) e.innerHTML = 
 const face = (id, html, name) => { const b = $(id); if (b.title !== name) { b.innerHTML = html; b.title = name; b.setAttribute('aria-label', name); } };
 
 /* ---------- Left: now, or whichever hour you point at ---------- */
-const map = seaside($('map')), chart = board($('board'), look, turn);
+const map = seaside($('map'), when => { $('clouds').querySelector('b').textContent = when; }), chart = board($('board'), look, turn);
 const stat = (name, icon, value, a, b) => `<div class="stat">${icon}<p class="value"><span class="unseen">${name}: </span>${value}</p><p class="more"><b>${a}</b>${b ? `<span>${b}</span>` : ''}</p></div>`;
 function drawNow() {
   const live = cursor == null, t = cursor ?? m.now, r = reading(m, cursor), { h, wind, wave, temp } = r;
@@ -217,6 +218,7 @@ function drawTheme() {
 function draw() {
   drawTheme();
   m = think();
+  map.know({ water: data.buoy?.findLast(o => o.sst != null)?.sst, air: reading(m, null).temp });
   $('day').className = 'day'; // it only slides in when the day changes
   drawDay(); drawNow(); drawSources(); drawTable();
   if ($('hours').hidden) chart.draw(m);
@@ -229,6 +231,15 @@ names(); fullName(); face('table', controlIcon('table'), 'Show as a table');
 $('unit').onclick = () => { units.knots = !units.knots; store.set('unit', units.knots ? 'kn' : 'kmh'); names(); draw(); };
 $('theme').onclick = () => { store.set('theme', { auto: 'light', light: 'dark', dark: 'auto' }[store.get('theme', 'auto')]); draw(); };
 $('other').onclick = () => go(1 - day);
+// Clouds stay as you left them, except on a phone, where they start off to save data.
+let cloudy = false;
+function setClouds(yes) {
+  cloudy = yes; $('clouds').classList.toggle('on', yes);
+  face('clouds', `${controlIcon(yes ? 'cloudy' : 'cloud')}<b></b>`, yes ? 'Hide the clouds' : 'Show the clouds, from the satellite');
+  map.zoom(yes);
+}
+$('clouds').onclick = () => { setClouds(!cloudy); store.set('clouds', cloudy ? 'on' : 'off'); };
+$('clouds').hidden = !canCloud;
 $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 $('full').hidden = !document.fullscreenEnabled;
 document.addEventListener('fullscreenchange', fullName);
@@ -271,18 +282,19 @@ async function stayAwake() { // stops the display from sleeping, where supported
   if (saver) return;
   try { lock ??= await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } catch { /* not allowed */ }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); refresh(); draw(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); refresh(); map.refresh(); draw(); } });
 // After sleep or a dropout, try again as soon as the connection returns.
-addEventListener('online', () => refresh((s, k) => s.error || isDue(s, k)));
+addEventListener('online', () => { refresh((s, k) => s.error || isDue(s, k)); map.refresh(true); });
 const opened = Date.now();
 let minute = '';
 setInterval(() => {
   const t = clock(now());
   if (minute !== t) { minute = t; if (cursor == null) draw(); }
 }, 1000);
+setClouds(canCloud && store.get('clouds') === 'on' && innerWidth >= 560);
 draw(); refresh(saver ? isDue : () => true); // a screensaver can start many times a day, so it only asks for what's due
 document.fonts.ready.then(soon); // words change size when their font arrives
-setInterval(() => refresh(), 60 * 1000);
+setInterval(() => { refresh(); map.refresh(); }, 60 * 1000);
 stayAwake();
 // Reload once a day, at 3 am, so an always-on display picks up new versions of this page.
 setInterval(() => { if (Date.now() - opened > 20 * HOUR * 1000 && Math.floor(hourOf(now())) === 3 && navigator.onLine) location.reload(); }, 60 * 1000);
