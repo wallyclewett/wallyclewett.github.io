@@ -2,7 +2,7 @@ import { loadWeather, loadWind, loadRain, loadAirport, loadMonth, loadSea, loadB
 import { BEACHES } from './beaches.js';
 import { loadTide, settle } from './tide.js';
 import { build, nearest, peak } from './local.js';
-import { sun, sunHeight } from './model.js';
+import { sun, moon, moonAt, sunHeight } from './model.js';
 import { plan } from './rules.js';
 import { describe, because, whyNot, uvBand, coverUp, DO } from './words.js';
 import { seaside } from './map.js';
@@ -65,16 +65,16 @@ let queued;
 const soon = () => { queued ??= setTimeout(() => { queued = null; draw(); }, 60); };
 
 /* ---------- Everything worked out from the feeds ---------- */
-let m = null, tideKey = [], tide = null, cursor = null;
+let m = null, tideKey = [], tide = null, cursor = null, day = 0; // the day on show: 0 today, 1 tomorrow
 function think() {
   const t = now(), t0 = midnight(t);
   if (data.tide && (tideKey[0] !== data.tide || tideKey[1] !== data.gauge)) { tide = settle(data.tide, data.gauge); tideKey = [data.tide, data.gauge]; }
   const f = build(data, s => tide?.level(s) ?? null, t, t0 - 3 * HOUR, t0 + 51 * HOUR);
-  const days = [t0, t0 + DAY].map(start => ({ start, ...sun(start) }));
-  for (const d of days) d.peak = peak(d, f.hours, data.airport);
+  const days = [t0, t0 + DAY].map(start => ({ start, ...sun(start), moon: moon(start) }));
+  for (const d of days) Object.assign(d, { peak: peak(d, f.hours, data.airport), words: describe(d, f.hours, t) });
   const plans = days.map(d => plan(d, f.at, BEACHES, t));
   const next = tide?.turns.find(e => e.t > t);
-  return { t0, now: t, f, days, plans, tide, airport: data.airport, buoy: data.buoy, cursor, rising: next?.high };
+  return { t0, now: t, f, days, day, plans, tide, airport: data.airport, buoy: data.buoy, cursor, rising: next?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
 }
 // Conditions at any time: measured where there's a reading, forecast where there isn't.
 // The airport is 25 km north, and gives no direction in light, shifting winds.
@@ -89,11 +89,13 @@ function reading(t, live) {
   };
 }
 
+// Leaves things be when nothing changed, so icons keep moving smoothly.
+const fill = (id, html) => { const e = $(id); if (e.was !== html) e.innerHTML = e.was = html; };
 // A button's picture, and its name for the tooltip and screen readers.
 const face = (id, html, name) => { const b = $(id); if (b.title !== name) { b.innerHTML = html; b.title = name; b.setAttribute('aria-label', name); } };
 
 /* ---------- Left: now, or whichever hour you point at ---------- */
-const map = seaside($('map')), chart = board($('board'), look);
+const map = seaside($('map')), chart = board($('board'), look, turn);
 const stat = (name, icon, value, a, b) => `<div class="stat">${icon}<p class="value"><span class="unseen">${name}: </span>${value}</p><p class="more"><b>${a}</b>${b ? `<span>${b}</span>` : ''}</p></div>`;
 function drawNow() {
   const live = cursor == null, t = cursor ?? now(), r = m.look = reading(t, live), { h, wind, wave, temp } = r;
@@ -101,7 +103,7 @@ function drawNow() {
   $('date').textContent = live ? fullDate(t) : `${midnight(t) === m.t0 ? 'Today' : t >= m.t0 + 2 * DAY ? weekday(t) : 'Tomorrow'}, ${t < now() ? 'earlier' : 'forecast'}`;
   $('sky-now').innerHTML = h.code == null ? '' : weatherIcon(h.code, sunHeight(t) > -1) + `<span>${skyName(h.code)}</span>`;
   if (live || !$('logo').firstChild) $('logo').innerHTML = sockIcon(wind?.speed ?? 12);
-  const next = m.tide?.turns.find(e => e.t > t), day = (m.tide?.turns ?? []).filter(e => Math.abs(e.t - t) < 14 * HOUR).map(e => e.h), lo = Math.min(...day, r.tide ?? 9), hi = Math.max(...day, r.tide ?? 0);
+  const next = m.tide?.turns.find(e => e.t > t), near = (m.tide?.turns ?? []).filter(e => Math.abs(e.t - t) < 14 * HOUR).map(e => e.h), lo = Math.min(...near, r.tide ?? 9), hi = Math.max(...near, r.tide ?? 0);
   const sst = data.buoy?.findLast(o => o.sst != null)?.sst, uv = h.uv == null ? null : Math.max(0, Math.round(h.uv)), band = uv == null ? { key: 'none' } : uvBand(uv), none = 'Not available';
   $('stats').innerHTML = [
     stat('Temperature', thermoIcon(temp), temp == null ? '–' : `${num(temp)}°`, temp == null ? none : `Feels like ${num(r.feels ?? temp)}°`, r.humidity == null ? '' : `Humidity ${num(r.humidity)}%`),
@@ -109,9 +111,10 @@ function drawNow() {
     stat('Tide', tideIcon(r.tide == null ? .5 : (r.tide - lo) / (hi - lo || 1), next?.high), r.tide == null ? '–' : `${num(r.tide, 1)}<small>m</small>`, next ? `${next.high ? 'Rising' : 'Falling'} to ${num(next.h, 1)} m` : none, next ? `${next.high ? 'High' : 'Low'} at ${at12(next.t)}` : ''),
     stat('Waves', waveIcon(), wave ? `${num(wave.h, 1)}<small>m</small>` : '–', wave ? `${num(wave.period)} seconds, ${compass(wave.dir)}` : none, live && sst != null ? `Water ${num(sst)}°` : ''),
   ].join('');
-  // Pins mark the plan's beaches: today's, or tomorrow's once today is done.
-  const left = m.plans[0].filter(p => !p.none && !p.over), pins = left.length ? left : m.plans[1].filter(p => !p.none);
-  map.draw({ wind, waves: wave, pins });
+  // Sun and moon for the day in view. Once a month or so the moon doesn't rise, or set, until the day after: then say which.
+  const d = m.days.findLast(d => t >= d.start), rise = (name, at, age) => `<li>${horizonIcon(name.toLowerCase(), age)}<b>${at12(at)}</b><span>${name}${at < d.start + DAY ? '' : ` ${shortDay(at)}`}</span></li>`;
+  fill('rises', rise('Sunrise', d.rise) + rise('Sunset', d.set) + rise('Moonrise', d.moon.rise, moonAt(d.moon.rise).age) + rise('Moonset', d.moon.set, moonAt(d.moon.set).age));
+  map.draw({ wind, waves: wave, pins: m.plans[day].filter(p => !p.none && !p.over) }); // pins mark where the plan goes
 }
 let looking;
 function look(t) {
@@ -120,35 +123,48 @@ function look(t) {
   looking ??= requestAnimationFrame(() => { looking = null; drawNow(); chart.mark(cursor, m.look); });
 }
 
-/* ---------- Top right: each day and its plan ---------- */
+/* ---------- Top right: the day and its plan, and a card for the other day ---------- */
 const fact = (icon, text, name) => `<li title="${name}">${icon}<span class="unseen">${name}: </span>${text}</li>`;
+const isOn = p => p.from <= m.now && !p.over, when = p => isOn(p) ? `Now to ${at12(p.to)}` : span(p.from, p.to);
 function row(p) {
   if (p.none) return `<li class="skip"><span class="disc none">${activityIcon(p.activity)}</span><p class="when"><b>No ${p.activity}</b></p><p class="what"><span>${whyNot(p)}</span></p></li>`;
-  const on = p.from <= m.now && !p.over, soonest = p.from - m.now, wait = Math.round(soonest / 60);
-  const state = p.over ? 'Earlier today' : on ? 'On now' : wait <= 90 ? `In ${wait} min` : p.pick ? 'Best of the day' : hours(p.to - p.from);
+  const wait = Math.round((p.from - m.now) / 60);
+  const state = p.over ? 'Earlier today' : isOn(p) ? 'On now' : wait <= 90 ? `In ${wait} min` : p.pick ? 'Best of the day' : hours(p.to - p.from);
   return `<li class="go ${p.rating.toLowerCase()}${p.pick ? ' pick' : ''}${p.over ? ' over' : ''}"><span class="disc ${p.rating.toLowerCase()}">${activityIcon(p.activity)}</span>
-    <p class="when"><b>${on ? `Now to ${at12(p.to)}` : span(p.from, p.to)}</b><span>${state}</span></p><p class="what"><b>${DO[p.activity]} at ${p.beach.name}</b><span>${because(p, m.airport)}</span></p><p class="tag">${p.rating}</p></li>`;
+    <p class="when"><b>${when(p)}</b><span>${state}</span></p><p class="what"><b>${DO[p.activity]} at ${p.beach.name}</b><span>${because(p, m.airport)}</span></p><p class="tag">${p.rating}</p></li>`;
 }
 const hours = s => { const h = s / HOUR; return h === 1 ? '1 hour' : `${Math.floor(h) || ''}${h % 1 ? '½' : ''} hours`; };
-let shown = '';
-function drawDays() {
-  const html = m.days.map((d, i) => {
-    const w = describe(d, m.f.hours, m.now), wait = !data.wind && !status.wind?.error, blank = m.plans[i].every(p => p.none && !p.steps.length);
-    return `<section class="day" aria-labelledby="day-${i}"><header>${w.code == null ? '' : weatherIcon(w.code, !w.night)}
-      <h2 id="day-${i}">${i ? 'Tomorrow' : 'Today'}<span>${weekday(d.start + HOUR)}</span></h2>
-      <p class="words">${w.sky ?? (status.weather?.error ? 'Weather not available right now.' : 'Loading…')}</p>
-      ${w.max == null ? '' : `<p class="temps"><b>${num(w.max)}°</b><span>${num(w.min)}°</span></p>`}</header>
-      <ul class="facts">${w.rain == null ? '' : fact(dropIcon(), `${Math.round(w.rain * 20) * 5}%`, w.night ? 'Chance of rain tonight' : 'Chance of rain, daytime')}${d.peak ? fact(sockIcon(d.peak.speed), `${speed(d.peak.speed)} ${unit()} ${compass(d.peak.dir)}, ${at12(d.peak.t)}`, `Strongest wind, ${d.peak.seen ? 'measured' : 'forecast'}`) : ''}${fact(horizonIcon(true), at12(d.rise), 'Sunrise')}${fact(horizonIcon(false), at12(d.set), 'Sunset')}${w.uv == null ? '' : fact(`<i class="uv uv-${uvBand(w.uv).key}">UV</i>`, num(w.uv), 'Highest UV')}</ul>
-      ${wait || blank ? `<p class="no-plan">${wait ? 'Working out the plan…' : 'No plan yet: it needs the wind, weather and wave forecasts.'}</p>` : `<ol class="plan">${m.plans[i].map(row).join('')}</ol>`}</section>`;
-  }).join('');
-  if (html !== shown) { $('days').innerHTML = html; shown = html; } // leave it be, so icons keep moving smoothly
+const dayName = i => i ? 'Tomorrow' : 'Today', gust = d => `${speed(d.peak.speed)} ${unit()} ${compass(d.peak.dir)}, ${at12(d.peak.t)}`;
+function drawDay() {
+  const d = m.days[day], w = d.words, plan = m.plans[day], wait = !data.wind && !status.wind?.error, blank = plan.every(p => p.none && !p.steps.length);
+  fill('day', `<header>${w.code == null ? '' : weatherIcon(w.code, !w.night)}
+      <h2 id="day-name">${dayName(day)}<span>${weekday(d.start + HOUR)}</span></h2>
+      ${w.max == null ? '' : `<p class="temps"><b>${num(w.max)}°</b><span>${num(w.min)}°</span></p>`}
+      <p class="words">${w.sky?.replace('. ', '.<br>') ?? (status.weather?.error ? 'Weather not available right now.' : 'Loading…')}</p>
+      <ul class="facts">${w.rain == null ? '' : fact(dropIcon(), `${Math.round(w.rain * 20) * 5}%`, w.night ? 'Chance of rain tonight' : 'Chance of rain, daytime')}${d.peak ? fact(sockIcon(d.peak.speed), gust(d), `Strongest wind, ${d.peak.seen ? 'measured' : 'forecast'}`) : ''}${w.uv == null ? '' : fact(`<span class="uv uv-${uvBand(w.uv).key}">UV</span>`, `${num(w.uv)}`, `Highest UV, ${uvBand(w.uv).name.toLowerCase()}`)}</ul></header>
+    ${wait || blank ? `<p class="no-plan">${wait ? 'Working out the plan…' : 'No plan yet: it needs the wind, weather and wave forecasts.'}</p>` : `<ol class="plan">${plan.map(row).join('')}</ol>`}`);
+  // The other day, small: press it to swap.
+  const i = 1 - day, o = m.days[i], v = o.words, best = m.plans[i].find(p => p.pick), done = m.plans[i].some(p => p.over), some = m.plans[i].some(p => p.steps.length);
+  $('other').className = `other${i ? '' : ' back'}`;
+  fill('other', `<span class="head">${i ? '' : controlIcon('back')}<b class="title"><span class="unseen">Show </span>${dayName(i)}</b>${i ? controlIcon('next') : ''}</span>
+    ${v.code == null ? '' : `${weatherIcon(v.code, !v.night)}<span class="temps"><b>${num(v.max)}°</b> <span>${num(v.min)}°</span></span>`}
+    ${o.peak ? `<span class="sock">${sockIcon(o.peak.speed)}</span><span class="blow"><span class="unseen">Strongest wind </span>${gust(o)}</span>` : ''}
+    ${best ? `<span class="disc ${best.rating.toLowerCase()}">${activityIcon(best.activity)}</span><span class="best"><b>${best.rating} ${best.activity}</b> <span>${when(best)}</span></span>` : `<span class="best none">${done ? 'All done for today' : some ? 'Nothing worth the trip' : wait ? 'Loading…' : 'No forecast yet'}</span>`}`);
 }
+// Swap days: press the card, slide the chart sideways, or walk along it with the arrow keys.
+function turn(n) {
+  if (n === day || !m) return;
+  day = m.day = n;
+  $('day').className = `day ${n ? 'from-right' : 'from-left'}`;
+  drawDay(); drawNow(); drawTable();
+}
+const go = n => $('board').hidden ? turn(n) : chart.slide(n);
 
 /* ---------- Table, footer, theme ---------- */
 function drawTable() {
   if ($('hours').hidden) return;
   $('hours').innerHTML = `<table><thead><tr>${['Time', 'Sky', 'Temp', 'UV', 'Rain', 'Wind forecast', 'Gusts', 'Wind measured', 'Tide', 'Waves'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${
-    m.f.hours.filter(h => h.t >= m.t0 && h.t < m.t0 + 2 * DAY).map(h => {
+    m.f.hours.filter(h => h.t >= m.days[day].start && h.t < m.days[day].start + DAY).map(h => {
       const o = h.t <= m.now && nearest(data.airport, h.t, 1200), v = m.tide?.level(h.t);
       return `<tr${h.t === Math.floor(m.now / HOUR) * HOUR ? ' class="at-now"' : ''}><th scope="row">${shortDay(h.t)} ${at12(h.t)}</th><td>${h.code == null ? '–' : skyName(h.code)}</td><td>${h.temp == null ? '–' : `${num(h.temp)}°`}</td><td>${h.uv == null ? '–' : num(h.uv)}</td><td>${h.rain == null ? '–' : `${Math.round(h.rain * 20) * 5}%`}</td><td>${h.speed == null ? '–' : `${speed(h.speed)} ${unit()} ${compass(h.dir)}`}</td><td>${h.gust == null ? '–' : speed(h.gust)}</td><td>${o ? `${speed(o.speed)} ${unit()} ${o.speed ? compass(o.dir) || 'shifting' : ''}` : ''}</td><td>${v == null ? '–' : `${num(v, 1)} m`}</td><td>${h.wave == null ? '–' : `${num(h.wave, 1)} m, ${num(h.period)} s ${compass(h.waveDir)}`}</td></tr>`;
     }).join('')}</tbody></table>`;
@@ -169,7 +185,8 @@ function drawTheme() {
 function draw() {
   drawTheme();
   m = think();
-  drawNow(); drawDays(); drawSources(); drawTable();
+  $('day').className = 'day'; // it only slides in when the day changes
+  drawNow(); drawDay(); drawSources(); drawTable();
   if ($('hours').hidden) chart.draw(m);
 }
 
@@ -179,6 +196,7 @@ const fullName = () => face('full', controlIcon(document.fullscreenElement ? 'ex
 names(); fullName(); face('table', controlIcon('table'), 'Show as a table');
 $('unit').onclick = () => { units.knots = !units.knots; store.set('unit', units.knots ? 'kn' : 'kmh'); names(); draw(); };
 $('theme').onclick = () => { store.set('theme', { auto: 'light', light: 'dark', dark: 'auto' }[store.get('theme', 'auto')]); draw(); };
+$('other').onclick = () => go(1 - day);
 $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 $('full').hidden = !document.fullscreenEnabled;
 document.addEventListener('fullscreenchange', fullName);
@@ -189,10 +207,14 @@ $('table').onclick = () => {
   draw();
   if (on) { const at = $('hours').querySelector('.at-now'); if (at) $('hours').scrollTop = at.offsetTop - 4 * at.offsetHeight; }
 };
-// After a few quiet seconds the pointer and controls fade away.
-let idle;
-const wake = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => { document.body.classList.add('idle'); look(null); }, 6000); };
-for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wake, { passive: true });
+// After a few quiet seconds the pointer and controls fade away. After two quiet minutes the page goes back to today.
+let idle, home;
+const wake = () => {
+  document.body.classList.remove('idle'); clearTimeout(idle); clearTimeout(home);
+  idle = setTimeout(() => { document.body.classList.add('idle'); look(null); }, 6000);
+  home = setTimeout(() => { if (day) go(0); }, 120e3);
+};
+for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(e, wake, { passive: true });
 wake();
 
 /* ---------- Movement ---------- */
@@ -207,7 +229,7 @@ let beat = 0, last = 0, rested = 0;
   const full = beat++ % 2 === 0;
   map.move(at, gone, full);
   if (!full) return;
-  for (const a of document.getAnimations?.() ?? []) if (a.animationName) { if (a.playState === 'running') a.pause(); a.currentTime += rested; }
+  for (const a of document.getAnimations?.() ?? []) if (a.animationName && a.animationName !== 'enter') { if (a.playState === 'running') a.pause(); a.currentTime += rested; }
   rested = 0;
 })();
 
@@ -225,7 +247,7 @@ setInterval(() => {
   const t = clock(now());
   if (minute !== t) { minute = t; if (cursor == null) draw(); }
 }, 1000);
-draw(); refresh(() => true).then(() => chart.start());
+draw(); refresh(() => true);
 document.fonts.ready.then(soon); // words change size when their font arrives
 setInterval(() => refresh(), 60 * 1000);
 stayAwake();

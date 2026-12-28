@@ -96,16 +96,38 @@ const sunLon = d => { const g = (357.529 + .98560028 * d) * rad; return (280.459
 const turned = (d, ra) => (280.46 + 360.9856474 * d + LON) * rad - ra; // how far past overhead
 // Degrees above the horizon.
 export const sunHeight = t => { const d = days(t), [ra, dec] = place(sunLon(d)); return sinH(dec, turned(d, ra)); };
+// The moon's main wobbles, from Meeus, "Astronomical Algorithms": degrees, then how much of each angle below goes in.
+const MOON_LON = [[6.2888, 0, 0, 1, 0], [1.274, 2, 0, -1, 0], [.6583, 2, 0, 0, 0], [.2136, 0, 0, 2, 0], [-.1851, 0, 1, 0, 0], [-.1143, 0, 0, 0, 2], [.0588, 2, 0, -2, 0],
+  [.0571, 2, -1, -1, 0], [.0533, 2, 0, 1, 0], [.0458, 2, -1, 0, 0], [-.0409, 0, 1, -1, 0], [-.0347, 1, 0, 0, 0], [-.0304, 0, 1, 1, 0], [.0153, 2, 0, 0, -2]];
+const MOON_LAT = [[5.1281, 0, 0, 0, 1], [.2806, 0, 0, 1, 1], [.2777, 0, 0, 1, -1], [.1732, 2, 0, 0, -1], [.0554, 2, 0, -1, 1], [.0463, 2, 0, -1, -1], [.0326, 2, 0, 0, 1], [.0172, 0, 0, 2, 1]];
+const MOON_NEAR = [[.0518, 0, 0, 1, 0], [.0095, 2, 0, -1, 0], [.0078, 2, 0, 0, 0], [.0028, 0, 0, 2, 0]];
 export function moonAt(t) {
-  const d = days(t), m = (134.963 + 13.064993 * d) * rad, f = (93.272 + 13.22935 * d) * rad;
-  const lon = (218.316 + 13.176396 * d) * rad + 6.289 * rad * Math.sin(m), [ra, dec] = place(lon, 5.128 * rad * Math.sin(f));
+  const d = days(t), angles = [297.8502 + 12.19074912 * d, 357.5291 + .98560028 * d, 134.9634 + 13.06499295 * d, 93.2721 + 13.22935024 * d];
+  const add = (list, f) => list.reduce((sum, [k, ...n]) => sum + k * f(n.reduce((a, c, i) => a + c * angles[i], 0) * rad), 0);
+  const lon = (218.3164 + 13.17639648 * d + add(MOON_LON, Math.sin)) * rad, [ra, dec] = place(lon, add(MOON_LAT, Math.sin) * rad);
   const age = (((lon - sunLon(d)) / (2 * Math.PI)) % 1 + 1) % 1; // 0 new, .5 full
-  return { height: sinH(dec, turned(d, ra)), age, lit: (1 - Math.cos(age * 2 * Math.PI)) / 2 };
+  // `clear` is the top edge's height above the sea, allowing for how close the moon is and how air bends its light.
+  const height = sinH(dec, turned(d, ra)), clear = height - .7275 * (.9508 + add(MOON_NEAR, Math.cos)) + .567;
+  return { height, clear, age };
+}
+// The first moonrise and moonset from `start` on. About once a month there's no rise, or no set, until the next day.
+export function moon(start) {
+  const out = {};
+  for (let t = start, a = moonAt(t).clear; t < start + 2 * DAY && !(out.rise && out.set); t += 600) {
+    const b = moonAt(t + 600).clear, k = a <= 0 && b > 0 ? 'rise' : a > 0 && b <= 0 ? 'set' : null;
+    if (k) out[k] ??= t + 600 * a / (a - b);
+    a = b;
+  }
+  return out;
 }
 // Sunrise, sunset, and first and last light (sun 6° down) for the Queensland day starting at `start`.
 export function sun(start) {
   const noon0 = start + DAY / 2, [ra, dec] = place(sunLon(days(noon0)));
   const off = ((turned(days(noon0), ra) + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI, noon = noon0 - off / rad * 240;
-  const half = down => Math.acos((Math.sin(-down * rad) - Math.sin(LAT * rad) * Math.sin(dec)) / (Math.cos(LAT * rad) * Math.cos(dec))) / rad * 240;
-  return { first: noon - half(6), rise: noon - half(.833), noon, set: noon + half(.833), last: noon + half(6) };
+  // From the day's average, then once more with the sun where it is at that moment.
+  const at = (down, side) => {
+    const t = noon + side * Math.acos((Math.sin(-down * rad) - Math.sin(LAT * rad) * Math.sin(dec)) / (Math.cos(LAT * rad) * Math.cos(dec))) / rad * 240, h = sunHeight(t);
+    return t - (h + down) * 60 / (sunHeight(t + 60) - h);
+  };
+  return { first: at(6, -1), rise: at(.833, -1), set: at(.833, 1), last: at(6, 1) };
 }

@@ -51,14 +51,14 @@ export function paintSky(canvas, scene) {
   ctx.scale(dpr, dpr);
 
   // The air, a pixel at a time but small, then stretched: soft by nature and quick to paint.
-  const w = Math.min(620, Math.round(W / 2)), h = Math.round(w * H / W * 1.15), img = new ImageData(w, h), px = img.data, floor = horizon / H;
+  const w = Math.min(1240, Math.round(W / 2)), h = Math.round(w * H / W * 1.15), img = new ImageData(w, h), px = img.data, floor = horizon / H;
   const columns = Array.from({ length: w }, (_, i) => {
     const t = time((i + .5) / w * W), r = at(t), up = sunHeight(t), c = light(up), day = ease(up, -8, 10), cover = clamp((r.cloud ?? 0) / 100);
     const flat = mix([26, 38, 56], [176, 192, 204], day), grey = .85 * cover ** 2.4; // an overcast day has no blue in it
     return { t, day, wet: ease(r.rain ?? 0, .25, .8), sky: [mix(c[0], mix(flat, [96, 116, 134], .5 * day), grey), mix(c[1], flat, grey), mix(c[2], mix(flat, [216, 224, 228], day), grey)],
       lit: c[3], dark: c[4], cut: LAYERS.map(l => { const v = r[l.key] ?? r.cloud ?? 0; return v < 4 ? 2 : cutoff(clamp(v / 100 * .92 + .02)); }) };
   });
-  const sun = [-.35, -.05]; // light falls from the upper left
+  const sun = [-.35, -.05], zoom = W / rem / ((t1 - t0) / HOUR) / 1.67; // light falls from the upper left; clouds keep their shape however wide an hour is
   for (let i = 0; i < w; i++) {
     const col = columns[i], hour = col.t / HOUR % 5000;
     for (let j = 0; j < h; j++) {
@@ -67,7 +67,7 @@ export function paintSky(canvas, scene) {
       LAYERS.forEach((l, k) => {
         const band = 1 - Math.abs(v - l.mid) / l.deep;
         if (band <= 0 || col.cut[k] > 1) return;
-        const lift = .22 * (1 - Math.min(1, band * 1.7)), nx = hour * l.sx + k * 71, ny = v * l.sy + k * 19;
+        const lift = .22 * (1 - Math.min(1, band * 1.7)), nx = hour * zoom * l.sx + k * 71, ny = v * l.sy + k * 19;
         const d = cloudy(nx, ny) - col.cut[k] - lift;
         if (d <= 0) return;
         const thick = ease(d, 0, l.soft), shade = clamp(.62 + 3.4 * (d - (cloudy(nx + sun[0], ny + sun[1] * l.sy) - col.cut[k] - lift)) - 1.1 * d * (1 + col.wet));
@@ -125,7 +125,7 @@ export function paintSky(canvas, scene) {
   ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = rem * .11; ctx.lineJoin = 'round'; ctx.stroke(line);
 }
 
-// Where to draw the sun and moon: each day's sun at its highest, each night's moon at its highest while the sun is down.
+// Where to draw the sun and moon in a day: the sun at its highest, and the moon at its highest before dawn and after dark.
 export function orbs(t0, t1) {
   const out = [];
   for (let d = t0; d < t1; d += 24 * HOUR) {
@@ -133,10 +133,10 @@ export function orbs(t0, t1) {
     out.push({ kind: 'sun', ...s });
   }
   let best = null;
-  for (let t = t0; t <= t1; t += 900) {
+  for (let t = t0; t < t1; t += 900) {
     const m = moonAt(t), night = sunHeight(t) < -5;
     if (night && m.height > 4 && (!best || m.height > best.height)) best = { kind: 'moon', t, ...m };
-    if ((!night || t + 900 > t1) && best) { out.push(best); best = null; }
+    if ((!night || t + 900 >= t1) && best) { out.push(best); best = null; }
   }
   return out;
 }

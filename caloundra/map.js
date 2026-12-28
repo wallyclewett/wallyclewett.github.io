@@ -89,7 +89,7 @@ export function seaside(box) {
     W = box.clientWidth; H = box.clientHeight; rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     if (!W || !H) return;
     // Fit the beaches, Dicky to Golden, between the words above and below. On a wide, short panel the words sit to the left instead.
-    const wide = W / rem, tall = H / rem, beside = wide > 34.9, [over, under] = beside ? [3, 3] : [10.2, 15.2], { max, min } = Math;
+    const wide = W / rem, tall = H / rem, beside = wide > 34.9, [over, under] = beside ? [3, 3] : [16.6, 15.2], { max, min } = Math;
     const metres = min(max(4700 / max(tall - over - under - 3, 8), 210), 7150 / (beside ? 28 : wide), 16300 / tall); // to one rem
     k = rem / metres;
     left = min((beside ? wide - 28 : 0) * rem + 12.4 * rem - (714 - PHOTO.west) * k, beside ? Infinity : 0);

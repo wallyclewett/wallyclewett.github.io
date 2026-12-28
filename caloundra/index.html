@@ -26,13 +26,17 @@
     </div>
   </header>
   <div class="clock"><div><time id="time"></time><p id="date"></p></div><div id="sky-now"></div></div>
+  <ul id="rises" class="rises" aria-label="Sun and moon"></ul>
   <div id="stats" class="stats" aria-live="off"></div>
   <p class="photo-credit">Contains modified <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> data 2026</p>
 </aside>
 
 <main>
-  <div id="days" class="days"></div>
-  <div id="board" class="board" tabindex="0" role="group" aria-label="Sky, tide, wind and waves, hour by hour. Use the left and right arrow keys to see any hour on the left of the page."></div>
+  <div class="top">
+    <section id="day" class="day" aria-labelledby="day-name"></section>
+    <button id="other" class="other" type="button"></button>
+  </div>
+  <div id="board" class="board" tabindex="0" role="group" aria-label="Sky, tide, wind and waves through the day, then tomorrow. Use the left and right arrow keys to see any hour on the left of the page."></div>
   <div id="hours" class="hours" tabindex="0" role="region" aria-label="Every hour, as a table" hidden></div>
   <footer>
     <p id="sources"></p>

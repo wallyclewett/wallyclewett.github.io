@@ -60,16 +60,26 @@ export const thermoIcon = temp => {
   return `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M17.5 10a6.5 6.5 0 0 1 13 0v17.2a10.5 10.5 0 1 1-13 0z" fill="var(--i-well)"/><path class="i-mercury" d="M24 ${y}V34" stroke="var(--i-hot)" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="35.5" r="6.2" fill="var(--i-hot)"/></svg>`;
 };
 export const dropIcon = () => '<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><path class="i-drip" d="M24 6c7 8.5 12 15 12 22a12 12 0 0 1-24 0c0-7 5-13.5 12-22z" fill="var(--i-rain)"/></svg>';
-// Sunrise is a pale morning with the sun up. Sunset is a purple dusk with a red sun half gone.
-export const horizonIcon = up => `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="hz-clip"><circle cx="24" cy="24" r="21"/></clipPath></defs><g clip-path="url(#hz-clip)">${up
-  ? '<path d="M0 0h48v48H0z" fill="#bfe3f7"/><circle class="i-sunup" cx="24" cy="24" r="9.5" fill="#ffab17"/>'
-  : '<path d="M0 0h48v48H0z" fill="#5b3a78"/><path d="M0 22h48v26H0z" fill="#c9527a"/><circle class="i-sundown" cx="24" cy="34" r="9.5" fill="#ff6a3d"/>'}<path d="M0 35h48v13H0z" fill="#1678b3"/></g></svg>`;
+// The moon's lit part, as seen from the south, where it grows from the left. `age` runs from 0 at new to .5 at full.
+export function moonFace(r, age) {
+  const k = Math.cos(age * 2 * Math.PI), grow = age < .5;
+  return `<path d="M0 ${-r}A${r} ${r} 0 0 ${grow ? 0 : 1} 0 ${r}A${Math.abs(k) * r} ${r} 0 0 ${(k > 0) === grow ? 1 : 0} 0 ${-r}z" fill="#f4ecd2"/>`;
+}
+// Sunrise is a pale morning with the sun up. Sunset is a purple dusk with a red sun half gone. The moon does the same by night.
+const HORIZON = {
+  sunrise: () => '<path d="M0 0h48v48H0z" fill="#bfe3f7"/><circle class="i-sunup" cx="24" cy="24" r="9.5" fill="#ffab17"/>',
+  sunset: () => '<path d="M0 0h48v48H0z" fill="#5b3a78"/><path d="M0 22h48v26H0z" fill="#c9527a"/><circle class="i-sundown" cx="24" cy="34" r="9.5" fill="#ff6a3d"/>',
+  moonrise: age => `<path d="M0 0h48v48H0z" fill="#31488f"/><g fill="#fff"><circle cx="11" cy="17" r="1.3"/><circle cx="37" cy="13" r="1.6"/><circle cx="40" cy="26" r="1.1"/></g><g class="i-sunup"><g transform="translate(24 22) rotate(-18)"><circle r="9.5" fill="#16234a"/>${moonFace(9.5, age)}</g></g>`,
+  moonset: age => `<path d="M0 0h48v48H0z" fill="#0d1531"/><path d="M0 24h48v24H0z" fill="#232a5c"/><g class="i-sundown"><g transform="translate(24 34) rotate(-18)"><circle r="9.5" fill="#3a4478"/>${moonFace(9.5, age)}</g></g>`,
+};
+export const horizonIcon = (name, age) => `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="hz-clip"><circle cx="24" cy="24" r="21"/></clipPath></defs><g clip-path="url(#hz-clip)">${HORIZON[name](age)}<path d="M0 35h48v13H0z" fill="#1678b3"/></g></svg>`;
 export const uvIcon = band => `<svg class="icon uv-${band}" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(24 24)"><g class="i-rays" stroke="var(--uv)" stroke-width="3" stroke-linecap="round">${rays(12, 18, 21.5)}</g><circle r="14.5" fill="var(--uv)"/><text y="5" text-anchor="middle" fill="var(--uv-ink)">UV</text></g></svg>`;
 
 /* ---------- Buttons ---------- */
 const CONTROL = {
   table: '<path d="M8 12h32M8 24h32M8 36h32M19 12v24"/>', charts: '<path d="M7 34l10-12 9 7L41 12"/><path d="M7 41h34"/>',
-  auto: '<circle cx="24" cy="24" r="14"/><path d="M24 10a14 14 0 0 1 0 28z" fill="currentColor"/>', light: '<circle cx="24" cy="24" r="7.5" fill="currentColor"/><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M11.3 36.7l3.5-3.5M33.2 14.8l3.5-3.5"/>', dark: '<path d="M29 8a17 17 0 1 0 11 24A15 15 0 0 1 29 8z" fill="currentColor"/>',
+  auto: '<circle cx="24" cy="24" r="14"/><path d="M24 10a14 14 0 0 1 0 28z" fill="currentColor"/>', next: '<path d="M18 10l14 14-14 14"/>', back: '<path d="M30 10L16 24l14 14"/>',
+  light: '<circle cx="24" cy="24" r="7.5" fill="currentColor"/><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M11.3 36.7l3.5-3.5M33.2 14.8l3.5-3.5"/>', dark: '<path d="M29 8a17 17 0 1 0 11 24A15 15 0 0 1 29 8z" fill="currentColor"/>',
   full: '<path d="M8 18V8h10M30 8h10v10M40 30v10H30M18 40H8V30"/>', exit: '<path d="M18 8v10H8M40 18H30V8M30 40V30h10M8 30h10v10"/>',
 };
 export const controlIcon = name => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CONTROL[name]}</svg>`;
