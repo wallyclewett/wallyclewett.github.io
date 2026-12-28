@@ -2,7 +2,7 @@
 // rolling in, both in their real directions and in step with their real strength.
 import { BEACHES } from './beaches.js';
 import { relation } from './rules.js';
-import { activityIcon } from './icons.js';
+import { activityIcon } from './action.js';
 import { swell } from './swell.js';
 import { at12, compass, speed, unit, breeze } from './format.js';
 

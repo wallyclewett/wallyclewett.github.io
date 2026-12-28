@@ -1,4 +1,4 @@
-// Every icon, drawn on a 48 by 48 grid. Movement lives in style.css, and stops for people who ask for less.
+// Every icon but the four activities (see action.js), drawn on a 48 by 48 grid. Movement lives in style.css, and stops for people who ask for less.
 
 /* ---------- Weather ---------- */
 const rays = (n, a, b) => [...Array(n)].map((_, i) => `<path d="M0 ${-a}V${-b}" transform="rotate(${i * 360 / n})"/>`).join('');
@@ -28,16 +28,6 @@ export const weatherIcon = (code, day = true, cls = '') => {
   const [, name, kind] = SKY.find(s => code <= s[0]) ?? SKY[3];
   return `<svg class="icon ${cls}" viewBox="0 0 48 48" role="img" aria-label="${name}">${WEATHER[kind](day)}</svg>`;
 };
-
-/* ---------- Activities: white on a coloured disc ---------- */
-const ripple = (y, cls = '') => `<path class="i-ripple ${cls}" d="M-8 ${y}q4-3.4 8 0t8 0 8 0 8 0 8 0 8 0 8 0 8 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`;
-const ACTIVITY = {
-  sail: `<g class="i-rock"><path d="M22.4 8v23H12.2C13 23 16.5 14 22.4 8zM25.6 11.5c5.5 5 8.9 11.7 9.6 19.5h-9.6z" fill="currentColor"/><path d="M9.5 33.5h29l-3.6 4.7a3 3 0 0 1-2.4 1.2H15.5a3 3 0 0 1-2.4-1.2z" fill="currentColor"/></g>${ripple(43.5)}`,
-  swim: `<g class="i-bob"><circle cx="34.5" cy="19" r="4.6" fill="currentColor"/><path d="M9 29.5l11-8.2-4.6-5.4 9.6-3.4" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 21.3l8.5 8.2" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></g>${ripple(34)}${ripple(41, 'i-back')}`,
-  paddle: `<g class="i-rock"><circle cx="19.6" cy="7.6" r="3.9" fill="currentColor"/><path d="M19.4 15.6l1 9.6M20.2 25l-4.4 9.6M20.6 25l5.6 9.4" fill="none" stroke="currentColor" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.6 15.4l8.6-2.2M19.8 17l10.6 5.2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M26.6 8.4l6.8 21.4" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M32.2 28.2c2.4-1 4.5 1 5.4 4 .9 2.8.5 5.4-1.2 6-1.6.5-3.3-1.2-4.2-4-1-2.9-1.3-5.3 0-6z" fill="currentColor"/><path d="M4.5 35.6c9.6 1.3 29.4 1.3 39 0-1.5 2.9-4.8 4.1-9 4.1h-21c-4.2 0-7.5-1.2-9-4.1z" fill="currentColor"/></g>${ripple(44.5)}`,
-  surf: `<g class="i-curl"><path d="M5 38.5c7.5 0 9.8-4.6 11.2-10.8C18 19.5 24 13 32 13c5 0 8.8 2.5 11 6.5-4.2-1.6-8.2-.7-9.7 2.8-2 4.7 1.7 11.2 9.7 16.2z" fill="currentColor"/><circle cx="37" cy="9.5" r="1.7" fill="currentColor" class="i-spray"/><circle cx="42.5" cy="13.5" r="1.3" fill="currentColor" class="i-spray" style="animation-delay:-.8s"/></g>${ripple(43.5)}`,
-};
-export const activityIcon = (name, cls = '') => `<svg class="act ${cls}" viewBox="0 0 48 48" aria-hidden="true">${ACTIVITY[name]}</svg>`;
 
 /* ---------- Instruments ---------- */
 // A windsock fills as the wind rises: limp when calm, straight out by 15 knots.
