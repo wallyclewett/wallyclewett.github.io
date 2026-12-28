@@ -119,7 +119,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .temps { display: flex; align-items: baseline; gap: .5rem; font: 600 4rem/.95 "Barlow Semi", sans-serif; letter-spacing: -.02em; }
 .temps b { font-weight: 600; } .temps span { color: var(--ink-2); font-weight: 500; font-size: .56em; }
 .day .words { grid-column: 1 / -1; font-size: 1.25rem; font-weight: 500; margin-top: .55rem; text-wrap: pretty; }
-.facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; margin-top: .6rem; font-size: 1.12rem; font-weight: 500; }
+.facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin-top: .6rem; font-size: 1.12rem; font-weight: 500; }
 .facts li { display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
 .facts .icon { width: 1.75rem; height: 1.75rem; }
 .other { display: grid; grid-template: "head head" auto "icon temps" auto "sock blow" auto "disc best" auto / auto minmax(0, 1fr); align-content: space-between; align-items: center; justify-items: start; gap: 0 .6rem; width: 100%; height: auto; padding: .8rem 1rem .9rem; font: 500 1.05rem/1.2 Barlow, sans-serif; text-align: left; white-space: nowrap; color: var(--ink); background: var(--card); border-radius: 1.4rem; transition: background .2s; }
@@ -143,7 +143,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .when span { grid-area: 2 / 2; } .what span { grid-area: 2 / 3 / auto / 5; }
 .skip .when b { grid-row: 1 / 3; align-self: center; } .skip .what span { grid-area: 1 / 3 / 3 / 5; align-self: center; }
 .when b { display: block; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.15; white-space: nowrap; }
-.when span { color: var(--ink-2); font-weight: 500; }
+.when span { color: var(--ink-2); font-weight: 500; } .when i { font-style: normal; }
 .what b { display: block; font-size: 1.3rem; font-weight: 600; line-height: 1.15; }
 .what span { color: var(--ink-2); font-weight: 500; }
 .tag { grid-area: 1 / 4; font-size: 1.3rem; font-weight: 600; color: var(--go); }
@@ -159,7 +159,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .skip .what span { font-size: 1.1rem; }
 
 /* ---------- The board ---------- */
-.board { --lead: 1.9; --strip: 6.2; --waves: 2.6; display: grid; grid-template-columns: 4.9rem minmax(0, 1fr); height: 43rem; cursor: crosshair; }
+.board { --lead: 1.9; --strip: 6.2; --waves: 7.4; display: grid; grid-template-columns: 4.9rem minmax(0, 1fr); height: 48rem; cursor: crosshair; }
 .names { position: relative; }
 .scroll { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .scroll::-webkit-scrollbar { display: none; }
@@ -194,14 +194,25 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .plot .axis { stroke: var(--axis); stroke-width: 1.5; }
 .plot .range { fill: var(--l-go); opacity: .1; }
 .plot .spread { fill: var(--l-wind); opacity: .13; }
+.plot .gusts { fill: none; stroke: var(--l-wind); stroke-width: .1rem; opacity: .6; }
 .plot .said { fill: none; stroke: var(--l-wind); stroke-width: .14rem; stroke-dasharray: .1rem .38rem; stroke-linecap: round; opacity: .8; }
 .plot .wind { fill: none; stroke-width: .26rem; stroke-linecap: round; stroke-linejoin: round; }
 .plot .seen { fill: none; stroke: var(--ink); stroke-width: .18rem; stroke-linejoin: round; stroke-linecap: round; }
 .plot .dot { fill: var(--ink); stroke: var(--paper); stroke-width: .16rem; }
 .plot .pulse { fill: var(--ink); opacity: .35; }
 .plot .peak { fill: var(--l-wind); stroke: var(--paper); stroke-width: .16rem; }
-.plot .wave { fill: none; stroke: var(--l-water); stroke-width: .18rem; }
-.plot .wave-fill { fill: var(--l-water); opacity: .16; }
+.plot .wave { fill: none; stroke: var(--l-water); stroke-width: .26rem; stroke-linecap: round; stroke-linejoin: round; }
+.plot .wave-fill { fill: var(--l-water); opacity: .2; }
+.plot .sets { fill: var(--l-water); opacity: .1; }
+.plot .crest { fill: none; stroke: var(--l-water); stroke-width: .1rem; opacity: .55; }
+.plot .chop { fill: var(--l-water); opacity: .22; }
+.plot .chop-line { fill: none; stroke: var(--l-water); stroke-width: .1rem; opacity: .7; }
+.plot .wet { stroke: var(--l-water); } .plot .way.wet { fill: var(--l-water); stroke: none; }
+.plot .beat { font-size: 1.05rem; fill: var(--ink); }
+.plot .one { fill: var(--l-water); opacity: .55; }
+.plot .surface { fill: var(--ink); opacity: .08; } .plot .surface.clean { fill: var(--l-go); opacity: .2; } .plot .surface.messy { fill: var(--l-strong); opacity: .14; }
+.plot .surface.gone { opacity: .05; } .plot .surface.clean.gone { opacity: .1; }
+.plot .surface-name { font-weight: 600; fill: var(--ink); } .plot .surface-name.clean { fill: var(--go); }
 .plot .arc { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: .1rem; stroke-dasharray: .1rem .5rem; stroke-linecap: round; }
 .plot .beam { fill: #fff; opacity: .2; } .plot .beam-2 { fill: var(--beam); }
 .plot .beam.gone, .plot .beam-2.gone { opacity: .08; }
@@ -216,7 +227,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .flag { position: absolute; translate: -50% 0; background: var(--ink); color: var(--paper); font-weight: 600; font-size: 1.05rem; line-height: 1.45rem; padding: 0 .7rem; border-radius: 1rem; white-space: nowrap; transition: opacity .2s; }
 .range-name { position: sticky; left: .4rem; display: block; margin-left: .4rem; width: max-content; padding: 0 .3rem; font-weight: 600; font-size: .95rem; line-height: 1.2; color: var(--go); background: color-mix(in srgb, var(--l-go) 10%, var(--paper)); transition: opacity .15s; }
 .looking .flag { opacity: .35; }
-.looking :is(.plot > .halo, .range-name) { opacity: .12; } .looking .plot > .on-sea { opacity: .4; } /* make way for the values under the pointer */
+.looking :is(.plot > .halo, .plot > .strongest, .plot > .note, .range-name) { opacity: .12; } .looking .plot > .on-sea { opacity: .4; } /* make way for the values under the pointer */
 .num { position: absolute; right: .6rem; translate: 0 -50%; font-size: .95rem; font-weight: 500; line-height: 1; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .row { position: absolute; left: 0; width: 4.5rem; display: grid; justify-items: center; text-align: center; line-height: 1.1; color: var(--ink); }
 .row b { font-weight: 600; font-size: 1.05rem; }
@@ -239,9 +250,9 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
   .day > header > .icon { width: 5rem; height: 5rem; margin-right: .5rem; } .day h2 { font-size: 2.6rem; } .day .temps { font-size: 3.4rem; }
   .other { grid-template: "icon head temps" auto "icon blow temps" auto "disc best best" auto / auto minmax(0, 1fr) auto; column-gap: .8rem; padding: .7rem 1.1rem .8rem .8rem; }
   .other .title + svg { margin: 0; } .other > .sock { display: none; } .other :is(.disc, .best) { margin-top: .6rem; }
-  .plan { gap: .5rem; } .plan li { grid-template-columns: 2.7rem auto minmax(0, 1fr) auto; }
+  .plan { gap: .5rem; } .plan li { grid-template-columns: 2.7rem auto minmax(0, 1fr) auto; column-gap: .7rem; }
   .plan .disc { grid-row: 1 / 4; }
-  .when span { grid-area: 1 / 3; } .tag { grid-area: 1 / 4; }
+  .when span { grid-area: 1 / 3; } .when i { display: none; } .tag { grid-area: 1 / 4; }
   .what b { grid-area: 2 / 2 / auto / 5; } .what span { grid-area: 3 / 2 / auto / 5; }
   .skip .when b { grid-row: 1 / 4; } .skip .what span { grid-area: 1 / 3 / 4 / 5; }
   .board { grid-template-columns: 3.4rem minmax(0, 1fr); margin: 0 -1rem 0 -.8rem; } .row { width: 3.4rem; }
@@ -249,7 +260,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
   footer { font-size: .9rem; }
 }
 @media (min-width: 560px) and (max-width: 999px), (min-width: 1000px) and (max-aspect-ratio: 5/4) {
-  .board { --waves: 3.2; } .now { height: 42rem; } .clock { justify-content: flex-start; gap: 2.5rem; } .stats { right: auto; }
+  .now { height: 42rem; } .clock { justify-content: flex-start; gap: 2.5rem; } .stats { right: auto; }
   main { padding: 1.5rem; }
   .top { grid-template-columns: minmax(0, 1fr) 20rem; column-gap: 2rem; } .day > header { grid-row: 1; } .day > :last-child { grid-area: 2 / 1 / auto / 3; }
 }
@@ -261,7 +272,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
   .top { grid-template-columns: 27rem minmax(0, 1fr) 15.5rem; gap: 1.3rem; padding: 0 1.3rem 0 1.5rem; }
   .plan { gap: .2rem; grid-auto-rows: 1fr; } .plan li { min-height: 3.15rem; padding-block: .1rem .15rem; } /* four fit beside the day */
   .board, .hours { height: auto; min-height: 0; }
-  .board { --lead: 0; --strip: 7.1; --waves: 4.6; } .strip .name { display: none; }
+  .board { --lead: 0; --strip: 7.1; } .strip .name { display: none; }
   .tick .icon { width: 2.8rem; height: 2.8rem; } .tick b { font-size: 1.4rem; }
   .hours { padding: 0 1.3rem; } .hours :is(th, td) { padding-block: .22rem; } /* a whole day without scrolling */
   footer { padding: 0 1.3rem; }

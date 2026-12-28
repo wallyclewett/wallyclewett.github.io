@@ -78,6 +78,8 @@ const PARTS = {
     rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]),
   }),
 };
+// What the wind is doing to the surf at the best of the beaches, from 0 for a mess to 1 for glass.
+export const surface = (h, beaches) => Math.max(...PLACES.surf.map(n => PARTS.surf(h, beaches.find(b => b.name === n)).wind));
 const product = parts => Object.values(parts).reduce((a, b) => a * b, 1);
 const ready = { surf: h => h.wave != null && h.speed != null, swim: h => h.wave != null && h.speed != null, sail: h => h.speed != null, paddle: h => h.speed != null };
 

@@ -16,7 +16,7 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode, or full */ } },
 };
 const now = () => Date.now() / 1000;
-// As a macOS screensaver (see screensaver/): no buttons or pointer, and the display may sleep as it normally would.
+// ?saver leaves off the buttons and pointer, and lets the display sleep as it normally would.
 const saver = new URLSearchParams(location.search).has('saver');
 document.body.classList.toggle('saver', saver);
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('feed-')) localStorage.removeItem(k); } catch { /* nothing to clear */ } // copies kept by the page before this one
@@ -36,13 +36,13 @@ const SOURCES = { // name, how to load it, and minutes between checks
   tide: ['Tide predictions', loadTide, 12 * 60],
 };
 // The last good copy of each feed stays in the browser, so a reload during an
-// outage still has something to show. Copies over a day old are ignored.
-const KEEP = ['airport', 'buoy', 'gauge', 'wind', 'weather', 'rain', 'sea', 'month'];
+// outage still has something to show. Copies over a day old, or from a page that kept them differently, are ignored.
+const KEEP = ['airport', 'buoy', 'gauge', 'wind', 'weather', 'rain', 'sea', 'month'], COPY = 2;
 // Takes the saved copy if it's newer than what's here.
 function takeSaved(k) {
   try {
-    const { at, value } = JSON.parse(store.get(`wally-${k}`, 'null')) ?? {};
-    if (now() - at < DAY && at > (status[k]?.at ?? 0)) { data[k] = value; status[k] = { at }; return true; }
+    const { v, at, value } = JSON.parse(store.get(`wally-${k}`, 'null')) ?? {};
+    if (v === COPY && now() - at < DAY && at > (status[k]?.at ?? 0)) { data[k] = value; status[k] = { at }; return true; }
   } catch { /* unreadable copy */ }
 }
 KEEP.forEach(takeSaved);
@@ -70,7 +70,7 @@ async function refresh(which = isDue) {
         if (KEEP.includes(k) && takeSaved(k)) return;
         data[k] = await load();
         status[k] = { at: now() };
-        if (KEEP.includes(k)) store.set(`wally-${k}`, JSON.stringify({ at: now(), value: data[k] }));
+        if (KEEP.includes(k)) store.set(`wally-${k}`, JSON.stringify({ v: COPY, at: now(), value: data[k] }));
       });
     } catch (e) {
       console.warn(k, e);
@@ -94,7 +94,10 @@ function think() {
   if (data.tide && (tideKey[0] !== data.tide || tideKey[1] !== data.gauge)) { tide = settle(data.tide, data.gauge); tideKey = [data.tide, data.gauge]; }
   const f = build(data, s => tide?.level(s) ?? null, t, t0 - 3 * HOUR, t0 + 51 * HOUR);
   const days = [t0, t0 + DAY].map(start => ({ start, ...sun(start), moon: moon(start) }));
-  for (const d of days) Object.assign(d, { peak: peak(d, f.hours, data.airport), words: describe(d, f.hours, t) });
+  for (const d of days) {
+    const sea = f.hours.filter(h => h.wave != null && h.t >= d.start + 5 * HOUR && h.t <= d.start + 18 * HOUR);
+    Object.assign(d, { peak: peak(d, f.hours, data.airport), words: describe(d, f.hours, t), wave: sea.length ? sea.reduce((s, h) => s + h.wave, 0) / sea.length : null });
+  }
   const plans = days.map(d => plan(d, f.at, BEACHES, t)), glows = [0, 1, 2].flatMap(i => glow(sun(t0 + i * DAY)));
   const next = tide?.turns.find(e => e.t > t);
   return { t0, now: t, f, days, day, plans, glows, tide, airport: data.airport, buoy: data.buoy, cursor, rising: next?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
@@ -103,12 +106,12 @@ function think() {
 // The airport is 25 km north, and gives no direction in light, shifting winds.
 function reading(t, live) {
   const h = m.f.at(t), last = (list, hours) => { const r = list?.at(-1); return r && t - r.t < hours * HOUR ? r : null; };
-  const seen = (list, hours) => live ? last(list, hours) : t < now() ? nearest(list, t, 1200) : null;
-  const a = seen(data.airport, 1.5), b = seen(data.buoy, 3);
+  const seen = (list, hours, near = 1200) => live ? last(list, hours) : t < now() ? nearest(list, t, near) : null;
+  const a = seen(data.airport, 1.5), b = seen(data.buoy, 3, HOUR / 2); // the buoy skips a reading now and then
   return {
     h, live, tide: h.tide, temp: a?.temp ?? h.temp, humidity: a?.humidity ?? h.humidity, feels: h.feels,
     wind: a ? { speed: a.speed, dir: a.dir ?? h.dir, gust: a.gust, seen: a } : h.speed == null ? null : { speed: h.speed, dir: h.dir, gust: h.gust },
-    wave: b ? { h: b.h, period: b.period ?? h.period, dir: b.dir ?? h.waveDir } : h.wave == null ? null : { h: h.wave, period: h.period, dir: h.waveDir },
+    wave: b ? { h: b.h, top: b.top ?? h.top, period: b.period ?? h.period, dir: b.dir ?? h.waveDir } : h.wave == null ? null : { h: h.wave, top: h.top, period: h.period, dir: h.waveDir },
   };
 }
 
@@ -132,7 +135,7 @@ function drawNow() {
     stat('Temperature', thermoIcon(temp), temp == null ? '–' : `${num(temp)}°`, temp == null ? none : `Feels like ${num(r.feels ?? temp)}°`, r.humidity == null ? '' : `Humidity ${num(r.humidity)}%`),
     stat('UV', uvIcon(band.key), uv ?? '–', uv == null ? none : `${band.name} UV`, uv == null ? '' : coverUp(t, m.f.at)),
     stat('Tide', tideIcon(r.tide == null ? .5 : (r.tide - lo) / (hi - lo || 1), next?.high), r.tide == null ? '–' : `${num(r.tide, 1)}<small>m</small>`, next ? `${next.high ? 'Rising' : 'Falling'} to ${num(next.h, 1)} m` : none, next ? `${next.high ? 'High' : 'Low'} at ${at12(next.t)}` : ''),
-    stat('Waves', waveIcon(), wave ? `${num(wave.h, 1)}<small>m</small>` : '–', wave ? `${num(wave.period)} seconds, ${compass(wave.dir)}` : none, live && sst != null ? `Water ${num(sst)}°` : ''),
+    stat('Waves', waveIcon(), wave ? `${num(wave.h, 1)}<small>m</small>` : '–', wave ? [wave.period != null && `${num(wave.period)} seconds`, compass(wave.dir)].filter(Boolean).join(', ') : none, wave ? [`Biggest ${num(wave.top, 1)} m`, live && sst != null && `water ${num(sst)}°`].filter(Boolean).join(', ') : ''),
   ].join('');
   // Sun and moon for the day in view. Once a month or so the moon doesn't rise, or set, until the day after: then say which.
   const d = m.days.findLast(d => t >= d.start), rise = (name, at, age) => `<li>${horizonIcon(name.toLowerCase(), age)}<b>${at12(at)}</b><span>${name}${at < d.start + DAY ? '' : ` ${shortDay(at)}`}</span></li>`;
@@ -159,7 +162,7 @@ const isOn = p => p.from <= m.now && !p.over, when = p => isOn(p) ? `Now to ${at
 function row(p) {
   if (p.none) return `<li class="skip"><span class="disc none">${activityIcon(p.activity)}</span><p class="when"><b>No ${p.activity}</b></p><p class="what"><span>${whyNot(p)}</span></p></li>`;
   const wait = Math.round((p.from - m.now) / 60);
-  const state = p.over ? 'Earlier today' : isOn(p) ? 'On now' : wait <= 90 ? `In ${wait} min` : p.pick ? 'Best of the day' : hours(p.to - p.from);
+  const state = p.over ? 'Earlier<i> today</i>' : isOn(p) ? 'On now' : wait <= 90 ? `In ${wait} min` : p.pick ? 'Best<i> of the day</i>' : hours(p.to - p.from); // phones drop the <i>
   return `<li class="go ${p.rating.toLowerCase()}${p.pick ? ' pick' : ''}${p.over ? ' over' : ''}"><span class="disc ${p.rating.toLowerCase()}">${activityIcon(p.activity)}</span>
     <p class="when"><b>${when(p)}</b><span>${state}</span></p><p class="what"><b>${outing(p)}</b><span>${because(p, m.airport, m.tide?.turns)}</span></p><p class="tag">${p.rating}</p></li>`;
 }
@@ -171,7 +174,7 @@ function drawDay() {
       <h2 id="day-name">${dayName(day)}<span>${weekday(d.start + HOUR)}</span></h2>
       ${w.max == null ? '' : `<p class="temps"><b>${num(w.max)}°</b><span>${num(w.min)}°</span></p>`}
       <p class="words">${w.sky?.replace('. ', '.<br>') ?? (status.weather?.error ? 'Weather not available right now.' : 'Loading…')}</p>
-      <ul class="facts">${w.rain == null ? '' : fact(dropIcon(), `${Math.round(w.rain * 20) * 5}%`, w.night ? 'Chance of rain tonight' : 'Chance of rain, daytime')}${d.peak ? fact(sockIcon(d.peak.speed), gust(d), `Strongest wind, ${d.peak.seen ? 'measured' : 'forecast'}`) : ''}${w.uv == null ? '' : fact(`<span class="uv uv-${uvBand(w.uv).key}">UV</span>`, `${num(w.uv)}`, `Highest UV, ${uvBand(w.uv).name.toLowerCase()}`)}</ul></header>
+      <ul class="facts">${w.rain == null ? '' : fact(dropIcon(), `${Math.round(w.rain * 20) * 5}%`, w.night ? 'Chance of rain tonight' : 'Chance of rain, daytime')}${d.peak ? fact(sockIcon(d.peak.speed), gust(d), `Strongest wind, ${d.peak.seen ? 'measured' : 'forecast'}`) : ''}${w.uv == null ? '' : fact(`<span class="uv uv-${uvBand(w.uv).key}">UV</span>`, `${num(w.uv)}`, `Highest UV, ${uvBand(w.uv).name.toLowerCase()}`)}${d.wave == null ? '' : fact(waveIcon(), `${num(d.wave, 1)} m`, 'Waves, on average by day')}</ul></header>
     ${wait || blank ? `<p class="no-plan">${wait ? 'Working out the plan…' : 'No plan yet: it needs the wind, weather and wave forecasts.'}</p>` : `<ol class="plan">${plan.map(row).join('')}</ol>`}`);
   // The other day, small: press it to swap.
   const i = 1 - day, o = m.days[i], v = o.words, best = m.plans[i].find(p => p.pick), done = m.plans[i].some(p => p.over), some = m.plans[i].some(p => p.steps.length);
@@ -193,10 +196,10 @@ const go = n => $('board').hidden ? turn(n) : chart.slide(n);
 /* ---------- Table, footer, theme ---------- */
 function drawTable() {
   if ($('hours').hidden) return;
-  $('hours').innerHTML = `<table><thead><tr>${['Time', 'Sky', 'Temp', 'UV', 'Rain', 'Wind forecast', 'Gusts', 'Wind measured', 'Tide', 'Waves'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${
+  $('hours').innerHTML = `<table><thead><tr>${['Time', 'Sky', 'Temp', 'UV', 'Rain', 'Wind forecast', 'Gusts', 'Wind measured', 'Tide', 'Wave forecast', 'Biggest', 'Chop', 'Waves measured'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${
     m.f.hours.filter(h => h.t >= m.days[day].start && h.t < m.days[day].start + DAY).map(h => {
-      const o = h.t <= m.now && nearest(data.airport, h.t, 1200), v = m.tide?.level(h.t);
-      return `<tr${h.t === Math.floor(m.now / HOUR) * HOUR ? ' class="at-now"' : ''}><th scope="row">${shortDay(h.t)} ${at12(h.t)}</th><td>${h.code == null ? '–' : skyName(h.code)}</td><td>${h.temp == null ? '–' : `${num(h.temp)}°`}</td><td>${h.uv == null ? '–' : num(h.uv)}</td><td>${h.rain == null ? '–' : `${Math.round(h.rain * 20) * 5}%`}</td><td>${h.speed == null ? '–' : `${speed(h.speed)} ${unit()} ${compass(h.dir)}`}</td><td>${h.gust == null ? '–' : speed(h.gust)}</td><td>${o ? `${speed(o.speed)} ${unit()} ${o.speed ? compass(o.dir) || 'shifting' : ''}` : ''}</td><td>${v == null ? '–' : `${num(v, 1)} m`}</td><td>${h.wave == null ? '–' : `${num(h.wave, 1)} m, ${num(h.period)} s ${compass(h.waveDir)}`}</td></tr>`;
+      const o = h.t <= m.now && nearest(data.airport, h.t, 1200), b = h.t <= m.now && nearest(data.buoy, h.t, HOUR / 2), v = m.tide?.level(h.t);
+      return `<tr${h.t === Math.floor(m.now / HOUR) * HOUR ? ' class="at-now"' : ''}><th scope="row">${shortDay(h.t)} ${at12(h.t)}</th><td>${h.code == null ? '–' : skyName(h.code)}</td><td>${h.temp == null ? '–' : `${num(h.temp)}°`}</td><td>${h.uv == null ? '–' : num(h.uv)}</td><td>${h.rain == null ? '–' : `${Math.round(h.rain * 20) * 5}%`}</td><td>${h.speed == null ? '–' : `${speed(h.speed)} ${unit()} ${compass(h.dir)}`}</td><td>${h.gust == null ? '–' : speed(h.gust)}</td><td>${o ? `${speed(o.speed)} ${unit()} ${o.speed ? compass(o.dir) || 'shifting' : ''}` : ''}</td><td>${v == null ? '–' : `${num(v, 1)} m`}</td><td>${h.wave == null ? '–' : `${num(h.wave, 1)} m, ${num(h.period)} s ${compass(h.waveDir)}`}</td><td>${h.top == null ? '–' : `${num(h.top, 1)} m`}</td><td>${h.chop == null ? '–' : `${num(h.chop, 1)} m`}</td><td>${b ? `${num(b.h, 1)} m, ${num(b.period)} s ${compass(b.dir)}` : ''}</td></tr>`;
     }).join('')}</tbody></table>`;
 }
 function drawSources() {

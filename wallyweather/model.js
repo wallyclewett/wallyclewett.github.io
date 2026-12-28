@@ -4,7 +4,10 @@
 //   Wind   December 2025 to December 2026, 8,603 hours against Sunshine Coast Airport:
 //          1.9 kn out on average, where the best single model was 2.6.
 //          Made a day ahead (November and December only): 2.2, against 2.9.
-//   Waves  April to June 2026 against the Caloundra buoy: 0.11 m out, where the raw model was 0.23.
+//   Waves  November 2025 to June 2026, 4,655 hours against the Caloundra buoy:
+//          0.09 m out on average, where the two models were 0.21 and 0.26 on their own.
+//          Direction was 7 degrees out, against 11 without the bend below. Scored on the models' freshest runs,
+//          so a true day-ahead forecast will be a little worse. Above 2.2 m it runs about 0.2 m low.
 //   Rain   September to December 2026, 2,171 hours: hours given a 50% chance had rain 51% of the time.
 //          The feed's own hourly chances ran at two to three times what fell.
 //   Icons  The same hours by day: those drawn with rain had some 62% of the time, where the feed's own had it 45%.
@@ -62,19 +65,38 @@ export const windCarry = hoursOn => hoursOn < 0 ? 0 : .8 * Math.exp(-hoursOn / 4
 export const windMargin = (sd, hoursOn) => 1.28 * sd * (hoursOn < 24 ? 1 - .3 * Math.exp(-Math.max(0, hoursOn - 1) / 1.5) : 1.1);
 
 /* ---------- Waves ---------- */
-const WAVE_LINE = [.116, .761]; // January to June 2026: the model runs high near the buoy
-export function tuneWaves(sea, buoy, now = Infinity) {
-  const at = new Map((buoy ?? []).map(r => [r.t, r.h]));
-  const both = sea.filter(h => h.t <= now && h.t > now - 8 * DAY && at.has(h.t)).map(h => [h.h, at.get(h.t)]);
-  if (both.length < 48) return WAVE_LINE;
-  const p = 5, n = both.length + p; // the week's readings, pulled towards the usual line
-  let sx = 0, sy = 0, xx = p, xy = 0;
-  for (const [x, y] of both) { sx += x; sy += y; xx += x * x; xy += x * y; }
-  sy += p * WAVE_LINE[0]; xy += p * WAVE_LINE[1];
-  const det = n * xx - sx * sx;
-  return [(sy * xx - sx * xy) / det, (n * xy - sx * sy) / det];
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi), RAD = Math.PI / 180;
+// How much of each model's waves reach the Caloundra buoy. Easterlies arrive nearly whole, while Moreton Island
+// shades swell from the south: [usual period, fixed part, share, more if southerly, if easterly, if square to both, if longer].
+const REACH = {
+  ecmwf: [8, .057, .534, -.144, .476, -.194, -.031],
+  meteo: [7, -.028, .632, -.213, .315, -.036, -.059],
+};
+function reach([usual, fixed, share, south, east, square, long], { h, dir, period }) {
+  const a = (clamp(dir > 270 ? 30 : dir, 30, 180) - 90) * RAD;
+  return fixed + h * (share + south * Math.sin(a) + east * Math.cos(a) + square * Math.cos(2 * a) + long * (clamp(period, 4, 13) - usual) / 4);
 }
-export const waveAt = (h, line) => Math.max(.1, line[0] + line[1] * h.h);
+// One hour's waves at the buoy, from whichever models have it: { h, dir, period } each, MeteoFrance's with its mean period
+// and `chop`, the part of the height raised by local wind.
+export function waveAt(ecmwf, meteo) {
+  const all = [ecmwf && [REACH.ecmwf, ecmwf], meteo && [REACH.meteo, meteo]].filter(Boolean);
+  if (!all.length) return null;
+  const h = Math.max(.1, all.reduce((s, [r, m]) => s + reach(r, m), 0) / all.length);
+  const period = ecmwf ? ecmwf.period + .3 : 1.15 * meteo.period + .46;
+  // Waves swing round to face the shore as the water shoals, long swell most of all.
+  const off = all.reduce((s, [, m]) => s + ((m.dir - 90 + 540) % 360) - 180, 0) / all.length;
+  const dir = 90 + clamp(off, -60, 90) * clamp(1.2 - .1 * period, .2, .6) + clamp(1.75 * period - 10.5, 0, 9);
+  return { h, dir, period, chop: meteo?.chop == null ? null : h * meteo.chop };
+}
+// The last week's readings catch a model that has started to run high or low.
+export function tuneWaves(sea, buoy, now = Infinity) {
+  const at = new Map((buoy ?? []).map(r => [r.t, r.h])), pull = 60;
+  let xx = pull, xy = pull;
+  for (const { t, h } of sea) if (t <= now && t > now - 8 * DAY && at.has(t)) { xx += h * h; xy += h * at.get(t); }
+  return xy / xx;
+}
+export const BIGGEST = 1.65; // the biggest wave each half hour, against the usual ones
+// How long the gap between the buoy and the forecast lasts.
 export const waveCarry = hoursOn => hoursOn < 0 ? 0 : .9 * Math.exp(-hoursOn / 12);
 
 /* ---------- Rain ---------- */

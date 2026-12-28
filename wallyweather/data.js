@@ -1,4 +1,5 @@
 // Fetches every feed and tidies it. All times are Unix seconds, speeds knots.
+import { waveAt, BIGGEST } from './model.js';
 
 const PLACE = 'latitude=-26.83&longitude=153.12';                        // Golden Beach
 const WATER = 'latitude=-26.83&longitude=153.13&cell_selection=sea';     // the water beside it
@@ -33,6 +34,7 @@ const rows = block => block.time.map((t, i) =>
   Object.fromEntries(Object.keys(block).map(k => [k === 'time' ? 't' : k, k === 'time' ? t : block[k][i]])));
 const round = (v, k = 100) => v == null ? null : Math.round(v * k) / k;
 const mean = list => list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
+const meanDir = l => l.length ? (Math.atan2(...['sin', 'cos'].map(f => l.reduce((s, d) => s + Math[f](d * Math.PI / 180), 0))) * 180 / Math.PI + 360) % 360 : null;
 const enough = (list, what) => { if (!list.length) throw new Error(`no ${what}`); return list; };
 
 /* ---------- Forecasts, from Open-Meteo ---------- */
@@ -71,10 +73,16 @@ export async function loadRain() {
   }).filter(Boolean), 'rain forecast');
 }
 
+// Two wave models, turned into waves at the Caloundra buoy.
 export async function loadSea() {
-  const j = await getJSON(`${MARINE}?${BUOY}&timeformat=unixtime&past_days=8&forecast_days=3&models=ecmwf_wam` +
-    '&hourly=wave_height,wave_direction,wave_peak_period');
-  return enough(rows(j.hourly).filter(r => r.wave_height != null).map(r => ({ t: r.t, h: r.wave_height, dir: r.wave_direction, period: r.wave_peak_period })), 'wave forecast');
+  const j = await getJSON(`${MARINE}?${BUOY}&timeformat=unixtime&past_days=8&forecast_days=3&models=ecmwf_wam,meteofrance_wave` +
+    '&hourly=wave_height,wave_direction,wave_period,wave_peak_period,wind_wave_height,swell_wave_height,secondary_swell_wave_height');
+  return enough(rows(j.hourly).map(r => {
+    const one = (m, period) => { const v = { h: r[`wave_height_${m}`], dir: r[`wave_direction_${m}`], period: r[`${period}_${m}`] }; return v.h == null || v.dir == null || v.period == null ? null : v; };
+    const e = one('ecmwf_wam', 'wave_peak_period'), m = one('meteofrance_wave', 'wave_period');
+    const [wind, ...swell] = ['wind_wave', 'swell_wave', 'secondary_swell_wave'].map(k => r[`${k}_height_meteofrance_wave`] ?? 0), all = Math.hypot(wind, ...swell);
+    return { t: r.t, ...waveAt(e, m && { ...m, chop: all ? wind / all : null }) };
+  }).filter(r => r.h != null), 'wave forecast');
 }
 
 /* ---------- Measurements ---------- */
@@ -105,10 +113,16 @@ async function qld(resource, site, fields, limit) {
   const j = await getJSON(`${QLD}?resource_id=${resource}&filters=${filters}&fields=${encodeURIComponent(fields)}&sort=Seconds%20desc&limit=${limit}`);
   return enough(j.result?.records ?? [], 'records').reverse();
 }
+// Single half hours jump about by chance, so each reading is averaged with its neighbours. `one` is that half hour's biggest wave.
 export async function loadBuoy() {
-  return enough((await qld(WAVES, 'Caloundra', 'Seconds,Hs,Tp,Direction,SST', 400)).map(r => ({
-    t: +r.Seconds, h: reading(r.Hs), period: reading(r.Tp), dir: reading(r.Direction), sst: reading(r.SST),
+  const all = enough((await qld(WAVES, 'Caloundra', 'Seconds,Hs,Hmax,Tp,Direction,SST', 400)).map(r => ({
+    t: +r.Seconds, h: reading(r.Hs), one: reading(r.Hmax), period: reading(r.Tp), dir: reading(r.Direction), sst: reading(r.SST),
   })).filter(r => r.h != null), 'buoy reading');
+  return all.map((r, i) => {
+    const near = (k, n) => all.slice(Math.max(0, i - n), i + n + 1).filter(q => q[k] != null && Math.abs(q.t - r.t) <= n * 1800).map(q => q[k]), usual = near('period', 2).sort((a, b) => a - b);
+    const h = mean(near('h', 1)), ones = near('one', 2);
+    return { t: r.t, h: round(h), top: round(ones.length ? mean(ones) : h * BIGGEST), one: r.one, period: usual[usual.length >> 1] ?? null, dir: round(meanDir(near('dir', 2)), 1), sst: r.sst };
+  });
 }
 // Every row has the official prediction; the newest rows may lack a level.
 export async function loadGauge() {
