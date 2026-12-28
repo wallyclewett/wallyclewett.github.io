@@ -103,7 +103,7 @@ export function board(box, look, turn) {
       for (const { peak: top } of days) {
         if (!top || top.speed < 5) continue;
         if (top.t !== stop) out.push(`<circle cx="${f1(x(top.t))}" cy="${f1(y(top.speed))}" r="${.36 * r}" class="${top.seen ? 'dot' : 'peak'}"/>`);
-        put(within(x(top.t), top.t, 3.5), y(top.speed) - .95 * r, `<tspan class="big">${speed(top.speed)} ${unit()}</tspan> ${at12(top.t)}`, 'halo ink');
+        put(x(top.t), y(top.speed) - .95 * r, `<tspan class="big">${speed(top.speed)} ${unit()}</tspan> ${at12(top.t)}`, 'halo ink strongest');
       }
       // Speed and direction every few hours: measured where we have it.
       for (const t of ticks) {
@@ -150,12 +150,21 @@ export function board(box, look, turn) {
       ${beams.join('')}${out.join('')}
       <path class="now-line"/>
       <g class="cursor" visibility="hidden"><path d="M0 ${f1(top)}V${f1(skyB + .2 * r)}m0 ${f1(3.1 * r)}V${H}"/>${['tide', 'wind', 'wave'].map(k => `<circle r="${.36 * r}" class="${k}"/><text class="big ${k}"></text>`).join('')}<g class="hour"><rect x="${-2.6 * r}" y="${skyB + .15 * r}" width="${5.2 * r}" height="${1.45 * r}" rx="${.72 * r}"/><text y="${skyB + 1.22 * r}" text-anchor="middle"></text></g></g>`;
-    // The line for now steps around the wind numbers and any words in its way.
+    labels.innerHTML = `${some ? `<span class="range-name" style="margin-top:${f1(hi + .3 * r)}px">${two ? '' : 'Your range, '}${rangeText()}</span>` : ''}${discs.map(d => d.html).join('')}<span class="flag" style="left:${f1(within(nx, now, 2.6))}px;top:${f1(skyB + .15 * r)}px">${clock(now)}</span>`;
+    // The strongest wind's name keeps clear of the range's, then sits to one side of the line for now.
+    const range = labels.querySelector('.range-name'), rangeT = hi + .3 * r;
+    for (const n of svg.querySelectorAll('.strongest')) {
+      const q = n.getBBox(), half = q.width / 2, mid = q.x + half, page = mid < wide ? 0 : wide, level = range && q.y < rangeT + range.offsetHeight && q.y + q.height > rangeT;
+      const least = page + (level ? .7 * r + range.offsetWidth : .3 * r) + half, most = page + wide - .3 * r - half, sides = [nx - half - .5 * r, nx + half + .5 * r];
+      let to = Math.min(Math.max(mid, least), most);
+      if (to > sides[0] && to < sides[1]) to = (mid < nx ? sides : sides.toReversed()).find(v => v >= least && v <= most && Math.abs(v - mid) < half + 1.2 * r) ?? to;
+      n.setAttribute('x', f1(to));
+    }
+    // That line steps around the wind numbers and any words still in its way.
     const words = [...svg.querySelectorAll(':scope > text')].map(n => n.getBBox()).filter(q => q.x - .3 * r < nx && q.x + q.width + .3 * r > nx).map(q => [q.y, q.y + q.height]);
     let path = '', from = top;
     for (const [up, down] of [...words, [skyB + .2 * r, skyB + 3.3 * r]].sort((p, q) => p[0] - q[0])) { if (up > from) path += `M${f1(nx)} ${f1(from)}V${f1(up)}`; from = Math.max(from, down); }
     svg.querySelector('.now-line').setAttribute('d', `${path}M${f1(nx)} ${f1(from)}V${H}`);
-    labels.innerHTML = `${some ? `<span class="range-name" style="margin-top:${f1(hi + .3 * r)}px">Your range, ${rangeText()}</span>` : ''}${discs.map(d => d.html).join('')}<span class="flag" style="left:${f1(within(nx, now, 2.6))}px;top:${f1(skyB + .15 * r)}px">${clock(now)}</span>`;
     const row = (at, icon, name) => `<p class="row" style="top:${f1(at)}px">${icon}<b>${name}</b></p>`;
     names.innerHTML = row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(wordsT - (two ? .1 : .9) * r, waveIcon(), 'Waves') + axis.join('');
     scale = { t0, t1, x, r, within, y: { tide: v => top + seaY(v), wind: y, wave: waveY } };
