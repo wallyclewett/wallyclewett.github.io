@@ -42,20 +42,21 @@ export function coverUp(t, at) {
 
 /* ---------- The plan ---------- */
 const DO = { surf: 'Surf', swim: 'Swim', sail: 'Sail' };
-export const outing = s => s.activity === 'paddle' ? 'Paddle to Bribie Island' : `${DO[s.activity]} at ${s.beach.name}`;
+export const outing = s => s.activity === 'paddle' ? 'Paddle to Bribie Island' : s.beach ? `${DO[s.activity]} at ${s.beach.name}` : DO[s.activity];
 const SHORE = { onshore: 'Onshore', offshore: 'Offshore', cross: 'Cross-shore' };
 const windOf = steps => {
-  const [a, b] = [Math.min(...steps.map(h => h.speed)), Math.max(...steps.map(h => h.speed))].map(speed);
-  return `${a === b ? a : `${a} to ${b}`} ${unit()} ${compass(meanDir(steps))}`;
+  const [low, high] = [Math.min(...steps.map(h => h.speed)), Math.max(...steps.map(h => h.speed))], [a, b] = [low, high].map(speed);
+  return high < .5 ? 'No wind' : `${a === b ? a : `${a} to ${b}`} ${unit()} ${compass(meanDir(steps))}`;
 };
+const ashore = s => { const wind = windOf(s.steps); return wind === 'No wind' ? wind : `${SHORE[relation(meanDir(s.steps), s.beach.faces)]} ${wind}`; };
 const likely = p => Math.min(90, Math.round(p * 10) * 10);
-export const rangeText = () => `${speed(SAIL_RANGE[0])} to ${speed(SAIL_RANGE[1])} ${unit()}`;
+const rangeText = () => `${speed(SAIL_RANGE[0])} to ${speed(SAIL_RANGE[1])} ${unit()}`;
 const FOR = {
   surf: s => {
     const wave = mean(s.steps.map(h => h.wave)), period = mean(s.steps.map(h => h.period));
-    return `${num(wave, 1)} m at ${num(period)} s. ${SHORE[relation(meanDir(s.steps), s.beach.faces)]} ${windOf(s.steps)}`;
+    return `${num(wave, 1)} m at ${num(period)} s. ${ashore(s)}`;
   },
-  swim: s => `${num(mean(s.steps.map(h => h.wave)), 1)} m waves. ${SHORE[relation(meanDir(s.steps), s.beach.faces)]} ${windOf(s.steps)}`,
+  swim: s => `${num(mean(s.steps.map(h => h.wave)), 1)} m waves. ${ashore(s)}`,
   sail: s => {
     const gust = Math.max(...s.steps.map(h => h.gust ?? 0));
     return `${windOf(s.steps)}${gust ? `, gusts ${speed(gust)}` : ''}. ${likely(mean(s.steps.map(inRange)))}% likely in range`;
@@ -65,28 +66,33 @@ const FOR = {
     return `${turn ? `${turn.high ? 'High' : 'Low'} tide ${at12(turn.t)}. ` : ''}${windOf(s.steps)}`;
   },
 };
-// Once a sail is over, say what the airport measured instead of what was likely.
-export function because(s, airport, turns) {
-  const seen = s.over && s.activity === 'sail' ? (airport ?? []).filter(r => r.t >= s.from && r.t <= s.to).map(r => r.speed) : [];
-  if (seen.length < 3) return FOR[s.activity](s, turns);
-  const [a, b] = [Math.min(...seen), Math.max(...seen)].map(speed);
-  return `The airport measured ${a === b ? a : `${a} to ${b}`} ${unit()}`;
+export const because = (s, turns) => FOR[s.activity](s, turns);
+// The same for one moment, where the tide's height says more than its next turn.
+export function atOnce(s, day, turns) {
+  const [h] = s.steps, gust = h.gust > h.speed + 1 ? `, gusts ${speed(h.gust)}` : '';
+  if (s.rating === 'Poor') return whyNot(s, day);
+  if (s.activity === 'sail') return `${windOf(s.steps)}${gust}`;
+  return s.activity === 'paddle' ? `${windOf(s.steps)}${h.tide == null ? '' : `. Tide ${num(h.tide, 1)} m, ${turns?.find(e => e.t > h.t)?.high ? 'rising' : 'falling'}`}` : because(s);
 }
 
-// Why there's no session.
-export function whyNot(s) {
-  const { part, steps, activity } = s;
+// Why it isn't worth going, through a day or at one moment.
+export function whyNot(s, day) {
+  const { part, steps, activity } = s, one = steps.length === 1;
   if (!steps.length) return 'Forecast not available right now';
+  if (part === 'dark') return steps[0].t < day.first || steps[0].t > day.last ? 'Too dark' : steps[0].t < day.rise ? 'Before sunrise' : 'After sunset';
   const winds = steps.map(h => h.speed), most = Math.max(...winds), calm = Math.min(...winds), wave = mean(steps.map(h => h.wave));
   if (part === 'storm') return 'Storms about';
+  if (part === 'gust') return `Too gusty, up to ${speed(Math.max(...steps.map(h => h.gust ?? 0)))} ${unit()}`;
   if (part === 'size') return wave < 1 ? `Too small, ${num(wave, 1)} m` : `Too big, ${num(wave, 1)} m`;
   if (part === 'period') return `Weak swell, ${num(mean(steps.map(h => h.period)))} s`;
   if (part === 'waves') return `Too ${wave < .5 ? 'flat' : 'rough'}, ${num(wave, 1)} m`;
   if (part === 'rain') return 'Too wet';
-  if (part === 'wind' && activity === 'sail') return most < SAIL_RANGE[0] + .5 ? `Too light, ${speed(most)} ${unit()} at most` : calm > SAIL_RANGE[1] - .5 ? `Too strong, ${speed(calm)} ${unit()} or more` : `Only touches ${rangeText()} briefly`;
-  if (part === 'wind') return `Too windy, ${speed(calm)} to ${speed(most)} ${unit()} ${compass(meanDir(steps))}`;
-  if (part === 'tide') return 'Calm only at low tide';
-  if (part === 'swell') return `Swell misses the beaches, from the ${compass(meanDir(steps, 'waveDir'))}`;
+  if (part === 'wind' && activity === 'sail' && most < .5) return 'No wind';
+  if (part === 'wind' && activity === 'sail') return most < SAIL_RANGE[0] + .5 ? `Too light, ${one ? windOf(steps) : `${speed(most)} ${unit()} at most`}` : calm > SAIL_RANGE[1] - .5 ? `Too strong, ${one ? windOf(steps) : `${speed(calm)} ${unit()} or more`}` : `Only touches ${rangeText()} briefly`;
+  if (part === 'wind') return `Too windy, ${one && activity !== 'paddle' ? ashore(s).replace(/^./, c => c.toLowerCase()) : windOf(steps)}`;
+  if (part === 'tide') return one ? `Tide too low, ${num(steps[0].tide, 1)} m` : 'Calm only at low tide';
+  if (part === 'cold') return 'Too cold';
+  if (part === 'swell') return `Swell from the ${compass(meanDir(steps, 'waveDir'))} misses ${one ? 'it' : 'the beaches'}`;
   return 'Not worth the trip';
 }
 

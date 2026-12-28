@@ -92,13 +92,13 @@ async function airport(fields, hours) {
   return text.trim().split('\n').slice(1).map(line => {
     const [, at, ...v] = line.split(',');
     return [Date.parse(`${at?.replace(' ', 'T')}Z`) / 1000, ...v.map(x => x?.trim() ?? '')];
-  }).filter(r => r[0] && r[1] !== '').sort((a, b) => a[0] - b[0]);
+  }).filter(r => r[0] && number(r[1]) != null).sort((a, b) => a[0] - b[0]);
 }
-const number = v => v === '' || v == null ? null : +v;
+const number = v => v === '' || v == null || !Number.isFinite(+v) ? null : +v; // anything else, such as M for missing, is no reading
 export async function loadAirport() {
   return enough((await airport(['sknt', 'drct', 'gust', 'tmpf', 'relh'], 50)).map(([t, kn, dir, gust, f, rh]) => ({
     t, speed: +kn, dir: +kn ? number(dir) : null, gust: number(gust), // no direction when calm or shifting
-    temp: f === '' ? null : round((f - 32) / 1.8, 10), humidity: number(rh),
+    temp: number(f) == null ? null : round((f - 32) / 1.8, 10), humidity: number(rh),
   })), 'airport reading');
 }
 // A month of wind, [time, knots, direction], to tune the forecast with.
@@ -115,9 +115,10 @@ async function qld(resource, site, fields, limit) {
 }
 // Single half hours jump about by chance, so each reading is averaged with its neighbours. `one` is that half hour's biggest wave.
 export async function loadBuoy() {
-  const all = enough((await qld(WAVES, 'Caloundra', 'Seconds,Hs,Hmax,Tp,Direction,SST', 400)).map(r => ({
-    t: +r.Seconds, h: reading(r.Hs), one: reading(r.Hmax), period: reading(r.Tp), dir: reading(r.Direction), sst: reading(r.SST),
-  })).filter(r => r.h != null), 'buoy reading');
+  const all = enough((await qld(WAVES, 'Caloundra', 'Seconds,Hs,Hmax,Tp,Direction,SST', 400)).map(r => {
+    const odd = r.Tp > 25; // now and then it loses the swell and reports one 40 seconds apart, from anywhere
+    return { t: +r.Seconds, h: reading(r.Hs), one: reading(r.Hmax), period: odd ? null : reading(r.Tp), dir: odd ? null : reading(r.Direction), sst: reading(r.SST) };
+  }).filter(r => r.h != null), 'buoy reading');
   return all.map((r, i) => {
     const near = (k, n) => all.slice(Math.max(0, i - n), i + n + 1).filter(q => q[k] != null && Math.abs(q.t - r.t) <= n * 1800).map(q => q[k]), usual = near('period', 2).sort((a, b) => a - b);
     const h = mean(near('h', 1)), ones = near('one', 2);
