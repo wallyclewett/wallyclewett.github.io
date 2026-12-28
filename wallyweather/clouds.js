@@ -6,7 +6,7 @@ import { clock } from './format.js';
 import { sunWay } from './model.js';
 
 const STEP = 600, LATE = 720;              // seconds between pictures, and the soonest one turns up
-const PACE = 30, REST = 3000, SWAP = 1500, MOST = 5; // the loop runs 30 times as fast as the sky, rests on the newest, then melts back to the start
+const PACE = 20, REST = 3000, SWAP = 1500, MOST = 5; // the loop runs 20 times as fast as the sky, rests on the newest, then melts back to the start
 const { min, max, abs, floor, hypot } = Math, ease = (a, b, v) => { const u = min(max((v - a) / (b - a), 0), 1); return u * u * (3 - 2 * u); };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const canCloud = [globalThis.Worker, globalThis.DecompressionStream, globalThis.OffscreenCanvas, globalThis.WebGL2RenderingContext].every(Boolean);
