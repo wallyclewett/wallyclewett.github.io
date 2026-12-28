@@ -3,7 +3,7 @@ import { paintSky, orbs } from './sky.js';
 import { sunHeight } from './model.js';
 import { SAIL_RANGE } from './rules.js';
 import { weatherIcon, activityIcon, dropIcon, sockIcon, tideIcon, waveIcon, moonFace } from './icons.js';
-import { HOUR, DAY, at12, clock, hourOf, compass, num, speed, toUnit, unit, units } from './format.js';
+import { HOUR, DAY, at12, clock, hourOf, span, compass, num, speed, toUnit, unit, units } from './format.js';
 import { rangeText } from './words.js';
 
 const f1 = v => v.toFixed(1);
@@ -53,6 +53,12 @@ export function board(box, look, turn) {
       const p = []; for (let t = d.rise; t <= d.set; t += 900) p.push([x(t), arcY(sunHeight(t))]);
       out.push(`<path d="${curve(p)}" class="arc"/>`);
     }
+    // Golden hours: the sun's path turns gold while the sun is low.
+    const glows = days.flatMap(d => d.golden).map(([a, b]) => {
+      const p = []; for (let i = 0; i <= 8; i++) { const t = a + (b - a) * i / 8; p.push([x(t), arcY(sunHeight(t))]); }
+      out.push(`<path d="${curve(p)}" class="gilt"/>`);
+      return { a, b, at: within(x((a + b) / 2), a, 3.6), y: arcY(6) };
+    });
     let beside = -Infinity;
     const tides = turns.filter(e => e.t >= t0 && e.t < t1).map(e => {
       const at = within(x(e.t), e.t, 2.3), up = at - beside < 3.9 * r; // no room beside the last one: name it above the line
@@ -68,6 +74,7 @@ export function board(box, look, turn) {
         out.push(`<g transform="translate(${f1(mx)} ${f1(my)}) rotate(-18)" opacity="${(.3 + .7 * shade(o.t)).toFixed(2)}"><circle r="${.95 * r}" fill="#25395a"/>${moonFace(.95 * r, o.age)}</g>`);
       }
     }
+    if (!two) for (const { a, b, at, y } of glows) { put(at, y - 2.5 * r, 'Golden hour', 'glow big'); put(at, y - 1.45 * r, span(a, b), 'glow'); }
     for (const { t, h, at, up, y } of tides) {
       const base = y - (up ? 3 * r : 0), over = up ? ' over' : '';
       out.push(`<circle cx="${f1(x(t))}" cy="${f1(y)}" r="${.27 * r}" fill="#fff"/>`);

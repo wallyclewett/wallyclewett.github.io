@@ -16,7 +16,7 @@ async function get(url, read, tries = 3) {
     const res = await fetch(url, { signal: AbortSignal.timeout(20000), cache: 'no-cache' });
     if (res.status === 429) { // too many requests: asking again at once only makes it worse
       const daily = /daily/i.test(await res.text());
-      throw Object.assign(new Error('HTTP 429'), { why: daily ? 'daily limit reached' : 'too many requests', wait: +res.headers.get('retry-after') || 300 });
+      throw Object.assign(new Error('HTTP 429'), { why: daily ? 'daily limit reached' : 'too many requests', wait: +res.headers.get('retry-after') || (url.startsWith(AIRPORT) ? 60 : 300) });
     }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await read(res);

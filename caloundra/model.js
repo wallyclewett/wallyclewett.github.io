@@ -130,6 +130,7 @@ export function moon(start) {
   return out;
 }
 // Sunrise, sunset, and first and last light (sun 6° down) for the Queensland day starting at `start`.
+// `golden` is each golden hour as photographers reckon it, the sun between 4° down and 6° up. Blue hour is the rest of the twilight either side.
 export function sun(start) {
   const noon0 = start + DAY / 2, [ra, dec] = place(sunLon(days(noon0)));
   const off = ((turned(days(noon0), ra) + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI, noon = noon0 - off / rad * 240;
@@ -138,5 +139,5 @@ export function sun(start) {
     const t = noon + side * Math.acos((Math.sin(-down * rad) - Math.sin(LAT * rad) * Math.sin(dec)) / (Math.cos(LAT * rad) * Math.cos(dec))) / rad * 240, h = sunHeight(t);
     return t - (h + down) * 60 / (sunHeight(t + 60) - h);
   };
-  return { first: at(6, -1), rise: at(.833, -1), set: at(.833, 1), last: at(6, 1) };
+  return { first: at(6, -1), rise: at(.833, -1), set: at(.833, 1), last: at(6, 1), golden: [[at(4, -1), at(-6, -1)], [at(-6, 1), at(4, 1)]] };
 }
