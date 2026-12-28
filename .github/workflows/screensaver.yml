@@ -1,0 +1,27 @@
+# Builds the Wally Weather screensaver, then runs it on real Macs and keeps the pictures.
+name: Screensaver
+on:
+  push:
+    paths: ['caloundra/screensaver/**', '.github/workflows/screensaver.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, xcode-27] # xcode-27 runs macOS 27
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 12
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - run: caloundra/screensaver/build.sh out
+      - run: caloundra/screensaver/test.sh out
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ${{ matrix.mac }}
+          path: out
+          retention-days: 5
