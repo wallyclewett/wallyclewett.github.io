@@ -3,7 +3,9 @@
 #import <ScreenSaver/ScreenSaver.h>
 #import <WebKit/WebKit.h>
 
-static NSString *const PAGE = @"https://wallyclewett.github.io/caloundra/?saver";
+#ifndef PAGE // the tests show a copy of the page that isn't live yet
+#define PAGE "https://wallyclewett.github.io/caloundra/?saver"
+#endif
 
 @interface WKWebView (Private)
 - (void)_setWindowOcclusionDetectionEnabled:(BOOL)on;
@@ -77,7 +79,7 @@ static NSHashTable<WallyWeatherView *> *views;
 #pragma mark - Loading
 
 - (void)load {
-  [_page loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:PAGE] cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:20]];
+  [_page loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:@PAGE] cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:20]];
 }
 
 - (void)retry {

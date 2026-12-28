@@ -22,16 +22,21 @@ print('$1$d:', round(100 * sum(abs(x - y) > 10 for x, y in zip(a, b)) / len(a), 
 say "macOS $(sw_vers -productVersion) ($(sw_vers -buildVersion)) on $(uname -m)"
 say "Install, as the instructions do"
 mkdir -p "$savers" && tar xzf "$out/wally-weather.tgz" -C "$savers" && codesign --verify --strict "$saver" && echo "signature holds"; xattr -lr "$saver" | grep -i quarantine
+say "Then put the test copy in its place: this branch's page, and a probe that reports from inside"
+PAGE="http://localhost:8124/caloundra/?saver" EXTRA="$here/test-probe.m" "$here/build.sh" "$out/probe" 2>&1 | tail -2 && rm -rf "$saver" && tar xzf "$out/probe/wally-weather.tgz" -C "$savers"
+(cd "$here/../.." && exec python3 -m http.server 8124 --bind 127.0.0.1 >/dev/null 2>&1) & server=$!
 
 say "A second display"
 clang -fobjc-arc -framework Cocoa "$here/test-display.m" -o "$out/display" && { "$out/display" & display=$!; sleep 4; }
-system_profiler SPDisplaysDataType 2>/dev/null | grep -E "Resolution|Main|UI Looks"
+system_profiler SPDisplaysDataType 2>/dev/null | grep -E "Resolution|Main|UI Looks|Metal"
+echo "Reduce motion was: $(defaults read com.apple.universalaccess reduceMotion 2>&1), $(defaults read com.apple.Accessibility ReduceMotionEnabled 2>&1)"
+defaults write com.apple.universalaccess reduceMotion -bool false; defaults write com.apple.Accessibility ReduceMotionEnabled -bool false
 
 say "Choose it"
-python3 - "$store" "$saver" <<'P'
+cat > "$out/choose.py" <<'P'
 import pathlib, plistlib, sys
 store, saver = sys.argv[1:]
-pick = {'Configuration': plistlib.dumps({'module': {'relative': pathlib.Path(saver).as_uri()}}, fmt=plistlib.FMT_BINARY), 'Files': [], 'Provider': 'com.apple.wallpaper.choice.screen-saver'}
+pick = {'Configuration': b'', 'Files': [], 'Provider': 'default'} if saver == 'default' else {'Configuration': plistlib.dumps({'module': {'relative': pathlib.Path(saver).as_uri()}}, fmt=plistlib.FMT_BINARY), 'Files': [], 'Provider': 'com.apple.wallpaper.choice.screen-saver'}
 d = plistlib.load(open(store, 'rb')); n = 0
 def choose(x):
     global n
@@ -40,22 +45,26 @@ def choose(x):
         for v in x.values(): choose(v)
 choose(d); plistlib.dump(d, open(store, 'wb'), fmt=plistlib.FMT_BINARY); print('chosen in', n, 'places')
 P
-killall WallpaperAgent; sleep 5; plutil -convert xml1 -o - "$store" | grep -A1 "Provider" | grep string | sort | uniq -c
+python3 "$out/choose.py" "$store" "$saver"; killall WallpaperAgent; sleep 4
 
 say "This branch's page, in a plain window"
-(cd "$here/../.." && python3 -m http.server 8124 --bind 127.0.0.1 >/dev/null 2>&1) & server=$!
-clang -fobjc-arc -framework Cocoa -framework ScreenSaver -framework WebKit "$here/test-window.m" -o "$out/window" && { "$out/window" "http://127.0.0.1:8124/caloundra/?saver" & sleep 14; shot 1-window; moving window; wait $!; }
-kill $server
+clang -fobjc-arc -framework Cocoa -framework WebKit "$here/test-window.m" "$here/test-probe.m" -o "$out/window" && { "$out/window" "http://localhost:8124/caloundra/?saver" & w=$!; sleep 13; shot 1-window; moving window; "$out/window" | head -12; wait $w; }
+cp "${TMPDIR:-/tmp}"/wally-*.png "$out/" 2>/dev/null; for f in "$out"/wally-*.png; do mv "$f" "$out/1-inside-window.png"; done
 
 say "The real thing"
-open -a ScreenSaverEngine; was=0; for s in 2 5 9 20; do sleep $((s - was)); was=$s; shot "2-saver-${s}s"; done; moving saver; running
+open -a ScreenSaverEngine; was=0; for s in 5 10 20; do sleep $((s - was)); was=$s; shot "2-saver-${s}s"; done; moving saver; running; echo; "$out/window" | head -20
+box=~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data; ls -la "$box/tmp" 2>&1 | tail -5; for f in "$box"/tmp/wally-*.png; do [ -f "$f" ] && cp "$f" "$out/2-inside-$(basename "$f")"; done
 
-say "Stop it with a key, twice over, and see what stays behind"
-for i in 1 2; do escape; sleep 5; echo "after stop $i:"; running; open -a ScreenSaverEngine; sleep 10; shot "3-again-$i"; moving "again $i"; echo "running again $i:"; running; done
-escape; sleep 3; shot 4-stopped; kill $display
+say "Stop it with a key, and see what stays behind"
+escape; sleep 5; running; for p in $(pgrep -f WebKit.WebContent); do echo "$p belongs to: $(sudo launchctl procinfo $p 2>/dev/null | grep -m1 'responsible path')"; done
+open -a ScreenSaverEngine; sleep 9; shot "3-again"; moving again; running; escape; sleep 3; shot 4-stopped
 
-say "What macOS had to say"
-log show --last 4m --style compact --predicate '(process BEGINSWITH "legacyScreenSaver" OR process == "ScreenSaverEngine" OR process == "WallpaperAgent") AND (eventMessage CONTAINS[c] "wally" OR eventMessage CONTAINS[c] "saver" OR messageType >= 16)' 2>&1 | cut -c1-260 | awk '!seen[substr($0, 60)]++' | head -90
+say "Apple's own saver, for comparison"
+ls "/System/Library/Screen Savers"; python3 "$out/choose.py" "$store" default; killall WallpaperAgent; sleep 3; open -a ScreenSaverEngine; sleep 9; shot 5-default; moving default; escape; sleep 1
+kill $server $display
+
+say "What the page said from inside the screensaver"
+log show --last 5m --style compact --predicate 'process BEGINSWITH "legacyScreenSaver" AND eventMessage BEGINSWITH "PROBE"' 2>&1 | cut -c1-600 | head -60
 
 say "Pictures"
 for f in "$out"/*.png; do n=$(basename "$f" .png); sips -Z 960 -s format jpeg -s formatOptions 45 "$f" --out "$out/$n.jpg" >/dev/null; echo "PICTURE $n"; base64 -b 4000 -i "$out/$n.jpg"; echo "END"; done

@@ -38,11 +38,26 @@ const SOURCES = { // name, how to load it, and minutes between checks
 // The last good copy of each feed stays in the browser, so a reload during an
 // outage still has something to show. Copies over a day old are ignored.
 const KEEP = ['airport', 'buoy', 'gauge', 'wind', 'weather', 'rain', 'sea', 'month'];
-for (const k of KEEP) {
+// Takes the saved copy if it's newer than what's here.
+function takeSaved(k) {
   try {
     const { at, value } = JSON.parse(store.get(`wally-${k}`, 'null')) ?? {};
-    if (now() - at < DAY) { data[k] = value; status[k] = { at }; }
+    if (now() - at < DAY && at > (status[k]?.at ?? 0)) { data[k] = value; status[k] = { at }; return true; }
   } catch { /* unreadable copy */ }
+}
+KEEP.forEach(takeSaved);
+// Two displays or windows share each reading: one asks while the other waits, then takes its copy.
+// The airport's service also wants a second between requests, so its two feeds take turns.
+async function alone(k, job) {
+  const name = k === 'month' ? 'airport' : k; let mine = false;
+  const go = async () => {
+    mine = true; let wrong;
+    try { await job(); soon(); } catch (e) { wrong = e; }
+    if (!wrong || wrong.wait) await new Promise(done => setTimeout(done, name === 'airport' ? 1200 : 200)); // answered, so leave a gap
+    if (wrong) throw wrong;
+  };
+  try { await navigator.locks.request(`wally-${name}`, { signal: AbortSignal.timeout(20000) }, go); }
+  catch (e) { if (mine) throw e; await job(); } // no turns in this browser, or the other window has hung
 }
 const busy = new Set();
 const isDue = (s, k) => s.error ? now() >= s.next : now() - (s.at ?? 0) >= SOURCES[k][2] * 60 - 5;
@@ -51,9 +66,12 @@ async function refresh(which = isDue) {
   await Promise.all(due.map(async ([k, [, load]]) => {
     busy.add(k);
     try {
-      data[k] = await load();
-      status[k] = { at: now() };
-      if (KEEP.includes(k)) store.set(`wally-${k}`, JSON.stringify({ at: now(), value: data[k] }));
+      await alone(k, async () => {
+        if (KEEP.includes(k) && takeSaved(k)) return;
+        data[k] = await load();
+        status[k] = { at: now() };
+        if (KEEP.includes(k)) store.set(`wally-${k}`, JSON.stringify({ at: now(), value: data[k] }));
+      });
     } catch (e) {
       console.warn(k, e);
       // Wait 1, 2, 4, then 8 minutes between tries, or as long as the feed asks, up to half an hour.
