@@ -11,12 +11,13 @@ const EXTRA = { paddle: .1 };                      // fits around the others: en
 const AGAIN = .5;                                 // worth a second go later in the day
 const RARE = { sail: 1.3, surf: 1.25, paddle: 1.1, swim: 1 }; // good wind and good surf come less often, so they win "best of the day"
 const PLACES = {
-  surf: ['Dicky Beach', 'Moffat Beach', 'Kings Beach'],
-  swim: ['Kings Beach', 'Dicky Beach', 'Moffat Beach'], // only beaches with waves
+  surf: ['Dicky Beach', 'Moffat Beach', 'Kings Beach', 'Happy Valley', 'Bribie Island'], // when two rate the same, the first wins
+  swim: ['Kings Beach', 'Dicky Beach', 'Moffat Beach', 'Happy Valley', 'Bribie Island'], // only beaches with waves
   sail: ['Golden Beach'],
   paddle: ['Golden Beach'], // across to Bribie Island and back
 };
-const LIFEGUARDS = ['Kings Beach', 'Dicky Beach'];      // on duty for part of the day
+const GUARDS = { 'Kings Beach': 1, 'Dicky Beach': 1, 'Bribie Island': .85 }, NONE = .92; // lifeguards for part of the day, or a long way from help. Happy Valley's come and go with the season
+const REACH = { 'Bribie Island': .92 };           // you have to paddle there first, so it has to be clearly better
 
 const HOUR = 3600, HALF = 1800;
 // Straight lines between [value, score] points, flat beyond the ends.
@@ -54,12 +55,13 @@ const PARTS = {
     }[relation(h.dir, b.faces)],
     swell: ramp(apart(h.waveDir ?? b.faces, b.faces), [30, 1], [90, .4]), // does it get in?
     rain: ramp(h.rain ?? 0, [.5, 1], [.9, .85]),
+    reach: REACH[b.name] ?? 1,
   }),
   swim: (h, b) => ({
     storm: +!h.storm,
     waves: ramp(h.wave * ramp(apart(h.waveDir ?? b.faces, b.faces), [45, 1], [100, .5]), [.2, .4], [.5, 1], [1.1, 1], [1.6, .5], [2.3, .1]), // enough to play in
     wind: ramp(h.speed * { offshore: .8, cross: 1, onshore: 1.2 }[relation(h.dir, b.faces)], [3, 1], [8, .72], [15, .15]), // chop
-    guards: LIFEGUARDS.includes(b.name) ? 1 : .92,
+    guards: GUARDS[b.name] ?? NONE,
     cold: ramp(h.temp ?? 22, [12, .6], [20, 1]),
     sun: ramp(h.uv ?? 0, [7, 1], [12, .85]),
     rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]),

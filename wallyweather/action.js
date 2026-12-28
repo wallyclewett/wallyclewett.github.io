@@ -1,15 +1,13 @@
-// The four things to do, each drawn as it's done: a wave that rears up and breaks, a swimmer doing freestyle,
-// a paddler paddling, and a boat with the wind in its sails. Each is a function of time on a 48 by 48 grid,
-// in one ink at a few strengths, so it suits a disc of any colour.
-import BREAKER from './breaker.js';
-const { sin, cos, acos, atan2, hypot, min, max, floor, PI } = Math, TAU = 2 * PI, DEG = PI / 180;
+// The four things to do, each drawn as it's done: a surfer on a wave, a swimmer doing freestyle, a paddler standing up to paddle, and a boat
+// with the wind in its sails. Each is a function of time on a 48 by 48 grid, in one ink at a few strengths, so it suits a disc of any colour.
+const { sin, cos, acos, atan2, hypot, sqrt, exp, min, max, floor, abs, PI } = Math, TAU = 2 * PI, DEG = PI / 180;
 
 /* ---------- Tools ---------- */
-// A smooth path through a table of poses. Each row starts with its moment. With `lap`, what a full turn adds to each number, it loops from 1 back to 0.
-function pose(rows, p, lap) {
-  if (lap) p -= floor(p);
+// A smooth path through a table of poses. Each row starts with its moment. With `loop` it runs on from 1 back to 0.
+function pose(rows, p, loop) {
+  if (loop) p -= floor(p);
   const n = rows.length, i = max(0, rows.findLastIndex(r => r[0] <= p));
-  const at = k => { if (!lap) return rows[max(0, min(n - 1, k))]; const j = (k + n) % n, w = (k - j) / n; return rows[j].map((v, c) => v + w * (c ? lap[c - 1] ?? 0 : 1)); };
+  const at = k => { if (!loop) return rows[max(0, min(n - 1, k))]; const j = (k + n) % n; return [rows[j][0] + (k - j) / n, ...rows[j].slice(1)]; };
   const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(at), h = c[0] - b[0] || 1, u = min(1, (p - b[0]) / h), v = 1 - u;
   return b.slice(1).map((from, k) => {
     const to = c[k + 1], out = (to - a[k + 1]) / (c[0] - a[0]) * h, into = (d[k + 1] - from) / (d[0] - b[0]) * h;
@@ -17,12 +15,6 @@ function pose(rows, p, lap) {
   });
 }
 const ease = (from, to, v) => { v = max(0, min(1, (v - from) / (to - from))); return v * v * (3 - 2 * v); };
-const go = ([x, y], angle, far) => [x + far * cos(angle * DEG), y - far * sin(angle * DEG)]; // angles as on paper: 0 is ahead, 90 is up
-// The joint between two bones that have to reach from one point to another. `side` picks which way it bends.
-function joint([ax, ay], [bx, by], one, two, side) {
-  const d = min(hypot(bx - ax, by - ay), (one + two) * .999), a = atan2(by - ay, bx - ax) + side * acos(max(-1, min(1, (one * one + d * d - two * two) / (2 * one * d))));
-  return [ax + one * cos(a), ay + one * sin(a)];
-}
 // Adds a limb to the path: a string of points, each with its own thickness.
 function limb(c, points, grow = 0) {
   for (let i = 1; i < points.length; i++) {
@@ -35,123 +27,227 @@ const fill = (c, strength, draw) => { c.globalAlpha = strength; c.beginPath(); d
 const erase = (c, strength, draw) => { c.globalCompositeOperation = 'destination-out'; fill(c, strength, draw); c.globalCompositeOperation = 'source-over'; };
 const behind = (c, strength, draw) => { c.globalCompositeOperation = 'destination-over'; fill(c, strength, draw); c.globalCompositeOperation = 'source-over'; };
 
-/* ---------- Water ---------- */
-// The surface runs to the left, so whatever floats on it moves to the right.
-const sea = (x, t, y, high = 1) => y + high * (.85 * sin(TAU * (x / 16 + t * .55)) + .3 * sin(TAU * (x / 9 + t * .8)));
-const water = (t, y, high) => c => { c.moveTo(-1, 49); for (let x = -1; x <= 49; x += 1.5) c.lineTo(x, sea(x, t, y, high)); c.lineTo(49, 49); c.closePath(); };
-
-/* ---------- Swimming ---------- */
-// One arm through a freestyle stroke: reach, pull under the body, trail up out of the water, then over the top with a bent elbow.
-// The arms are half a stroke apart, so one is always in the air. Moment, upper arm's angle, its length as seen from the side, forearm's angle, its length.
-const STROKE = [
-  [0, 4, .97, -20, .98], [.07, -8, 1, -14, 1], [.15, -16, 1, -42, .97], [.24, -34, .97, -84, .93], [.33, -74, .93, -108, .93], [.42, -126, .95, -142, .97],
-  [.5, -166, 1, -174, 1], [.57, -197, .97, -186, .98], [.64, -229, .92, -207, .93], [.705, -257, .88, -246, .86], [.765, -279, .9, -298, .84], [.825, -299, .94, -345, .9], [.89, -320, .97, -371, .96], [.95, -341, .97, -378, .98],
-];
-function arm(shoulder, p) {
-  const [a, la, b, lb] = pose(STROKE, p, [-360, 0, -360]), elbow = go(shoulder, a, 9.8 * la), hand = go(elbow, b, 11.2 * lb);
-  return [[...shoulder, 3], [...elbow, 2.5], [...hand, 1.7]];
+/* ---------- In three dimensions ---------- */
+// x is ahead, y up and z towards us. The water slides back past whoever is on it, at RUN a second, so they move to the right.
+const RUN = 19, chop = x => 1.1 * sin(TAU * x / 40) + .3 * sin(TAU * x / 14.3 + 1), chance = i => abs(sin(i * 127.1) * 437.5) % 1;
+// Turned so the front comes towards us, seen from a little above, and drawn `k` times the size. Gives a point on the page and its thickness.
+function camera(turn, tip, cx, cy, k = 1) {
+  const [cw, sw, cp, sp] = [turn, tip].flatMap(a => [k * cos(a * DEG), k * sin(a * DEG)]);
+  return ([x, y, z], r) => [cx + x * cw - z * sw, cy - y * cp + (x * sw + z * cw) * sp / k, r * k];
 }
-// Drops thrown up where a hand goes in or feet kick, `age` from 0 to 1.
+// Two bones that have to reach from one point to another, bent towards `way`: the joint, and where they get to.
+function bend(from, to, one, two, way) {
+  const d = to.map((v, i) => v - from[i]), far = hypot(...d) || .001, u = d.map(v => v / far), reach = max(min(far, (one + two) * .998), abs(one - two) + .01), a = (one * one - two * two + reach * reach) / (2 * reach), h = sqrt(max(0, one * one - a * a));
+  const lean = way.reduce((s, v, i) => s + v * u[i], 0), n = way.map((v, i) => v - lean * u[i]), l = hypot(...n) || .001;
+  return [from.map((v, i) => v + a * u[i] + h / l * n[i]), from.map((v, i) => v + reach * u[i])];
+}
+const line = (c, f, n, first = 'moveTo') => { for (let i = 0; i <= n; i++) c[i ? 'lineTo' : first](...f(i / n)); };
+const below = (top, edge = 60) => c => { c.moveTo(-1, edge); for (let x = -1; x <= 49; x++) c.lineTo(x, top(x)); c.lineTo(49, edge); c.closePath(); }; // or above, with the edge at the top
+// White water along the surface, from x0 back over `run`: `high` says how much at each place. It stays put on the water, so it slides back.
+const lump = (w, long) => abs(sin(PI * w / long + .7 * sin(w / 9))) ** .6;
+const froth = (top, gone, x0, run, high) => [
+  u => { const x = x0 - run * u; return [x, top(x) + .3 - high(x) * (.3 + .7 * lump(x + gone, 5.4))]; },
+  u => { const x = x0 - run * (1 - u); return [x, top(x) + .3 + .9 * high(x) ** .5 * (.35 + .65 * lump(x + gone + 2, 6.7))]; },
+];
+const foam = (c, ...where) => { const [over, under] = froth(...where); line(c, over, 60); line(c, under, 60, 'lineTo'); c.closePath(); };
+// Drops thrown up where something hits the water, `age` from 0 to 1.
 function splash(c, [x, y], age, size, lean = 0) {
   if (age <= 0 || age >= 1) return;
   for (const [dx, high, r] of [[-1.7, 5.2, .95], [.5, 7.4, 1.15], [2.3, 4.4, .8]]) ball(c, [x + (dx + lean) * size * (.3 + age), y - high * size * 4 * age * (1 - age) + 1.5 * age], r * size * (1 - age) ** .6);
 }
+// Glints on the water, nearer ones faster. Each row is its height, pace, length and a head start.
+const glints = (c, gone, rows) => fill(c, .5, c => {
+  for (const [y, quick, long, first] of rows) for (let i = 0; i < 3; i++) { const x = 58 - (gone * quick + i * 23 + first) % 69, Y = y - .5 * chop(x + gone); c.moveTo(x, Y); c.quadraticCurveTo(x + long / 2, Y - 1.5, x + long, Y); c.quadraticCurveTo(x + long / 2, Y - .3, x, Y); }
+});
+
+/* ---------- Swimming ---------- */
+// One arm through a freestyle stroke, half a stroke from the other: reach and glide, catch the water with the elbow high, pull under the body,
+// push past the hip, then carry the hand forward, close to the water, under a high elbow. Moment, then where the hand is from the chest.
+const STROKE = [
+  [0, 15.8, .2, 5.5], [.045, 18, -1.4, 5.2], [.11, 19.6, -2.2, 5], [.2, 19.2, -3.4, 5], [.275, 16, -7.5, 5.6], [.345, 8.5, -12.6, 5.5], [.415, -1, -14, 4], [.48, -9.5, -11.6, 4.2],
+  [.535, -15, -6, 5], [.58, -17.4, -.5, 6], [.635, -16.8, 3.2, 7.6], [.71, -13, 5, 9.8], [.785, -6.4, 5, 11], [.86, 2.6, 4.6, 10.4], [.935, 11.2, 3.2, 7.8],
+];
 function swim(c, t) {
-  const p = t / 2.4, y = 27.6, roll = sin(TAU * p), bob = .45 * sin(TAU * 2 * p + 1), S = [19.6, y - 2.6 + bob], near = [S[0], S[1] - .5 * roll], far = [S[0] + 2.4, S[1] - 1 + .5 * roll];
-  const over = arm(near, p), other = arm(far, p + .5), head = [S[0] + 10, S[1] - 2.2], hip = [S[0] - 13, S[1] + 2.6], kick = 1.8 * sin(TAU * 3 * p), foot = k => [S[0] - 28, S[1] + 5.4 + k, 1.2];
-  const top = water(t, y), body = c => limb(c, [[...S, 4.6], [...hip, 3.7]]);
-  fill(c, .55, c => limb(c, other));
-  const tuck = ease(head[0] - 6, head[0] - 1, other[1][0]); // the far arm hides behind the neck once it reaches forward
-  erase(c, 1, c => { limb(c, [[...S, 4.6], [...hip, 3.7]], 1); ball(c, head, 6.2); limb(c, [[...S, 4.6 * tuck], [...head, 5 * tuck]]); });
-  fill(c, 1, c => { body(c); limb(c, [[...hip, 3.7], foot(kick)]); limb(c, [[...hip, 3.7], foot(-kick)]); ball(c, head, 5.1); });
-  erase(c, 1, c => limb(c, over, 1.15)); fill(c, 1, c => { ball(c, S, 4.6); limb(c, over); });
-  erase(c, .58, top); behind(c, .26, top); behind(c, .2, water(t * .8 + 3, y + 9, 1.2));
+  const p = t / 2.4, gone = RUN * t, K = 1.18, X = 23.4 + .6 * sin(TAU * 2 * (p - .1)), Y = 28, at = camera(15, 8, X, Y, K);
+  const roll = 40 * cos(TAU * (p - .79)) * DEG, side = (x, y, half, near, a = roll) => [x, y + near * half * sin(a), near * half * cos(a)]; // a point `half` out from the middle, as the body rolls
+  const head = at([8.6, 0, 0])[0], bow = x => 1.7 * exp(-(((x - head - 7.4) / 2.8) ** 2)) - 1 * exp(-(((x - head + 1) / 4.4) ** 2)); // the head pushes up a wave, and leaves a dip beside it
+  const top = x => Y - .8 * chop(x + gone) - bow(x), rise = .8 * chop(X + gone), see = ([x, y, z], r) => at([x, y + rise / K, z], r);
+  const wet = (strength, near, draw, under = draw) => [[draw, -1, strength], [under, 60, .4 * strength]].forEach(([draw, edge, strength]) => { c.save(); c.beginPath(); below(x => top(x) + near * .16, edge)(c); c.clip(); fill(c, strength, draw); c.restore(); }); // whatever's under the water shows fainter
+  const arm = (near, p) => {
+    const [x, y, z] = pose(STROKE, p, true), shoulder = side(1.5 * cos(TAU * (p - .1)), -.2, 5, near), [elbow, hand] = bend(shoulder, [x, y, near * z], 8.6, 10.6, [0, 1, .5 * near]);
+    return [see(shoulder, 2.7), see(elbow, 2.1), see(hand, 1.6)];
+  };
+  const far = arm(-1, p + .5), near = arm(1, p), kick = (s, d = 0) => sin(TAU * 3 * p + (s > 0 ? 0 : PI) + d);
+  const [chest, hips] = [[.6, -.3, 2.6, 3.6, roll], [-12, -1.2, 2, 3, roll * .6]].map(([x, y, half, r, a]) => [1, -1].map(s => see(side(x, y, half, s, a), r)));
+  const skull = see([9.2, 1, 0]), turned = 80 * ease(.5, .66, p - floor(p)) * (1 - ease(.76, .92, p - floor(p))) * DEG; // breathes on our side as this arm comes over
+  const body = (c, grow = 0) => { limb(c, [chest[0], hips[0]], grow); limb(c, [chest[1], hips[1]], grow); limb(c, chest, grow); limb(c, [see([2, .2, 0], 2.7), see([7, .5, 0], 2.1)], grow); ball(c, skull, 4.4 * K + grow); };
+  const legs = c => [1, -1].forEach((s, i) => limb(c, [hips[i], see([-22, -1.6 + 1.1 * kick(s, .9), s * 2], 2.1), see([-32, -1 + 2.4 * kick(s), s * 2], 1.3)]));
+  wet(.62, -5, c => limb(c, far));
+  erase(c, 1, c => body(c, 1));
+  wet(1, 0, c => { body(c); legs(c); }, c => { body(c); legs(c); limb(c, near); });
+  erase(c, .75, c => { // the strap of the goggles, and the eye when the face comes up
+    for (const [d, r] of [[.55, 1], [-.55, -1]]) line(c, u => { const a = r * (u - .5) * PI; return at([9.2 - .4 + d + .6 * cos(a), 1 + rise / K + 4.6 * sin(a), 0], 1); }, 12, r > 0 ? 'moveTo' : 'lineTo'); c.closePath();
+  });
+  if (turned > .1) erase(c, .9, c => { const q = see([9.6, 1 - 3.4 * cos(turned), 3.4 * sin(turned)], 1); c.ellipse(q[0], q[1], 1.5, 1.2 * sin(turned), 0, 0, TAU); });
+  const past = near.map((q, i) => i ? q : near[0].map((v, k) => v + .45 * (near[1][k] - v))); // no gap at the shoulder itself
+  c.save(); c.beginPath(); below(x => top(x) + .8, -1)(c); c.clip(); erase(c, 1, c => limb(c, past, 1)); fill(c, 1, c => limb(c, near)); c.restore();
+  fill(c, 1, c => foam(c, x => top(x) - .4, gone, head + 5, head + 7, x => { const far = head + 5 - x; return ease(0, 5, far) * (.6 + .9 * ease(20, 38, far)); }));
+  fill(c, 1, c => [.1, .24, .4, .55, .72].forEach((late, i) => { // drips off the forearm as it comes over
+    const start = .6 + .36 * late, age = (p - floor(p) - start) / .13; if (age <= 0 || age >= 1) return;
+    const [x, y, z] = pose(STROKE, start, true), [a, b] = [near[1], see([x, y, z], 1)], k = .35 + .65 * chance(i + 3); const X = a[0] + (b[0] - a[0]) * k - 1.5 * age, Y = b[1] - 1 + 7 * age * age; if (Y < top(X)) ball(c, [X, Y], .75 * (1 - .4 * age));
+  }));
   const since = q => (q - floor(q)) / .2; // each hand goes in at the start of its stroke
-  fill(c, 1, c => { splash(c, [41, y], since(p), 1, .4); splash(c, [3.4, y - .5], (3 * p) % 1, .72, -.3); }); fill(c, .55, c => splash(c, [42, y - 1], since(p + .5), .9, .4));
+  fill(c, 1, c => { splash(c, [see([16, 0, 5.5], 1)[0], top(44)], since(p), 1.1, .4); for (const [x, late, size] of [[2.4, 0, .95], [5.4, .5, .7]]) splash(c, [x, top(x)], (3 * p + late) % 1, size, -.3); });
+  fill(c, .6, c => splash(c, [see([16, 0, -5.5], 1)[0], top(46) - .8], since(p + .5), .95, .4));
+  glints(c, gone, [[36.5, .95, 5, 0], [43, 1.3, 7, 11]]);
+  behind(c, .28, below(top)); behind(c, .2, below(x => 39 - .8 * chop(.8 * (x + gone) + 2)));
 }
 
 /* ---------- Paddling ---------- */
-// Reach, bury the blade, draw it back to the feet, lift and swing it forward again.
-// Moment, lean, hip's sway and dip, top hand's place, the shaft's angle and its length as seen from the side.
+// Reach well ahead with the chest turned, bury the blade, then untwist and stand up to draw the board past it. At the feet the blade slices
+// out sideways and swings forward again, low over the water. Moment, lean, twist, where the hips are, where the blade's tip is, and how far
+// the shaft leans ahead and towards us on its way up.
 const PADDLE = [
-  [0, 34, -1.8, -.6, 12.2, 27, 14, 1], [.1, 32, -1.8, -1, 12, 25, 10, 1], [.2, 25, -1.3, -.7, 11.6, 23.8, 1, 1], [.3, 15, -.5, -.2, 10.6, 23.4, -11, 1], [.4, 8, .1, 0, 9.4, 23.8, -23, 1],
-  [.5, 8, .3, .1, 8.6, 25.6, -26, .92], [.62, 13, .1, .1, 8.6, 27.4, -14, .85], [.76, 22, -.6, 0, 9.8, 28.4, 1, .85], [.89, 31, -1.4, -.3, 11.6, 28.4, 12, .93],
+  [0, 36, 40, -4.6, 14.6, 21.5, -2, 8.6, -.29, -.17], [.08, 35, 35, -4.6, 14.2, 19.5, -7.6, 8.4, -.26, -.15], [.2, 26, 18, -3.6, 14.8, 12, -8.6, 8.4, -.06, -.12], [.32, 15, -4, -2.2, 15.6, 2.5, -7, 9, .2, -.14],
+  [.4, 11, -13, -1.7, 15.9, -4, -3, 11, .34, -.24], [.47, 10, -14, -1.6, 16, -7, 1.6, 14, .43, -.46], [.6, 14, 0, -2.2, 15.7, 2, 2, 17, .2, -.52], [.74, 23, 20, -3.2, 15.2, 13, 1.8, 15.5, -.06, -.46], [.88, 32, 35, -4.2, 14.8, 20, 1.6, 11.5, -.25, -.3],
 ];
 function paddle(c, t) {
-  const p = t / 2.5, [lean, sway, dip, hx, hy, tilt, seen] = pose(PADDLE, p, []), deck = 36.6 + .35 * sin(TAU * t / 3.1), x0 = 19.4 + .8 * sin(TAU * (p - .3));
-  const at = (x, y) => [x0 + x, deck - y], hip = at(-1.4 + sway, 14 + dip), chest = go(hip, 90 - lean, 10.4), neck = go(chest, 90 - lean * .75, 6.4), top = at(hx, hy);
-  const down = far => [top[0] + far * seen * sin(tilt * DEG), top[1] + far * seen * cos(tilt * DEG)], low = down(12.5), throat = down(22.5), tip = down(30.5);
-  const leg = x => { const foot = at(x, .9); return [[...hip, 2.8], [...joint(hip, foot, 7.6, 7.3, -1), 2.3], [...foot, 1.7]]; };
-  const reach = (to, bone) => [[...chest, 2.2], [...joint(chest, to, bone, bone, 1), 1.9], [...to, 1.6]], straight = .515 * hypot(top[0] - chest[0], top[1] - chest[1]); // the top arm barely bends
-  const oar = (c, grow = 0) => { ball(c, top, 1.7 + grow); limb(c, [[...top, 1.1], [...throat, 1.1]], grow); limb(c, [[...throat, 1.1], [...down(25.6), 2.6], [...tip, 2.1]], grow); };
-  fill(c, .6, c => { limb(c, leg(3.4)); limb(c, reach(top, straight)); });
-  erase(c, 1, c => { limb(c, leg(-2.6), .8); limb(c, [[...hip, 2.8], [...chest, 3.2]], .8); ball(c, neck, 4.9); });
+  const p = t / 2.5, [lean, twist, hx, hy, bx, by, bz, dx, dz] = pose(PADDLE, p, true), gone = RUN * t + 1.5 * sin(TAU * (p - .3)); // the board surges with each stroke, then glides
+  const X = 20.6, Y = 38, K = .94, DECK = 2.2, LONG = 33, top = x => Y - .7 * chop(x + gone), at = camera(-11, 9, X, Y, K);
+  const [bow, middle, stern] = [42, 23, 5].map(x => .7 * chop(x + gone)), rise = .5 * middle + .25 * (bow + stern), tip = .5 * atan2(bow - stern, 37) + (1.5 + 1.3 * sin(TAU * (p - .12))) * DEG;
+  const see = ([x, y, z], r) => at([x * cos(tip) - y * sin(tip), y * cos(tip) + x * sin(tip) + rise / K, z], r);
+  const [sl, cl, st, ct] = [lean, twist].flatMap(a => [sin(a * DEG), cos(a * DEG)]), hip = [hx, DECK + hy, 0], out = (from, half, s, a = 1) => [from[0] + s * half * st * a, from[1], from[2] + s * half * ct];
+  const chest = [hip[0] + 9.4 * sl, hip[1] + 9.4 * cl, 0], shoulder = s => { const q = out(chest, 3.7, s, .8); q[0] += .6; q[1] += .8 - s * 1.2 * max(0, st); return q; };
+  const grip = [bx + LONG * dx, by + LONG * sqrt(1 - dx * dx - dz * dz), bz + LONG * dz], tipAt = [bx, by, bz], shaft = u => grip.map((v, i) => v + u * (tipAt[i] - v));
+  const leg = s => { const foot = [s * .6, DECK + .9, s * 3.8], [knee] = bend(out(hip, 2, s, .3), foot, 8.7, 8.6, [1, 0, .25 * s]); return [see(out(hip, 2, s, .3), 2.7), see(knee, 2.1), see(foot, 1.5)]; };
+  const arm = (s, to) => { const [elbow, hand] = bend(shoulder(s), to, 7.4, 8.4, [-.2, -1, .8 * s]); return [see(shoulder(s), 2.1), see(elbow, 1.8), see(hand, 1.5)]; };
+  const torso = (c, grow = 0) => { for (const s of [1, -1]) limb(c, [see(out(hip, 1.6, s, .3), 2.8), see(out(chest, 1.9, s), 3)], grow); limb(c, [1, -1].map(s => see(out(chest, 1.9, s), 3)), grow); limb(c, [see(chest, 2), see([chest[0] + 3.6 * sl * .8, chest[1] + 3.8, 0], 1.8)], grow); };
+  const face = [chest[0] + 5.4 * sl * .75, chest[1] + 7.3, 0], head = see(face);
+  const oar = (c, grow = 0) => { limb(c, [see(grip, 1), see(shaft(.72), 1)], grow); limb(c, [see(shaft(.72), 1), see(shaft(.8), 2.2), see(shaft(.97), 1.9)], grow); };
+  const high = arm(-1, grip), low = arm(1, shaft(.42)), beyond = low.map((q, i) => i ? q : q.map((v, k) => v + .5 * (low[1][k] - v))); // past the shoulder, where the arm stands clear of the body
+  const brim = (c, grow = 0) => limb(c, [see([face[0] + 1, face[1] + 1.5, 0], 1.2), see([face[0] + 5.6, face[1] + .9, 0], .6)], grow);
+  fill(c, .6, c => limb(c, leg(-1)));
+  erase(c, 1, c => { limb(c, leg(1), .8); torso(c, .8); });
+  fill(c, 1, c => { torso(c); limb(c, leg(1)); limb(c, high); });
+  erase(c, 1, c => ball(c, head, 4.3)); fill(c, 1, c => { ball(c, head, 3.7); brim(c); });
+  const rail = (y, s) => u => { const e = abs(2 * u - 1), x = -18 + 40 * u, w = 5 * (1 - e ** 3.4) ** .6; return see([x, DECK + 2.4 * ease(.55, 1.05, u) ** 2 - y * (1 - e ** 7), s * w], 1); };
+  fill(c, 1, c => { line(c, rail(0, -1), 24); line(c, u => rail(2, 1)(1 - u), 24, 'lineTo'); c.closePath(); });
+  erase(c, 1, c => { oar(c, .85); limb(c, beyond, .85); });
+  fill(c, 1, c => { oar(c); limb(c, low); ball(c, see(grip), 1.7); });
+  erase(c, .55, below(x => top(x) + 1));
+  const nose = see([21, 0, 0], 1)[0], blade = see(shaft(.86), 1), since = q => p - q - floor(p - q), dip = since(.02), left = since(.4); // since the blade went in, and since it came out
   fill(c, 1, c => {
-    limb(c, leg(-2.6)); limb(c, [[...hip, 2.9], [...chest, 3.2]]); ball(c, neck, 4);
-    c.moveTo(...at(-16.4, .5)); c.quadraticCurveTo(...at(4, -1), ...at(25, 2.6)); c.quadraticCurveTo(...at(21.5, -2.7), ...at(12, -2.7)); c.lineTo(...at(-11.6, -2.7)); c.quadraticCurveTo(...at(-16, -2.5), ...at(-16.4, .5));
+    foam(c, x => top(x) + .5, gone, nose - 5, 40, x => { const far = nose - 5 - x; return .75 * ease(0, 4, far) * (1 - .55 * ease(4, 18, far)); });
+    splash(c, [see([19.5, 0, 8.5], 1)[0], top(40)], dip / .16, .8, .3);
+    for (const [late, k] of [[.06, .99], [.13, .9], [.2, 1], [.28, .93]]) { const u = (left - late) / .13, [x, y] = see(shaft(k), 1); if (u > 0 && u < 1 && y + 9 * u * u < top(x) + 1) ball(c, [x - 2 * u, y + 1.5 + 9 * u * u], .7); } // drips off the blade
   });
-  erase(c, 1, c => { oar(c, .85); limb(c, reach(low, 7.2), .85); });
-  fill(c, 1, c => { oar(c); limb(c, reach(low, 7.2)); });
-  erase(c, .55, water(t, 39.8)); behind(c, .28, water(t, 39.8)); behind(c, .2, water(t * .8 + 3, 44));
+  const age = left / .5, x = see([-3, 0, 9.5], 1)[0] - RUN * 2.5 * left; // each stroke leaves a swirl, which the board leaves behind
+  if (age < 1) fill(c, .75 * (1 - age), c => { for (const [r, h] of [[2.2 + 3 * age, .8], [1 + 1.6 * age, .5]]) { c.ellipse(x, top(x) + 3, r * 1.5, r * .5, 0, 0, TAU); c.ellipse(x, top(x) + 3, r * 1.5 - h, max(.05, r * .5 - h * .55), 0, 0, TAU, true); c.closePath(); } });
+  glints(c, gone, [[43.5, 1.2, 6, 0]]);
+  behind(c, .28, below(x => top(x) - .4)); behind(c, .2, below(x => 43.5 - .7 * chop(.8 * (x + gone) + 2)));
 }
 
 /* ---------- Sailing ---------- */
-// Cloth moves like a flag: a wave runs from the mast to the free edge, growing as it goes.
+// A dinghy on a reach, worked out in three dimensions: x ahead, y up, z towards us, with the wind on our side. Sails that are drawing
+// well hold one full curve, so they keep still. The hull rides the waves, and the water and the air run past.
 function sail(c, t) {
-  const swing = TAU * t / 3.6, wind = .8 + .2 * sin(TAU * t / 5.3), ripple = (u, v, waves = .95) => wind * u ** 1.3 * sin(TAU * (waves * u + .5 * v - .95 * t)), mix = (a, b, u) => a + (b - a) * u;
-  c.save(); c.translate(24, 36 + .7 * sin(swing + 1.2)); c.rotate(3.4 * sin(swing) * DEG); c.translate(-24, -36);
-  // u runs from the edge on the mast or the stay to the free edge, v from the foot to the head.
-  const main = (u, v) => { const wide = 18.6 * (1 - v) ** .76, r = ripple(u, v) * (1 - v) ** .6; return [24.4 - wide * u + 2.1 * r * u, 30.2 - 25 * v + .9 * u * (1 - v) + 1.5 * r + 1.2 * sin(PI * u) * (1 - v) ** 2]; };
-  const jib = (u, v) => { const r = ripple(u, v + .4, .7) * (1 - v) ** .8, full = 2.4 * sin(PI * v) * u; return [mix(mix(42.4, 27, v), mix(27, 27, v), u) - 2 * r * u + full, mix(mix(31, 8.6, v), mix(29.8, 8.6, v), u) + 1.4 * r + 1.1 * sin(PI * u) * (1 - v) ** 2]; };
-  const cloth = (c, f) => { for (let i = 0; i <= 10; i++) c[i ? 'lineTo' : 'moveTo'](...f(0, i / 10)); for (let i = 20; i >= 0; i--) c.lineTo(...f(1, i / 20)); for (let i = 12; i >= 0; i--) c.lineTo(...f(i / 12, 0)); c.closePath(); };
-  const seam = (c, f, v) => { for (let i = 0; i <= 16; i++) c[i ? 'lineTo' : 'moveTo'](...f(i / 16, v)); };
-  fill(c, .6, c => cloth(c, jib)); fill(c, 1, c => cloth(c, main));
-  c.globalCompositeOperation = 'destination-out'; c.globalAlpha = .75; c.lineWidth = 1; c.lineCap = 'butt';
-  c.beginPath(); for (const v of [.3, .58]) { seam(c, main, v); seam(c, jib, v); } c.stroke(); c.globalCompositeOperation = 'source-over';
-  fill(c, 1, c => {
-    limb(c, [[24.7, 33, .8], [24.7, 4.4, .6]]);
-    c.moveTo(6.4, 33); c.lineTo(43.6, 33); c.quadraticCurveTo(40.6, 39, 36, 42); c.lineTo(12.6, 42); c.quadraticCurveTo(8, 39.4, 6.4, 33); c.closePath();
+  const gust = .5 + .36 * sin(TAU * t / 7.6) + .14 * sin(TAU * t / 3.3 + 1), gone = RUN * t, top = x => 37 - chop(x + gone);
+  const [bow, middle, stern] = [32, 21, 10].map(x => chop(x + gone)), rise = .5 * middle + .25 * (bow + stern);
+  const [ch, sh, cp, sp, cw, sw] = [13 + 5 * gust, 2.5 + .55 * atan2(bow - stern, 22) / DEG, -26].flatMap(a => [cos(a * DEG), sin(a * DEG)]);
+  const at = ([x, y, z]) => { // lean away from us, lift the bow, then turn a little away
+    [y, z] = [y * ch + z * sh, z * ch - y * sh]; [x, y] = [x * cp - y * sp, x * sp + y * cp];
+    return [22.8 + .8 * gust + x * cw - z * sw, 37 - rise - y];
+  };
+  const cut = (strength, width, draw) => { c.globalCompositeOperation = 'destination-out'; c.globalAlpha = strength; c.lineWidth = width; c.beginPath(); draw(c); c.stroke(); c.globalCompositeOperation = 'source-over'; };
+  fill(c, .45, c => { // wind in the air, behind the sails
+    for (const [y, late, long] of [[9, 0, 14], [16.5, .37, 17], [25, .7, 14]]) {
+      const p = t / 2.1 + late, x0 = 50 - 82 * (p - floor(p)), edge = side => u => { const x = x0 + long * u; return [x, y + 1.1 * sin(x / 6) + side * .52 * sin(PI * u ** .6)]; };
+      line(c, edge(1), 10); line(c, u => edge(-1)(1 - u), 10, 'lineTo'); c.closePath();
+    }
   });
-  c.restore();
-  erase(c, .55, water(t, 38.4)); behind(c, .28, water(t, 38.4)); behind(c, .2, water(t * .8 + 3, 43));
+  // A sail: u runs from the edge on the mast or the stay to the free edge, v from the foot to the head.
+  const sailcloth = (tack, head, foot, angle, round) => (u, v) => {
+    const wide = foot * (.97 * (1 - v) ** round + .03), a = (angle + 12 * v) * DEG, belly = (1.1 + .23 * gust) * wide * u ** .8 * (1 - u) * (1 - .4 * u);
+    return at([0, 1, 2].map(i => tack[i] + (head[i] - tack[i]) * v - [cos(a) * wide * u + sin(a) * belly, 0, sin(a) * wide * u + cos(a) * belly][i]));
+  };
+  for (const [f, strength] of [[sailcloth([15.6, 5.4, 0], [-.3, 28, 0], 13, 15, .94), .68], [sailcloth([1.4, 6.6, 0], [-1, 32.6, 0], 13.8, 12, .68), 1]]) {
+    const whole = c => { line(c, v => f(0, v), 4); line(c, v => f(1, 1 - v), 16, 'lineTo'); line(c, u => f(1 - u, 0), 10, 'lineTo'); c.closePath(); };
+    erase(c, 1, whole); fill(c, strength, whole); cut(.45, .8, () => { for (const v of [.24, .48, .72]) line(c, u => f(u, v), 12); });
+  }
+  const mast = [[1.4, 4, 0], [-1.1, 34, 0]].map(at);
+  erase(c, 1, c => limb(c, mast.map(p => [...p, 1.1])));
+  fill(c, 1, c => {
+    limb(c, [[...mast[0], .7], [...mast[1], .5]]);
+    const flag = side => u => at([-1.1 - 6.2 * u, 33.2 + side * (1 - u) + .5 * u * sin(TAU * (u - 1.4 * t)), -1.6 * u]); line(c, flag(-1), 8); line(c, u => flag(1)(1 - u), 8, 'lineTo'); c.closePath();
+    line(c, s => at([-14.6 + 31.6 * s, 3.3 + 1.9 * s ** 2.4, 3.3 * (1 - s ** 3) ** .7]), 14); line(c, s => at([13.6 - 27.4 * s, -1.7 * sin(PI * (.95 - .85 * s)), 1.6 * s]), 12, 'lineTo'); c.closePath(); // the hull
+  });
+  erase(c, .6, below(top));
+  // White water: thrown up at the bow, it stays put on the water, so it slides back along the hull and thins out behind.
+  const stem = at([13.2, 0, 0])[0], met = (stem + gone) / 40 - .1, since = met - floor(met), big = .7 + .6 * chance(floor(met));
+  const high = x => { const far = stem + 2.4 - x; return ease(0, 3.4, far) * (1 + 2.6 * (.5 + .5 * sin(TAU * ((x + gone) / 40 - .2))) * (1 - ease(2, 17, far)) + .5 * (1 - ease(3, 24, far))) * (1 - .8 * ease(24, 44, far)); };
+  const [over, under] = froth(top, gone, stem + 2.4, stem + 4.4, high);
+  cut(1, 1.5, () => line(c, over, 60));
+  fill(c, 1, c => { line(c, over, 60); line(c, under, 60, 'lineTo'); c.closePath(); splash(c, [stem + 2.2, top(stem) - .6], since / .36, 1.05 * big, .5); splash(c, [stem + 3.4, top(stem) - .2], (since - .05) / .3, .8 * big, .9); });
+  glints(c, gone, [[42, 1.12, 5, 0], [45.6, 1.4, 7, 11]]);
+  behind(c, .28, below(top)); behind(c, .2, below(x => 43.4 - chop(.8 * (x + gone) + 1.8)));
 }
 
 /* ---------- Surfing ---------- */
-const LANDS = .655, CREST = 9, LIP = 17, TROUGH = 34; // when the lip lands, and where things are along the outline
-// Drops flung up where the lip lands: how far they go, how high, how big, how late.
-const FLUNG = [[-3, 13, 1.5, .01], [1, 19, 2, 0], [4, 23, 1.3, .012], [6.5, 17, 2.3, .004], [9, 21, 1.1, .02], [12, 14, 1.7, .01], [15, 17, .9, .026], [17, 9, 1.2, .02]];
-// Whitewater boils up from there and rides on the outline: which point of it, how big, how late.
-const FOAM = [[19, 4.2, 0], [22, 4.4, .008], [16, 4.2, .014], [25, 4, .02], [13, 3.8, .03], [28, 3.6, .03], [31, 3.1, .04], [10, 3.1, .05]];
+// A wave from the side as it throws its lip, with the surfer keeping pace. Water runs in from the right, slows as it climbs the face, then goes over
+// with the lip. Each row is a moment, in seconds after a drop of water comes in, then where it is if it runs along the face, and along the back.
+const END = 5.3, FINE = 20, FLOW = [
+  [0, 56, 39.6, 56, 60], [.5, 44, 39.5, 40, 62], [.9, 34.6, 38.8, 22, 60], [1.3, 26, 36.4, 6, 54], [1.7, 19, 32, -6, 44], [2.1, 14.2, 26.4, -10, 33], [2.55, 11.8, 20.4, -8, 22.5], [3.05, 12.4, 14.9, -2, 14],
+  [3.6, 15.8, 11, 6, 8.2], [4.2, 20.8, 10, 15.6, 5.2], [4.75, 25.2, 11.8, 23.8, 6.8], [5.1, 27.6, 15, 28, 13.2], [END, 28.3, 17.8, 28.4, 17.5],
+], STREAM = Array.from({ length: END * FINE + 2 }, (_, i) => pose(FLOW, min(END, i / FINE)));
 function surf(c, t) {
-  const y = 36.5, beat = t / 4.6, now = .84 * (beat - floor(beat)), waves = [now + .84, now].filter(p => p < 1.22).map(p => { // the last one is still washing out as the next one rises
-    const flat = pose(BREAKER, p), at = []; for (let i = 0; i < flat.length; i += 2) at.push([flat[i], y - flat[i + 1] + .45 * sin(TAU * (flat[i] / 13 + t * .5)) * (1 - ease(0, 6, flat[i + 1]))]); return { p, at };
+  const gone = 1.25 * RUN * t, heave = sin(TAU * t / 5.2);
+  // A place in the water: `s` from the face, 0, through to the back, 1, then the moment, and how far to the left of the flow, which is out into the hollow.
+  const at = (s, u, far = 0) => {
+    const w = max(0, min(END, u)) * FINE, i = floor(w), f = w - i, [p, q] = [STREAM[i], STREAM[i + 1]], mix = (r, k) => r[k] + s * (r[k + 2] - r[k]), [ax, ay, bx, by] = [mix(p, 0), mix(p, 1), mix(q, 0), mix(q, 1)], d = hypot(bx - ax, by - ay) || 1, up = heave * ease(1.6, 4, u), x = ax + f * (bx - ax);
+    return [x + far * (by - ay) / d + .6 * up, ay + f * (by - ay) - far * (bx - ax) / d - .5 * up - .55 * chop(x + gone) * ease(1.7, .8, u)];
+  };
+  const bulge = v => sin(PI * v) ** .7;
+  const ribbon = (c, from, to, n, s, one, two) => { const f = g => v => { const u = from + (to - from) * v; return at(typeof s === 'number' ? s : s(v), u, g(v, u)); }; line(c, f(one), n); line(c, v => f(two)(1 - v), n, 'lineTo'); c.closePath(); };
+  const slab = (c, from, to, s) => { line(c, v => at(s, from + (to - from) * v), 40); line(c, v => at(1, to + (from - to) * v), 24, 'lineTo'); c.closePath(); };
+  const p = t / 2.6, mid = 1.02 + .1 * sin(TAU * p), [X, Y] = at(0, mid), [tail, nose] = [.42, -.38].map(d => at(0, mid + d)), none = () => 0;
+  fill(c, .42, c => slab(c, 0, END, 0)); fill(c, .12, c => slab(c, 0, END, .4));
+  fill(c, .2, c => ribbon(c, 1.3, 4.9, 26, 0, none, v => -5.5 * sin(PI * v) ** .8)); // the far side of the barrel
+  // Streaks in the water, which stretch where it's quick.
+  fill(c, .3, c => {
+    for (const [s, late, long] of [[-.2, .3, .4], [.07, 0, .5], [.2, .9, .62], [.33, .35, .5], [.48, 1.2, .6], [.64, .6, .5], [.8, .1, .55]]) for (let n = 0; n < 4; n++) {
+      const u = (t + late + n * 1.5) % 6 - .6, [x, y] = at(s, u + long / 2); if (hypot(x - 24, y - 24) < 32 && (s > 0 || u > 1.7 && u < 3.9)) ribbon(c, u, u + long, 7, s, v => .55 * bulge(v), v => -.55 * bulge(v));
+    }
   });
-  const curve = (c, l, first = 'moveTo') => { c[first](...l[0]); for (let i = 1; i < l.length - 1; i++) c.quadraticCurveTo(...l[i], (l[i][0] + l[i + 1][0]) / 2, (l[i][1] + l[i + 1][1]) / 2); c.lineTo(...l.at(-1)); };
-  // The outline from one point to another, moved into the water by so much at each.
-  const inside = (at, from, to, deep) => at.slice(from, to + 1).map(([x, y], i) => { const [a, b] = [at[from + i - 1], at[from + i + 1]], d = hypot(b[0] - a[0], b[1] - a[1]) || 1, w = deep(i / (to - from)); return [x - (b[1] - a[1]) / d * w, y + (b[0] - a[0]) / d * w]; });
-  const swell = at => { c.moveTo(-60, 60); c.lineTo(-60, y); curve(c, at, 'lineTo'); c.lineTo(120, y); c.lineTo(120, 60); c.closePath(); };
-  fill(c, .5, () => waves.forEach(w => swell(w.at)));
-  for (const { p, at } of waves) {
-    const rears = ease(.36, .52, p) * (1 - ease(LANDS, LANDS + .05, p)), white = ease(.36, .58, p) * (1 - ease(LANDS + .03, LANDS + .1, p));
-    c.save(); c.beginPath(); swell(at); c.clip(); // paint on the water only
-    if (rears) fill(c, .55 * rears, c => { // streaks of foam, drawn up the face and over into the lip
-      for (const [deep, end] of [[3.4, 5], [7, 3], [10.8, 1]]) { const at0 = u => deep * (.45 + .55 * ease(0, .45, u)); curve(c, inside(at, LIP + 3, TROUGH + end, at0)); curve(c, inside(at, LIP + 3, TROUGH + end, u => at0(u) + 1.5 * sin(PI * u) ** .6).reverse(), 'lineTo'); c.closePath(); }
-    });
-    if (white) fill(c, 1, c => { curve(c, inside(at, CREST - 3, LIP, () => -1.5)); curve(c, inside(at, CREST - 3, LIP, u => 3.4 * white * sin(PI * min(1, u * .93 + .03)) ** .8).reverse(), 'lineTo'); c.closePath(); }); // the lip turns white
-    c.restore();
-    fill(c, 1, c => {
-      FOAM.forEach(([i, r, late], k) => {
-        const age = (p - LANDS - late) / .5, size = ease(0, .13, age) * (1 - ease(.4, 1.1, age)), a = k * 2.4 + 9 * p, flat = 1 - .55 * ease(.3, .9, age), x = at[i][0] - 1.6 + .7 * cos(a);
-        if (size > .03) { c.moveTo(x + r * size * (2 - flat), 0); c.ellipse(x, min(y + .8, at[i][1] + 1.7 + .6 * sin(a)), r * size * (2 - flat), r * size * flat, 0, 0, TAU); }
-      });
-      for (const [far, high, r, late] of FLUNG) { const u = (p - LANDS - late) / (.075 + .0062 * high); if (u > 0 && u < 1) ball(c, [33.5 + far * u, y - 1 - high * 4 * u * (1 - u)], r * (1 - u * u * .7)); }
-    });
-  }
-  behind(c, .2, water(t * .8 + 3, y + 7, 1.1));
+  // The lip breaks up into white water, which it carries over: lumps along its back, fingers reaching down in front, and drops thrown off the end.
+  const high = u => ease(2.6, 4.5, u) * (1 - .6 * ease(4.6, END, u)), tip = v => 1 - v ** 7, deep = u => { const [ax, ay] = at(0, u), [bx, by] = at(1, u); return hypot(bx - ax, by - ay); }; // white right through at the end
+  fill(c, 1, c => {
+    ribbon(c, 2.4, END, 46, 1, (v, u) => tip(v) * (.25 + high(u) * (.2 + .9 * lump((u - t) * 9, 3.4))), (v, u) => -max(tip(v) * (.2 + high(u) * (1 + 3.2 * (1 - lump((u - t) * 9 + 2, 4.4)) ** 1.2)), u > 4.6 ? 1.1 * ease(4.6, 5.05, u) * deep(u) : 0));
+    ball(c, at(.5, 5.16), .8);
+    for (let i = 0; i < 12; i++) { const w = t / 1.1 + i / 12, age = w % 1, k = chance(floor(w) + i * 7), q = chance(floor(w) * 3 + i), T = 1.1 * age, [x, y] = at(.7, 4.7 + .6 * q); ball(c, [x + (5 * k - .5) * T, y + (1 + 3.5 * q) * T + 6 * T * T], (.75 + .75 * k) * min(1, .5 + 4 * age) * (1 - age) ** .7); }
+  });
+  // The surfer. The board sits along the face and works up and down it.
+  const pitch = atan2(nose[1] - tail[1], nose[0] - tail[0]), K = .94, see = camera(-8, 10, X + .2, Y - .2, K);
+  const deck = ([x, y, z], a = pitch) => [x * cos(a) + y * sin(a), y * cos(a) - x * sin(a), z], add = (a, b, k = 1) => a.map((v, i) => v + k * b[i]);
+  const low = .5 + .5 * sin(TAU * (p + .2)), face = 70 * DEG, ahead = [sin(face), 0, cos(face)], across = [cos(face), 0, -sin(face)], lean = (25 + 12 * low) * DEG;
+  const hip = add(deck([-.4, 0, 0]), [0, 11 - 1.6 * low, 0]).map((v, i) => v - (1.4 + .8 * low) * ahead[i]), up = add([0, cos(lean), 0], ahead, sin(lean)), chest = add(hip, up, 6.6), skull = add(add(chest, up, 4.8), [1.1, .7, 0]);
+  const reach = (from, to, one, two, way, r) => { const [mid, end] = bend(from, to, one, two, way); return [see(from, r[0]), see(mid, r[1]), see(end, r[2])]; };
+  const leg = s => reach(add(hip, across, 1.7 * s), deck([s > 0 ? 4.8 : -6, 1.7, s > 0 ? -.4 : .6]), 6, 6, s > 0 ? [1, .3, .3] : [.8, .3, .6], [2.25, 1.8, 1.25]);
+  const arm = (s, to) => reach(add(chest, across, 2.7 * s), add(chest, to), 5.2, 5.8, [.1, -1, .3], [1.6, 1.35, 1.1]);
+  const front = arm(1, [12, .1 + 1.5 * low, -.6]), rear = arm(-1, [-10.8, 2.6 - 1.4 * low + .7 * sin(TAU * (2 * p + .3)), 3]);
+  const body = (c, g = 0) => { for (const l of [leg(1), leg(-1), front, rear]) limb(c, l, g); for (const s of [1, -1]) limb(c, [see(add(hip, across, 1.1 * s), 2.1), see(add(chest, across, 1.4 * s), 2.3)], g); limb(c, [1, -1].map(s => see(add(chest, across, 1.4 * s), 2.3)), g); limb(c, [see(chest, 1.7), see(skull, 1.5)], g); ball(c, see(skull, 2.9), 2.9 * K + g); };
+  const board = (c, g = 0) => { const e = (u, s) => { const w = abs(2 * u - 1), x = -10 + 21.5 * u; return see(deck([x * (1 + g * .1), 1 + 1.7 * ease(.5, 1.05, u) ** 2 - (s > 0 ? 1.2 * (1 - w ** 5) : 0) + (s < 0 ? g : 0), s * 2.6 * (1 - w ** 3) ** .6]), 1); }; line(c, u => e(u, -1), 20); line(c, u => e(1 - u, 1), 20, 'lineTo'); c.closePath(); };
+  erase(c, 1, c => { board(c, .8); body(c, .8); });
+  fill(c, 1, c => {
+    // White water peels off the board and runs up the face behind it, breaking up as it goes.
+    const wide = side => (v, u) => { const old = max(0, u - mid - .3), much = ease(-.25, .2, u - mid) * (.9 + 1.3 * min(1, old) ** .7); return side * max(side > 0 ? .5 * ease(-.3, -.1, u - mid) * ease(.6, .3, u - mid) : 0, much * (.7 + .3 * lump((u - t) * 14 + side * 3, side > 0 ? 6.7 : 4.7) - (old / 1.75) ** 1.6)); };
+    ribbon(c, mid - .3, mid + 2.1, 46, v => .1 * ease(.3, 1, v), wide(1), wide(-1));
+    board(c); body(c);
+    for (let i = 0; i < 9; i++) { const w = t / .75 + i / 9, age = w % 1, k = chance(floor(w) * 5 + i), q = chance(floor(w) * 7 + i * 3), T = .75 * age; ball(c, [tail[0] + 1 - (5 + 9 * k) * T, tail[1] + .3 - (7 + 8 * q) * T + 11 * T * T], (.6 + .7 * k) * (1 - age) ** .7); } // spray off the tail
+  });
 }
 
 /* ---------- On the page ---------- */
-const DO = { surf, swim, paddle, sail }, STILL = { surf: 3.35, swim: 2.02, paddle: .35, sail: .6 }; // the moment to show people who prefer no movement
+const DO = { surf, swim, paddle, sail }, STILL = { surf: 1.35, swim: 1.85, paddle: .25, sail: .95 }; // the moment to show people who prefer no movement
 export const activityIcon = name => `<canvas class="act" data-do="${name}" aria-hidden="true"></canvas>`;
 export function draw(c, name, t, ink) {
   c.save(); c.fillStyle = ink;
