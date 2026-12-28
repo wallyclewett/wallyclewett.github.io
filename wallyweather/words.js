@@ -48,7 +48,7 @@ const windOf = steps => {
   const [low, high] = [Math.min(...steps.map(h => h.speed)), Math.max(...steps.map(h => h.speed))], [a, b] = [low, high].map(speed);
   return high < .5 ? 'No wind' : `${a === b ? a : `${a} to ${b}`} ${unit()} ${compass(meanDir(steps))}`;
 };
-const ashore = s => { const wind = windOf(s.steps); return wind === 'No wind' ? wind : `${SHORE[relation(meanDir(s.steps), s.beach.faces)]} ${wind}`; };
+const ashore = s => { const wind = windOf(s.steps); return wind === 'No wind' || s.beach.lake ? wind : `${SHORE[relation(meanDir(s.steps), s.beach.faces)]} ${wind}`; };
 const likely = p => Math.min(90, Math.round(p * 10) * 10);
 const rangeText = () => `${speed(SAIL_RANGE[0])} to ${speed(SAIL_RANGE[1])} ${unit()}`;
 const FOR = {
@@ -56,7 +56,7 @@ const FOR = {
     const wave = mean(s.steps.map(h => h.wave)), period = mean(s.steps.map(h => h.period));
     return `${num(wave, 1)} m at ${num(period)} s. ${ashore(s)}`;
   },
-  swim: s => `${num(mean(s.steps.map(h => h.wave)), 1)} m waves. ${ashore(s)}`,
+  swim: s => `${s.beach.lake ? `Filling until ${at12(s.steps[0].lake.to)}` : `${num(mean(s.steps.map(h => h.wave)), 1)} m waves`}. ${ashore(s)}`,
   sail: s => {
     const gust = Math.max(...s.steps.map(h => h.gust ?? 0));
     return `${windOf(s.steps)}${gust ? `, gusts ${speed(gust)}` : ''}. ${likely(mean(s.steps.map(inRange)))}% likely in range`;
@@ -90,9 +90,10 @@ export function whyNot(s, day) {
   if (part === 'wind' && activity === 'sail' && most < .5) return 'No wind';
   if (part === 'wind' && activity === 'sail') return most < SAIL_RANGE[0] + .5 ? `Too light, ${one ? windOf(steps) : `${speed(most)} ${unit()} at most`}` : calm > SAIL_RANGE[1] - .5 ? `Too strong, ${one ? windOf(steps) : `${speed(calm)} ${unit()} or more`}` : `Only touches ${rangeText()} briefly`;
   if (part === 'wind') return `Too windy, ${one && activity !== 'paddle' ? ashore(s).replace(/^./, c => c.toLowerCase()) : windOf(steps)}`;
+  if (part === 'tide' && s.beach?.lake) return 'Not much water coming in';
   if (part === 'tide') return one ? `Tide too low, ${num(steps[0].tide, 1)} m` : 'Calm only at low tide';
   if (part === 'cold') return 'Too cold';
-  if (part === 'swell') return `Swell from the ${compass(meanDir(steps, 'waveDir'))} misses ${one ? 'it' : 'the beaches'}`;
+  if (part === 'swell') return `${compass(meanDir(steps, 'waveDir'))} swell misses ${one ? 'it' : 'the beaches'}`;
   return 'Not worth the trip';
 }
 

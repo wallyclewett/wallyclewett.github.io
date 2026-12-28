@@ -20,7 +20,7 @@ const once = (key, inputs, work) => {
   return last[key].value;
 };
 
-// `tide(t)` gives metres, or null. Returns hourly records from `t0` to `t1` and a lookup for any time.
+// `tide` comes from settle(), or is null. Returns hourly records from `t0` to `t1` and a lookup for any time.
 export function build(data, tide, now, t0, t1) {
   const tune = data.wind && once('wind', [data.wind, data.month], () => tuneWind(data.wind, data.month, now));
   const scale = once('waves', [data.sea, data.buoy], () => tuneWaves(data.sea ?? [], data.buoy, now));
@@ -67,7 +67,7 @@ export function build(data, tide, now, t0, t1) {
     for (const k of ['speed', 'gust', 'margin', 'wave', 'top', 'chop', 'period', 'temp', 'feels', 'humidity', 'uv', 'cloud', 'low', 'mid', 'high', 'rain', 'mm']) r[k] = mix(a[k], b[k], u);
     r.dir = mixDir(a.dir, b.dir, u); r.waveDir = mixDir(a.waveDir, b.waveDir, u);
     r.code = (u < .5 ? a : b).code ?? null; r.storm = a.storm || b.storm;
-    r.tide = tide(t);
+    r.tide = tide?.level(t) ?? null; r.lake = tide?.lake.at(t) ?? null; r.walk = tide?.walk.at(t) ?? null;
     return r;
   };
   return { hours, at, tuned: !!tune?.tuned };

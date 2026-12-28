@@ -1,6 +1,8 @@
 // Golden Beach tides, in metres above Lowest Astronomical Tide.
 // tides/<year>.json holds hourly heights built by tools/make_tides.py.
 import { getJSON } from './data.js';
+import { sun } from './model.js';
+import { midnight } from './format.js';
 
 const STEP = 600, HOUR = 3600, DAY = 86400;
 const LAG = 24.83 * HOUR; // two tides: the same point in the cycle, a day earlier
@@ -62,7 +64,42 @@ export function settle(raw, gauge) {
     const f = (t - points[0].t) / STEP, i = Math.floor(f);
     return i < 0 || i + 1 >= points.length ? null : points[i].h + (points[i + 1].h - points[i].h) * (f - i);
   };
-  return { level, turns: turns(points) };
+  const ends = turns(points);
+  return { level, turns: ends, lake: lake(level, ends), walk: walk(turns([...said].map(([t, h]) => ({ t, h })))) };
+}
+
+// Currimundi Lake fills once the sea can get over the sand at its mouth: from about when Golden Beach's tide passes .6 m on the way
+// up until three quarters of an hour after it turns, as the lake is still the lower of the two. Small tides hardly get in.
+// Worked out from 43 clear satellite passes between April and December 2026, by when the water inside turns from brown to blue.
+// The sand moves, so it's only good to the half hour. Now and then it shuts the lake off altogether, which nothing here can tell.
+const BAR = .6, LATE = .75 * HOUR, DRAINS = 2 * HOUR, HALF = HOUR / 2, half = t => Math.round(t / HALF) * HALF;
+function lake(level, ends) {
+  const fills = ends.filter(e => e.high && e.h > BAR + .15).map(({ t, h }) => {
+    let from = t;
+    while (t - from < 5 * HOUR && level(from - STEP) > BAR) from -= STEP;
+    return { from: half(from), to: half(t + LATE), high: h, share: Math.min(1, Math.max(.15, (h - .65) / .9)) }; // on the biggest tides the sand goes right under
+  });
+  // At any moment: is it filling, when does it next start or stop, and how much of it is sea water?
+  const at = t => {
+    const i = fills.findIndex(f => f.to >= t), f = fills[i], was = fills[i - 1]; // the one before
+    if (!f) return null;
+    const on = t >= f.from, rise = on ? (t - f.from) / (f.to - f.from) : 0, left = was ? Math.max(0, 1 - (t - was.to) / DRAINS) * was.share : 0;
+    return { ...f, on, full: Math.max(left, rise * f.share) };
+  };
+  return { fills, at };
+}
+
+// Low tide leaves wide, firm sand to walk the dog on. The open coast turns first: a year of official tables has its lows 45 to 100 minutes
+// before Golden Beach's, 75 on average. This goes by the prediction, because the gauge has Golden Beach running late when the coast isn't:
+// over seven lows from 25 to 28 December 2026 it was 15 minutes out on average. For two hours either side the tide stays in the bottom
+// quarter of its range.
+const EARLY = 1.25 * HOUR, STROLL = 2 * HOUR;
+function walk(predicted) {
+  const spells = predicted.filter(e => !e.high).map(({ t }) => {
+    const low = t - EARLY, { first, last } = sun(midnight(low));
+    return { low, from: Math.max(half(low - STROLL), Math.ceil(first / HALF) * HALF), to: Math.min(half(low + STROLL), Math.floor(last / HALF) * HALF) }; // in daylight
+  }).filter(s => s.to - s.from >= HOUR);
+  return { spells, at: t => { const s = spells.find(s => s.to >= t); return s ? { ...s, on: t >= s.from } : null; } }; // the one that's on, or the next
 }
 
 function solve(A) { // Gaussian elimination, 3 unknowns

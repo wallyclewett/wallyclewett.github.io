@@ -84,6 +84,18 @@ export function board(box, look, turn) {
       }
     }
     if (!two) for (const { a, b, at, y } of glows) { put(at, y - 2.5 * r, 'Golden hour', 'glow big'); put(at, y - 1.45 * r, span(a, b), 'glow'); }
+    // The sea turns bright while it runs into Currimundi Lake by day, with the times beside the high tide's.
+    if (!two) for (const { from, to } of tide?.lake.fills ?? []) {
+      const e = tides.find(q => q.high && q.t > from && q.t < to), d = days.find(q => to > q.rise && from < q.set);
+      if (!e || !d || e.up) continue;
+      const page = e.t < t0 + DAY ? 0 : wide, by = 6.4 * r, ok = v => v > page + 3.6 * r && v < page + wide - 3.6 * r && tides.every(q => q.up || Math.abs(v - q.at) > 5.5 * r);
+      const usual = [e.at - by, e.at + by].find(ok); if (!usual) continue;
+      const at = Math.abs(usual - nx) < 3.8 * r ? [nx - 3.8 * r, nx + 3.8 * r].filter(ok).sort((a, b) => Math.abs(a - usual) - Math.abs(b - usual))[0] ?? usual : usual; // clear of the line for now
+      const y = Math.max(...[-3.4, 0, 3.4].map(k => top + sea(t0 + (at + k * r) / W * (t1 - t0))));
+      const p = []; for (let t = Math.max(from, d.start); t <= Math.min(to, d.start + DAY); t += 600) p.push([x(t), top + sea(t)]);
+      out.push(`<path d="${curve(p)}" class="fills"/>`);
+      put(at, y + 1.35 * r, 'Lake fills', 'on-sea lake big'); put(at, y + 2.25 * r, span(from, to), 'on-sea lake');
+    }
     for (const { t, h, at, up, y } of tides) {
       const base = y - (up ? 3 * r : 0), over = up ? ' over' : '';
       out.push(`<circle cx="${f1(x(t))}" cy="${f1(y)}" r="${.27 * r}" fill="#fff"/>`);
@@ -204,7 +216,7 @@ export function board(box, look, turn) {
       if (p.none || p.over) continue;
       const a = f1(x(p.from)), w = f1(x(p.to) - x(p.from));
       const mid = Math.max(x((p.from + p.to) / 2), (discs.at(-1)?.at ?? -9 * r) + 2.35 * r); // discs sit side by side on a phone
-      beams.push(`<rect x="${a}" y="${f1(top)}" width="${w}" height="${f1(skyH)}" class="beam"/><rect x="${a}" y="${f1(windT)}" width="${w}" height="${f1(windB - windT)}" class="beam-2"/>${/surf|swim/.test(p.activity) ? `<rect x="${a}" y="${f1(waveT)}" width="${w}" height="${f1(waveB - waveT)}" class="beam-2"/>` : ''}`);
+      beams.push(`<rect x="${a}" y="${f1(top)}" width="${w}" height="${f1(skyH)}" class="beam"/><rect x="${a}" y="${f1(windT)}" width="${w}" height="${f1(windB - windT)}" class="beam-2"/>${/surf|swim/.test(p.activity) && !p.beach.lake ? `<rect x="${a}" y="${f1(waveT)}" width="${w}" height="${f1(waveB - waveT)}" class="beam-2"/>` : ''}`);
       discs.push({ at: mid, html: `<span class="disc ${p.rating.toLowerCase()}" style="left:${f1(mid)}px;top:${f1(top + 1.35 * r)}px">${activityIcon(p.activity)}</span>` });
     }
 
