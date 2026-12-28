@@ -1,5 +1,5 @@
-// The four things to do, each drawn as it's done: a surfer on a wave, a swimmer doing freestyle, a paddler standing up to paddle, and a boat
-// with the wind in its sails. Each is a function of time on a 48 by 48 grid, in one ink at a few strengths, so it suits a disc of any colour.
+// The things to do, each drawn as it's done: a surfer on a wave, a swimmer doing freestyle, a paddler standing up to paddle, a boat with
+// the wind in its sails, and a dog out for a walk. Each is a function of time on a 48 by 48 grid, in one ink at a few strengths, so it suits a disc of any colour.
 const { sin, cos, acos, atan2, hypot, sqrt, exp, min, max, floor, abs, PI } = Math, TAU = 2 * PI, DEG = PI / 180;
 
 /* ---------- Tools ---------- */
@@ -246,8 +246,44 @@ function surf(c, t) {
   });
 }
 
+/* ---------- Walking the dog ---------- */
+// A walk has four beats: a back paw lands, then the front one on that side, then the other two. Each paw stays put on the sand for most of its
+// step, then folds up and swings through. Moment, then how far the foot leans ahead of its toes, in degrees, from one landing to the next.
+const PACE = 1.08, DOWN = .62, STRIDE = 16.5, FORE = [[0, -26], [.3, -8], [.5, 14], [.62, 42], [.7, 88], [.79, 92], [.89, 26], [.96, -20]], HIND = [[0, -30], [.3, 2], [.5, 26], [.62, 52], [.72, 66], [.82, 34], [.92, -12]];
+function walk(c, t) {
+  const p = t / PACE, G = 40, up = (late, much) => -much * cos(TAU * 2 * (p - late)), S = [28.9, 24.2 + up(.06, .35)], hip = [16.2, 23.4 + up(.31, .4)], nod = up(.17, .7);
+  // How far a paw is from its shoulder or hip: carried back by the sand, then forward again with no jerk at either end. And how high.
+  const step = (q, reach) => {
+    const u = (q - DOWN) / (1 - DOWN), v = 1 - u, back = reach - STRIDE, pull = STRIDE * (1 - DOWN) / DOWN;
+    return u < 0 ? [reach - STRIDE * q / DOWN, 0] : [(1 + 2 * u) * v * v * back - u * v * v * pull + u * u * (3 - 2 * u) * reach + u * u * v * pull, (4 * u * v) ** 1.5];
+  };
+  const prints = [], leg = (front, near) => {
+    const q = p - (front ? .25 : 0) - (near ? 0 : .5), at = q - floor(q), reach = front ? 8.8 : 7.4, top = front ? S : hip, [x, y] = step(at, reach), lean = pose(front ? FORE : HIND, at, true)[0] * DEG;
+    const roll = .4 * (lean + hypot(lean, .3)), toe = [top[0] + x + 1.4, G - 1.05 - y * (front ? 4.4 : 2.9)], paw = [toe[0] - 1.5 * cos(roll), toe[1] - .2 - 1.5 * sin(roll)], joint = [paw[0] + (front ? 3.7 : 5.4) * sin(lean), paw[1] - (front ? 3.7 : 5.4) * cos(lean)];
+    for (let i = at > DOWN ? 0 : 1; i < 3; i++) prints.push([top[0] + reach + .6 - STRIDE / DOWN * (at + i), near ? G + .5 : G - .6]);
+    return front ? [[...top, 3.2], [...bend(top, joint, 7.2, 7.2, [-1, .2])[0], 2.15], [...joint, 1.35], [...paw, 1.15], [...toe, 1.05]] : [[top[0] + .2, top[1] + .6, 4.4], [...bend(top, joint, 7.7, 7.9, [1, 0])[0], 2.9], [...joint, 1.3], [...paw, 1.15], [...toe, 1.05]];
+  };
+  const head = [S[0] + 7.2, S[1] - 11.2 + nod], tilt = (7 + 2 * nod) * DEG, face = (x, y, r = 1) => [head[0] + x * cos(tilt) - y * sin(tilt), head[1] + x * sin(tilt) + y * cos(tilt), r];
+  const nape = [S[0] + 4.6, S[1] - 7.4 + .5 * nod, 3.1], pant = .5 + .5 * sin(TAU * t * 2.6);
+  const torso = (c, g = 0) => { limb(c, [[S[0], S[1] - .4, 5.6], [22.8, (S[1] + hip[1]) / 2 - .7, 4.4], [hip[0] + .2, hip[1] - .1, 4.5]], g); limb(c, [[S[0] + .6, S[1] - 2, 4.5], nape, face(-.4, .4, 3.3)], g); };
+  const skull = c => { ball(c, face(0, 0), 3.55); limb(c, [face(1, .6, 2.7), face(6.3, 1, 1.75)]); limb(c, [face(.6, 1.8, 2), face(4.6, 3.6 + .5 * pant, 1)]); };
+  const tail = c => { let a = (-122 + 9 * sin(TAU * p)) * DEG, [x, y] = [hip[0] - 2.6, hip[1] - 2.6]; const l = [[x, y, 1.8]]; for (let i = 0; i < 6; i++) { a += (7 + 6 * sin(TAU * (p - .09 * (i + 1)))) * DEG; x += 2 * cos(a); y += 2 * sin(a); l.push([x, y, 1.65 - .17 * i]); } limb(c, l); };
+  const ear = g => c => { const a = (102 + 10 * sin(TAU * 2 * (p - .3))) * DEG, [x, y] = face(-1.7, -1.5); limb(c, [[x, y, 1.2], [x + 2.5 * cos(a), y + 2.5 * sin(a), 1.8], [x + 5 * cos(a + .15), y + 5 * sin(a + .15), 1.1]], g); };
+  const [fore, hind, farFore, farHind] = [[1, 1], [0, 1], [1, 0], [0, 0]].map(l => leg(...l));
+  fill(c, .58, c => { limb(c, farFore); limb(c, farHind); });
+  erase(c, 1, c => { torso(c, .7); limb(c, fore, .7); limb(c, hind, .7); });
+  fill(c, 1, c => { tail(c); torso(c); skull(c); limb(c, fore); limb(c, hind); });
+  erase(c, 1, ear(.65)); fill(c, 1, ear(0));
+  erase(c, 1, c => ball(c, face(2, -.7), .62));
+  // Wet sand, with its prints, and the edge of a wave running up and back.
+  const gone = STRIDE / DOWN * p, edge = x => 44.6 - 1.5 * sin(TAU * t / 5.4) + .7 * sin(TAU * (x + gone) / 31) + .35 * sin(TAU * (x + gone) / 12.7);
+  fill(c, .85, c => { line(c, u => [50 * u - 1, edge(50 * u - 1) - .9 * lump(50 * u + gone, 6.1)], 60); line(c, u => [49 - 50 * u, edge(49 - 50 * u) + .5], 60, 'lineTo'); c.closePath(); });
+  behind(c, .3, c => { below(() => G - .9)(c); for (const [x, y] of prints) { c.moveTo(x + 1.7, y); c.ellipse(x, y, 1.7, .6, 0, 0, TAU, true); c.closePath(); } });
+  behind(c, .22, below(edge));
+}
+
 /* ---------- On the page ---------- */
-const DO = { surf, swim, paddle, sail }, STILL = { surf: 1.35, swim: 1.85, paddle: .25, sail: .95 }; // the moment to show people who prefer no movement
+const DO = { surf, swim, paddle, sail, walk }, STILL = { surf: 1.35, swim: 1.85, paddle: .25, sail: .95, walk: .3 }; // the moment to show people who prefer no movement
 export const activityIcon = name => `<canvas class="act" data-do="${name}" aria-hidden="true"></canvas>`;
 export function draw(c, name, t, ink) {
   c.save(); c.fillStyle = ink;

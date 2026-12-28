@@ -10,7 +10,7 @@ import { at12, compass, speed, unit, breeze } from './format.js';
 const PHOTO = { west: -2700, east: 4500, north: -9000, south: 7400 }; // what it covers, in metres, as in tools/make_photo.py
 const R = 4.6;                         // the compass, in rem
 const SHORE = { onshore: 'onshore', offshore: 'offshore', cross: 'cross-shore' };
-const LEFT = ['Dicky Beach', 'Moffat Beach']; // names that would rather sit to the left of their beach
+const LEFT = ['Wurtulla Beach', 'Currimundi Lake', 'Currimundi Beach', 'Dicky Beach', 'Moffat Beach']; // names that would rather sit to the left of their beach
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const { sin, cos, abs, min, max, PI } = Math, pen = document.createElement('canvas').getContext('2d');
 const long = (text, size, weight) => { pen.font = `${weight} ${size * 10}px Barlow`; return pen.measureText(text).width / 10; }; // how wide words are, in rem
@@ -18,7 +18,7 @@ const long = (text, size, weight) => { pen.font = `${weight} ${size * 10}px Barl
 export function seaside(box, say) { // `say` gets the time of the clouds on show
   box.innerHTML = '<img src="photo.webp" alt="" decoding="async"><canvas class="swell"></canvas><canvas class="air"></canvas><canvas class="veil"></canvas><svg class="marks" role="img"></svg><div class="pins"></div>';
   const [photo, sea, air, veil, marks, pins] = box.children, button = box.parentElement.querySelector('.clouds'), water = swell(sea, () => pose());
-  let s = {}, W = 0, H = 0, rem = 16, k = 1, left = 0, top = 0, rose = [0, 0], low = 0, room = 0, turn = 0, moved = false, later;
+  let s = {}, W = 0, H = 0, rem = 16, k = 1, left = 0, top = 0, rose = [0, 0], over = 0, low = 0, edge = 0, room = 0, turn = 0, moved = false, later;
   let cloudy = false, sky = null, view = null, facts = {};
   const X = x => left + (x - PHOTO.west) * k, Y = y => top + (y - PHOTO.north) * k;
 
@@ -34,21 +34,25 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
 
   // Finds each name a clear spot: beside its beach, a little higher or lower, or right above or below. Off the pins, the compass, the other
   // names and the words around the map. In rem.
+  let kept = {};
   function arrange(list) {
+    const key = [button.offsetWidth, ...list.flatMap(({ n, say }) => [n, say])].join('|');
+    if (kept.key === key) return kept.spots; // nothing has changed
     const sum = (l, f) => l.reduce((s, v) => s + f(v), 0);
     const hit = (a, b) => max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1])), [cx, cy] = rose.map(v => v / rem);
-    const foot = box.classList.contains('beside') ? H / rem : low; room = button.offsetWidth; // for the cloud button, which grows once it's on
-    const taken = [[cx - R, cy - R - .7, cx + R + .9, cy + 3.4], [cx - 3.4, cy + 3.4, cx + 3.4, cy + R + 1], [cx - 4.3, cy + R + 1, cx + 4.3, cy + R + 3.6], [(W - room) / rem - 1.8, foot - button.offsetHeight / rem - .4, W / rem, foot]];
+    room = button.offsetWidth; // for the cloud button, which grows once it's on
+    const taken = [[cx - R, cy - R - .7, cx + R + .9, cy + 3.4], [cx - 3.4, cy + 3.4, cx + 3.4, cy + R + 1], [cx - 4.3, cy + R + 1, cx + 4.3, cy + R + 3.6], [(edge - room) / rem - 1.8, low - button.offsetHeight / rem - .4, W / rem, low], [0, 0, W / rem, over]];
     const options = list.map(({ b, n, say }) => {
       const x = X(b.x) / rem, y = Y(b.y) / rem, words = max(long(b.name, 1.05, 600), long(say, .95, 500)), more = 2.3 * max(0, n - 1), near = (n ? 1.6 : .8) + more, r = n ? 1.36 : .45, deep = say ? .2 : .75;
-      const choice = (side, tx, ty, anchor, cost) => { // `ty` is the first line's foot
+      const choice = (side, tx, ty, anchor, cost, named = side) => { // `side` is where the pins go, `named` the name, and `ty` its first line's foot
         const from = tx - words * { start: 0, middle: .5, end: 1 }[anchor], name = [from, ty - .85, from + words, ty + (say ? 1.3 : .25)], pin = [min(x, x + side * more) - r, y - r, max(x, x + side * more) + r, y + r];
-        const off = max(0, .6 - from) + max(0, from + words + .6 - W / rem) + max(0, name[3] - low);
-        return { b, n, say, x, y, tx, ty, anchor, side, boxes: [name, pin], cost: cost + (side < 0 === LEFT.includes(b.name) ? 0 : .8) + 20 * off + 9 * sum(taken, t => hit(name, t)) };
+        const off = max(0, .6 - from) + max(0, from + words + .6 - edge / rem) + max(0, name[3] - low);
+        return { b, n, say, x, y, tx, ty, anchor, side, boxes: [name, pin], cost: cost + (named < 0 === LEFT.includes(b.name) ? 0 : .8) + 20 * off + 9 * sum(taken, t => hit(name, t)) };
       };
       return [1, -1].flatMap(side => [
         ...[0, -.85, .85].map(shift => choice(side, x + side * near, y + shift + (say ? -.12 : .32), side > 0 ? 'start' : 'end', abs(shift) / 2)),
         choice(side, x + side * more / 2, y - r - 1.35 + deep * .5, 'middle', .7), choice(side, x + side * more / 2, y + r + .95, 'middle', .75),
+        ...n > 1 ? [0, -.85, .85].map(shift => choice(side, x - side * 1.6, y + shift + (say ? -.12 : .32), side < 0 ? 'start' : 'end', .4 + abs(shift) / 2, -side)) : [], // the name one way and the pins the other
       ]).sort((a, b) => a.cost - b.cost);
     }).sort((a, b) => b[0].cost - a[0].cost); // the hardest to place goes first
     const clash = options.map((l, i) => l.map(o => options.slice(i + 1).map(m => m.map(p => 9 * sum(o.boxes, a => sum(p.boxes, b => hit(a, b)))))));
@@ -61,6 +65,7 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
         if (now + sum(next, l => min(...l)) < best.cost - 1e-6) seek(i + 1, [...chosen, options[i][k]], now, next);
       }
     })(0, [], 0, options.map(l => l.map(o => o.cost)));
+    kept = { key, spots: best.chosen };
     return best.chosen;
   }
 
@@ -79,7 +84,8 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
 
     const busy = new Map();
     for (const p of s.pins ?? []) busy.set(p.beach.name, [...(busy.get(p.beach.name) ?? []), p]);
-    const shore = b => still || w.dir == null ? '' : SHORE[relation(w.dir, b.faces)], spots = arrange(BEACHES.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) })));
+    const fill = s.lake && (s.lake.on ? `filling until ${at12(s.lake.to)}` : `fills from ${at12(s.lake.from)}`), dogs = s.walk && `dog walk ${s.walk.on ? `until ${at12(s.walk.to)}` : `from ${at12(s.walk.from)}`}`;
+    const shore = b => b.lake ? fill ?? '' : b.dogs && dogs ? dogs : still || w.dir == null ? '' : SHORE[relation(w.dir, b.faces)], spots = arrange(BEACHES.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) })));
     marks.querySelector('.names').innerHTML = spots.map(({ b, n, say, x, y, tx, ty, anchor }) => `${n ? '' : `<circle class="spot" cx="${x * rem}" cy="${y * rem}" r="${.4 * rem}"/>`}<text x="${tx * rem}" y="${ty * rem}" text-anchor="${anchor}">${b.name}<tspan class="say" x="${tx * rem}" dy="1.1em">${say}</tspan></text>`).join('');
     marks.setAttribute('aria-label', `Satellite photo of Caloundra${cloudy ? ', with the last 40 minutes of cloud moving over it' : ''}.${w ? ` Wind ${speed(w.speed)} ${unit()} ${compass(w.dir)}, ${breeze(w.speed).toLowerCase()}.` : ''} ${BEACHES.map(b => `${b.name} ${shore(b)}`.trim()).join(', ')}.`);
     const html = spots.flatMap(({ b, x, y, side }) => (busy.get(b.name) ?? []).map((p, i) => `<span class="disc ${p.rating.toLowerCase()}" style="left:${(x + side * i * 2.3) * rem}px;top:${y * rem}px">${activityIcon(p.activity)}</span>`)).join('');
@@ -119,22 +125,20 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
   function resize() {
     W = box.clientWidth; H = box.clientHeight; rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     if (!W || !H) return;
-    // Fit the beaches, Dicky to Golden, between the words above and below. On a wide, short panel the words sit to the left instead.
-    const wide = W / rem, tall = H / rem, beside = wide > 34.9, [over, under] = beside ? [3, 3] : [20.5, 15.2];
-    const metres = min(max(4700 / max(tall - over - under - 3, 8), 210), 7150 / (beside ? 28 : wide), 16300 / tall); // to one rem
-    k = rem / metres; low = tall - under - .3;
-    left = min((beside ? wide - 28 : 0) * rem + 12.4 * rem - (714 - PHOTO.west) * k, beside ? Infinity : 0);
-    left = max(left, W - (PHOTO.east - PHOTO.west) * k);
-    top = max(min((over + tall - under) / 2 * rem - (-1807 - PHOTO.north) * k, 0), H - (PHOTO.south - PHOTO.north) * k);
-    rose = [W - (R + 1.25) * rem, (over + R + (beside ? 1.2 : 1.1)) * rem];
-    box.classList.toggle('beside', beside);
+    // Fit the beaches, Wurtulla to Bribie, between the words the style sheet puts above and below them.
+    const css = getComputedStyle(box), own = k => parseFloat(css.getPropertyValue(k)), notch = parseFloat(css.paddingLeft), brow = parseFloat(css.paddingTop) / rem, tall = H / rem, [first, last] = [-5750, 1780];
+    over = own('--over') + brow; low = tall - own('--under') - .3; edge = W - parseFloat(css.paddingRight);
+    k = rem / min(max((last - first) / max(low - over - 2.7, 8), 180), 7150 / (W / rem), 16300 / tall); // metres to one rem
+    left = max(min(notch + 12.4 * rem - (714 - PHOTO.west) * k, 0), W - (PHOTO.east - PHOTO.west) * k);
+    top = max(min((over + low) / 2 * rem - ((first + last) / 2 - PHOTO.north) * k, (brow + .36 * own('--over') + 1.2) * rem), H - (PHOTO.south - PHOTO.north) * k); // it can start a little way down, behind the words
+    rose = [edge - (R + 1.25) * rem, (over + R + 1.2) * rem];
     const [x, y, w, h] = [left, top, (PHOTO.east - PHOTO.west) * k, (PHOTO.south - PHOTO.north) * k].map(v => `${v.toFixed(1)}px`);
     Object.assign(photo.style, { left: x, top: y, width: w, height: h });
     const dpr = Math.min(devicePixelRatio || 1, 2);
     water.fit({ W, H, left, top, width: (PHOTO.east - PHOTO.west) * k, height: (PHOTO.south - PHOTO.north) * k, rem, dpr });
     air.width = W * dpr; air.height = H * dpr; air.getContext('2d').scale(dpr, dpr);
     view = { W, H, x: X(0), y: Y(0), k, dpr }; sky?.fit(view);
-    skeleton(); draw({});
+    kept = {}; skeleton(); draw({});
   }
 
   /* ---------- Clouds ---------- */

@@ -1,20 +1,64 @@
 #!/usr/bin/env python3
 """Measure the beaches for beaches.js: metres east and south of (-26.81, 153.13), and the way each faces.
 
-Source: OpenStreetMap, through an Overture Maps release (ODbL). Each beach's `faces` is the
-bearing from the land to the water within 600 m of its middle.
+Most were marked by eye on the map's own photo, and here the way they face comes from its water mask
+(photo-water.webp, from make_photo.py): the average of the line along the shore, and of the bearing from the middle
+of the land to the middle of the water within 600 m and within 300 m. Where the sand hasn't moved, three come from
+OpenStreetMap instead, through an Overture Maps release (ODbL), with the 600 m bearing.
 
-    pip install pyarrow shapely
-    python make_beaches.py 2026-12-16.0
+    pip install numpy pillow pyarrow shapely
+    python make_beaches.py ../photo-water.webp 2026-12-16.0
 """
 import math, os, sys
-import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as fs
-import shapely
+import numpy as np
+from PIL import Image
+
+PHOTO, RELEASE = sys.argv[1:3]
+WEST, EAST, NORTH, SOUTH = -2700, 4500, -9000, 7400  # the photo, as in make_photo.py
+# Where each is marked, where to measure if that's elsewhere, and how far the straight of its shore runs, north to south.
+# Bribie is measured down its ocean side, because its tip curls round into the entrance.
+MARKED = {
+    "Wurtulla Beach": ((745, -5750), None, (-6600, -5200)),
+    "Currimundi Beach": ((725, -4400), None, (-4900, -3650)),
+    "Dicky Beach": ((905, -3190), None, (-3500, -2860)),
+    "Moffat Beach": ((1150, -2460), None, (-2600, -2320)),
+    "Happy Valley": ((560, -150), None, (-250, 300)),
+    "Bribie Island": ((-200, 1780), (-60, 2300), (2000, 3200)),
+}
+MAPPED = ["Shelly Beach", "Kings Beach", "Golden Beach"]
+
+water = np.asarray(Image.open(PHOTO).convert("RGBA"))[..., 3] > 127
+STEP = (EAST - WEST) / water.shape[1]
+xs, ys = WEST + (np.arange(water.shape[1]) + .5) * STEP, NORTH + (np.arange(water.shape[0]) + .5) * STEP
+gx, gy = np.meshgrid(xs, ys)
+bearing = lambda east, south: math.degrees(math.atan2(east, -south)) % 360
+
+
+def shore(y):  # coming in from the sea, where the land starts
+    row = water[int((y - NORTH) / STEP)]
+    return xs[np.flatnonzero(~row)[-1]] + STEP / 2
+
+
+def along(top, bottom):
+    y = np.arange(top, bottom + 1, 20)
+    return bearing(1, np.polyfit(y, [shore(v) for v in y], 1)[0] * -1)
+
+
+def middles(x, y, reach):
+    near = np.hypot(gx - x, gy - y) < reach
+    wet, dry = near & water, near & ~water
+    return bearing(gx[wet].mean() - gx[dry].mean(), gy[wet].mean() - gy[dry].mean())
+
+
+for name, ((x, y), at, straight) in MARKED.items():
+    ways = [along(*straight), *(middles(*(at or (x, y)), reach) for reach in (600, 300))]
+    print(f"  {{ name: '{name}', x: {x}, y: {y}, faces: {sum(ways) / 3:.0f} }},")
+
+# ---------- OpenStreetMap ----------
+import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as fs, shapely
 from shapely.geometry import box
 
-RELEASE = sys.argv[1]
-WEST, SOUTH, EAST, NORTH = 153.03, -26.90, 153.23, -26.72
-BEACHES = ["Dicky Beach", "Moffat Beach", "Shelly Beach", "Kings Beach", "Golden Beach"]
+W, S, E, N = 153.03, -26.90, 153.23, -26.72
 KX, KY = math.cos(math.radians(26.81)) * 111320, 110800
 
 
@@ -23,22 +67,21 @@ def load(kind):
                          tls_ca_file_path=os.environ.get("SSL_CERT_FILE", ""))
     data = ds.dataset(f"overturemaps-us-west-2/release/{RELEASE}/theme=base/type={kind}", filesystem=s3, format="parquet")
     b = lambda k: pc.field("bbox", k)
-    rows = data.to_table(columns=["names", "subtype", "geometry"], filter=(b("xmin") < EAST) & (b("xmax") > WEST)
-                         & (b("ymin") < NORTH) & (b("ymax") > SOUTH)).to_pylist()
+    rows = data.to_table(columns=["names", "subtype", "geometry"], filter=(b("xmin") < E) & (b("xmax") > W)
+                         & (b("ymin") < N) & (b("ymax") > S)).to_pylist()
     metres = lambda a: (a - [153.13, -26.81]) * [KX, KY]
     return [((r["names"] or {}).get("primary"), r["subtype"], shapely.transform(shapely.from_wkb(r["geometry"]), metres)) for r in rows]
 
 
 land_rows, water_rows = load("land"), load("water")
-view = box((WEST - 153.13) * KX, (SOUTH + 26.81) * KY, (EAST - 153.13) * KX, (NORTH + 26.81) * KY)
+view = box((W - 153.13) * KX, (S + 26.81) * KY, (E - 153.13) * KX, (N + 26.81) * KY)
 land = shapely.union_all([shapely.make_valid(g) for _, s, g in land_rows if s == "land"]).intersection(view)
 inland = shapely.union_all([shapely.make_valid(g) for _, s, g in water_rows
                             if g.geom_type.endswith("Polygon") and s in ("river", "canal", "lake", "water") and g.area > 15000])
 inland = inland.intersection(land)
 wet = view.difference(land).union(inland)
-for want in BEACHES:
+for want in MAPPED:
     c = next(g for n, s, g in land_rows if s == "sand" and n == want).centroid
     near = c.buffer(600)
     a, b = near.intersection(wet).centroid, near.difference(wet).centroid
-    faces = round(math.degrees(math.atan2(a.x - b.x, a.y - b.y)) % 360)
-    print(f"  {{ name: '{want}', x: {c.x:.0f}, y: {-c.y:.0f}, faces: {faces} }},")
+    print(f"  {{ name: '{want}', x: {c.x:.0f}, y: {-c.y:.0f}, faces: {bearing(a.x - b.x, b.y - a.y):.0f} }},")
