@@ -6,7 +6,8 @@
 //          Made a day ahead (November and December only): 2.2, against 2.9.
 //   Waves  November 2025 to June 2026, 4,655 hours against the Caloundra buoy:
 //          0.09 m out on average, where the two models were 0.21 and 0.26 on their own.
-//          Direction was 7 degrees out a day ahead, against 11 without the bend below.
+//          Direction was 7 degrees out, against 11 without the bend below. Scored on the models' freshest runs,
+//          so a true day-ahead forecast will be a little worse. Above 2.2 m it runs about 0.2 m low.
 //   Rain   September to December 2026, 2,171 hours: hours given a 50% chance had rain 51% of the time.
 //          The feed's own hourly chances ran at two to three times what fell.
 //   Icons  The same hours by day: those drawn with rain had some 62% of the time, where the feed's own had it 45%.
