@@ -79,6 +79,7 @@ export function clouds(canvas, most, say) {
     if (wrong) console.warn('clouds', wrong);
     if (wrong || on && !shots.length) next = Date.now() / 1000 + 60 * 2 ** min(fails++, 3); else fails = 0;
     join();
+    if (on && !wrong && want.length) refresh(true); // switched off and on again partway
   }
   // The loop is the run of pictures up to the newest. A gap only breaks it while the missing one may still be on its way.
   function join() {
