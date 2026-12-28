@@ -91,7 +91,7 @@ export function board(box, look, turn) {
     }
 
     // An arrow showing which way the wind or waves are heading.
-    const arrow = (cx, cy, dir, cls) => { if (dir != null) out.push(`<path transform="translate(${f1(cx)} ${f1(cy)}) rotate(${Math.round(dir + 180)}) scale(${.066 * r})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="way${cls}"/>`); };
+    const arrows = [], arrow = (cx, cy, dir, cls) => { if (dir != null) arrows.push({ x: cx - .6 * r, y: cy - .6 * r, width: 1.2 * r, height: 1.2 * r }) && out.push(`<path transform="translate(${f1(cx)} ${f1(cy)}) rotate(${Math.round(dir + 180)}) scale(${.066 * r})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="way${cls}"/>`); };
 
     /* ---------- Wind ---------- */
     const seen = inside(m.airport), wind = hours.filter(h => h.speed != null), ahead = wind.filter(h => h.t > now), stop = seen.at(-1)?.t ?? now;
@@ -249,8 +249,8 @@ export function board(box, look, turn) {
       const base = +level.getAttribute('y'), tries = [[side, turned], [-side, side > 0 ? 'end' : 'start']].flatMap(([dx, to]) => [0, -.5, -1, 1.85].map(by => [dx, to, by]));
       if (!tries.some(([dx, to, by]) => { level.setAttribute('x', f1(nx + dx)); level.setAttribute('text-anchor', to); level.setAttribute('y', f1(base + by * r)); const b = box4(level); return !hits(sky, b) && b[0] > 0 && b[2] < wide; })) level.remove();
     }
-    // Lines down the page for now and for each hour named at the top. They skip the numbers, and step around any words in their way.
-    const words = [...svg.querySelectorAll(':scope > text')].map(n => n.getBBox()).sort((p, q) => p.y - q.y);
+    // Lines down the page for now and for each hour named at the top. They skip the numbers, and step around any words and arrows in their way.
+    const words = [...svg.querySelectorAll(':scope > text')].map(n => n.getBBox()).concat(arrows).sort((p, q) => p.y - q.y);
     const down = (px, from, to) => {
       const piece = (a, b) => b - a > .2 * r ? `M${f1(px)} ${f1(a)}V${f1(b)}` : ''; // no crumbs between two words
       let path = '';
