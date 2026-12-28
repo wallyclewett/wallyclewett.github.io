@@ -4,7 +4,7 @@ import { loadTide, settle } from './tide.js';
 import { build, nearest, peak } from './local.js';
 import { sun, moon, moonAt, sunHeight, cloudCode } from './model.js';
 import { plan } from './rules.js';
-import { describe, because, whyNot, uvBand, coverUp, DO } from './words.js';
+import { describe, because, whyNot, uvBand, coverUp, outing } from './words.js';
 import { seaside } from './map.js';
 import { board } from './board.js';
 import { weatherIcon, skyName, activityIcon, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, glowIcon, controlIcon } from './icons.js';
@@ -161,7 +161,7 @@ function row(p) {
   const wait = Math.round((p.from - m.now) / 60);
   const state = p.over ? 'Earlier today' : isOn(p) ? 'On now' : wait <= 90 ? `In ${wait} min` : p.pick ? 'Best of the day' : hours(p.to - p.from);
   return `<li class="go ${p.rating.toLowerCase()}${p.pick ? ' pick' : ''}${p.over ? ' over' : ''}"><span class="disc ${p.rating.toLowerCase()}">${activityIcon(p.activity)}</span>
-    <p class="when"><b>${when(p)}</b><span>${state}</span></p><p class="what"><b>${DO[p.activity]} at ${p.beach.name}</b><span>${because(p, m.airport)}</span></p><p class="tag">${p.rating}</p></li>`;
+    <p class="when"><b>${when(p)}</b><span>${state}</span></p><p class="what"><b>${outing(p)}</b><span>${because(p, m.airport, m.tide?.turns)}</span></p><p class="tag">${p.rating}</p></li>`;
 }
 const hours = s => { const h = s / HOUR; return h === 1 ? '1 hour' : `${Math.floor(h) || ''}${h % 1 ? '½' : ''} hours`; };
 const dayName = i => i ? 'Tomorrow' : 'Today', gust = d => `${speed(d.peak.speed)} ${unit()} ${compass(d.peak.dir)}, ${at12(d.peak.t)}`;

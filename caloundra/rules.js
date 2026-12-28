@@ -2,16 +2,18 @@
 // Scores run from 0 to 1. Speeds are knots, heights metres, times Unix seconds.
 
 export const SAIL_RANGE = [12, 18];               // the wind you like
-const HOURS = { surf: [5, 11], swim: [5, 11], sail: [8, 18] }; // earliest start and latest finish, while it's light
-const SESSION = { surf: [2, 1.5, 1], swim: [1], sail: [3, 2.5, 2] }; // hours, longest first
+const HOURS = { surf: [5, 11], swim: [5, 11], sail: [8, 18], paddle: [5, 19] }; // earliest start and latest finish, while it's light
+const SESSION = { surf: [2, 1.5, 1], swim: [1], sail: [3, 2.5, 2], paddle: [2, 1.5] }; // hours, longest first
 const GREAT = .8, GOOD = .6;
-const FAIR = { surf: .35, swim: .35, sail: .5 };  // below this, skip it
+const FAIR = { surf: .35, swim: .35, sail: .5, paddle: .45 }; // below this, skip it
+const EXTRA = { paddle: .1 };                      // fits around the others: enough to nudge their times, not to push one out
 const AGAIN = .5;                                 // worth a second go later in the day
-const RARE = { sail: 1.3, surf: 1.25, swim: 1 };  // good wind and good surf come less often, so they win "best of the day"
+const RARE = { sail: 1.3, surf: 1.25, paddle: 1.1, swim: 1 }; // good wind and good surf come less often, so they win "best of the day"
 const PLACES = {
   surf: ['Dicky Beach', 'Moffat Beach', 'Kings Beach'],
   swim: ['Kings Beach', 'Dicky Beach', 'Moffat Beach'], // only beaches with waves
   sail: ['Golden Beach'],
+  paddle: ['Golden Beach'], // across to Bribie Island and back
 };
 const LIFEGUARDS = ['Kings Beach', 'Dicky Beach'];      // on duty for part of the day
 
@@ -67,9 +69,17 @@ const PARTS = {
     tide: ramp(h.tide ?? .8, [.1, .6], [.6, 1]),
     rain: ramp(h.rain ?? 0, [.4, 1], [.8, .7]),
   }),
+  paddle: (h, b) => ({ // stand-up or kayak: flat water, with enough of it over the sandbanks
+    storm: +!h.storm,
+    wind: ramp(h.speed * (relation(h.dir, b.faces) === 'offshore' ? 1.2 : 1), [6, 1], [9, .75], [12, .4], [15, 0]) * ramp(h.gust ?? 0, [20, 1], [30, .4]), // offshore makes the trip home harder
+    tide: ramp(h.tide ?? .7, [.15, .7], [.7, 1]), // even the lowest tide leaves a channel
+    cold: ramp(h.temp ?? 22, [11, .7], [18, 1]),
+    sun: ramp(h.uv ?? 0, [6, 1], [12, .8]),
+    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]),
+  }),
 };
 const product = parts => Object.values(parts).reduce((a, b) => a * b, 1);
-const ready = { surf: h => h.wave != null && h.speed != null, swim: h => h.wave != null && h.speed != null, sail: h => h.speed != null };
+const ready = { surf: h => h.wave != null && h.speed != null, swim: h => h.wave != null && h.speed != null, sail: h => h.speed != null, paddle: h => h.speed != null };
 
 // Every session worth having, at its best beach.
 function sessions(activity, times, at, beaches) {
@@ -82,7 +92,7 @@ function sessions(activity, times, at, beaches) {
     let best = null;
     spots.forEach((beach, k) => {
       const run = scores[k].slice(i, j + 1), low = Math.min(...run), score = .6 * run.reduce((a, b) => a + b, 0) / run.length + .4 * low;
-      if (score >= FAIR[activity] && low > .2 && !(best?.score >= score)) best = { activity, beach, score, worth: score * (1 - .06 * n), from: h.t, to: steps[j].t, steps: steps.slice(i, j + 1) };
+      if (score >= FAIR[activity] && low > .2 && !(best?.score >= score)) best = { activity, beach, score, worth: score * (1 - .06 * n) * (EXTRA[activity] ?? 1), from: h.t, to: steps[j].t, steps: steps.slice(i, j + 1) };
     });
     if (best) out.push(best);
   }));
@@ -103,22 +113,23 @@ const clash = (a, b) => { const pack = a.beach === b.beach ? 0 : HALF; return a.
 // Returns one entry per activity in time order; `none` marks the ones to skip, and why.
 export function plan(day, at, beaches, now = 0) {
   const times = (from, to) => { const l = []; for (let t = Math.ceil(from / HALF) * HALF; t <= to; t += HALF) l.push(t); return l; };
-  const light = { surf: day.first, swim: day.rise, sail: day.rise };
+  const light = { surf: day.first, swim: day.rise, sail: day.rise, paddle: day.rise };
   const windows = Object.fromEntries(Object.entries(HOURS).map(([k, [a, b]]) =>
     [k, times(Math.max(day.start + a * HOUR, light[k]), Math.min(day.start + b * HOUR, day.set))]));
   const all = Object.fromEntries(Object.entries(windows).map(([k, l]) => [k, sessions(k, l, at, beaches)]));
 
   // The best mix of sessions that don't overlap, with half an hour to change beaches.
+  // It tries the best of each first, so it can drop any mix that has no hope of catching up.
+  const lists = Object.values(all).map(({ out }) => [...out].sort((a, b) => b.worth - a.worth));
+  const hope = lists.map((_, i) => lists.slice(i).reduce((s, l) => s + (l[0]?.worth ?? 0), 0));
   let top = { worth: -1, list: [] };
-  const maybe = k => [null, ...all[k].out];
-  for (const a of maybe('surf')) for (const b of maybe('swim')) {
-    if (a && b && clash(a, b)) continue;
-    for (const c of maybe('sail')) {
-      if (c && (a && clash(a, c) || b && clash(b, c))) continue;
-      const list = [a, b, c].filter(Boolean), worth = list.reduce((s, x) => s + x.worth, 0);
-      if (worth > top.worth + 1e-9) top = { worth, list };
-    }
-  }
+  const mix = (i, list, worth) => {
+    if (worth + (hope[i] ?? 0) <= top.worth + 1e-9) return;
+    if (i === lists.length) { top = { worth, list }; return; }
+    for (const s of lists[i]) if (!list.some(o => clash(o, s))) mix(i + 1, [...list, s], worth + s.worth);
+    mix(i + 1, list, worth);
+  };
+  mix(0, [], 0);
 
   // Part-way through the day: keep what's still to come, and look for a second chance at what's gone.
   const done = s => s.to - HALF <= now, keep = top.list.filter(s => !done(s));
