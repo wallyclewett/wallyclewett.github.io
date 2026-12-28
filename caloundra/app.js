@@ -141,8 +141,9 @@ function drawNow() {
   const lit = m.glows.find(([, a, b]) => t >= a && t < b), [name, from, to] = lit ?? m.glows.find(([n, a]) => n === 'Golden' && a > t), sky = m.f.at((from + to) / 2);
   const wait = Math.ceil(((lit ? to : from) - t) / 60), away = [wait >= 60 && `${Math.floor(wait / 60)} h`, wait % 60 && `${wait % 60} min`].filter(Boolean).join(' ');
   $('gold').className = `gold${lit ? ` lit ${name.toLowerCase()}` : ''}`;
-  fill('gold', `${glowIcon(name)}<p><b>${name} hour</b><span>${lit ? `Until ${at12(to)}` : span(from, to)}</span></p>
-    <p><b>${!live ? from < d.start + DAY ? '' : weekday(from) : lit ? `${away} left` : `In ${away}`}</b><span>${sky.code == null ? '' : skyName(sky.code > 3 ? sky.code : cloudCode(sky.cloud))}</span></p>`);
+  fill('glow', glowIcon(name)); // on its own, so the countdown doesn't restart its shimmer every minute
+  fill('glow-when', `<b>${name} hour</b><span>${lit ? `Until ${at12(to)}` : span(from, to)}</span>`);
+  fill('glow-wait', `<b>${!live ? from < d.start + DAY ? '' : weekday(from) : lit ? `${away} left` : `In ${away}`}</b><span>${sky.code == null ? '' : skyName(sky.code > 3 ? sky.code : cloudCode(sky.cloud))}</span>`);
   map.draw({ wind, waves: wave, pins: m.plans[day].filter(p => !p.none && !p.over) }); // pins mark where the plan goes
 }
 let looking;

@@ -88,7 +88,7 @@ button svg { width: 1.2rem; height: 1.2rem; }
 .gold.lit { --name: #331800; --text: #331800; --soft: #331800; background: linear-gradient(90deg, #ffc65f, #ff8d3f); }
 .gold.blue { --name: #07163a; --text: #07163a; --soft: #07163a; background: linear-gradient(90deg, #8dbbff, #5f80e6); }
 .gold .icon { width: 2.4rem; height: 2.4rem; }
-.gold :is(b, span) { display: block; } .gold b { font-size: 1.2rem; font-weight: 600; color: var(--text); } .gold b:empty { display: none; } .gold span { color: var(--soft); font-weight: 500; }
+.gold p :is(b, span) { display: block; } .gold b { font-size: 1.2rem; font-weight: 600; color: var(--text); } .gold b:empty { display: none; } .gold p span { color: var(--soft); font-weight: 500; }
 .gold p:first-of-type b { color: var(--name); } .gold p + p { text-align: right; }
 .stats { position: absolute; inset: auto 1.5rem 2rem; display: grid; gap: .4rem; }
 .stat { display: grid; grid-template-columns: 2.9rem 6.9rem minmax(0, 1fr); align-items: center; gap: .9rem; }
@@ -270,7 +270,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
 }
 
 .saver { cursor: none; } .saver .controls { display: none; }
-:is(.gold, .other, .controls button):empty { visibility: hidden; } /* before the script fills them */
+:is(.other, .controls button):empty, .gold:has(#glow:empty) { visibility: hidden; } /* before the script fills them */
 
 /* ---------- Movement ---------- */
 @media (prefers-reduced-motion: no-preference) {
