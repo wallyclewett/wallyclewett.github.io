@@ -2,12 +2,12 @@ import { loadWeather, loadWind, loadRain, loadAirport, loadMonth, loadSea, loadB
 import { BEACHES } from './beaches.js';
 import { loadTide, settle } from './tide.js';
 import { build, nearest, peak } from './local.js';
-import { sun, moon, moonAt, sunHeight } from './model.js';
+import { sun, moon, moonAt, sunHeight, cloudCode } from './model.js';
 import { plan } from './rules.js';
 import { describe, because, whyNot, uvBand, coverUp, DO } from './words.js';
 import { seaside } from './map.js';
 import { board } from './board.js';
-import { weatherIcon, skyName, activityIcon, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, controlIcon } from './icons.js';
+import { weatherIcon, skyName, activityIcon, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, glowIcon, controlIcon } from './icons.js';
 import { HOUR, DAY, at12, clock, fullDate, weekday, shortDay, hourOf, midnight, span, compass, num, units, speed, unit } from './format.js';
 
 const $ = id => document.getElementById(id);
@@ -16,6 +16,9 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode, or full */ } },
 };
 const now = () => Date.now() / 1000;
+// As a macOS screensaver (see screensaver/): no buttons or pointer, and the display may sleep as it normally would.
+const saver = new URLSearchParams(location.search).has('saver');
+document.body.classList.toggle('saver', saver);
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('feed-')) localStorage.removeItem(k); } catch { /* nothing to clear */ } // copies kept by the page before this one
 units.knots = store.get('unit', 'kn') === 'kn';
 
@@ -65,6 +68,8 @@ let queued;
 const soon = () => { queued ??= setTimeout(() => { queued = null; draw(); }, 60); };
 
 /* ---------- Everything worked out from the feeds ---------- */
+// A day's golden and blue hours, in order.
+const glow = ({ first, last, golden: [[a, b], [c, d]] }) => [['Blue', first, a], ['Golden', a, b], ['Golden', c, d], ['Blue', d, last]];
 let m = null, tideKey = [], tide = null, cursor = null, day = 0; // the day on show: 0 today, 1 tomorrow
 function think() {
   const t = now(), t0 = midnight(t);
@@ -72,9 +77,9 @@ function think() {
   const f = build(data, s => tide?.level(s) ?? null, t, t0 - 3 * HOUR, t0 + 51 * HOUR);
   const days = [t0, t0 + DAY].map(start => ({ start, ...sun(start), moon: moon(start) }));
   for (const d of days) Object.assign(d, { peak: peak(d, f.hours, data.airport), words: describe(d, f.hours, t) });
-  const plans = days.map(d => plan(d, f.at, BEACHES, t));
+  const plans = days.map(d => plan(d, f.at, BEACHES, t)), glows = [0, 1, 2].flatMap(i => glow(sun(t0 + i * DAY)));
   const next = tide?.turns.find(e => e.t > t);
-  return { t0, now: t, f, days, day, plans, tide, airport: data.airport, buoy: data.buoy, cursor, rising: next?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
+  return { t0, now: t, f, days, day, plans, glows, tide, airport: data.airport, buoy: data.buoy, cursor, rising: next?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
 }
 // Conditions at any time: measured where there's a reading, forecast where there isn't.
 // The airport is 25 km north, and gives no direction in light, shifting winds.
@@ -114,6 +119,12 @@ function drawNow() {
   // Sun and moon for the day in view. Once a month or so the moon doesn't rise, or set, until the day after: then say which.
   const d = m.days.findLast(d => t >= d.start), rise = (name, at, age) => `<li>${horizonIcon(name.toLowerCase(), age)}<b>${at12(at)}</b><span>${name}${at < d.start + DAY ? '' : ` ${shortDay(at)}`}</span></li>`;
   fill('rises', rise('Sunrise', d.rise) + rise('Sunset', d.set) + rise('Moonrise', d.moon.rise, moonAt(d.moon.rise).age) + rise('Moonset', d.moon.set, moonAt(d.moon.set).age));
+  // Golden hour, as photographers' apps show it: the one that's on or the next one, with a countdown and the sky it should have.
+  const lit = m.glows.find(([, a, b]) => t >= a && t < b), [name, from, to] = lit ?? m.glows.find(([n, a]) => n === 'Golden' && a > t), sky = m.f.at((from + to) / 2);
+  const wait = Math.ceil(((lit ? to : from) - t) / 60), away = [wait >= 60 && `${Math.floor(wait / 60)} h`, wait % 60 && `${wait % 60} min`].filter(Boolean).join(' ');
+  $('gold').className = `gold${lit ? ` lit ${name.toLowerCase()}` : ''}`;
+  fill('gold', `${glowIcon(name)}<p><b>${name} hour</b><span>${lit ? `Until ${at12(to)}` : span(from, to)}</span></p>
+    <p><b>${!live ? from < d.start + DAY ? '' : weekday(from) : lit ? `${away} left` : `In ${away}`}</b><span>${sky.code == null ? '' : skyName(sky.code > 3 ? sky.code : cloudCode(sky.cloud))}</span></p>`);
   map.draw({ wind, waves: wave, pins: m.plans[day].filter(p => !p.none && !p.over) }); // pins mark where the plan goes
 }
 let looking;
@@ -236,6 +247,7 @@ let beat = 0, last = 0, rested = 0;
 /* ---------- Keeping it running ---------- */
 let lock;
 async function stayAwake() { // stops the display from sleeping, where supported
+  if (saver) return;
   try { lock ??= await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } catch { /* not allowed */ }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); refresh(); draw(); } });
@@ -247,7 +259,7 @@ setInterval(() => {
   const t = clock(now());
   if (minute !== t) { minute = t; if (cursor == null) draw(); }
 }, 1000);
-draw(); refresh(() => true);
+draw(); refresh(saver ? isDue : () => true); // a screensaver can start many times a day, so it only asks for what's due
 document.fonts.ready.then(soon); // words change size when their font arrives
 setInterval(() => refresh(), 60 * 1000);
 stayAwake();

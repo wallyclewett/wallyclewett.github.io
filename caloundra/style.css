@@ -38,14 +38,14 @@ svg { display: block; overflow: hidden; }
 .icon { width: 2rem; height: 2rem; flex: none; }
 
 /* ---------- Now, over the map ---------- */
-.now { position: relative; overflow: hidden; height: 55.5rem; color: #fff; background: rgb(var(--deep)); isolation: isolate; --i-cloud: #fff; --i-cloud-2: #bcd6e6; --i-moon: #fff; --i-rain: #9fd8ff; --i-sock: #fff; --i-well: rgba(255, 255, 255, .24); --water: #7fd0ff; --i-hot: #ff7a6b; --wind: #ff6f2e; }
+.now { position: relative; overflow: hidden; height: 62rem; color: #fff; background: rgb(var(--deep)); isolation: isolate; --i-cloud: #fff; --i-cloud-2: #bcd6e6; --i-moon: #fff; --i-rain: #9fd8ff; --i-sock: #fff; --i-well: rgba(255, 255, 255, .24); --water: #7fd0ff; --i-hot: #ff7a6b; --wind: #ff6f2e; }
 #map, #map > * { position: absolute; }
 #map { inset: 0; z-index: -1; }
 #map > :not(img) { inset: 0; width: 100%; height: 100%; }
 [data-theme="dark"] #map .swell { opacity: .55; }
 #map img { max-width: none; transition: filter 1.5s; }
 [data-theme="dark"] #map img { filter: brightness(.46) saturate(.82) contrast(1.06); }
-#map::before, #map::after { content: ""; position: absolute; inset: 0 0 auto; height: 21.5rem; z-index: 1; pointer-events: none; background: linear-gradient(rgba(var(--deep), .9) 45%, rgba(var(--deep), .62) 72%, rgba(var(--deep), 0)); }
+#map::before, #map::after { content: ""; position: absolute; inset: 0 0 auto; height: 24.5rem; z-index: 1; pointer-events: none; background: linear-gradient(rgba(var(--deep), .9) 45%, rgba(var(--deep), .62) 72%, rgba(var(--deep), 0)); }
 #map::after { inset: auto 0 0; height: 24rem; background: linear-gradient(rgba(var(--deep), 0), rgba(var(--deep), .8) 40%, rgba(var(--deep), .94) 75%); }
 #map.beside::before { inset: 0 auto 0 0; width: 32rem; height: auto; background: linear-gradient(90deg, rgb(var(--deep)) 40%, rgba(var(--deep), 0)); }
 #map.beside::after { display: none; }
@@ -82,6 +82,14 @@ button svg { width: 1.2rem; height: 1.2rem; }
 .rises .icon { width: 2.4rem; height: 2.4rem; margin-bottom: .1rem; }
 .rises b { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .rises span { color: #cfe4ef; font-weight: 500; }
+/* Golden hour: quiet until it's on, then the row itself turns gold. Blue hour turns it blue. */
+.gold { display: grid; grid-template-columns: 2.4rem 1fr auto; align-items: center; gap: .8rem; max-width: 24rem; margin: .7rem 1.5rem 0; padding: .35rem 1.1rem .35rem .45rem; border-radius: 2rem; line-height: 1.2; white-space: nowrap;
+  --name: #ffd27d; --text: #fff; --soft: #f1e4cc; background: linear-gradient(90deg, rgba(255, 176, 70, .3), rgba(255, 176, 70, .1)), rgba(4, 30, 54, .55); }
+.gold.lit { --name: #331800; --text: #331800; --soft: #331800; background: linear-gradient(90deg, #ffc65f, #ff8d3f); }
+.gold.blue { --name: #07163a; --text: #07163a; --soft: #07163a; background: linear-gradient(90deg, #8dbbff, #5f80e6); }
+.gold .icon { width: 2.4rem; height: 2.4rem; }
+.gold :is(b, span) { display: block; } .gold b { font-size: 1.2rem; font-weight: 600; color: var(--text); } .gold b:empty { display: none; } .gold span { color: var(--soft); font-weight: 500; }
+.gold p:first-of-type b { color: var(--name); } .gold p + p { text-align: right; }
 .stats { position: absolute; inset: auto 1.5rem 2rem; display: grid; gap: .4rem; }
 .stat { display: grid; grid-template-columns: 2.9rem 6.9rem minmax(0, 1fr); align-items: center; gap: .9rem; }
 .stat .icon { width: 2.9rem; height: 2.9rem; }
@@ -175,6 +183,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .plot .halo { paint-order: stroke; stroke: var(--paper); stroke-width: .3rem; stroke-linejoin: round; }
 .plot .on-sea { fill: #fff; }
 .plot .on-sea.big { font-size: 1.2rem; }
+.plot .gilt { stroke: #ffcf6b; stroke-width: .26rem; stroke-linecap: round; fill: none; }
+.plot .glow { fill: #fff; paint-order: stroke; stroke: rgba(44, 24, 20, .5); stroke-width: .28rem; stroke-linejoin: round; } .plot .glow.big { font-size: 1.1rem; fill: #ffe3a3; }
 .plot .over { paint-order: stroke; stroke: rgba(4, 30, 54, .8); stroke-width: .3rem; stroke-linejoin: round; }
 .plot .speed { font: 600 1.45rem "Barlow Semi", sans-serif; fill: var(--ink); }
 .plot .speed.in { fill: var(--go); }
@@ -259,6 +269,8 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
   .idle .controls:not(:focus-within) { opacity: 0; }
 }
 
+.saver { cursor: none; } .saver .controls { display: none; }
+
 /* ---------- Movement ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .icon [class^="i-"], .act [class^="i-"], .pulse { transform-box: fill-box; } /* turn about their own middle */
@@ -280,6 +292,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
   .i-spray { animation: twinkle 1.7s ease-in-out infinite; transform-origin: center; }
   .i-rise { animation: rise 2s ease-in-out infinite; } .i-fall { animation: rise 2s ease-in-out infinite reverse; }
   .i-drip { animation: bob 2.6s ease-in-out infinite; }
+  .i-glint { animation: glint 3s ease-in-out infinite; }
   .i-sunup { animation: sunup 10s ease-out infinite; } .i-sundown { animation: sundown 10s ease-in-out -5s infinite; }
   .still *, .over .act *, .gone .act * { animation: none !important; } /* the small forecast icons hold still, all but the current one */
 }
@@ -287,6 +300,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
 @keyframes pulse { 0% { transform: none; opacity: .5; } 70%, 100% { transform: scale(3.6); opacity: 0; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes glow { 50% { transform: scale(1.07); opacity: .5; } }
+@keyframes glint { 50% { opacity: .3; } }
 @keyframes sway { 50% { transform: rotate(-8deg); } }
 @keyframes twinkle { 50% { transform: scale(.55); opacity: .35; } }
 @keyframes drift { 50% { transform: translateX(2.2px); } }

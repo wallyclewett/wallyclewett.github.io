@@ -4,6 +4,7 @@ on:
   push:
     paths: ['caloundra/screensaver/**', '.github/workflows/screensaver.yml']
   workflow_dispatch:
+concurrency: { group: screensaver, cancel-in-progress: true }
 permissions:
   contents: read
 jobs:

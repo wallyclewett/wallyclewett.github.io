@@ -72,6 +72,12 @@ const HORIZON = {
   moonrise: age => `<path d="M0 0h48v48H0z" fill="#31488f"/><g fill="#fff"><circle cx="11" cy="17" r="1.3"/><circle cx="37" cy="13" r="1.6"/><circle cx="40" cy="26" r="1.1"/></g><g class="i-sunup"><g transform="translate(24 22) rotate(-18)"><circle r="9.5" fill="#16234a"/>${moonFace(9.5, age)}</g></g>`,
   moonset: age => `<path d="M0 0h48v48H0z" fill="#0d1531"/><path d="M0 24h48v24H0z" fill="#232a5c"/><g class="i-sundown"><g transform="translate(24 34) rotate(-18)"><circle r="9.5" fill="#3a4478"/>${moonFace(9.5, age)}</g></g>`,
 };
+// Golden hour is a pale sun low in an amber sky, with its light on the water. Blue hour is the glow it leaves, and the first stars.
+const GLOW = {
+  Golden: '<path d="M0 0h48v48H0z" fill="#ff9d3c"/><path d="M0 0h48v17H0z" fill="#ffc35c"/><circle class="i-glow" cx="24" cy="27" r="14" fill="#ffe08a"/><circle cx="24" cy="27" r="8.5" fill="#fff6da"/><path d="M0 31h48v17H0z" fill="#1678b3"/><g class="i-glint" stroke="#ffe08a" stroke-width="2.4" stroke-linecap="round"><path d="M16 34.5h16"/><path d="M19 38.5h10"/><path d="M21.5 42.3h5"/></g>',
+  Blue: '<path d="M0 0h48v48H0z" fill="#2c4c9e"/><path d="M0 21h48v12H0z" fill="#6b93e6"/><path d="M0 27h48v6H0z" fill="#b9c4f0"/><g class="i-glint" fill="#fff"><circle cx="15" cy="13" r="1.5"/><circle cx="32" cy="10" r="1.8"/><circle cx="37" cy="18" r="1.1"/></g><path d="M0 31h48v17H0z" fill="#123a6b"/>',
+};
+export const glowIcon = name => `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="glow-clip"><circle cx="24" cy="24" r="21"/></clipPath></defs><g clip-path="url(#glow-clip)">${GLOW[name]}</g></svg>`;
 export const horizonIcon = (name, age) => `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="hz-clip"><circle cx="24" cy="24" r="21"/></clipPath></defs><g clip-path="url(#hz-clip)">${HORIZON[name](age)}<path d="M0 35h48v13H0z" fill="#1678b3"/></g></svg>`;
 export const uvIcon = band => `<svg class="icon uv-${band}" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(24 24)"><g class="i-rays" stroke="var(--uv)" stroke-width="3" stroke-linecap="round">${rays(12, 18, 21.5)}</g><circle r="14.5" fill="var(--uv)"/><text y="5" text-anchor="middle" fill="var(--uv-ink)">UV</text></g></svg>`;
 
