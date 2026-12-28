@@ -1,5 +1,5 @@
 // Says the forecast and the plan in plain words.
-import { rainDay } from './model.js';
+import { rainDay, cloudCode } from './model.js';
 import { relation, inRange, SAIL_RANGE } from './rules.js';
 import { meanDir } from './local.js';
 import { HOUR, at12, span as stretch, compass, num, speed, unit } from './format.js';
@@ -9,7 +9,7 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 const top = (list, key) => list.reduce((a, b) => a == null || b[key] > a[key] ? b : a, null);
 
 /* ---------- The day ---------- */
-const cover = (c, night) => c < 20 ? night ? 'clear' : 'sunny' : c < 45 ? `mostly ${night ? 'clear' : 'sunny'}` : c < 78 ? 'partly cloudy' : 'cloudy';
+const cover = (c, night) => { const fine = night ? 'clear' : 'sunny'; return [fine, `mostly ${fine}`, 'partly cloudy', 'cloudy'][cloudCode(c)]; };
 // By day this covers what's left of 6 am to 6 pm. From 5 pm it covers the evening.
 export function describe(day, hours, now = 0) {
   const between = (a, b) => hours.filter(h => h.t >= day.start + a * HOUR && h.t < day.start + b * HOUR), known = l => l.filter(h => h.temp != null);
@@ -26,7 +26,7 @@ export function describe(day, hours, now = 0) {
   const storms = known(between(night ? 17 : 6, 24)).filter(h => h.code >= 95 && h.t > now - HOUR), storm = storms[0], last = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR));
   const stormy = storm && (last === storm ? `around ${at12(storm.t)}` : last.t >= day.start + 22 * HOUR ? `from ${at12(storm.t)}` : stretch(storm.t, last.t + HOUR));
   // The icon shows the usual sky, unless rain or a storm deserves the spot.
-  const code = storm ? 95 : rain > .7 ? 63 : rain > .45 ? 80 : cloud(span).startsWith('mostly') ? 1 : { 'partly cloudy': 2, cloudy: 3 }[cloud(span)] ?? 0;
+  const code = storm ? 95 : rain > .7 ? 63 : rain > .45 ? 80 : cloudCode(mean(span.map(h => h.cloud)));
   return { sky: `${sky}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, night, max: Math.max(...all.map(h => h.temp)), min: Math.min(...all.map(h => h.temp)), uv: top(known(between(6, 18)), 'uvTop')?.uvTop };
 }
 

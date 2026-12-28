@@ -7,6 +7,7 @@
 //   Waves  April to June 2026 against the Caloundra buoy: 0.11 m out, where the raw model was 0.23.
 //   Rain   September to December 2026, 2,171 hours: hours given a 50% chance had rain 51% of the time.
 //          The feed's own hourly chances ran at two to three times what fell.
+//   Icons  The same hours by day: those drawn with rain had some 62% of the time, where the feed's own had it 45%.
 
 const HOUR = 3600, DAY = 86400;
 const hourOf = t => ((t + 10 * HOUR) % DAY) / HOUR; // Queensland is UTC+10 all year
@@ -80,6 +81,14 @@ export const waveCarry = hoursOn => hoursOn < 0 ? 0 : .9 * Math.exp(-hoursOn / 1
 const chance = x => 1 / (1 + Math.exp(-x));
 // The chance of rain in one hour, from the feed's own figure and the share of models with rain.
 export const rainHour = (percent, share) => share == null ? chance(-3.36 + 3.58 * percent / 100) : chance(-3.3 + 1.81 * (percent ?? 0) / 100 + 3.08 * share);
+// How the sky looks, as the feed's weather codes put it: 0 clear to 3 cloudy.
+export const cloudCode = cover => cover < 20 ? 0 : cover < 45 ? 1 : cover < 78 ? 2 : 3;
+// The feed's code comes from one model, so the chance of rain decides wet or dry: under 30% shows the cloud, 50% or more shows showers. Storms stay.
+export function skyCode(code, cover, rain) {
+  if (code == null || rain == null || code >= 95) return code;
+  const wet = code >= 51;
+  return wet && rain < .3 ? cloudCode(cover) : !wet && rain >= .5 ? 80 : code;
+}
 // The chance of any rain between 6 am and 6 pm, from those hours.
 export const rainDay = hours => chance(-2.15 + 1.16 * hours.reduce((a, b) => a + b, 0));
 

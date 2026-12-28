@@ -1,5 +1,5 @@
 // Merges every feed into one local forecast: a record an hour, and any time between.
-import { tuneWind, windAt, windCarry, windMargin, tuneWaves, waveAt, waveCarry, rainHour } from './model.js';
+import { tuneWind, windAt, windCarry, windMargin, tuneWaves, waveAt, waveCarry, rainHour, skyCode } from './model.js';
 
 const HOUR = 3600, rad = Math.PI / 180;
 export const nearest = (list, t, within = HOUR) => {
@@ -54,6 +54,7 @@ export function build(data, tide, now, t0, t1) {
     const x2 = wx.get(t + HOUR), p2 = wet.get(t + HOUR), both = (a, b) => a == null ? b ?? null : b == null ? a : (a + b) / 2;
     const chance = (x, p) => x || p ? rainHour(x?.precipitation_probability, p?.share) : null, fell = (x, p) => p?.mm ?? x?.precipitation;
     Object.assign(r, { uv: both(x?.uv_index, x2?.uv_index), rain: both(chance(x, p), chance(x2, p2)), mm: both(fell(x, p), fell(x2, p2)) });
+    r.code = skyCode(r.code, r.cloud, r.rain);
     hours.push(r);
   }
   for (const r of hours) r.storm = hours.some(h => h.code >= 95 && Math.abs(h.t - r.t) <= 2 * HOUR); // storms rarely keep to the hour
