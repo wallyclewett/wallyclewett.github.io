@@ -270,6 +270,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
 }
 
 .saver { cursor: none; } .saver .controls { display: none; }
+:is(.gold, .other, .controls button):empty { visibility: hidden; } /* before the script fills them */
 
 /* ---------- Movement ---------- */
 @media (prefers-reduced-motion: no-preference) {

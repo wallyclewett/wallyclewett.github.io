@@ -51,11 +51,17 @@ static NSHashTable<WallyWeatherView *> *views;
   _page = [[WKWebView alloc] initWithFrame:self.bounds configuration:[WKWebViewConfiguration new]];
   _page.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
   _page.navigationDelegate = self;
-  [_page setValue:@NO forKey:@"drawsBackground"]; // no white flash while it loads
+  [_page setValue:@NO forKey:@"drawsBackground"];
+  _page.alphaValue = 0; // until it's drawn, so nothing half-made flashes up
   // macOS calls a screensaver's window covered, and WebKit stops drawing covered pages. So stop it checking.
   if ([_page respondsToSelector:@selector(_setWindowOcclusionDetectionEnabled:)]) [_page _setWindowOcclusionDetectionEnabled:NO];
   [self addSubview:_page];
   [self load];
+  [self performSelector:@selector(show) withObject:nil afterDelay:15]; // on a slow connection, show what there is
+}
+
+- (void)show {
+  [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) { c.duration = .8; self->_page.animator.alphaValue = 1; }];
 }
 
 - (void)end {
@@ -95,6 +101,7 @@ static NSHashTable<WallyWeatherView *> *views;
 }
 
 - (void)webView:(WKWebView *)w didCommitNavigation:(WKNavigation *)n { [_note removeFromSuperview]; _note = nil; }
+- (void)webView:(WKWebView *)w didFinishNavigation:(WKNavigation *)n { [self show]; }
 - (void)webView:(WKWebView *)w didFailProvisionalNavigation:(WKNavigation *)n withError:(NSError *)e { [self retry]; }
 - (void)webView:(WKWebView *)w didFailNavigation:(WKNavigation *)n withError:(NSError *)e { [self retry]; }
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)w { [self load]; }

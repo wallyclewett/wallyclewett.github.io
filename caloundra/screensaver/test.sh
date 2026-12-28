@@ -47,20 +47,22 @@ choose(d); plistlib.dump(d, open(store, 'wb'), fmt=plistlib.FMT_BINARY); print('
 P
 python3 "$out/choose.py" "$store" "$saver"; killall WallpaperAgent; sleep 4
 
-say "This branch's page, in a plain window"
-clang -fobjc-arc -framework Cocoa -framework WebKit "$here/test-window.m" "$here/test-probe.m" -o "$out/window" && { "$out/window" "http://localhost:8124/caloundra/?saver" & w=$!; sleep 13; shot 1-window; moving window; "$out/window" | head -12; wait $w; }
-cp "${TMPDIR:-/tmp}"/wally-*.png "$out/" 2>/dev/null; for f in "$out"/wally-*.png; do mv "$f" "$out/1-inside-window.png"; done
+clang -fobjc-arc -framework Cocoa -framework WebKit "$here/test-window.m" "$here/test-probe.m" -o "$out/window"
+
+say "What System Settings shows"
+settings() { open "x-apple.systempreferences:com.apple.$2"; sleep 6; shot "$1"; }
+settings 1-settings-saver ScreenSaver-Settings.extension; settings 1-settings-lock Lock-Screen-Settings.extension; killall "System Settings"; sleep 1
+echo "Loads anyone's screensaver: $(codesign -d --entitlements - --xml /System/Library/Frameworks/ScreenSaver.framework/PlugIns/legacyScreenSaver.appex 2>/dev/null | plutil -convert xml1 -o - - | grep -A1 -E 'library-validation|network.client' | xargs)"
 
 say "The real thing"
-open -a ScreenSaverEngine; was=0; for s in 5 10 20; do sleep $((s - was)); was=$s; shot "2-saver-${s}s"; done; moving saver; running; echo; "$out/window" | head -20
-box=~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data; ls -la "$box/tmp" 2>&1 | tail -5; for f in "$box"/tmp/wally-*.png; do [ -f "$f" ] && cp "$f" "$out/2-inside-$(basename "$f")"; done
+open -a ScreenSaverEngine; was=0; for s in 1 2 3 4 6 12 30; do sleep $((s - was)); was=$s; shot "2-saver-${s}s"; done; moving saver; running
+box=~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data; for f in "$box"/tmp/wally-*.png; do [ -f "$f" ] && cp "$f" "$out/2-inside-$(basename "$f")"; done
 
 say "Stop it with a key, and see what stays behind"
-escape; sleep 5; running; for p in $(pgrep -f WebKit.WebContent); do echo "$p belongs to: $(sudo launchctl procinfo $p 2>/dev/null | grep -m1 'responsible path')"; done
-open -a ScreenSaverEngine; sleep 9; shot "3-again"; moving again; running; escape; sleep 3; shot 4-stopped
+escape; sleep 5; running; open -a ScreenSaverEngine; for s in 1 2 3; do sleep 1; shot "3-again-${s}s"; done; moving again
 
-say "Apple's own saver, for comparison"
-ls "/System/Library/Screen Savers"; python3 "$out/choose.py" "$store" default; killall WallpaperAgent; sleep 3; open -a ScreenSaverEngine; sleep 9; shot 5-default; moving default; escape; sleep 1
+say "The display goes to sleep with the screensaver on"
+pmset displaysleepnow; for i in 1 2 3; do sleep 5; running; echo; done; echo "wake"; caffeinate -u -t 1; sleep 4; shot 4-woken; running; escape; sleep 2; shot 5-stopped
 kill $server $display
 
 say "What the page said from inside the screensaver"
