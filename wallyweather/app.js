@@ -256,7 +256,7 @@ let beat = 0, last = 0, rested = 0;
 (function drum(at = 0) {
   requestAnimationFrame(drum);
   const gone = Math.min(at - last, 100);
-  if (gone < 30) return;
+  if (gone < 30) return play(last, true);
   last = at; rested += gone;
   const full = beat++ % 2 === 0;
   play(at); map.move(at, gone, full);

@@ -16,6 +16,7 @@ function pose(rows, p, lap) {
     return v * v * (1 + 2 * u) * from + u * u * (3 - 2 * u) * to + u * v * v * out - u * u * v * into;
   });
 }
+const ease = (from, to, v) => { v = max(0, min(1, (v - from) / (to - from))); return v * v * (3 - 2 * v); };
 const go = ([x, y], angle, far) => [x + far * cos(angle * DEG), y - far * sin(angle * DEG)]; // angles as on paper: 0 is ahead, 90 is up
 // The joint between two bones that have to reach from one point to another. `side` picks which way it bends.
 function joint([ax, ay], [bx, by], one, two, side) {
@@ -60,7 +61,8 @@ function swim(c, t) {
   const over = arm(near, p), other = arm(far, p + .5), head = [S[0] + 10, S[1] - 2.2], hip = [S[0] - 13, S[1] + 2.6], kick = 1.8 * sin(TAU * 3 * p), foot = k => [S[0] - 28, S[1] + 5.4 + k, 1.2];
   const top = water(t, y), body = c => limb(c, [[...S, 4.6], [...hip, 3.7]]);
   fill(c, .55, c => limb(c, other));
-  erase(c, 1, c => { limb(c, [[...S, 4.6], [...hip, 3.7]], 1); ball(c, head, 6.2); });
+  const tuck = ease(head[0] - 6, head[0] - 1, other[1][0]); // the far arm hides behind the neck once it reaches forward
+  erase(c, 1, c => { limb(c, [[...S, 4.6], [...hip, 3.7]], 1); ball(c, head, 6.2); limb(c, [[...S, 4.6 * tuck], [...head, 5 * tuck]]); });
   fill(c, 1, c => { body(c); limb(c, [[...hip, 3.7], foot(kick)]); limb(c, [[...hip, 3.7], foot(-kick)]); ball(c, head, 5.1); });
   erase(c, 1, c => limb(c, over, 1.15)); fill(c, 1, c => { ball(c, S, 4.6); limb(c, over); });
   erase(c, .58, top); behind(c, .26, top); behind(c, .2, water(t * .8 + 3, y + 9, 1.2));
@@ -80,16 +82,16 @@ function paddle(c, t) {
   const at = (x, y) => [x0 + x, deck - y], hip = at(-1.4 + sway, 14 + dip), chest = go(hip, 90 - lean, 10.4), neck = go(chest, 90 - lean * .75, 6.4), top = at(hx, hy);
   const down = far => [top[0] + far * seen * sin(tilt * DEG), top[1] + far * seen * cos(tilt * DEG)], low = down(12.5), throat = down(22.5), tip = down(30.5);
   const leg = x => { const foot = at(x, .9); return [[...hip, 2.8], [...joint(hip, foot, 7.6, 7.3, -1), 2.3], [...foot, 1.7]]; };
-  const reach = (to, side) => [[...chest, 2.2], [...joint(chest, to, 7.2, 7.2, side), 1.9], [...to, 1.6]];
-  const oar = (c, grow = 0) => { limb(c, [[...top, 1.1], [...throat, 1.1]], grow); limb(c, [[...throat, 1.1], [...down(25.6), 2.6], [...tip, 2.1]], grow); };
-  fill(c, .6, c => { limb(c, leg(3.4)); limb(c, reach(top, -1)); });
+  const reach = (to, bone) => [[...chest, 2.2], [...joint(chest, to, bone, bone, 1), 1.9], [...to, 1.6]], straight = .515 * hypot(top[0] - chest[0], top[1] - chest[1]); // the top arm barely bends
+  const oar = (c, grow = 0) => { ball(c, top, 1.7 + grow); limb(c, [[...top, 1.1], [...throat, 1.1]], grow); limb(c, [[...throat, 1.1], [...down(25.6), 2.6], [...tip, 2.1]], grow); };
+  fill(c, .6, c => { limb(c, leg(3.4)); limb(c, reach(top, straight)); });
   erase(c, 1, c => { limb(c, leg(-2.6), .8); limb(c, [[...hip, 2.8], [...chest, 3.2]], .8); ball(c, neck, 4.9); });
   fill(c, 1, c => {
     limb(c, leg(-2.6)); limb(c, [[...hip, 2.9], [...chest, 3.2]]); ball(c, neck, 4);
     c.moveTo(...at(-16.4, .5)); c.quadraticCurveTo(...at(4, -1), ...at(25, 2.6)); c.quadraticCurveTo(...at(21.5, -2.7), ...at(12, -2.7)); c.lineTo(...at(-11.6, -2.7)); c.quadraticCurveTo(...at(-16, -2.5), ...at(-16.4, .5));
   });
-  erase(c, 1, c => { oar(c, .85); limb(c, reach(low, 1), .85); });
-  fill(c, 1, c => { oar(c); limb(c, reach(low, 1)); });
+  erase(c, 1, c => { oar(c, .85); limb(c, reach(low, 7.2), .85); });
+  fill(c, 1, c => { oar(c); limb(c, reach(low, 7.2)); });
   erase(c, .55, water(t, 39.8)); behind(c, .28, water(t, 39.8)); behind(c, .2, water(t * .8 + 3, 44));
 }
 
@@ -115,7 +117,6 @@ function sail(c, t) {
 }
 
 /* ---------- Surfing ---------- */
-const ease = (from, to, v) => { v = max(0, min(1, (v - from) / (to - from))); return v * v * (3 - 2 * v); };
 const LANDS = .655, CREST = 9, LIP = 17, TROUGH = 34; // when the lip lands, and where things are along the outline
 // Drops flung up where the lip lands: how far they go, how high, how big, how late.
 const FLUNG = [[-3, 13, 1.5, .01], [1, 19, 2, 0], [4, 23, 1.3, .012], [6.5, 17, 2.3, .004], [9, 21, 1.1, .02], [12, 14, 1.7, .01], [15, 17, .9, .026], [17, 9, 1.2, .02]];
@@ -131,10 +132,10 @@ function surf(c, t) {
   const swell = at => { c.moveTo(-60, 60); c.lineTo(-60, y); curve(c, at, 'lineTo'); c.lineTo(120, y); c.lineTo(120, 60); c.closePath(); };
   fill(c, .5, () => waves.forEach(w => swell(w.at)));
   for (const { p, at } of waves) {
-    const rears = ease(.26, .46, p) * (1 - ease(LANDS, LANDS + .05, p)), white = ease(.36, .58, p) * (1 - ease(LANDS + .03, LANDS + .1, p));
+    const rears = ease(.36, .52, p) * (1 - ease(LANDS, LANDS + .05, p)), white = ease(.36, .58, p) * (1 - ease(LANDS + .03, LANDS + .1, p));
     c.save(); c.beginPath(); swell(at); c.clip(); // paint on the water only
     if (rears) fill(c, .55 * rears, c => { // streaks of foam, drawn up the face and over into the lip
-      for (const [deep, end] of [[3.4, 5], [7, 3], [10.8, 1]]) { const at0 = u => deep * (.45 + .55 * ease(0, .45, u)); curve(c, inside(at, LIP, TROUGH + end, at0)); curve(c, inside(at, LIP, TROUGH + end, u => at0(u) + 1.5 * sin(PI * u) ** .6).reverse(), 'lineTo'); c.closePath(); }
+      for (const [deep, end] of [[3.4, 5], [7, 3], [10.8, 1]]) { const at0 = u => deep * (.45 + .55 * ease(0, .45, u)); curve(c, inside(at, LIP + 3, TROUGH + end, at0)); curve(c, inside(at, LIP + 3, TROUGH + end, u => at0(u) + 1.5 * sin(PI * u) ** .6).reverse(), 'lineTo'); c.closePath(); }
     });
     if (white) fill(c, 1, c => { curve(c, inside(at, CREST - 3, LIP, () => -1.5)); curve(c, inside(at, CREST - 3, LIP, u => 3.4 * white * sin(PI * min(1, u * .93 + .03)) ** .8).reverse(), 'lineTo'); c.closePath(); }); // the lip turns white
     c.restore();
@@ -157,9 +158,10 @@ export function draw(c, name, t, ink) {
   DO[name](c, t); c.globalCompositeOperation = 'destination-in'; fill(c, 1, c => ball(c, [24, 24], 24)); c.restore();
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), all = document.getElementsByClassName('act');
-export function play(at) { // milliseconds
+export function play(at, fresh) { // in milliseconds; `fresh` draws only icons that have just arrived, so none is ever seen blank
   const dpr = min(devicePixelRatio || 1, 3);
   for (const box of all) {
+    if (fresh && box.look) continue;
     const { left, right, top, bottom, width } = box.getBoundingClientRect(), size = Math.round(width * dpr), name = box.dataset.do;
     if (!size) continue;
     const ink = getComputedStyle(box).color, look = size + ink, far = right < 0 || left > innerWidth || bottom < -innerHeight || top > 2 * innerHeight;
