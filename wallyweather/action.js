@@ -215,13 +215,14 @@ function surf(c, t) {
   // Streaks in the water, which stretch where it's quick.
   fill(c, .3, c => {
     for (const [s, late, long] of [[-.2, .3, .4], [.07, 0, .5], [.2, .9, .62], [.33, .35, .5], [.48, 1.2, .6], [.64, .6, .5], [.8, .1, .55]]) for (let n = 0; n < 4; n++) {
-      const u = (t + late + n * 1.5) % 6 - .6; if (s > 0 || u > 1.7 && u < 3.9) ribbon(c, u, u + long, 8, s, v => .55 * bulge(v), v => -.55 * bulge(v));
+      const u = (t + late + n * 1.5) % 6 - .6, [x, y] = at(s, u + long / 2); if (hypot(x - 24, y - 24) < 32 && (s > 0 || u > 1.7 && u < 3.9)) ribbon(c, u, u + long, 7, s, v => .55 * bulge(v), v => -.55 * bulge(v));
     }
   });
   // The lip breaks up into white water, which it carries over: lumps along its back, fingers reaching down in front, and drops thrown off the end.
-  const high = u => ease(2.6, 4.5, u) * (1 - .6 * ease(4.6, END, u)), tip = v => 1 - v ** 7;
+  const high = u => ease(2.6, 4.5, u) * (1 - .6 * ease(4.6, END, u)), tip = v => 1 - v ** 7, deep = u => { const [ax, ay] = at(0, u), [bx, by] = at(1, u); return hypot(bx - ax, by - ay); }; // white right through at the end
   fill(c, 1, c => {
-    ribbon(c, 2.4, END, 56, 1, (v, u) => tip(v) * (.25 + high(u) * (.2 + .9 * lump((u - t) * 9, 3.4))), (v, u) => -tip(v) * (.2 + high(u) * (1 + 3.2 * (1 - lump((u - t) * 9 + 2, 4.4)) ** 1.2)));
+    ribbon(c, 2.4, END, 46, 1, (v, u) => tip(v) * (.25 + high(u) * (.2 + .9 * lump((u - t) * 9, 3.4))), (v, u) => -max(tip(v) * (.2 + high(u) * (1 + 3.2 * (1 - lump((u - t) * 9 + 2, 4.4)) ** 1.2)), u > 4.6 ? 1.1 * ease(4.6, 5.05, u) * deep(u) : 0));
+    ball(c, at(.5, 5.16), .8);
     for (let i = 0; i < 12; i++) { const w = t / 1.1 + i / 12, age = w % 1, k = chance(floor(w) + i * 7), q = chance(floor(w) * 3 + i), T = 1.1 * age, [x, y] = at(.7, 4.7 + .6 * q); ball(c, [x + (5 * k - .5) * T, y + (1 + 3.5 * q) * T + 6 * T * T], (.75 + .75 * k) * min(1, .5 + 4 * age) * (1 - age) ** .7); }
   });
   // The surfer. The board sits along the face and works up and down it.
@@ -238,8 +239,8 @@ function surf(c, t) {
   erase(c, 1, c => { board(c, .8); body(c, .8); });
   fill(c, 1, c => {
     // White water peels off the board and runs up the face behind it, breaking up as it goes.
-    const wide = side => (v, u) => { const old = max(0, u - mid - .3), much = ease(-.25, .2, u - mid) * (.9 + 1.3 * min(1, old) ** .7); return side * max(side > 0 ? .5 * ease(-.3, -.1, u - mid) * ease(.6, .3, u - mid) : 0, much * (.55 + .45 * lump((u - t) * 14 + side * 3, side > 0 ? 6.7 : 4.7) - 1.05 * (old / 1.75) ** 1.6)); };
-    ribbon(c, mid - .3, mid + 2.1, 56, v => .1 * ease(.3, 1, v), wide(1), wide(-1));
+    const wide = side => (v, u) => { const old = max(0, u - mid - .3), much = ease(-.25, .2, u - mid) * (.9 + 1.3 * min(1, old) ** .7); return side * max(side > 0 ? .5 * ease(-.3, -.1, u - mid) * ease(.6, .3, u - mid) : 0, much * (.7 + .3 * lump((u - t) * 14 + side * 3, side > 0 ? 6.7 : 4.7) - (old / 1.75) ** 1.6)); };
+    ribbon(c, mid - .3, mid + 2.1, 46, v => .1 * ease(.3, 1, v), wide(1), wide(-1));
     board(c); body(c);
     for (let i = 0; i < 9; i++) { const w = t / .75 + i / 9, age = w % 1, k = chance(floor(w) * 5 + i), q = chance(floor(w) * 7 + i * 3), T = .75 * age; ball(c, [tail[0] + 1 - (5 + 9 * k) * T, tail[1] + .3 - (7 + 8 * q) * T + 11 * T * T], (.6 + .7 * k) * (1 - age) ** .7); } // spray off the tail
   });
