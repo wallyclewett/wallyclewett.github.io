@@ -17,7 +17,7 @@ const PLACES = {
   paddle: ['Golden Beach'], // across to Bribie Island and back
 };
 const GUARDS = { 'Kings Beach': 1, 'Dicky Beach': 1, 'Bribie Island': .85 }, NONE = .92; // lifeguards for part of the day, or a long way from help. Happy Valley's come and go with the season
-const REACH = { 'Bribie Island': .95 };           // you have to paddle there first
+const REACH = { 'Bribie Island': .92 };           // you have to paddle there first, so it has to be clearly better
 
 const HOUR = 3600, HALF = 1800;
 // Straight lines between [value, score] points, flat beyond the ends.

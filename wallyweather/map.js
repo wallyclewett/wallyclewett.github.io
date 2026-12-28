@@ -161,6 +161,6 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
   }
   const refresh = soon => { if (out && !box.classList.contains('out')) zoom(true); else sky?.refresh(soon); };
   new ResizeObserver(resize).observe(box);
-  resize();
+  resize(); Promise.all([500, 600].map(w => document.fonts.load(`${w} 16px Barlow`))).then(resize, () => {}); // names are measured, so do it again once their font arrives
   return { draw, move, zoom, refresh, know: f => { facts = f; sky?.know(f); }, tint: () => { gust = getComputedStyle(box).getPropertyValue('--gust') || '#fff'; } };
 }

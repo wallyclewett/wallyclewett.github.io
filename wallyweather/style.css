@@ -281,7 +281,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
 /* ---------- Movement ---------- */
 @media (prefers-reduced-motion: no-preference) {
   #map :is(.near, .far) { transition: transform 1.1s cubic-bezier(.5, 0, .2, 1), opacity .7s, visibility 0s, filter 1.5s; }
-  #map.out .near, #map:not(.out) .far { transition-delay: 0s, 0s, 1.1s; }
+  #map.out .near { transition-delay: 0s, 0s, 1.1s; } #map:not(.out) .near { transition-delay: 0s, .35s; } #map:not(.out) .far { transition-delay: 0s, .3s, 1.1s; } /* coming back, the beaches wait until they fill the view */
   #map.out .towns { transition: opacity .5s .8s; }
   .icon [class^="i-"], .pulse { transform-box: fill-box; } /* turn about their own middle */
   :is(.from-right, .from-left) > * { animation: enter .35s cubic-bezier(.2, .8, .3, 1); } .from-right { --from: 3rem; } .from-left { --from: -3rem; }
