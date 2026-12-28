@@ -135,7 +135,7 @@ function drawNow() {
     stat('Temperature', thermoIcon(temp), temp == null ? '–' : `${num(temp)}°`, temp == null ? none : `Feels like ${num(r.feels ?? temp)}°`, r.humidity == null ? '' : `Humidity ${num(r.humidity)}%`),
     stat('UV', uvIcon(band.key), uv ?? '–', uv == null ? none : `${band.name} UV`, uv == null ? '' : coverUp(t, m.f.at)),
     stat('Tide', tideIcon(r.tide == null ? .5 : (r.tide - lo) / (hi - lo || 1), next?.high), r.tide == null ? '–' : `${num(r.tide, 1)}<small>m</small>`, next ? `${next.high ? 'Rising' : 'Falling'} to ${num(next.h, 1)} m` : none, next ? `${next.high ? 'High' : 'Low'} at ${at12(next.t)}` : ''),
-    stat('Waves', waveIcon(), wave ? `${num(wave.h, 1)}<small>m</small>` : '–', wave ? `${num(wave.period)} seconds, ${compass(wave.dir)}` : none, wave ? [`Biggest ${num(wave.top, 1)} m`, live && sst != null && `water ${num(sst)}°`].filter(Boolean).join(', ') : ''),
+    stat('Waves', waveIcon(), wave ? `${num(wave.h, 1)}<small>m</small>` : '–', wave ? [wave.period != null && `${num(wave.period)} seconds`, compass(wave.dir)].filter(Boolean).join(', ') : none, wave ? [`Biggest ${num(wave.top, 1)} m`, live && sst != null && `water ${num(sst)}°`].filter(Boolean).join(', ') : ''),
   ].join('');
   // Sun and moon for the day in view. Once a month or so the moon doesn't rise, or set, until the day after: then say which.
   const d = m.days.findLast(d => t >= d.start), rise = (name, at, age) => `<li>${horizonIcon(name.toLowerCase(), age)}<b>${at12(at)}</b><span>${name}${at < d.start + DAY ? '' : ` ${shortDay(at)}`}</span></li>`;
@@ -162,7 +162,7 @@ const isOn = p => p.from <= m.now && !p.over, when = p => isOn(p) ? `Now to ${at
 function row(p) {
   if (p.none) return `<li class="skip"><span class="disc none">${activityIcon(p.activity)}</span><p class="when"><b>No ${p.activity}</b></p><p class="what"><span>${whyNot(p)}</span></p></li>`;
   const wait = Math.round((p.from - m.now) / 60);
-  const state = p.over ? 'Earlier today' : isOn(p) ? 'On now' : wait <= 90 ? `In ${wait} min` : p.pick ? 'Best of the day' : hours(p.to - p.from);
+  const state = p.over ? 'Earlier<i> today</i>' : isOn(p) ? 'On now' : wait <= 90 ? `In ${wait} min` : p.pick ? 'Best<i> of the day</i>' : hours(p.to - p.from); // phones drop the <i>
   return `<li class="go ${p.rating.toLowerCase()}${p.pick ? ' pick' : ''}${p.over ? ' over' : ''}"><span class="disc ${p.rating.toLowerCase()}">${activityIcon(p.activity)}</span>
     <p class="when"><b>${when(p)}</b><span>${state}</span></p><p class="what"><b>${outing(p)}</b><span>${because(p, m.airport, m.tide?.turns)}</span></p><p class="tag">${p.rating}</p></li>`;
 }

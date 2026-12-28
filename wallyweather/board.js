@@ -95,7 +95,7 @@ export function board(box, look, turn) {
 
     /* ---------- Wind ---------- */
     const seen = inside(m.airport), wind = hours.filter(h => h.speed != null), ahead = wind.filter(h => h.t > now), stop = seen.at(-1)?.t ?? now;
-    const most = Math.max(...wind.map(h => h.speed + (h.t > now ? h.margin * .7 : 0)), ...seen.map(o => o.speed), ...days.map(d => (d.peak?.speed ?? 0) / (1 - 1.3 * r / (windB - windT))), SAIL_RANGE[1] + 3); // with room for the strongest wind's name
+    const most = Math.max(...wind.map(h => h.speed + (h.t > now ? h.margin * .7 : 0)), ...ahead.map(h => (h.gust ?? 0) + .5), ...seen.map(o => o.speed), ...days.map(d => (d.peak?.speed ?? 0) / (1 - 1.3 * r / (windB - windT))), SAIL_RANGE[1] + 3); // with room for the strongest wind's name
     const each = units.knots ? 10 : 20 / 1.852, max = Math.ceil(most / 2) * 2, y = v => windB - v / max * (windB - windT), axis = [];
     const [lo, hi] = SAIL_RANGE.map(y), some = wind.length || seen.length;
     if (some) {
@@ -106,6 +106,8 @@ export function board(box, look, turn) {
       const to = [...start, ...wind.filter(h => h.t > Math.max(stop, start.length ? 0 : now)).map(at)], both = seen.length ? [...done, ...to.slice(start.length)] : wind.map(at);
       if (both.length > 1) out.push(`<path d="${curve(both)}L${f1(both.at(-1)[0])} ${f1(windB)}L${f1(both[0][0])} ${f1(windB)}z" fill="url(#zones)"/>`);
       if (ahead.length > 1) out.push(`<path d="${curve(ahead.map(h => [x(h.t), y(h.speed + h.margin)]))}L${ahead.toReversed().map(h => `${f1(x(h.t))} ${f1(y(Math.max(0, h.speed - h.margin)))}`).join('L')}z" class="spread"/>`);
+      const puffs = ahead.filter(h => h.gust != null).map(h => [x(h.t), y(h.gust)]);
+      if (puffs.length > 1) out.push(`<path d="${curve(puffs)}" class="gusts"/>`);
       const before = wind.filter(h => h.t <= now + HOUR);
       if (before.length > 1) out.push(`<path d="${curve(before.map(at))}" class="said"/>`);
       if (to.length > 1) out.push(`<path d="${curve(to)}" class="wind" stroke="url(#line)"/>`);
@@ -115,7 +117,12 @@ export function board(box, look, turn) {
       for (const { peak: top } of days) {
         if (!top || top.speed < 5) continue;
         if (top.t !== stop) out.push(`<circle cx="${f1(x(top.t))}" cy="${f1(y(top.speed))}" r="${.36 * r}" class="${top.seen ? 'dot' : 'peak'}"/>`);
-        put(x(top.t), y(top.speed) - .95 * r, `<tspan class="big">${speed(top.speed)} ${unit()}</tspan> ${at12(top.t)}`, 'halo ink strongest');
+        put(x(top.t), y(top.speed) - .76 * r, `<tspan class="big">${speed(top.speed)} ${unit()}</tspan> ${at12(top.t)}`, 'halo ink strongest');
+      }
+      // Name the gusts a few hours from the peak, where their line leaves room.
+      for (const { start: from, peak: top } of days) {
+        const first = Math.max(now + 1.5 * HOUR, from + HOUR), last = from + 21 * HOUR, late = top?.t + 4 * HOUR <= last, t = late ? Math.max(first, top.t + 4 * HOUR) : top?.t - 4 * HOUR;
+        if (puffs.length > 1 && t >= first && t <= last) put(x(t), reach(puffs, x(t) - (late ? 0 : 2.8 * r), x(t) + (late ? 2.8 * r : 0))[0] - .5 * r, 'Gusts', 'note puff', late ? 'start' : 'end');
       }
       // Speed and direction every few hours: measured where we have it.
       for (const t of ticks) {
@@ -151,7 +158,7 @@ export function board(box, look, turn) {
       for (const t of ticks) {
         const o = t <= now && nearest(buoy, t, HOUR / 2), h = hours.find(p => p.t === t), v = o ? o.h : h?.wave;
         if (v == null) continue;
-        const cx = x(t), cy = wordsT + 1.3 * r, gone = t < now ? ' gone' : '', dir = o?.dir ?? h?.waveDir, period = `${num(o?.period ?? h?.period)} s`;
+        const cx = x(t), cy = wordsT + 1.3 * r, gone = t < now ? ' gone' : '', dir = o?.dir ?? h?.waveDir, beat = o?.period ?? h?.period, period = beat == null ? '' : `${num(beat)} s`;
         if (stack) { put(cx, cy, num(v, 1), `speed${gone}`); arrow(cx - .72 * r, cy + .74 * r, dir, ` wet${gone}`); put(cx + .02 * r, cy + 1.06 * r, period, `beat${gone}`, 'start'); }
         else { put(cx - .15 * r, cy, num(v, 1), `speed${gone}`, 'end'); arrow(cx + .85 * r, cy - .46 * r, dir, ` wet${gone}`); put(cx + 1.75 * r, cy, period, `beat${gone}`, 'start'); }
       }
@@ -209,7 +216,7 @@ export function board(box, look, turn) {
       <linearGradient id="zones" ${across}>${zones(.05, .26, .42)}</linearGradient><linearGradient id="line" ${across}>${zones(1, 1, 1)}</linearGradient></defs>
       ${beams.join('')}${out.join('')}
       <path class="now-line"/>
-      <g class="cursor" visibility="hidden"><path d="M0 ${f1(top)}V${f1(skyB + .2 * r)}m0 ${f1(3.1 * r)}V${H}"/>${['tide', 'wind', 'wave', 'most'].map(k => `<circle r="${.36 * r}" class="${k}"/><text class="big ${k}"></text>`).join('')}<g class="hour"><rect x="${-2.6 * r}" y="${skyB + .15 * r}" width="${5.2 * r}" height="${1.45 * r}" rx="${.72 * r}"/><text y="${skyB + 1.22 * r}" text-anchor="middle"></text></g></g>`;
+      <g class="cursor" visibility="hidden"><path d="M0 ${f1(top)}V${f1(skyB + .2 * r)}m0 ${f1(3.1 * r)}V${H}"/>${['tide', 'wind', 'gust', 'wave', 'most'].map(k => `<circle r="${.36 * r}" class="${k}"/><text class="big ${k}"></text>`).join('')}<g class="hour"><rect x="${-2.6 * r}" y="${skyB + .15 * r}" width="${5.2 * r}" height="${1.45 * r}" rx="${.72 * r}"/><text y="${skyB + 1.22 * r}" text-anchor="middle"></text></g></g>`;
     labels.innerHTML = `${some ? `<span class="range-name" style="margin-top:${f1(hi + .3 * r)}px">${two ? '' : 'Your range, '}${rangeText()}</span>` : ''}${discs.map(d => d.html).join('')}<span class="flag" style="left:${f1(within(nx, now, 2.6))}px;top:${f1(skyB + .15 * r)}px">${clock(now)}</span>`;
     // The strongest wind's name keeps clear of the range's, then sits to one side of the line for now.
     const range = labels.querySelector('.range-name'), rangeT = hi + .3 * r;
@@ -226,6 +233,9 @@ export function board(box, look, turn) {
         if (below - down > drop + .27 * r) n.setAttribute('y', f1(down + drop)); else if (up - above > 1.45 * r) n.setAttribute('y', f1(up - .42 * r)); else n.remove();
       }
     }
+    // The gusts' name gives way to the strongest wind's.
+    const named = [...svg.querySelectorAll('.strongest')].map(n => n.getBBox());
+    for (const n of svg.querySelectorAll('.puff')) { const a = n.getBBox(); if (named.some(b => a.x < b.x + b.width + .3 * r && b.x < a.x + a.width + .3 * r && a.y < b.y + b.height && b.y < a.y + a.height)) n.remove(); }
     // That line steps around the wind numbers and any words still in its way.
     const words = [...svg.querySelectorAll(':scope > text')].map(n => n.getBBox()).filter(q => q.x - .3 * r < nx && q.x + q.width + .3 * r > nx).map(q => [q.y, q.y + q.height]);
     let path = '', from = top;
@@ -233,7 +243,7 @@ export function board(box, look, turn) {
     svg.querySelector('.now-line').setAttribute('d', `${path}M${f1(nx)} ${f1(from)}V${H}`);
     const row = (at, icon, name) => `<p class="row" style="top:${f1(at)}px">${icon}<b>${name}</b></p>`;
     names.innerHTML = row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(wordsT - (stack ? .1 : .9) * r, waveIcon(), 'Waves') + axis.join('');
-    scale = { t0, t1, x, r, within, y: { tide: v => top + seaY(v), wind: y, wave: waveY, most: waveY }, mostY, waveB };
+    scale = { t0, t1, x, r, within, y: { tide: v => top + seaY(v), wind: y, gust: y, wave: waveY, most: waveY }, mostY, waveB, windB };
     if (page !== m.day) { page = m.day; settle(); } // changed while the table was showing
     mark(m.cursor, m.look);
   }
@@ -266,12 +276,13 @@ export function board(box, look, turn) {
     g.setAttribute('visibility', t == null ? 'hidden' : 'visible');
     box.classList.toggle('looking', t != null);
     if (t == null) return;
-    const { r, x, within, mostY, waveB } = scale, at = x(t), left = within(at, t, 7) < at;
+    const { r, x, within, mostY, waveB, windB } = scale, at = x(t), left = within(at, t, 7) < at;
     g.setAttribute('transform', `translate(${f1(at)} 0)`);
     g.querySelector('.hour').setAttribute('transform', `translate(${f1(within(at, t, 2.7) - at)} 0)`);
     g.querySelector('.hour text').textContent = at12(t);
-    const say = { tide: [now.tide, v => `${num(v, 1)} m`], wind: [now.wind?.speed, v => `${speed(v)} ${unit()} ${v < 1 ? '' : compass(now.wind.dir)}`], wave: [now.wave?.h, v => `${num(v, 1)} m ${num(now.wave.period)} s ${compass(now.wave.dir)}`], most: [now.wave?.top, v => `Biggest ${num(v, 1)} m`] };
-    const name = { wave: y => y + (waveB - y > 1.7 * r ? 1.35 : -.5) * r, most: () => mostY(now.wave.top, now.wave.h) }; // waves are named below the line, to leave the biggest their room
+    const say = { tide: [now.tide, v => `${num(v, 1)} m`], wind: [now.wind?.speed, v => `${speed(v)} ${unit()} ${v < 1 ? '' : compass(now.wind.dir)}`], gust: [now.wind?.gust, v => low(scale.y.wind(now.wind.speed), windB) ? `Gusts ${speed(v)}` : ''], wave: [now.wave?.h, v => `${num(v, 1)} m${now.wave.period == null ? '' : ` ${num(now.wave.period)} s`} ${compass(now.wave.dir)}`], most: [now.wave?.top, v => `Biggest ${num(v, 1)} m`] };
+    const low = (y, floor) => floor - y > 1.7 * r, under = floor => y => y + (low(y, floor) ? 1.35 : -.5) * r;
+    const name = { wind: under(windB), wave: under(waveB), most: () => mostY(now.wave.top, now.wave.h) }; // named below the line, to leave the gusts and biggest waves their room
     for (const [k, [v, words]] of Object.entries(say)) {
       const dot = g.querySelector(`circle.${k}`), text = g.querySelector(`text.${k}`), y = v == null ? 0 : scale.y[k](v);
       dot.setAttribute('opacity', v == null ? 0 : 1); dot.setAttribute('cy', f1(y));
