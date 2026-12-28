@@ -192,6 +192,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .plot text.gone { fill: var(--ink-2); } .plot .speed.in.gone { fill: var(--go); opacity: .75; } .plot .way.gone { opacity: .5; }
 .plot .grid { stroke: var(--line); stroke-width: 1; }
 .plot .axis { stroke: var(--axis); stroke-width: 1.5; }
+.plot .hours { stroke: var(--ink); stroke-width: 1; opacity: .2; shape-rendering: crispEdges; } .plot .hours.high { stroke: #fff; opacity: .26; }
 .plot .range { fill: var(--l-go); opacity: .1; }
 .plot .spread { fill: var(--l-wind); opacity: .13; }
 .plot .gusts { fill: none; stroke: var(--l-wind); stroke-width: .1rem; opacity: .6; }

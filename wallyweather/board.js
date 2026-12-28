@@ -214,7 +214,7 @@ export function board(box, look, turn) {
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset=".35" stop-color="#ffe9a8" stop-opacity=".4"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
       <linearGradient id="zones" ${across}>${zones(.05, .26, .42)}</linearGradient><linearGradient id="line" ${across}>${zones(1, 1, 1)}</linearGradient></defs>
-      ${beams.join('')}${out.join('')}
+      <path class="hours high"/><path class="hours"/>${beams.join('')}${out.join('')}
       <path class="now-line"/>
       <g class="cursor" visibility="hidden"><path d="M0 ${f1(top)}V${f1(skyB + .2 * r)}m0 ${f1(3.1 * r)}V${H}"/>${['tide', 'wind', 'gust', 'wave', 'most'].map(k => `<circle r="${.36 * r}" class="${k}"/><text class="big ${k}"></text>`).join('')}<g class="hour"><rect x="${-2.6 * r}" y="${skyB + .15 * r}" width="${5.2 * r}" height="${1.45 * r}" rx="${.72 * r}"/><text y="${skyB + 1.22 * r}" text-anchor="middle"></text></g></g>`;
     labels.innerHTML = `${some ? `<span class="range-name" style="margin-top:${f1(hi + .3 * r)}px">${two ? '' : 'Your range, '}${rangeText()}</span>` : ''}${discs.map(d => d.html).join('')}<span class="flag" style="left:${f1(within(nx, now, 2.6))}px;top:${f1(skyB + .15 * r)}px">${clock(now)}</span>`;
@@ -236,11 +236,17 @@ export function board(box, look, turn) {
     // The gusts' name gives way to the strongest wind's.
     const named = [...svg.querySelectorAll('.strongest')].map(n => n.getBBox());
     for (const n of svg.querySelectorAll('.puff')) { const a = n.getBBox(); if (named.some(b => a.x < b.x + b.width + .3 * r && b.x < a.x + a.width + .3 * r && a.y < b.y + b.height && b.y < a.y + a.height)) n.remove(); }
-    // That line steps around the wind numbers and any words still in its way.
-    const words = [...svg.querySelectorAll(':scope > text')].map(n => n.getBBox()).filter(q => q.x - .3 * r < nx && q.x + q.width + .3 * r > nx).map(q => [q.y, q.y + q.height]);
-    let path = '', from = top;
-    for (const [up, down] of [...words, [skyB + .2 * r, skyB + 3.3 * r]].sort((p, q) => p[0] - q[0])) { if (up > from) path += `M${f1(nx)} ${f1(from)}V${f1(up)}`; from = Math.max(from, down); }
-    svg.querySelector('.now-line').setAttribute('d', `${path}M${f1(nx)} ${f1(from)}V${H}`);
+    // Lines down the page for now and for each hour named at the top. They skip the numbers, and step around any words in their way.
+    const words = [...svg.querySelectorAll(':scope > text')].map(n => n.getBBox()).sort((p, q) => p.y - q.y);
+    const down = (px, from, to) => {
+      let path = '';
+      for (const q of words) if (q.x - .3 * r < px && q.x + q.width + .3 * r > px && q.y < to && q.y + q.height > from) { if (q.y > from) path += `M${f1(px)} ${f1(from)}V${f1(q.y)}`; from = q.y + q.height; }
+      return from < to ? `${path}M${f1(px)} ${f1(from)}V${f1(to)}` : path;
+    };
+    const lines = ticks.map(x).filter(px => Math.abs(px - nx) > .4 * r), rule = (name, d) => svg.querySelector(name).setAttribute('d', d.join(''));
+    rule('.now-line', [down(nx, top, skyB + .2 * r), down(nx, skyB + 3.3 * r, H)]);
+    rule('.hours.high', lines.map(px => down(px, top, skyB)));
+    rule('.hours:not(.high)', lines.flatMap(px => [down(px, windT, windB), down(px, waveT, waveB + 1.65 * r)]));
     const row = (at, icon, name) => `<p class="row" style="top:${f1(at)}px">${icon}<b>${name}</b></p>`;
     names.innerHTML = row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(wordsT - (stack ? .1 : .9) * r, waveIcon(), 'Waves') + axis.join('');
     scale = { t0, t1, x, r, within, y: { tide: v => top + seaY(v), wind: y, gust: y, wave: waveY, most: waveY }, mostY, waveB, windB };
