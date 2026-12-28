@@ -8,7 +8,7 @@ static void find(NSView *v, NSMutableArray<WKWebView *> *pages) {
 }
 static NSString *const ASK = @"let n = 0, on = true; const beat = () => { n++; if (on) requestAnimationFrame(beat); }; requestAnimationFrame(beat);"
   "await new Promise(done => setTimeout(done, 1000)); on = false; const $ = q => document.querySelector(q)?.textContent.replace(/\\s+/g, ' ').trim();"
-  "return JSON.stringify({ frames: n, seen: document.visibilityState, still: matchMedia('(prefers-reduced-motion: reduce)').matches, size: innerWidth + 'x' + innerHeight, time: $('#time'), wind: $('.from'), foot: $('#sources'), at: location.href });";
+  "return JSON.stringify({ frames: n, seen: document.visibilityState, still: matchMedia('(prefers-reduced-motion: reduce)').matches, size: innerWidth + 'x' + innerHeight, time: $('#time'), wind: $('.from'), foot: $('#sources'), feeds: performance.getEntriesByType('resource').filter(r => !r.name.startsWith(location.origin)).map(r => new URL(r.name).hostname.split('.')[0] + ' ' + (r.responseStatus ?? '?') + ' ' + Math.round(r.duration) + ' ms').join(', '), waiting: (await navigator.locks.query()).held.map(l => l.name).join(' ') });";
 
 @interface WallyProbe : NSObject
 @end

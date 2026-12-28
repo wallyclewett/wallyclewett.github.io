@@ -199,11 +199,13 @@ function drawTable() {
     }).join('')}</tbody></table>`;
 }
 function drawSources() {
-  const all = Object.entries(SOURCES).map(([k, [name]]) => ({ name, ...status[k] })), failed = all.filter(s => s.error), good = all.filter(s => !s.error && s.at);
+  // One failed try isn't news while there's still something to show: the next is minutes away. The airport's history only fine-tunes the wind.
+  const all = Object.entries(SOURCES).map(([k, [name]]) => ({ name, ...status[k], quiet: status[k]?.fails === 1 && (status[k].at || k === 'month') && status[k].why !== 'no internet' }));
+  const failed = all.filter(s => s.error && !s.quiet);
   $('sources').innerHTML = failed.length ? [...new Set(failed.map(s => s.why))].map(why => {
     const l = failed.filter(s => s.why === why), old = l.map(s => s.at).filter(Boolean);
     return `<span class="fail">${why === 'no internet' ? 'No internet' : `${l.map((s, i) => i ? s.name.replace(/^(Airport|Wind|Weather|Rain|Wave|Tide)/, c => c.toLowerCase()) : s.name).join(', ')}: ${why}`}${old.length ? `, showing data from ${clock(Math.min(...old))}` : ''}. Next try ${clock(Math.min(...l.map(s => s.next)))}.</span>`;
-  }).join(' ') : good.length < all.length ? 'Loading…' : `Updated ${clock(Math.max(...good.map(s => s.at)))}.${m.f.tuned ? ' Wind tuned to Sunshine Coast Airport.' : ''}`;
+  }).join(' ') : all.some(s => !s.at && !s.quiet) ? 'Loading…' : `Updated ${clock(Math.max(...all.map(s => s.at ?? 0)))}.${m.f.tuned ? ' Wind tuned to Sunshine Coast Airport.' : ''}`;
 }
 function drawTheme() {
   const pick = store.get('theme', 'auto'), night = sunHeight(now()) < -2;
