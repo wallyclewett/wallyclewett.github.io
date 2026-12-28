@@ -1,7 +1,9 @@
 // Today and tomorrow on one time line, a day to a screen: the sky with the tide as its sea, then the wind, then the waves.
 import { paintSky, orbs } from './sky.js';
 import { sunHeight } from './model.js';
-import { SAIL_RANGE } from './rules.js';
+import { SAIL_RANGE, surface } from './rules.js';
+import { nearest } from './local.js';
+import { BEACHES } from './beaches.js';
 import { weatherIcon, activityIcon, dropIcon, sockIcon, tideIcon, waveIcon, moonFace } from './icons.js';
 import { HOUR, DAY, at12, clock, hourOf, span, compass, num, speed, toUnit, unit, units } from './format.js';
 import { rangeText } from './words.js';
@@ -13,6 +15,13 @@ function curve(p) {
   const slope = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0] || 1));
   const m = p.map((_, i) => i === 0 ? slope[0] : i === p.length - 1 ? slope.at(-1) : slope[i - 1] * slope[i] <= 0 ? 0 : 2 * slope[i - 1] * slope[i] / (slope[i - 1] + slope[i]));
   return `M${f1(p[0][0])} ${f1(p[0][1])}` + p.slice(1).map((q, i) => { const d = (q[0] - p[i][0]) / 3; return `C${f1(p[i][0] + d)} ${f1(p[i][1] + m[i] * d)} ${f1(q[0] - d)} ${f1(q[1] - m[i + 1] * d)} ${f1(q[0])} ${f1(q[1])}`; }).join('');
+}
+
+// The highest and lowest a line gets between two points across.
+function reach(p, a, b) {
+  const at = px => { const i = p.findIndex(q => q[0] >= px), [l, r] = [p[i - 1], p[i]]; return !l ? (r ?? p.at(-1))[1] : l[1] + (r[1] - l[1]) * (px - l[0]) / (r[0] - l[0]); };
+  const l = [at(a), at(b), ...p.filter(q => q[0] > a && q[0] < b).map(q => q[1])];
+  return [Math.min(...l), Math.max(...l)];
 }
 
 // `look(t)` hears which hour is under the pointer, and `turn(n)` which day has slid into view: 0 today, 1 tomorrow.
@@ -32,8 +41,8 @@ export function board(box, look, turn) {
     const every = n => { const l = []; for (let t = t0; t < t1; t += n * HOUR) if (hourOf(t)) l.push(t); return l; }, gap = hour > 1.7 * r ? 2 : 3, ticks = every(gap);
 
     /* ---------- Heights ---------- */
-    const css = getComputedStyle(box), own = k => parseFloat(css.getPropertyValue(k)) * r, top = own('--lead') + own('--strip'), skyH = Math.max(9.5 * r, Math.min((H - top) * .35, 16 * r)), skyB = top + skyH;
-    const two = hour < 1.5 * r, waveB = H - .1 * r, waveT = waveB - own('--waves'), wordsT = waveT - (two ? 2.6 : 1.6) * r, windT = skyB + 3.8 * r, windB = wordsT - .6 * r; // wave words take two lines on a phone
+    const css = getComputedStyle(box), own = k => parseFloat(css.getPropertyValue(k)) * r, top = own('--lead') + own('--strip'), skyH = Math.max(9.5 * r, Math.min((H - top) * .28, 16 * r)), skyB = top + skyH;
+    const two = hour < 1.5 * r, stack = gap * hour < 5.4 * r, waveB = H - 1.7 * r, waveT = waveB - own('--waves'), wordsT = waveT - (stack ? 2.8 : 1.9) * r, windT = skyB + 3.8 * r, windB = wordsT - .6 * r; // the wave numbers stack when there's no room side by side
 
     /* ---------- Hours, weather, temperature and rain ---------- */
     strip.innerHTML = ['Today', 'Tomorrow'].map((name, i) => `<b class="name" style="left:${f1(i * wide)}px">${name}</b>`).join('') + ticks.map(t => {
@@ -47,7 +56,7 @@ export function board(box, look, turn) {
     const seaY = v => skyH - (2.4 + (v - low) / (high - low) * 2.6) * r, sea = t => seaY(tide?.level(t) ?? (high + low) / 2), horizon = skyH - 3.6 * r;
     const key = [W, H, r, t0, tide, ...m.weather]; // painting takes a moment, so only when something changed
     if (!painted || key.some((v, i) => v !== painted[i])) { painted = key; paintSky(canvas, { t0, t1, at: f.at, sea, horizon, rem: r, scale: Math.min(devicePixelRatio || 1, 2) }); }
-    const arcY = h => top + horizon - Math.sin(Math.max(h, -8) * Math.PI / 180) * horizon * .66;
+    const arcY = h => top + horizon - Math.sin(Math.max(h, -8) * Math.PI / 180) * horizon * .6;
     const shade = t => { const h = f.at(t); return 1 - .72 * Math.min(1, Math.max(h.low ?? 0, h.mid ?? 0, .6 * (h.high ?? 0)) / 100); };
     for (const d of days) {
       const p = []; for (let t = d.rise; t <= d.set; t += 900) p.push([x(t), arcY(sunHeight(t))]);
@@ -81,9 +90,12 @@ export function board(box, look, turn) {
       put(at, base + 1.2 * r, `${num(h, 1)} m`, `on-sea big${over}`); put(at, base + 2.1 * r, at12(t), `on-sea${over}`);
     }
 
+    // An arrow showing which way the wind or waves are heading.
+    const arrow = (cx, cy, dir, cls) => { if (dir != null) out.push(`<path transform="translate(${f1(cx)} ${f1(cy)}) rotate(${Math.round(dir + 180)}) scale(${.066 * r})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="way${cls}"/>`); };
+
     /* ---------- Wind ---------- */
     const seen = inside(m.airport), wind = hours.filter(h => h.speed != null), ahead = wind.filter(h => h.t > now), stop = seen.at(-1)?.t ?? now;
-    const most = Math.max(...wind.map(h => h.speed + (h.t > now ? h.margin * .7 : 0)), ...seen.map(o => o.speed), SAIL_RANGE[1] + 3);
+    const most = Math.max(...wind.map(h => h.speed + (h.t > now ? h.margin * .7 : 0)), ...seen.map(o => o.speed), ...days.map(d => (d.peak?.speed ?? 0) / (1 - 1.3 * r / (windB - windT))), SAIL_RANGE[1] + 3); // with room for the strongest wind's name
     const each = units.knots ? 10 : 20 / 1.852, max = Math.ceil(most / 2) * 2, y = v => windB - v / max * (windB - windT), axis = [];
     const [lo, hi] = SAIL_RANGE.map(y), some = wind.length || seen.length;
     if (some) {
@@ -109,35 +121,83 @@ export function board(box, look, turn) {
       for (const t of ticks) {
         const o = t <= now && seen.find(q => Math.abs(q.t - t) < 1200), h = o || hours.find(p => p.t === t);
         if (h?.speed == null) continue;
-        const dir = h.dir ?? hours.find(p => p.t === t)?.dir, cx = x(t), cy = skyB + 2.8 * r, gone = t < now ? ' gone' : '';
-        put(cx - .15 * r, cy, speed(h.speed), `speed${gone}${h.speed >= SAIL_RANGE[0] - .5 && h.speed <= SAIL_RANGE[1] + .5 ? ' in' : ''}`, 'end');
-        if (dir != null && h.speed >= 1) out.push(`<path transform="translate(${f1(cx + .85 * r)} ${f1(cy - .46 * r)}) rotate(${Math.round(dir + 180)}) scale(${.066 * r})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="way${gone}"/>`);
+        const cy = skyB + 2.8 * r, gone = t < now ? ' gone' : '';
+        put(x(t) - .15 * r, cy, speed(h.speed), `speed${gone}${h.speed >= SAIL_RANGE[0] - .5 && h.speed <= SAIL_RANGE[1] + .5 ? ' in' : ''}`, 'end');
+        if (h.speed >= 1) arrow(x(t) + .85 * r, cy - .46 * r, h.dir ?? hours.find(p => p.t === t)?.dir, gone);
       }
     } else put(1.5 * r, (windT + windB) / 2, 'Wind not available right now', 'ink', 'start');
 
     /* ---------- Waves ---------- */
-    const waves = hours.filter(h => h.wave != null), buoy = inside(m.buoy).filter(b => b.t <= now);
-    const tall = Math.max(1.5, ...waves.map(h => h.wave), ...buoy.map(b => b.h)) * 1.1, waveY = v => waveB - v / tall * (waveB - waveT);
-    if (waves.length) {
-      for (let v = 1; waveY(v) > waveT + r; v += tall > 3.3 ? 2 : 1) { out.push(`<path d="M0 ${f1(waveY(v))}H${W}" class="grid"/>`); axis.push(`<span class="num" style="top:${f1(waveY(v))}px">${v} m</span>`); }
-      const p = [...buoy.map(b => [x(b.t), waveY(b.h)]), ...waves.filter(h => h.t > (buoy.at(-1)?.t ?? 0)).map(h => [x(h.t), waveY(h.wave)])];
-      out.push(`<path d="${curve(p)}L${f1(p.at(-1)[0])} ${f1(waveB)}L${f1(p[0][0])} ${f1(waveB)}z" class="wave-fill"/><path d="${curve(p)}" class="wave"/>`);
-      for (const t of every(two ? 6 : [4, 6].find(n => n * hour > 7.4 * r) ?? 8)) {
-        const h = hours.find(q => q.t === t), cls = `halo ink${t < now ? ' gone' : ''}`, more = `${num(h?.period)} s ${compass(h?.waveDir)}`;
-        if (h?.wave == null) continue;
-        put(x(t), wordsT + 1.2 * r, `<tspan class="big">${num(h.wave, 1)} m</tspan>${two ? '' : ` ${more}`}`, cls);
-        if (two) put(x(t), wordsT + 2.2 * r, more, cls);
+    const waves = hours.filter(h => h.wave != null), buoy = inside(m.buoy).filter(b => b.t <= now), read = buoy.at(-1)?.t ?? 0, on = waves.filter(h => h.t > read), biggest = h => h.top ?? h.wave;
+    const tall = Math.max(1.6, ...waves.map(biggest), ...buoy.map(b => Math.max(b.top ?? b.h, b.one ?? 0))) * 1.06, waveY = v => waveB - v / tall * (waveB - waveT);
+    const mostY = (top, h) => waveY(top) + (waveY(h) - waveY(top) > 1.85 * r ? 1.25 : -.45) * r; // names the biggest waves under their line if there's room, else above it
+    let line = [], tops = [], chop = [];
+    if (waves.length || buoy.length > 1) {
+      const step = [.5, 1, 2].find(n => n / tall * (waveB - waveT) > 1.5 * r) ?? 4, spot = k => p => [x(p.t), waveY(p[k])], under = p => `${curve(p)}L${f1(p.at(-1)[0])} ${f1(waveB)}L${f1(p[0][0])} ${f1(waveB)}z`;
+      for (let v = 0; waveY(v) > waveT - .2 * r; v += step) { out.push(`<path d="M0 ${f1(waveY(v))}H${W}" class="${v ? 'grid' : 'axis'}"/>`); if (v && waveY(v) > waveT + .8 * r) axis.push(`<span class="num" style="top:${f1(waveY(v))}px">${v} m</span>`); }
+      // Usual height, with the biggest waves above it and the chop raised by local wind below. Measured until now, forecast after.
+      const start = buoy.length && now - read < 3 * HOUR ? [spot('h')(buoy.at(-1))] : [], to = [...start, ...on.map(spot('wave'))];
+      line = [...buoy.map(spot('h')), ...on.map(spot('wave'))], tops = [...buoy.map(spot('top')), ...on.map(h => [x(h.t), waveY(biggest(h))])];
+      const choppy = days.map(d => waves.filter(h => h.chop != null && h.t >= d.start && h.t <= d.start + DAY)).filter(l => l.some(h => h.chop >= .15)), rough = [...new Set(choppy.flat())]; // only days with enough to name
+      chop = rough.map(spot('chop'));
+      out.push(`<path d="${under(line)}" class="wave-fill"/><path d="${curve(tops)}L${line.toReversed().map(q => q.map(f1).join(' ')).join('L')}z" class="sets"/><path d="${curve(tops)}" class="crest"/>`);
+      if (chop.length > 1) out.push(`<path d="${under(chop)}" class="chop"/><path d="${curve(chop)}" class="chop-line"/>`);
+      for (const b of buoy) if (b.one != null) out.push(`<circle cx="${f1(x(b.t))}" cy="${f1(waveY(b.one))}" r="${f1(.13 * r)}" class="one"/>`); // the biggest single wave each half hour
+      const before = waves.filter(h => h.t <= now + HOUR);
+      if (before.length > 1) out.push(`<path d="${curve(before.map(spot('wave')))}" class="said wet"/>`);
+      if (to.length > 1) out.push(`<path d="${curve(to)}" class="wave"/>`);
+      if (buoy.length > 1) out.push(`<path d="${curve(buoy.map(spot('h')))}" class="seen"/>`);
+      for (const [cx, cy] of start) for (const c of ['pulse', 'dot']) out.push(`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${.36 * r}" class="${c}"/>`);
+      for (const t of ticks) {
+        const o = t <= now && nearest(buoy, t, HOUR / 2), h = hours.find(p => p.t === t), v = o ? o.h : h?.wave;
+        if (v == null) continue;
+        const cx = x(t), cy = wordsT + 1.3 * r, gone = t < now ? ' gone' : '', dir = o?.dir ?? h?.waveDir, period = `${num(o?.period ?? h?.period)} s`;
+        if (stack) { put(cx, cy, num(v, 1), `speed${gone}`); arrow(cx - .72 * r, cy + .74 * r, dir, ` wet${gone}`); put(cx + .02 * r, cy + 1.06 * r, period, `beat${gone}`, 'start'); }
+        else { put(cx - .15 * r, cy, num(v, 1), `speed${gone}`, 'end'); arrow(cx + .85 * r, cy - .46 * r, dir, ` wet${gone}`); put(cx + 1.75 * r, cy, period, `beat${gone}`, 'start'); }
       }
+      // Name the layers where you'd look first: just after now, or tomorrow morning.
+      for (const d of days) {
+        const t = Math.min(Math.max(now + 2.2 * HOUR, d.start + 7 * HOUR), d.start + 22 * HOUR), h = f.at(t);
+        if (now >= d.start + DAY || h.wave == null) continue;
+        put(x(t), waveB, `Biggest <tspan class="big">${num(biggest(h), 1)} m</tspan>`, 'ink strongest most');
+        const worst = rough.filter(q => q.t >= Math.max(now, d.start) + 2 * HOUR && q.t <= d.start + 22 * HOUR).reduce((a, b) => !a || b.chop > a.chop ? b : a, null);
+        if (worst?.chop >= .15) put(x(worst.t), waveB, `Chop ${num(worst.chop, 1)} m`, 'ink strongest rough');
+      }
+      // Say where the readings come from, if there's room between their line and the chop.
+      const room = (x(Math.min(now, t0 + DAY)) - x(t0)) / r, long = room > 17.5, near = l => l.filter(([px]) => px < x(t0) + (long ? 17 : 9) * r).map(q => q[1]);
+      const noteY = Math.max(...near(buoy.map(spot('h')))) + 1.35 * r;
+      if (buoy.length > 1 && room > 9.5 && noteY < Math.min(waveB, ...near(chop)) - .35 * r) put(x(t0) + .7 * r, noteY, long ? 'Measured by the Caloundra wave buoy' : 'Measured by buoy', 'note', 'start');
     } else put(1.5 * r, waveB - r, 'Waves not available right now', 'ink', 'start');
+    // What the wind does to the surf while it's light. Spells under an hour and a half join the one before.
+    const HALF = HOUR / 2, runs = [];
+    for (const d of days) {
+      const slots = []; for (let t = Math.round(d.first / HALF) * HALF; t < d.last - 900; t += HALF) { const h = f.at(t + 900); if (h.speed != null) slots.push({ t, v: surface(h, BEACHES) }); }
+      const mine = [];
+      slots.forEach(({ t }, i) => {
+        const near = slots.slice(Math.max(0, i - 1), i + 2), v = near.reduce((s, q) => s + q.v, 0) / near.length, kind = v >= .8 ? 'Clean' : v >= .45 ? 'Bumpy' : 'Messy', run = mine.at(-1);
+        if (run?.kind === kind) run.to = t + HALF; else mine.push({ kind, from: t, to: t + HALF });
+      });
+      for (let i; mine.length > 1 && (i = mine.findIndex(q => q.to - q.from < 1.5 * HOUR)) >= 0;) {
+        const [q] = mine.splice(i, 1), by = mine[i - 1] ?? mine[i]; by.from = Math.min(by.from, q.from); by.to = Math.max(by.to, q.to);
+        if (mine[i]?.kind === mine[i - 1]?.kind) { mine[i - 1].to = mine[i].to; mine.splice(i, 1); }
+      }
+      runs.push(...mine);
+    }
+    for (const { kind, from, to } of runs) {
+      const a = x(from) + 1, b = x(to) - 1, nx = x(now), cls = `${kind.toLowerCase()}${to <= now ? ' gone' : ''}`, [l, q] = nx > a && nx < b ? (nx - a > b - nx ? [a, nx] : [nx, b]) : [a, b]; // the word goes on the longer side of now
+      out.push(`<rect x="${f1(a)}" y="${f1(waveB + .35 * r)}" width="${f1(b - a)}" height="${f1(1.3 * r)}" rx="${f1(.3 * r)}" class="surface ${cls}"/>`);
+      if (q - l > 3.1 * r) put((l + q) / 2, waveB + 1.33 * r, kind, `surface-name ${cls}`);
+    }
+    if (runs.length) axis.push(`<span class="num" style="top:${f1(waveB + r)}px">Surf</span>`);
 
-    /* ---------- Sessions: a beam of light through the sky and the wind ---------- */
+    /* ---------- Sessions: a beam of light through the sky, the wind and, for a surf or swim, the waves ---------- */
     const beams = [], discs = [];
     for (const p of m.plans.flat()) {
       if (p.none) continue;
       const a = f1(x(p.from)), w = f1(x(p.to) - x(p.from)), fade = p.over ? ' gone' : '';
       const mid = Math.max(x((p.from + p.to) / 2), (discs.at(-1)?.at ?? -9 * r) + 2.35 * r); // discs sit side by side on a phone
-      beams.push(`<rect x="${a}" y="${f1(top)}" width="${w}" height="${f1(skyH)}" class="beam${fade}"/><rect x="${a}" y="${f1(windT)}" width="${w}" height="${f1(windB - windT)}" class="beam-2${fade}"/>`);
-      discs.push({ at: mid, html: `<span class="disc ${p.rating.toLowerCase()}${fade}" style="left:${f1(mid)}px;top:${f1(top + 1.55 * r)}px">${activityIcon(p.activity)}</span>` });
+      beams.push(`<rect x="${a}" y="${f1(top)}" width="${w}" height="${f1(skyH)}" class="beam${fade}"/><rect x="${a}" y="${f1(windT)}" width="${w}" height="${f1(windB - windT)}" class="beam-2${fade}"/>${/surf|swim/.test(p.activity) ? `<rect x="${a}" y="${f1(waveT)}" width="${w}" height="${f1(waveB - waveT)}" class="beam-2${fade}"/>` : ''}`);
+      discs.push({ at: mid, html: `<span class="disc ${p.rating.toLowerCase()}${fade}" style="left:${f1(mid)}px;top:${f1(top + 1.35 * r)}px">${activityIcon(p.activity)}</span>` });
     }
 
     /* ---------- Put it together ---------- */
@@ -149,7 +209,7 @@ export function board(box, look, turn) {
       <linearGradient id="zones" ${across}>${zones(.05, .26, .42)}</linearGradient><linearGradient id="line" ${across}>${zones(1, 1, 1)}</linearGradient></defs>
       ${beams.join('')}${out.join('')}
       <path class="now-line"/>
-      <g class="cursor" visibility="hidden"><path d="M0 ${f1(top)}V${f1(skyB + .2 * r)}m0 ${f1(3.1 * r)}V${H}"/>${['tide', 'wind', 'wave'].map(k => `<circle r="${.36 * r}" class="${k}"/><text class="big ${k}"></text>`).join('')}<g class="hour"><rect x="${-2.6 * r}" y="${skyB + .15 * r}" width="${5.2 * r}" height="${1.45 * r}" rx="${.72 * r}"/><text y="${skyB + 1.22 * r}" text-anchor="middle"></text></g></g>`;
+      <g class="cursor" visibility="hidden"><path d="M0 ${f1(top)}V${f1(skyB + .2 * r)}m0 ${f1(3.1 * r)}V${H}"/>${['tide', 'wind', 'wave', 'most'].map(k => `<circle r="${.36 * r}" class="${k}"/><text class="big ${k}"></text>`).join('')}<g class="hour"><rect x="${-2.6 * r}" y="${skyB + .15 * r}" width="${5.2 * r}" height="${1.45 * r}" rx="${.72 * r}"/><text y="${skyB + 1.22 * r}" text-anchor="middle"></text></g></g>`;
     labels.innerHTML = `${some ? `<span class="range-name" style="margin-top:${f1(hi + .3 * r)}px">${two ? '' : 'Your range, '}${rangeText()}</span>` : ''}${discs.map(d => d.html).join('')}<span class="flag" style="left:${f1(within(nx, now, 2.6))}px;top:${f1(skyB + .15 * r)}px">${clock(now)}</span>`;
     // The strongest wind's name keeps clear of the range's, then sits to one side of the line for now.
     const range = labels.querySelector('.range-name'), rangeT = hi + .3 * r;
@@ -159,6 +219,12 @@ export function board(box, look, turn) {
       let to = Math.min(Math.max(mid, least), most);
       if (to > sides[0] && to < sides[1]) to = (mid < nx ? sides : sides.toReversed()).find(v => v >= least && v <= most && Math.abs(v - mid) < half + 1.2 * r) ?? to;
       n.setAttribute('x', f1(to));
+      // The names on the waves go under their own line if there's room, else above it.
+      const [own, floor, roof, drop] = n.classList.contains('most') ? [tops, line, [[0, 0]], 1.25 * r] : n.classList.contains('rough') ? [chop, [[0, waveB]], line, 1.05 * r] : [];
+      if (own) {
+        const [[up, down], [below], [, above]] = [own, floor, roof].map(l => reach(l, to - half, to + half));
+        if (below - down > drop + .27 * r) n.setAttribute('y', f1(down + drop)); else if (up - above > 1.45 * r) n.setAttribute('y', f1(up - .42 * r)); else n.remove();
+      }
     }
     // That line steps around the wind numbers and any words still in its way.
     const words = [...svg.querySelectorAll(':scope > text')].map(n => n.getBBox()).filter(q => q.x - .3 * r < nx && q.x + q.width + .3 * r > nx).map(q => [q.y, q.y + q.height]);
@@ -166,8 +232,8 @@ export function board(box, look, turn) {
     for (const [up, down] of [...words, [skyB + .2 * r, skyB + 3.3 * r]].sort((p, q) => p[0] - q[0])) { if (up > from) path += `M${f1(nx)} ${f1(from)}V${f1(up)}`; from = Math.max(from, down); }
     svg.querySelector('.now-line').setAttribute('d', `${path}M${f1(nx)} ${f1(from)}V${H}`);
     const row = (at, icon, name) => `<p class="row" style="top:${f1(at)}px">${icon}<b>${name}</b></p>`;
-    names.innerHTML = row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(wordsT - (two ? .1 : .9) * r, waveIcon(), 'Waves') + axis.join('');
-    scale = { t0, t1, x, r, within, y: { tide: v => top + seaY(v), wind: y, wave: waveY } };
+    names.innerHTML = row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(wordsT - (stack ? .1 : .9) * r, waveIcon(), 'Waves') + axis.join('');
+    scale = { t0, t1, x, r, within, y: { tide: v => top + seaY(v), wind: y, wave: waveY, most: waveY }, mostY, waveB };
     if (page !== m.day) { page = m.day; settle(); } // changed while the table was showing
     mark(m.cursor, m.look);
   }
@@ -200,15 +266,16 @@ export function board(box, look, turn) {
     g.setAttribute('visibility', t == null ? 'hidden' : 'visible');
     box.classList.toggle('looking', t != null);
     if (t == null) return;
-    const { r, x, within } = scale, at = x(t), left = within(at, t, 7) < at;
+    const { r, x, within, mostY, waveB } = scale, at = x(t), left = within(at, t, 7) < at;
     g.setAttribute('transform', `translate(${f1(at)} 0)`);
     g.querySelector('.hour').setAttribute('transform', `translate(${f1(within(at, t, 2.7) - at)} 0)`);
     g.querySelector('.hour text').textContent = at12(t);
-    const say = { tide: [now.tide, v => `${num(v, 1)} m`], wind: [now.wind?.speed, v => `${speed(v)} ${unit()} ${v < 1 ? '' : compass(now.wind.dir)}`], wave: [now.wave?.h, v => `${num(v, 1)} m`] };
+    const say = { tide: [now.tide, v => `${num(v, 1)} m`], wind: [now.wind?.speed, v => `${speed(v)} ${unit()} ${v < 1 ? '' : compass(now.wind.dir)}`], wave: [now.wave?.h, v => `${num(v, 1)} m ${num(now.wave.period)} s ${compass(now.wave.dir)}`], most: [now.wave?.top, v => `Biggest ${num(v, 1)} m`] };
+    const name = { wave: y => y + (waveB - y > 1.7 * r ? 1.35 : -.5) * r, most: () => mostY(now.wave.top, now.wave.h) }; // waves are named below the line, to leave the biggest their room
     for (const [k, [v, words]] of Object.entries(say)) {
       const dot = g.querySelector(`circle.${k}`), text = g.querySelector(`text.${k}`), y = v == null ? 0 : scale.y[k](v);
       dot.setAttribute('opacity', v == null ? 0 : 1); dot.setAttribute('cy', f1(y));
-      text.textContent = v == null ? '' : words(v); text.setAttribute('x', (left ? -.8 : .8) * r); text.setAttribute('y', f1(y - .5 * r)); text.setAttribute('text-anchor', left ? 'end' : 'start');
+      text.textContent = v == null ? '' : words(v); text.setAttribute('x', (left ? -.8 : .8) * r); text.setAttribute('y', f1(v != null && name[k] ? name[k](y) : y - .5 * r)); text.setAttribute('text-anchor', left ? 'end' : 'start');
     }
   }
   // The half hour under the pointer, always in the day on show.
