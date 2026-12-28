@@ -4,7 +4,8 @@ import { sunHeight } from './model.js';
 import { SAIL_RANGE, surface } from './rules.js';
 import { nearest, reading } from './local.js';
 import { BEACHES } from './beaches.js';
-import { weatherIcon, activityIcon, dropIcon, sockIcon, tideIcon, waveIcon, moonFace } from './icons.js';
+import { weatherIcon, dropIcon, sockIcon, tideIcon, waveIcon, moonFace } from './icons.js';
+import { activityIcon } from './action.js';
 import { HOUR, DAY, at12, clock, hourOf, span, compass, num, speed, toUnit, unit, units } from './format.js';
 
 const f1 = v => v.toFixed(1);
@@ -251,9 +252,10 @@ export function board(box, look, turn) {
     // Lines down the page for now and for each hour named at the top. They skip the numbers, and step around any words in their way.
     const words = [...svg.querySelectorAll(':scope > text')].map(n => n.getBBox()).sort((p, q) => p.y - q.y);
     const down = (px, from, to) => {
+      const piece = (a, b) => b - a > .2 * r ? `M${f1(px)} ${f1(a)}V${f1(b)}` : ''; // no crumbs between two words
       let path = '';
-      for (const q of words) if (q.x - .3 * r < px && q.x + q.width + .3 * r > px && q.y < to && q.y + q.height > from) { if (q.y > from) path += `M${f1(px)} ${f1(from)}V${f1(q.y)}`; from = q.y + q.height; }
-      return from < to ? `${path}M${f1(px)} ${f1(from)}V${f1(to)}` : path;
+      for (const q of words) if (q.x - .3 * r < px && q.x + q.width + .3 * r > px && q.y < to && q.y + q.height > from) { path += piece(from, q.y); from = q.y + q.height; }
+      return path + piece(from, to);
     };
     const lines = ticks.map(x).filter(px => Math.abs(px - nx) > .4 * r), rule = (name, d) => svg.querySelector(name).setAttribute('d', d.join(''));
     rule('.now-line', [down(nx, top, skyB + .2 * r), down(nx, skyB + 3.3 * r, H)]);

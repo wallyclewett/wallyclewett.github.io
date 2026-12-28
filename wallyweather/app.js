@@ -7,7 +7,8 @@ import { plan, rate } from './rules.js';
 import { describe, because, atOnce, whyNot, uvBand, coverUp, outing } from './words.js';
 import { seaside } from './map.js';
 import { board } from './board.js';
-import { weatherIcon, skyName, activityIcon, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, glowIcon, controlIcon } from './icons.js';
+import { weatherIcon, skyName, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, glowIcon, controlIcon } from './icons.js';
+import { activityIcon, play } from './action.js';
 import { HOUR, DAY, at12, clock, fullDate, weekday, shortDay, hourOf, midnight, span, compass, num, units, speed, unit } from './format.js';
 
 const $ = id => document.getElementById(id);
@@ -249,7 +250,7 @@ for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventList
 wake();
 
 /* ---------- Movement ---------- */
-// One slow drum for everything: the wind moves 30 times a second, the swell and the icons 15.
+// One slow drum for everything: the wind, the swimmers and the rest move 30 times a second, the swell and the other icons 15.
 // Left to the browser the icons redraw 60 times, four times the work for a page that's open all day.
 let beat = 0, last = 0, rested = 0;
 (function drum(at = 0) {
@@ -258,7 +259,7 @@ let beat = 0, last = 0, rested = 0;
   if (gone < 30) return;
   last = at; rested += gone;
   const full = beat++ % 2 === 0;
-  map.move(at, gone, full);
+  play(at); map.move(at, gone, full);
   if (!full) return;
   for (const a of document.getAnimations?.() ?? []) if (a.animationName && a.animationName !== 'enter') { if (a.playState === 'running') a.pause(); a.currentTime += rested; }
   rested = 0;
