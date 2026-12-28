@@ -35,6 +35,10 @@ static NSHashTable<WallyWeatherView *> *views;
   [super startAnimation];
   [self end];
   [NSDistributedNotificationCenter.defaultCenter addObserver:self selector:@selector(end) name:@"com.apple.screensaver.willstop" object:nil];
+  // With the display asleep there's nobody to see it, so rest until it wakes.
+  NSNotificationCenter *mac = NSWorkspace.sharedWorkspace.notificationCenter;
+  [mac addObserver:self selector:@selector(clear) name:NSWorkspaceScreensDidSleepNotification object:nil];
+  [mac addObserver:self selector:@selector(begin) name:NSWorkspaceScreensDidWakeNotification object:nil];
   [self performSelector:@selector(begin) withObject:nil afterDelay:.1]; // let the window settle first
 }
 
@@ -44,8 +48,10 @@ static NSHashTable<WallyWeatherView *> *views;
 }
 
 - (void)begin {
-  if (self.isPreview || NSWidth(self.bounds) < 800) return [self showStill]; // the small picture in System Settings
-  for (WallyWeatherView *v in views.allObjects) if (v != self && v.window.screen == self.window.screen) [v end];
+  [self clear];
+  if (NSWidth(self.bounds) < 800) return [self showStill]; // the small picture in System Settings
+  NSScreen *here = self.window.screen;
+  for (WallyWeatherView *v in views.allObjects) if (v != self && here && v.window.screen == here) [v end];
   [views addObject:self];
 
   _page = [[WKWebView alloc] initWithFrame:self.bounds configuration:[WKWebViewConfiguration new]];
@@ -64,13 +70,18 @@ static NSHashTable<WallyWeatherView *> *views;
   [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) { c.duration = .8; self->_page.animator.alphaValue = 1; }];
 }
 
-- (void)end {
+- (void)clear {
   [NSObject cancelPreviousPerformRequestsWithTarget:self];
-  [NSDistributedNotificationCenter.defaultCenter removeObserver:self];
-  [views removeObject:self];
   for (NSView *v in self.subviews.copy) [v removeFromSuperview];
   _page.navigationDelegate = nil;
   _page = nil; _note = nil;
+}
+
+- (void)end {
+  [self clear];
+  [views removeObject:self];
+  [NSDistributedNotificationCenter.defaultCenter removeObserver:self];
+  [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:self];
 }
 
 - (void)showStill {
@@ -88,7 +99,8 @@ static NSHashTable<WallyWeatherView *> *views;
   [_page loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:@PAGE] cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:20]];
 }
 
-- (void)retry {
+- (void)retry:(NSError *)why {
+  if (why.code == NSURLErrorCancelled) return; // another load took its place
   if (!_note) {
     _note = [NSTextField labelWithString:@"Wally Weather is waiting for the internet"];
     _note.font = [NSFont systemFontOfSize:NSWidth(self.bounds) / 70];
@@ -100,10 +112,15 @@ static NSHashTable<WallyWeatherView *> *views;
   [self performSelector:@selector(load) withObject:nil afterDelay:10];
 }
 
+// If the website answers with an error page, wait and try again rather than show it.
+- (void)webView:(WKWebView *)w decidePolicyForNavigationResponse:(WKNavigationResponse *)r decisionHandler:(void (^)(WKNavigationResponsePolicy))say {
+  BOOL bad = [r.response isKindOfClass:NSHTTPURLResponse.class] && ((NSHTTPURLResponse *)r.response).statusCode >= 400;
+  say(bad ? WKNavigationResponsePolicyCancel : WKNavigationResponsePolicyAllow);
+}
 - (void)webView:(WKWebView *)w didCommitNavigation:(WKNavigation *)n { [_note removeFromSuperview]; _note = nil; }
 - (void)webView:(WKWebView *)w didFinishNavigation:(WKNavigation *)n { [self show]; }
-- (void)webView:(WKWebView *)w didFailProvisionalNavigation:(WKNavigation *)n withError:(NSError *)e { [self retry]; }
-- (void)webView:(WKWebView *)w didFailNavigation:(WKNavigation *)n withError:(NSError *)e { [self retry]; }
+- (void)webView:(WKWebView *)w didFailProvisionalNavigation:(WKNavigation *)n withError:(NSError *)e { [self retry:e]; }
+- (void)webView:(WKWebView *)w didFailNavigation:(WKNavigation *)n withError:(NSError *)e { [self retry:e]; }
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)w { [self load]; }
 
 #pragma mark - Any key or movement belongs to macOS, not the page

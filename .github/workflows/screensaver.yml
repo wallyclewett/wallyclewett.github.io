@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26] # xcode-27 runs macOS 27
+        mac: [macos-26, xcode-27] # xcode-27 runs macOS 27
     concurrency: { group: "screensaver-${{ matrix.mac }}", cancel-in-progress: true }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 12

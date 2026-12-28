@@ -49,6 +49,9 @@ python3 "$out/choose.py" "$store" "$saver"; killall WallpaperAgent; sleep 4
 
 clang -fobjc-arc -framework Cocoa -framework WebKit "$here/test-window.m" "$here/test-probe.m" -o "$out/window"
 
+say "This branch's page, in a plain window"
+"$out/window" "http://localhost:8124/caloundra/?saver" | cut -c1-900 & sleep 12; shot 1-window; moving window; wait $!
+
 say "What System Settings shows"
 settings() { open "x-apple.systempreferences:com.apple.$2"; sleep 6; shot "$1"; }
 settings 1-settings-saver ScreenSaver-Settings.extension; settings 1-settings-lock Lock-Screen-Settings.extension; killall "System Settings"; sleep 1
@@ -67,6 +70,8 @@ kill $server $display
 
 say "What the page said from inside the screensaver"
 log show --last 5m --style compact --predicate 'process BEGINSWITH "legacyScreenSaver" AND eventMessage BEGINSWITH "PROBE"' 2>&1 | cut -c1-600 | head -60
+
+[ "$(sw_vers -productVersion | cut -d. -f1)" = 26 ] && { say "The built screensaver"; shasum -a 256 "$out/wally-weather.tgz" | cut -d' ' -f1; echo "PICTURE wally-weather-tgz"; base64 -b 4000 -i "$out/wally-weather.tgz"; echo "END"; }
 
 say "Pictures"
 for f in "$out"/*.png; do n=$(basename "$f" .png); sips -Z 960 -s format jpeg -s formatOptions 45 "$f" --out "$out/$n.jpg" >/dev/null; echo "PICTURE $n"; base64 -b 4000 -i "$out/$n.jpg"; echo "END"; done
