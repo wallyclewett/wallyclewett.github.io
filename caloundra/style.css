@@ -259,7 +259,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2
   .now { height: auto; }
   main { grid-template-rows: auto minmax(0, 1fr) auto; gap: .9rem; padding: 1.2rem 0 .55rem; height: 100vh; }
   .top { grid-template-columns: 27rem minmax(0, 1fr) 15.5rem; gap: 1.3rem; padding: 0 1.3rem 0 1.5rem; }
-  .plan { grid-auto-rows: 1fr; }
+  .plan { gap: .2rem; grid-auto-rows: 1fr; } .plan li { min-height: 3.15rem; padding-block: .1rem .15rem; } /* four fit beside the day */
   .board, .hours { height: auto; min-height: 0; }
   .board { --lead: 0; --strip: 7.1; --waves: 4.6; } .strip .name { display: none; }
   .tick .icon { width: 2.8rem; height: 2.8rem; } .tick b { font-size: 1.4rem; }

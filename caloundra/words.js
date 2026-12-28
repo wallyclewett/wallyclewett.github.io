@@ -41,7 +41,8 @@ export function coverUp(t, at) {
 }
 
 /* ---------- The plan ---------- */
-export const DO = { surf: 'Surf', swim: 'Swim', sail: 'Sail' };
+const DO = { surf: 'Surf', swim: 'Swim', sail: 'Sail' };
+export const outing = s => s.activity === 'paddle' ? 'Paddle to Bribie Island' : `${DO[s.activity]} at ${s.beach.name}`;
 const SHORE = { onshore: 'Onshore', offshore: 'Offshore', cross: 'Cross-shore' };
 const windOf = steps => {
   const [a, b] = [Math.min(...steps.map(h => h.speed)), Math.max(...steps.map(h => h.speed))].map(speed);
@@ -59,11 +60,15 @@ const FOR = {
     const gust = Math.max(...s.steps.map(h => h.gust ?? 0));
     return `${windOf(s.steps)}${gust ? `, gusts ${speed(gust)}` : ''}. ${likely(mean(s.steps.map(inRange)))}% likely in range`;
   },
+  paddle: (s, turns) => { // the high or low tide nearest the middle of it
+    const mid = (s.from + s.to) / 2, turn = (turns ?? []).reduce((a, b) => !a || Math.abs(b.t - mid) < Math.abs(a.t - mid) ? b : a, null);
+    return `${turn ? `${turn.high ? 'High' : 'Low'} tide ${at12(turn.t)}. ` : ''}${windOf(s.steps)}`;
+  },
 };
 // Once a sail is over, say what the airport measured instead of what was likely.
-export function because(s, airport) {
+export function because(s, airport, turns) {
   const seen = s.over && s.activity === 'sail' ? (airport ?? []).filter(r => r.t >= s.from && r.t <= s.to).map(r => r.speed) : [];
-  if (seen.length < 3) return FOR[s.activity](s);
+  if (seen.length < 3) return FOR[s.activity](s, turns);
   const [a, b] = [Math.min(...seen), Math.max(...seen)].map(speed);
   return `The airport measured ${a === b ? a : `${a} to ${b}`} ${unit()}`;
 }
@@ -80,6 +85,7 @@ export function whyNot(s) {
   if (part === 'rain') return 'Too wet';
   if (part === 'wind' && activity === 'sail') return most < SAIL_RANGE[0] + .5 ? `Too light, ${speed(most)} ${unit()} at most` : calm > SAIL_RANGE[1] - .5 ? `Too strong, ${speed(calm)} ${unit()} or more` : `Only touches ${rangeText()} briefly`;
   if (part === 'wind') return `Too windy, ${speed(calm)} to ${speed(most)} ${unit()} ${compass(meanDir(steps))}`;
+  if (part === 'tide') return 'Calm only at low tide';
   if (part === 'swell') return `Swell misses the beaches, from the ${compass(meanDir(steps, 'waveDir'))}`;
   return 'Not worth the trip';
 }
