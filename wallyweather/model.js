@@ -127,6 +127,11 @@ const sunLon = d => { const g = (357.529 + .98560028 * d) * rad; return (280.459
 const turned = (d, ra) => (280.46 + 360.9856474 * d + LON) * rad - ra; // how far past overhead
 // Degrees above the horizon.
 export const sunHeight = t => { const d = days(t), [ra, dec] = place(sunLon(d)); return sinH(dec, turned(d, ra)); };
+// Which way it is from here: how far east, south and up, along an arrow of length 1.
+export function sunWay(t) {
+  const d = days(t), [ra, dec] = place(sunLon(d)), h = turned(d, ra), a = LAT * rad;
+  return [-Math.cos(dec) * Math.sin(h), Math.sin(a) * Math.cos(dec) * Math.cos(h) - Math.cos(a) * Math.sin(dec), Math.sin(a) * Math.sin(dec) + Math.cos(a) * Math.cos(dec) * Math.cos(h)];
+}
 // The moon's main wobbles, from Meeus, "Astronomical Algorithms": degrees, then how much of each angle below goes in.
 const MOON_LON = [[6.2888, 0, 0, 1, 0], [1.274, 2, 0, -1, 0], [.6583, 2, 0, 0, 0], [.2136, 0, 0, 2, 0], [-.1851, 0, 1, 0, 0], [-.1143, 0, 0, 0, 2], [.0588, 2, 0, -2, 0],
   [.0571, 2, -1, -1, 0], [.0533, 2, 0, 1, 0], [.0458, 2, -1, 0, 0], [-.0409, 0, 1, -1, 0], [-.0347, 1, 0, 0, 0], [-.0304, 0, 1, 1, 0], [.0153, 2, 0, 0, -2]];

@@ -236,7 +236,7 @@ let cloudy = false;
 function setClouds(yes) {
   cloudy = yes; $('clouds').classList.toggle('on', yes);
   face('clouds', `${controlIcon(yes ? 'cloudy' : 'cloud')}<b></b>`, yes ? 'Hide the clouds' : 'Show the clouds, from the satellite');
-  map.zoom(yes);
+  map.cloud(yes);
 }
 $('clouds').onclick = () => { setClouds(!cloudy); store.set('clouds', cloudy ? 'on' : 'off'); };
 $('clouds').hidden = !canCloud;

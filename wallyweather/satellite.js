@@ -2,7 +2,7 @@
 // By day this uses what the satellite sees, 1 km to a dot. At night it uses the heat, 2 km to a dot, where cold cloud tops stand out
 // against warm land and sea, though very low cloud can hide.
 import { sunHeight } from './model.js';
-import { COAST, CELL, NX, NY, COARSE, EVERY, PX, PY } from './coast.js';
+import { COAST, CELL, NX, NY, COARSE, EVERY, PX, PY, TILE } from './coast.js';
 
 const HOST = 'https://noaa-himawari9.s3.amazonaws.com/', ROOT = 'AHI-L2-FLDK-ISatSS/'; // piece 71 of the 88 that make up each picture
 const EYES = { // how many dots across, then where the first one looks and how far apart they are, in millionths of a radian
@@ -10,7 +10,7 @@ const EYES = { // how many dots across, then where the first one looks and how f
   heat: { name: 'OR_HFD-020-B12-M1C13-T071', wide: 550, left: 30710.5, top: 61448.8, dot: 55.888 },
 };
 const N = NX * NY, SCAN = 420; // seconds the satellite takes to work its way down to us
-const { min, max, floor, round, sin, cos, tan, atan, asin, sqrt, exp, PI } = Math, RAD = PI / 180;
+const { min, max, floor, round, sin, cos, tan, atan, asin, sqrt, hypot, exp, PI } = Math, RAD = PI / 180;
 const ease = (a, b, v) => { const u = min(max((v - a) / (b - a), 0), 1); return u * u * (3 - 2 * u); };
 
 /* ---------- Reading a picture ---------- */
@@ -106,13 +106,14 @@ function cloud(p, land, { water = 24, air = 22 }) {
 }
 
 /* ---------- Which way it went ---------- */
-// Slides patches of one picture over the next to find where each fits best, then smooths the answers together.
+// Slides patches of one picture over the next to find where each fits best. clouds.js puts the answers together.
 const FX = NX / COARSE | 0, FY = NY / COARSE | 0, PATCH = 10, SKIP = 2; // patches reach 10 blocks each way, looking at every second one
 const shrink = c => { const out = new Float32Array(FX * FY); for (let y = 0; y < FY; y++) for (let x = 0; x < FX; x++) { let s = 0; for (let j = 0; j < COARSE; j++) for (let k = 0; k < COARSE; k++) s += c[(y * COARSE + j) * NX + x * COARSE + k]; out[y * FX + x] = sqrt(s / COARSE ** 2); } return out; };
 function drift(a, b, gap) {
   const reach = min(12, round(6 * gap)), wide = 2 * reach + 1, raw = new Float32Array(PX * PY * 3), score = new Float32Array(wide * wide);
   for (let py = 0; py < PY; py++) for (let px = 0; px < PX; px++) {
     const cx = px * EVERY + 1, cy = py * EVERY + 1; let rough = 0, mean = 0, n = 0;
+    if (hypot((cx + .5) * COARSE * CELL + COAST.west, (cy + .5) * COARSE * CELL + COAST.north) > 6e4) continue; // too far from the beaches to matter
     for (let j = -PATCH; j <= PATCH; j += SKIP) for (let k = -PATCH; k <= PATCH; k += SKIP) { const v = a[min(max(cy + j, 0), FY - 1) * FX + min(max(cx + k, 0), FX - 1)]; mean += v; rough += v * v; n++; }
     rough = rough / n - (mean / n) ** 2;
     if (rough < .0012) continue; // nothing to follow
@@ -134,14 +135,34 @@ function drift(a, b, gap) {
   return raw;
 }
 
+/* ---------- Puffs ---------- */
+// Heaped cloud as it looks from above: round lobes on round lobes. Evened out, so a third of it is above two thirds, and so on.
+function puffs() {
+  const out = new Float32Array(TILE * TILE), dice = (x, y, n) => { const v = sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453; return v - floor(v); };
+  const lobes = (x, y, n) => { // round the nearest of n by n scattered points
+    const i = floor(x * n), j = floor(y * n); let d = 9;
+    for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const p = (i + a + n) % n, q = (j + b + n) % n, u = i + a + dice(p, q, n) - x * n, v = j + b + dice(q, p, n + .5) - y * n; d = min(d, u * u + v * v); }
+    return 1 - min(sqrt(d), 1);
+  };
+  const soft = (x, y, n) => { const i = floor(x * n), j = floor(y * n), u = ease(0, 1, x * n - i), v = ease(0, 1, y * n - j), g = (a, b) => dice((i + a) % n, (j + b) % n, n + .25); return (g(0, 0) * (1 - u) + g(1, 0) * u) * (1 - v) + (g(0, 1) * (1 - u) + g(1, 1) * u) * v; };
+  for (let i = 0; i < out.length; i++) {
+    const x = (i % TILE) / TILE, y = floor(i / TILE) / TILE, w = .55 * lobes(x, y, 7) + .28 * lobes(x, y, 15) + .17 * lobes(x, y, 31), p = .65 * soft(x, y, 9) + .35 * soft(x, y, 18); // nothing over 1 km: that's for the satellite to say
+    out[i] = w * (.35 + .65 * p) + .25 * p;
+  }
+  const rank = Array.from(out.keys()).sort((a, b) => out[a] - out[b]), even = new Uint8Array(out.length); rank.forEach((i, r) => { even[i] = r / rank.length * 256; });
+  return even;
+}
+
 /* ---------- Taking orders ---------- */
 const JOBS = {
   async picture(t, facts) {
     land ??= await ground();
     const p = await read(t), thick = p && cloud(p, land, facts);
-    return p && { t, thick: Uint8Array.from(thick, v => v * 255), small: shrink(thick) };
+    let much = 0; // on average over the beaches
+    if (p) for (let j = 0; j < 20; j++) for (let k = 0; k < 11; k++) much += thick[(j - 10 - COAST.north / CELL) * NX + k - 5 - COAST.west / CELL | 0] / 220;
+    return p && { t, much, thick: Uint8Array.from(thick, v => v * 255), small: shrink(thick) };
   },
-  drift,
+  drift, puffs,
 };
 onmessage = async ({ data: [id, job, ...given] }) => {
   try { postMessage([id, await JOBS[job](...given)]); } catch (e) { postMessage([id, null, `${e?.message ?? e}`]); }
