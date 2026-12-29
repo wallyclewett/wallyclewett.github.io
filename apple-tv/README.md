@@ -13,7 +13,18 @@ You need a Mac with Xcode, which is free in the Mac App Store. The Mac and the A
 5. **Run it.** Choose the TV in that same list and press Run, the triangle.
 6. **Show it off.** Move the app to the top row of the home screen. When you rest on it, the weather fills the top of the TV.
 
-With a free account the app stops opening after 7 days, until you press Run again. The Apple Developer Program, at US$99 a year, does away with that.
+With a free account the app stops opening after 7 days, until you press Run again.
+
+## Share it with family and friends
+
+That takes the [Apple Developer Program](https://developer.apple.com/programs/enroll/), at US$99 a year. It also does away with the 7 days. Get the app going on your own TV first: that part is free.
+
+1. **Get ready.** Turn on [two-factor authentication](https://support.apple.com/en-au/102660) for your Apple Account, and have your driver's licence handy.
+2. **Join on your iPhone.** Get Apple's free Developer app, open Account, sign in and choose Enroll Now.
+3. **Use your legal name.** A nickname [holds up the approval](https://developer.apple.com/support/enrollment/). When it asks, choose Individual.
+4. **Pay.** Agree to the licence and choose Subscribe. The price shows in your own money, and it renews each year until you cancel.
+
+Then choose the paid team in Xcode, in place of the free one. The app can go out through [TestFlight](https://developer.apple.com/testflight/), Apple's app for trying things out. Each copy lasts 90 days, so a fresh one has to go out before then.
 
 ## The remote
 

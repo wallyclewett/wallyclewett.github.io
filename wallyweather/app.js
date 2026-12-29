@@ -347,7 +347,9 @@ let beat = 0, last = 0, rested = 0;
   const full = beat++ % 2 === 0, front = shown && $('card'); // behind an open card everything holds still
   play(at, false, front); if (!front) map.move(at, gone, full);
   if (!full) return;
-  for (const a of document.getAnimations?.() ?? []) if (a.animationName && !a.animationName.startsWith('enter')) { if (a.playState === 'running') a.pause(); if (!front) a.currentTime += rested; }
+  // Read them all, then move them all. One at a time, the browser works the page out again for each.
+  const icons = (document.getAnimations?.() ?? []).filter(a => a.animationName && !a.animationName.startsWith('enter')).map(a => [a, a.playState === 'running', a.currentTime]);
+  for (const [a, runs, t] of icons) { if (runs) a.pause(); if (!front) a.currentTime = t + rested; }
   rested = 0;
 })();
 
