@@ -7,6 +7,10 @@ EAST and NORTH to SOUTH in metres from (-26.81, 153.13), the same grid as coast.
 
     pip install rasterio pillow numpy
     python make_photo.py 56/J/NR/2026/9/S2B_56JNR_20260920_0_L2A ../photo
+
+The TV app has its own copy, with a little more to the west and less to the south. Give the four edges
+to get a JPEG of just the photo:
+    python make_photo.py 56/J/NR/2026/9/S2B_56JNR_20260920_0_L2A ../../apple-tv/app/Map/photo -3400 4100 -8400 2700
 """
 import concurrent.futures as cf, os, sys
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
@@ -18,8 +22,8 @@ from rasterio.enums import Resampling
 from rasterio.warp import transform
 from rasterio.windows import from_bounds
 
-SCENE, OUT = sys.argv[1:3]
-WEST, EAST, NORTH, SOUTH = -2700, 4500, -9000, 7400
+SCENE, OUT, *edges = sys.argv[1:]
+WEST, EAST, NORTH, SOUTH = map(int, edges or (-2700, 4500, -9000, 7400))
 BUCKET = "/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/"
 E0, N0 = (v[0] for v in transform("EPSG:4326", "EPSG:32756", [153.13], [-26.81]))
 SIZE = ((SOUTH - NORTH) // 5, (EAST - WEST) // 5)  # twice the satellite's 10 m
@@ -57,6 +61,9 @@ land = tone(rgb, np.array([.010, .014, .010]), .36, .66, 1.1) * [.84, .85, .82]
 sea = tone(rgb, np.array([.004, .008, .006]), np.array([.17, .165, .155]), .70, 1.22) * [.80, 1.05, 1.04]
 out = np.clip(land * (1 - water) + sea * water, 0, 1)
 img = Image.fromarray((out * 255).astype("u1")).filter(ImageFilter.UnsharpMask(1.6, 70, 2))
+if edges:
+    img.save(f"{OUT}.jpg", quality=88, subsampling=0, optimize=True)
+    sys.exit(print(img.size, os.path.getsize(f"{OUT}.jpg") // 1024, "KB"))
 img.save(f"{OUT}.webp", quality=74, method=6)
 alpha = Image.fromarray((step(water[..., 0], .35, .9) * 255).astype("u1")).resize((SIZE[1] // 2, SIZE[0] // 2), Image.LANCZOS)
 Image.merge("LA", [Image.new("L", alpha.size, 0), alpha]).save(f"{OUT}-water.webp", quality=60, method=6)

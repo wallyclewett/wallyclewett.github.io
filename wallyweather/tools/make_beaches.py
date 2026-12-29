@@ -16,14 +16,15 @@ from PIL import Image
 PHOTO, RELEASE = sys.argv[1:3]
 WEST, EAST, NORTH, SOUTH = -2700, 4500, -9000, 7400  # the photo, as in make_photo.py
 # Where each is marked, where to measure if that's elsewhere, and how far the straight of its shore runs, north to south.
-# Bribie is measured down its ocean side, because its tip curls round into the entrance.
+# Both parts of Bribie are measured down their ocean side, because their ends curl round into the entrance between them.
 MARKED = {
     "Wurtulla Beach": ((745, -5750), None, (-6600, -5200)),
     "Currimundi Beach": ((725, -4400), None, (-4900, -3650)),
     "Dicky Beach": ((905, -3190), None, (-3500, -2860)),
     "Moffat Beach": ((1150, -2460), None, (-2600, -2320)),
     "Happy Valley": ((560, -150), None, (-250, 300)),
-    "Bribie Island": ((-200, 1780), (-60, 2300), (2000, 3200)),
+    "Bribie Island North": ((240, 1015), (330, 800), (450, 950)),
+    "Bribie Island South": ((-200, 1780), (-60, 2300), (2000, 3200)),
 }
 MAPPED = ["Shelly Beach", "Kings Beach", "Golden Beach"]
 

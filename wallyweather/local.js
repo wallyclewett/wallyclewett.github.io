@@ -1,4 +1,5 @@
 // Merges every feed into one local forecast: a record an hour, and any time between.
+import { pool } from './shade.js';
 import { tuneWind, windAt, windCarry, windMargin, tuneWaves, waveCarry, BIGGEST, rainHour, skyCode } from './model.js';
 
 const HOUR = 3600, rad = Math.PI / 180;
@@ -67,7 +68,7 @@ export function build(data, tide, now, t0, t1) {
     for (const k of ['speed', 'gust', 'margin', 'wave', 'top', 'chop', 'period', 'temp', 'feels', 'humidity', 'uv', 'cloud', 'low', 'mid', 'high', 'rain', 'mm']) r[k] = mix(a[k], b[k], u);
     r.dir = mixDir(a.dir, b.dir, u); r.waveDir = mixDir(a.waveDir, b.waveDir, u);
     r.code = (u < .5 ? a : b).code ?? null; r.storm = a.storm || b.storm;
-    r.tide = tide?.level(t) ?? null; r.lake = tide?.lake.at(t) ?? null; r.walk = tide?.walk.at(t) ?? null;
+    r.tide = tide?.level(t) ?? null; r.lake = tide?.lake.at(t) ?? null; r.walk = tide?.walk.at(t) ?? null; r.bank = tide?.bank.at(t) ?? null; r.pool = pool(t);
     return r;
   };
   return { hours, at, tuned: !!tune?.tuned };

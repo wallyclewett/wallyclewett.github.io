@@ -213,7 +213,7 @@ export function board(box, look, turn) {
     /* ---------- Sessions: a beam of light through the sky, the wind and, for a surf or swim, the waves ---------- */
     const beams = [], discs = [];
     for (const p of m.plans.flat()) {
-      if (p.none || p.over) continue;
+      if (p.none || p.over || p.spare) continue;
       const a = f1(x(p.from)), w = f1(x(p.to) - x(p.from));
       const mid = Math.max(x((p.from + p.to) / 2), (discs.at(-1)?.at ?? -9 * r) + 2.35 * r); // discs sit side by side on a phone
       beams.push(`<rect x="${a}" y="${f1(top)}" width="${w}" height="${f1(skyH)}" class="beam"/><rect x="${a}" y="${f1(windT)}" width="${w}" height="${f1(windB - windT)}" class="beam-2"/>${/surf|swim/.test(p.activity) && !p.beach.lake ? `<rect x="${a}" y="${f1(waveT)}" width="${w}" height="${f1(waveB - waveT)}" class="beam-2"/>` : ''}`);
@@ -313,11 +313,11 @@ export function board(box, look, turn) {
       const far = px + side + Math.sign(side) * .56 * r * q.words.length, [up, down] = lines[q.k]?.length ? reach(lines[q.k], Math.min(px, far), Math.max(px, far)) : [q.at, q.at];
       q.above = Math.min(q.at - .5 * r, Math.max(up, q.at - 1.3 * r) - .38 * r); q.below = Math.max(q.at + 1.35 * r, Math.min(down, q.at + 1.3 * r) + 1.22 * r); q.roof = Math.max(up, q.at - 1.3 * r) - .3 * r;
     }
-    // The wind and the usual waves are named under their lines if there's room, and the gusts above theirs.
+    // The wind and the usual waves are named under their lines if there's room, and the gusts above theirs. In light air the wind's words need that spot, so the gusts go.
     const { tide, wind: a, gust: b, wave: c, most: d } = out;
     if (tide) tide.base = tide.above;
     for (const [q, floor] of [[a, windB], [c, waveB]]) if (q) q.base = q.below < floor - .25 * r ? q.below : q.above;
-    if (b) { b.base = Math.max(b.above, windT + .2 * r); if (a.base === a.above) b.words = ''; }
+    if (b) { b.base = Math.max(b.above, windT + .2 * r); if (a.base === a.above) delete out.gust; }
     // The biggest waves go between the two lines, else on top, clear of the numbers there. If neither fits, the dot stands alone.
     if (d) {
       const under = c.base === c.above, top = Math.min(d.above, under ? c.base - 1.25 * r : Infinity);

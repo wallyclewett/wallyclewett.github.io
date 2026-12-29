@@ -31,16 +31,18 @@ function noise(x, y) {
   const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b);
   return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v);
 }
-const cloudy = (x, y) => .5 * noise(x, y) + .25 * noise(x * 2.1 + 9, y * 2.1) + .15 * noise(x * 4.3 + 3, y * 4.3 + 5) + .1 * noise(x * 8.7, y * 8.7 + 1);
+// Four sizes of it, each turned its own way so the grid it's made on doesn't show.
+const cloudy = (x, y) => .5 * noise(x, y) + .25 * noise(1.68 * x - 1.26 * y + 9, 1.26 * x + 1.68 * y) + .15 * noise(1.89 * x - 3.86 * y + 3, 3.86 * x + 1.89 * y + 5) + .1 * noise(7.82 * x + 3.81 * y, 7.82 * y - 3.81 * x + 1);
 // How much noise sits below each value, so 40% cover paints 40% of the band.
 const RANKED = Array.from({ length: 4000 }, (_, i) => cloudy(i * .37 + .11, (i * .713) % 40)).sort((a, b) => a - b);
 const cutoff = cover => RANKED[Math.min(RANKED.length - 1, Math.floor((1 - cover) * RANKED.length))];
 
-// Each layer: where it sits (0 top, 1 horizon), how thick, how stretched, how solid.
+// Each layer: where it sits (0 top, 1 horizon), how thick, how stretched, how solid. A bank thins out towards its
+// edges, billowing at the top and flatter underneath, so even a full one never looks cut off.
 const LAYERS = [
-  { key: 'high', mid: .2, deep: .24, sx: .3, sy: 7, solid: .5, soft: .3 },
-  { key: 'mid', mid: .4, deep: .26, sx: .55, sy: 5.5, solid: .85, soft: .17 },
-  { key: 'low', mid: .66, deep: .3, sx: .8, sy: 5, solid: .97, soft: .12 },
+  { key: 'high', mid: .2, deep: .288, sx: .3, sy: 7, solid: .5, soft: .3 },
+  { key: 'mid', mid: .4, deep: .312, sx: .55, sy: 5.5, solid: .85, soft: .17 },
+  { key: 'low', mid: .66, deep: .36, sx: .8, sy: 5, solid: .97, soft: .12 },
 ];
 
 /* `scene`: { t0, t1, at(t), sea(t) → pixels from the top, horizon → pixels, rem, scale } */
@@ -53,10 +55,12 @@ export function paintSky(canvas, scene) {
   // The air, a pixel at a time but small, then stretched: soft by nature and quick to paint.
   const w = Math.min(1240, Math.round(W / 2)), h = Math.round(w * H / W * 1.15), img = new ImageData(w, h), px = img.data, floor = horizon / H;
   const columns = Array.from({ length: w }, (_, i) => {
-    const t = time((i + .5) / w * W), r = at(t), up = sunHeight(t), c = light(up), day = ease(up, -8, 10), cover = clamp((r.cloud ?? 0) / 100);
+    const t = time((i + .5) / w * W), r = at(t), up = sunHeight(t), c = light(up), day = ease(up, -8, 10);
+    const near = [-2, -1, 0, 1, 2].map(n => n ? at(t + n * 2700) : r), soft = (k, ...w) => { let sum = 0, n = 0; near.forEach((q, i) => { if (w[i] && q[k] != null) { sum += w[i] * q[k]; n += w[i]; } }); return n ? sum / n : null; };
+    const all = soft('cloud', 0, 1, 2, 1, 0) ?? 0, cover = clamp((soft('cloud', 1, 2, 3, 2, 1) ?? 0) / 100); // cloud comes and goes gently, and it takes more than one cloudy hour to grey the sky
     const flat = mix([26, 38, 56], [176, 192, 204], day), grey = .85 * cover ** 2.4; // an overcast day has no blue in it
     return { t, day, wet: ease(r.rain ?? 0, .25, .8), sky: [mix(c[0], mix(flat, [96, 116, 134], .5 * day), grey), mix(c[1], flat, grey), mix(c[2], mix(flat, [216, 224, 228], day), grey)],
-      lit: c[3], dark: c[4], cut: LAYERS.map(l => { const v = r[l.key] ?? r.cloud ?? 0; return v < 4 ? 2 : cutoff(clamp(v / 100 * .92 + .02)); }) };
+      lit: c[3], dark: c[4], cut: LAYERS.map(l => { const v = soft(l.key, 0, 1, 2, 1, 0) ?? all; return v < 1 ? 2 : cutoff(clamp(v / 100 * .92 + .02 * Math.min(1, v / 4))); }) };
   });
   const sun = [-.35, -.05], zoom = W / rem / ((t1 - t0) / HOUR) / 1.67; // light falls from the upper left; clouds keep their shape however wide an hour is
   for (let i = 0; i < w; i++) {
@@ -67,7 +71,7 @@ export function paintSky(canvas, scene) {
       LAYERS.forEach((l, k) => {
         const band = 1 - Math.abs(v - l.mid) / l.deep;
         if (band <= 0 || col.cut[k] > 1) return;
-        const lift = .22 * (1 - Math.min(1, band * 1.7)), nx = hour * zoom * l.sx + k * 71, ny = v * l.sy + k * 19;
+        const thin = 1 - Math.min(1, band * (v < l.mid ? 1.2 : 1.8)), lift = thin * (.22 + thin ** 3 * Math.max(0, .68 - col.cut[k])), nx = hour * zoom * l.sx + k * 71, ny = v * l.sy + k * 19;
         const d = cloudy(nx, ny) - col.cut[k] - lift;
         if (d <= 0) return;
         const thick = ease(d, 0, l.soft), shade = clamp(.62 + 3.4 * (d - (cloudy(nx + sun[0], ny + sun[1] * l.sy) - col.cut[k] - lift)) - 1.1 * d * (1 + col.wet));
