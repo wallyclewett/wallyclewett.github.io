@@ -1,28 +1,61 @@
-# Builds the Apple TV app on one of GitHub's Macs and runs it on a simulated Apple TV.
+# Builds the Apple TV app on one of GitHub's Macs, uses it on a simulated Apple TV, and brings back the pictures and the build log.
 # It only runs for the working branch, and never touches the live page.
 name: Apple TV app
 on:
   push:
     branches: [claude/friendly-volta-ied9fv]
-    paths: [apple-tv/**, .github/workflows/apple-tv.yml]
+    paths: ['apple-tv/**', '!apple-tv/results/**', .github/workflows/apple-tv.yml]
 permissions:
   contents: write # to bring the pictures and the build log back to this branch
 concurrency:
   group: apple-tv
   cancel-in-progress: true
 jobs:
-  probe:
+  mac:
     runs-on: macos-26
-    timeout-minutes: 15
+    timeout-minutes: 40
+    defaults: { run: { working-directory: apple-tv } }
     steps:
       - uses: actions/checkout@v4
-      - name: See what this Mac has
+      - name: Build it for a real Apple TV, unsigned
+        timeout-minutes: 10
         run: |
-          mkdir -p apple-tv/results
-          { sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; echo; ls -d /Applications/Xcode*; xcodebuild -version; echo; xcodebuild -showsdks | grep -i tv; echo; xcrun simctl list runtimes; echo; xcrun simctl list devices | grep -i -A4 tvos; echo; xcrun simctl list devicetypes | grep -i tv; echo; which xcodegen swiftlint; df -h / | tail -1; } > apple-tv/results/mac.txt 2>&1 || true
-          cat apple-tv/results/mac.txt
+          rm -rf results && mkdir results
+          xcodebuild build -project WallyWeather.xcodeproj -scheme WallyWeather -configuration Release -destination generic/platform=tvOS -derivedDataPath "$RUNNER_TEMP/tv" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 && ok=1
+          { grep -E '(error|warning): ' "$RUNNER_TEMP/build.log" | awk '!seen[$0]++' | head -150; echo ...; tail -25 "$RUNNER_TEMP/build.log"; } > results/build.txt
+          cd "$RUNNER_TEMP/tv/Build/Products/Release-appletvos" && { find WallyWeather.app -type f -exec ls -l {} + | awk '{ print $5, $9, $10, $11 }'; plutil -p WallyWeather.app/Info.plist; plutil -p WallyWeather.app/PlugIns/*/Info.plist; } > "$GITHUB_WORKSPACE/apple-tv/results/app.txt" || true
+          [ "$ok" ]
+      - name: Use it with a pretend remote
+        if: success() || failure()
+        timeout-minutes: 18
+        run: |
+          tv=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("tvOS")) | {os: .key, tv: .value[]} | select(.tv.name == "Apple TV 4K (3rd generation)")] | max_by(.os).tv.udid')
+          echo "TV=$tv" >> "$GITHUB_ENV"; xcrun simctl bootstatus "$tv" -b > /dev/null
+          xcodebuild test -project WallyWeather.xcodeproj -scheme WallyWeather -destination "id=$tv" -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/tv" -resultBundlePath "$RUNNER_TEMP/test.xcresult" > "$RUNNER_TEMP/test.log" 2>&1 && ok=1
+          { grep -E '(error|warning): |Test Case|Executed ' "$RUNNER_TEMP/test.log" | awk '!seen[$0]++' | head -150; echo ...; tail -25 "$RUNNER_TEMP/test.log"; } > results/test.txt
+          shots="$RUNNER_TEMP/shots"; xcrun xcresulttool export attachments --path "$RUNNER_TEMP/test.xcresult" --output-path "$shots" || true
+          for shot in "$shots"/*; do
+            file=${shot##*/}; name=$(jq -r --arg file "$file" 'first(.. | objects | select(.exportedFileName? == $file) | .suggestedHumanReadableName) // $file' "$shots/manifest.json" | sed 's/_.*//; s/[^A-Za-z0-9]/-/g')
+            case "$file" in
+              *.png | *.jpg | *.jpeg | *.heic) sips -s format jpeg -s formatOptions 70 -Z 1920 "$shot" --out "results/$name.jpg" > /dev/null || true ;;
+              *.txt | *.mp4) cp "$shot" "results/$name.${file##*.}" || true ;;
+            esac
+          done
+          cp "$shots/manifest.json" results/ || true
+          [ "$ok" ]
+      - name: Open it with the real weather
+        if: success() || failure()
+        timeout-minutes: 5
+        run: |
+          app=io.github.wallyclewett.wallyweather; xcrun simctl bootstatus "$TV" -b > /dev/null
+          xcrun simctl install "$TV" "$RUNNER_TEMP/tv/Build/Products/Debug-appletvsimulator/WallyWeather.app"
+          xcrun simctl launch --terminate-running-process "$TV" "$app"; sleep 30
+          for n in 1 2 3; do xcrun simctl io "$TV" screenshot "$RUNNER_TEMP/live.png"; sips -s format jpeg -s formatOptions 70 -Z 1920 "$RUNNER_TEMP/live.png" --out "results/Live-$n.jpg" > /dev/null; done
+          xcrun simctl spawn "$TV" log show --last 15m --style compact --predicate "subsystem == '$app' OR (process BEGINSWITH 'Wally' AND messageType IN {error, fault})" 2>&1 | tail -200 > results/log.txt || true
       - name: Bring the results back
+        if: success() || failure()
         run: |
+          cp ~/Library/Logs/DiagnosticReports/Wally* results/ || true
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add apple-tv/results && git commit -m 'Apple TV build results' && git push origin HEAD:${{ github.ref_name }}
+          git add -A results && git commit -q -m 'Apple TV build results' && git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME"
