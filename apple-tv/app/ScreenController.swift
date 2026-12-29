@@ -6,7 +6,6 @@ final class ScreenController: UIViewController {
     private let stage = Stage(scale: UIScreen.main.scale, still: ScreenController.still), map = MapView(frame: CGRect(x: 0, y: 0, width: 726, height: 1080)), back = CAGradientLayer()
     private lazy var brain = Brain { [weak self] in self?.take($0) }
     private var spots: [String: Spot] = [:], home = true, day = "today", asleep = false
-    private let old = UserDefaults.standard.bool(forKey: "WallyOldWay")
     private var place: String? // where the remote belongs. When the app comes back, the Apple TV puts it where it last was, which may be somewhere else
     private var held = Set<UIPress>(), repeating: Timer?, dozing: Timer?, swiped: CGFloat = 0, swiping = false
     private let above = UIFocusGuide(), waiting = Spot("") // `waiting` has the remote until there's somewhere to go
@@ -52,7 +51,7 @@ final class ScreenController: UIViewController {
             above.preferredFocusEnvironments = spots[day].map { [$0] } ?? []
             for (id, spot) in spots { spot.accessibilityTraits = id == day ? [.button, .selected] : .button }
         }
-        if let go = news.go { note("the brain says \(go), day \(news.day ?? "-")"); send(to: go) }
+        if let go = news.go { send(to: go) }
         if focused == "wind", UIAccessibility.isVoiceOverRunning, news.parts?.contains(where: { $0.id == "cursor" }) ?? false { UIAccessibility.post(notification: .announcement, argument: words(on: "wind")) }
     }
     private func send(to id: String) {
@@ -75,9 +74,8 @@ final class ScreenController: UIViewController {
     override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool { !swiping && super.shouldUpdateFocus(in: context) } // swiping along the graph doesn't wander off it
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         super.didUpdateFocus(in: context, with: coordinator)
-        note("moved from \((context.previouslyFocusedItem as? Spot)?.id ?? "nowhere") to \((context.nextFocusedItem as? Spot)?.id ?? "nowhere"), belongs on \(place ?? "-")")
         guard let spot = context.nextFocusedItem as? Spot, spot !== waiting else { return }
-        if !old, spot.id != place, !(context.previouslyFocusedItem is Spot) { return setNeedsFocusUpdate() } // nobody moved it from nowhere: that was the Apple TV, so send it where it belongs
+        if spot.id != place, !(context.previouslyFocusedItem is Spot) { return setNeedsFocusUpdate() } // nobody moved it from nowhere: that was the Apple TV, so send it where it belongs
         waiting.removeFromSuperview(); above.isEnabled = spot.frame.minY > 134 // from the days themselves, down goes to the cards
         stage.light(spot.id); brain.focus(spot.id, moved: spot.id != place); place = spot.id; stir()
     }
@@ -129,7 +127,7 @@ final class ScreenController: UIViewController {
     /* ---------- Awake and asleep ---------- */
     /// Back to right now, or to the day that a picture on the home screen has asked for.
     func wake(_ day: String? = nil) { guard asleep || day != nil else { return }; asleep = false; place = day ?? place; map.rest(false); calm(); brain.wake(day); stir() }
-    func sleep() { asleep = true; map.rest(true); UIApplication.shared.isIdleTimerDisabled = false; TVTopShelfContentProvider.topShelfContentDidChange() }
+    func sleep() { asleep = true; map.rest(true); UIApplication.shared.isIdleTimerDisabled = false; jot("left"); if !UserDefaults.standard.bool(forKey: "WallyQuiet") { TVTopShelfContentProvider.topShelfContentDidChange() } }
     /// Holds the screen saver off for an hour after the remote was last touched.
     private func stir() {
         UIApplication.shared.isIdleTimerDisabled = true; dozing?.invalidate()
