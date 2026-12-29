@@ -8,6 +8,7 @@ import { rate } from './rules.js';
 import { because, atOnce, whyNot, uvBand, coverUp, outing, trip } from './words.js';
 import { seaside } from './map.js';
 import { board } from './board.js';
+import { timesOn } from './names.js';
 import { weatherIcon, skyName, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, glowIcon, controlIcon } from './icons.js';
 import { activityIcon, play } from './action.js';
 import { canCloud } from './clouds.js';
@@ -124,7 +125,8 @@ function drawNow() {
   fill('glow', glowIcon(name)); // on its own, so the countdown doesn't restart its shimmer every minute
   fill('glow-when', `<b>${name} hour</b><span>${lit ? `Until ${at12(to)}` : span(from, to)}</span>`);
   fill('glow-wait', `<b>${!live ? from < d.start + DAY ? '' : weekday(from) : lit ? `${away} left` : `In ${away}`}</b><span>${sky.code == null ? '' : skyName(sky.code > 3 ? sky.code : cloudCode(sky.cloud))}</span>`);
-  map.draw({ wind, waves: wave, lake: h.lake, bank: h.bank, walk: h.walk, pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going
+  const { lake, bank, walk } = day && live ? timesOn(m.days[1], m.f.at) : h; // tomorrow's pins go with tomorrow's tides
+  map.draw({ wind, waves: wave, lake, bank, walk, pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going
 }
 let looking;
 function look(t) {

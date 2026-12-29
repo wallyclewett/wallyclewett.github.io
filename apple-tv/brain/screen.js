@@ -4,6 +4,7 @@ import { sunHeight, moonAt } from '../../wallyweather/model.js';
 import { rate, SAIL_RANGE } from '../../wallyweather/rules.js';
 import { atOnce, whyNot, uvBand, outing, trip } from '../../wallyweather/words.js';
 import { BEACHES } from '../../wallyweather/beaches.js';
+import { timesOn } from '../../wallyweather/names.js';
 import { weatherIcon, skyName, waveIcon, horizonIcon, moonFace } from '../../wallyweather/icons.js';
 import { orbs } from '../../wallyweather/sky.js';
 import { HOUR, DAY, at12, clock, fullDate, span, compass, num, speed, midnight, weekday } from '../../wallyweather/format.js';
@@ -250,11 +251,11 @@ export function screen(m, s, note) {
   // What the time line says. For right now, the words on the graphs already keep clear of it.
   const px = v.x(v.t), find = (say, c, taken, room) => say && { ...say, ...(v.live ? c.now : least(say.spots, taken, room)) }, blow = find(windSay(v, w), w, [...w.walls, ...pinBox(v, w)], GRAPH), level = find(tideSay(m, v, q), q, q.walls, STRIP);
   const line = v.best ? [] : [[px - 8, 0, px + 8, TALL]], off = (id, y, list, say) => { const hit = [...line, ...(say ? [say.box] : [])], key = list.map(l => +hit.some(b => over(l.box, b) > 2)).join(''); return part(`${id} seen`, `${slot} ${key}`, () => labels(id, y, list, hit)); };
-  const pins = v.rates.filter(p => !p.none && p.rating !== 'Poor');
+  const pins = v.rates.filter(p => !p.none && p.rating !== 'Poor'), { lake, bank, walk } = v.best ? timesOn(d, m.f.at) : v.r.h;
   return {
     sea: sea(v.r.wind, v.r.wave, v.t), on: v.top?.activity ?? 'surf',
     parts: [
-      group('map', 0, 0, [rose(v.r.wind), part('beaches', `${pins.map(p => p.activity + p.beach.name + p.rating)} ${JSON.stringify([v.r.h.lake, v.r.h.bank, v.r.h.walk])}`, () => beaches(pins, v.r.h))]),
+      group('map', 0, 0, [rose(v.r.wind), part('beaches', `${pins.map(p => p.activity + p.beach.name + p.rating)} ${JSON.stringify([lake, bank, walk])}`, () => beaches(pins, { lake, bank, walk }))]),
       timePart(m, v), headPart(m, s, v), titlePart(m, v, note), cardsPart(m, v), factsPart(m, v),
       part('wind', slot, () => windPart(m, v, w)), part('sky', now, () => skyPart(m, v, q)), hoursPart(s, v), off('wind words', 0, onWind, blow), off('sky words', SKY, onSky, level), cursorPart(m, v, blow, level),
     ],

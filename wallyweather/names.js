@@ -11,6 +11,11 @@ export function timed(b, now) {
   const k = b.lake ? 'lake' : b.bank ? 'bank' : b.dogs ? 'walk' : '', s = now[k];
   return !s ? '' : s.on ? `${TIMES[k][0]} ${at12(s.to)}` : `${TIMES[k][1]} ${at12(s.from)}`;
 }
+// The same for a whole day to come: whatever is on an hour after sunrise, or next before sunset.
+export function timesOn(d, at) {
+  const h = at(d.rise + 3600), by = s => s && s.from < d.set ? s : null;
+  return { lake: by(h.lake), bank: by(h.bank), walk: by(h.walk) };
+}
 
 // A name can go beside its beach, a little higher or lower, or right above or below: off the pins, the other names and whatever is in `taken`.
 // `list` has a beach (`b`) with where it is (`x`, `y`), how many pins it has (`n`), what goes under its name (`say`) and how wide its words are (`long`).

@@ -1064,6 +1064,72 @@
     return { t0, now: now3, f, days: days3, plans: days3.map((d) => plan(d, f.at, BEACHES, now3)), tide, airport: data2.airport, buoy: data2.buoy };
   }
 
+  // wallyweather/names.js
+  var LEFT = ["Wurtulla Beach", "Currimundi Lake", "Currimundi Beach", "Dicky Beach", "Moffat Beach"];
+  var { abs, min, max } = Math;
+  var sum = (l, f) => l.reduce((s2, v) => s2 + f(v), 0);
+  var hit = (a, b) => max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]));
+  var TIMES = { lake: ["filling until", "fills from"], bank: ["until", "from"], walk: ["dog walk until", "dog walk from"] };
+  function timed(b, now3) {
+    const k = b.lake ? "lake" : b.bank ? "bank" : b.dogs ? "walk" : "", s2 = now3[k];
+    return !s2 ? "" : s2.on ? `${TIMES[k][0]} ${at12(s2.to)}` : `${TIMES[k][1]} ${at12(s2.from)}`;
+  }
+  function timesOn(d, at) {
+    const h = at(d.rise + 3600), by = (s2) => s2 && s2.from < d.set ? s2 : null;
+    return { lake: by(h.lake), bank: by(h.bank), walk: by(h.walk) };
+  }
+  function arrange(list, { taken, first, last: last3, low, disc: { reach: reach2, step: step2, gap }, shifts = [0, -0.85, 0.85] }) {
+    const options = list.map((o) => {
+      const { b, n, say, long: long2, x, y } = o, more = step2 * max(0, n - 1), near2 = (n ? gap : 0.8) + more, r = n ? reach2 : 0.45, deep = say ? 0.2 : 0.75;
+      const choice = (side, tx, ty, a, cost2, named = side) => {
+        const from2 = tx - long2 * a, name = [from2, ty - 0.85, from2 + long2, ty + (say ? 1.3 : 0.25)], pin2 = [min(x, x + side * more) - r, y - r, max(x, x + side * more) + r, y + r];
+        const off = max(0, first - from2) + max(0, from2 + long2 - last3) + max(0, name[3] - low);
+        return { ...o, tx, ty, a, side, boxes: [name, pin2], cost: cost2 + (named < 0 === LEFT.includes(b.name) ? 0 : 0.8) + 20 * off + 9 * sum(taken, (t) => hit(name, t)) };
+      };
+      return [1, -1].flatMap((side) => [
+        ...shifts.map((shift) => choice(side, x + side * near2, y + shift + (say ? -0.12 : 0.32), side > 0 ? 0 : 1, abs(shift) / 2)),
+        choice(side, x + side * more / 2, y - r - 1.35 + deep * 0.5, 0.5, 0.7),
+        choice(side, x + side * more / 2, y + r + 0.95, 0.5, 0.75),
+        ...n > 1 ? shifts.map((shift) => choice(side, x - side * gap, y + shift + (say ? -0.12 : 0.32), side < 0 ? 0 : 1, 0.4 + abs(shift) / 2, -side)) : []
+        // the name one way and the pins the other
+      ]).sort((a, b2) => a.cost - b2.cost);
+    }).sort((a, b) => b[0].cost - a[0].cost);
+    const spans = options.map((l) => l.flatMap((o) => o.boxes).reduce((a, b) => [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])])), near = spans.map(([a, b, c, d], i) => spans.map((_, j) => j).filter((j) => j !== i && hit([a, b - 0.5, c, d + 0.5], spans[j])));
+    const touch = (o, p) => 9 * sum(o.boxes, (a) => sum(p.boxes, (b) => hit(a, b))), clash2 = options.map((l, i) => options.map((m2, j) => j > i && near[i].includes(j) ? l.map((o) => m2.map((p) => touch(o, p))) : null));
+    const cost = (i, a, j, b) => (i < j ? clash2[i][j]?.[a][b] : clash2[j][i]?.[b][a]) ?? 0, meet = (i, j) => clash2[min(i, j)][max(i, j)]?.some((l) => l.some((v) => v));
+    const clusters = options.reduce((all, _, i) => {
+      const by = all.filter((g) => g.some((j) => meet(i, j)));
+      return [...all.filter((g) => !by.includes(g)), [...by.flat(), i]];
+    }, []), mix2 = [];
+    for (const g of clusters) {
+      let best = { cost: Infinity }, tries = 4e3;
+      (function seek(n, chosen, sofar, left) {
+        if (!left.length) {
+          best = { chosen, cost: sofar };
+          return;
+        }
+        const [here, ...later2] = left;
+        for (const k of here.map((_, k2) => k2).sort((a, b) => here[a] - here[b])) {
+          if (tries-- < 0 && best.chosen) return;
+          const now3 = sofar + here[k], next = later2.map((l, j) => l.map((v, m2) => v + cost(g[n], k, g[n + 1 + j], m2)));
+          if (now3 + sum(next, (l) => min(...l)) < best.cost - 1e-6) seek(n + 1, [...chosen, k], now3, next);
+        }
+      })(0, [], 0, g.map((i) => options[i].map((o) => o.cost)));
+      best.chosen.forEach((k, n) => {
+        mix2[g[n]] = options[g[n]][k];
+      });
+    }
+    const close = (o, p) => {
+      const [a, b, c, d] = o.boxes[0];
+      return 0.4 * hit([a, b - 0.5, c, d + 0.5], p.boxes[0]);
+    };
+    for (let n = 0; n < 4; n++) options.forEach((l, i) => {
+      const price = (o) => o.cost + near[i].reduce((s2, j) => s2 + touch(o, mix2[j]) + close(o, mix2[j]), 0);
+      mix2[i] = l.map((o) => [price(o), o]).reduce((a, b) => b[0] < a[0] - 1e-6 ? b : a, [price(mix2[i]), mix2[i]])[1];
+    });
+    return mix2;
+  }
+
   // wallyweather/icons.js
   var rays = (n, a, b) => [...Array(n)].map((_, i) => `<path d="M0 ${-a}V${-b}" transform="rotate(${i * 360 / n})"/>`).join("");
   var sunAt = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="i-rays" stroke="var(--i-sun)" stroke-width="2.6" stroke-linecap="round">${rays(8, 13.5, 17.5)}</g><circle r="9.5" fill="var(--i-sun)"/><circle r="9.5" fill="var(--i-sun-2)" class="i-glow"/></g>`;
@@ -1310,68 +1376,6 @@
       here.k.push(turn3 || grow || +dx || +dy || move ? group(`${name}g`, +dx, +dy, [shape], { ...more, ...move && { move: { ...move, at: middle(shape.d) } } }) : shape);
     }
     return group(id, x, y, top2.k, { s: tidy(size / 48), clip: [0, 0, 48, 48, 0] });
-  }
-
-  // wallyweather/names.js
-  var LEFT = ["Wurtulla Beach", "Currimundi Lake", "Currimundi Beach", "Dicky Beach", "Moffat Beach"];
-  var { abs, min, max } = Math;
-  var sum = (l, f) => l.reduce((s2, v) => s2 + f(v), 0);
-  var hit = (a, b) => max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]));
-  var TIMES = { lake: ["filling until", "fills from"], bank: ["until", "from"], walk: ["dog walk until", "dog walk from"] };
-  function timed(b, now3) {
-    const k = b.lake ? "lake" : b.bank ? "bank" : b.dogs ? "walk" : "", s2 = now3[k];
-    return !s2 ? "" : s2.on ? `${TIMES[k][0]} ${at12(s2.to)}` : `${TIMES[k][1]} ${at12(s2.from)}`;
-  }
-  function arrange(list, { taken, first, last: last3, low, disc: { reach: reach2, step: step2, gap }, shifts = [0, -0.85, 0.85] }) {
-    const options = list.map((o) => {
-      const { b, n, say, long: long2, x, y } = o, more = step2 * max(0, n - 1), near2 = (n ? gap : 0.8) + more, r = n ? reach2 : 0.45, deep = say ? 0.2 : 0.75;
-      const choice = (side, tx, ty, a, cost2, named = side) => {
-        const from2 = tx - long2 * a, name = [from2, ty - 0.85, from2 + long2, ty + (say ? 1.3 : 0.25)], pin2 = [min(x, x + side * more) - r, y - r, max(x, x + side * more) + r, y + r];
-        const off = max(0, first - from2) + max(0, from2 + long2 - last3) + max(0, name[3] - low);
-        return { ...o, tx, ty, a, side, boxes: [name, pin2], cost: cost2 + (named < 0 === LEFT.includes(b.name) ? 0 : 0.8) + 20 * off + 9 * sum(taken, (t) => hit(name, t)) };
-      };
-      return [1, -1].flatMap((side) => [
-        ...shifts.map((shift) => choice(side, x + side * near2, y + shift + (say ? -0.12 : 0.32), side > 0 ? 0 : 1, abs(shift) / 2)),
-        choice(side, x + side * more / 2, y - r - 1.35 + deep * 0.5, 0.5, 0.7),
-        choice(side, x + side * more / 2, y + r + 0.95, 0.5, 0.75),
-        ...n > 1 ? shifts.map((shift) => choice(side, x - side * gap, y + shift + (say ? -0.12 : 0.32), side < 0 ? 0 : 1, 0.4 + abs(shift) / 2, -side)) : []
-        // the name one way and the pins the other
-      ]).sort((a, b2) => a.cost - b2.cost);
-    }).sort((a, b) => b[0].cost - a[0].cost);
-    const spans = options.map((l) => l.flatMap((o) => o.boxes).reduce((a, b) => [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])])), near = spans.map(([a, b, c, d], i) => spans.map((_, j) => j).filter((j) => j !== i && hit([a, b - 0.5, c, d + 0.5], spans[j])));
-    const touch = (o, p) => 9 * sum(o.boxes, (a) => sum(p.boxes, (b) => hit(a, b))), clash2 = options.map((l, i) => options.map((m2, j) => j > i && near[i].includes(j) ? l.map((o) => m2.map((p) => touch(o, p))) : null));
-    const cost = (i, a, j, b) => (i < j ? clash2[i][j]?.[a][b] : clash2[j][i]?.[b][a]) ?? 0, meet = (i, j) => clash2[min(i, j)][max(i, j)]?.some((l) => l.some((v) => v));
-    const clusters = options.reduce((all, _, i) => {
-      const by = all.filter((g) => g.some((j) => meet(i, j)));
-      return [...all.filter((g) => !by.includes(g)), [...by.flat(), i]];
-    }, []), mix2 = [];
-    for (const g of clusters) {
-      let best = { cost: Infinity }, tries = 4e3;
-      (function seek(n, chosen, sofar, left) {
-        if (!left.length) {
-          best = { chosen, cost: sofar };
-          return;
-        }
-        const [here, ...later2] = left;
-        for (const k of here.map((_, k2) => k2).sort((a, b) => here[a] - here[b])) {
-          if (tries-- < 0 && best.chosen) return;
-          const now3 = sofar + here[k], next = later2.map((l, j) => l.map((v, m2) => v + cost(g[n], k, g[n + 1 + j], m2)));
-          if (now3 + sum(next, (l) => min(...l)) < best.cost - 1e-6) seek(n + 1, [...chosen, k], now3, next);
-        }
-      })(0, [], 0, g.map((i) => options[i].map((o) => o.cost)));
-      best.chosen.forEach((k, n) => {
-        mix2[g[n]] = options[g[n]][k];
-      });
-    }
-    const close = (o, p) => {
-      const [a, b, c, d] = o.boxes[0];
-      return 0.4 * hit([a, b - 0.5, c, d + 0.5], p.boxes[0]);
-    };
-    for (let n = 0; n < 4; n++) options.forEach((l, i) => {
-      const price = (o) => o.cost + near[i].reduce((s2, j) => s2 + touch(o, mix2[j]) + close(o, mix2[j]), 0);
-      mix2[i] = l.map((o) => [price(o), o]).reduce((a, b) => b[0] < a[0] - 1e-6 ? b : a, [price(mix2[i]), mix2[i]])[1];
-    });
-    return mix2;
   }
 
   // apple-tv/brain/map.js
@@ -1792,12 +1796,12 @@
       const hit2 = [...line2, ...say ? [say.box] : []], key = list.map((l) => +hit2.some((b) => over(l.box, b) > 2)).join("");
       return part(`${id} seen`, `${slot} ${key}`, () => labels(id, y, list, hit2));
     };
-    const pins = v.rates.filter((p) => !p.none && p.rating !== "Poor");
+    const pins = v.rates.filter((p) => !p.none && p.rating !== "Poor"), { lake: lake2, bank: bank2, walk: walk2 } = v.best ? timesOn(d, m2.f.at) : v.r.h;
     return {
       sea: sea(v.r.wind, v.r.wave, v.t),
       on: v.top?.activity ?? "surf",
       parts: [
-        group("map", 0, 0, [rose(v.r.wind), part("beaches", `${pins.map((p) => p.activity + p.beach.name + p.rating)} ${JSON.stringify([v.r.h.lake, v.r.h.bank, v.r.h.walk])}`, () => beaches(pins, v.r.h))]),
+        group("map", 0, 0, [rose(v.r.wind), part("beaches", `${pins.map((p) => p.activity + p.beach.name + p.rating)} ${JSON.stringify([lake2, bank2, walk2])}`, () => beaches(pins, { lake: lake2, bank: bank2, walk: walk2 }))]),
         timePart(m2, v),
         headPart(m2, s2, v),
         titlePart(m2, v, note),
