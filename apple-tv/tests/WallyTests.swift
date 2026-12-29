@@ -47,6 +47,42 @@ final class WallyTests: XCTestCase {
         keep("Home screen, tomorrow, \(most) MB"); remote.press(.select); expect(app, "tomorrow", "Tomorrow")
     }
 
+    /// A trial: how the home screen turns the pictures, and which one it opens.
+    @MainActor func testTrial() throws {
+        let app = try open(), home = XCUIApplication(bundleIdentifier: "com.apple.HeadBoard"), icon = home.icons["Wally Weather"], began = Date()
+        var diary = ""
+        func note(_ text: String) { diary += String(format: "%6.2f  ", Date().timeIntervalSince(began)) + text + "\n" }
+        func tree(_ top: XCUIElementSnapshot) -> [XCUIElementSnapshot] { [top] + top.children.flatMap { tree($0) } }
+        func look(_ why: String) -> String { // the pictures from left to right, with the picked one starred, and the set each belongs to
+            guard let top = try? home.snapshot() else { note(why + ": nothing to see"); return "" }
+            let all = tree(top), cells = all.filter { $0.identifier == "BannerTopShelfCell" }.sorted { $0.frame.minX < $1.frame.minX }
+            let focus = all.last { $0.hasFocus }.map { "\($0.identifier) “\($0.label.prefix(12))”" } ?? "nothing"
+            note(why + ": " + cells.map { "\($0.hasFocus ? "*" : "")\($0.label.prefix(8))#\($0.label.components(separatedBy: " #").last?.prefix(4) ?? "") at \(Int($0.frame.minX))" }.joined(separator: " | ") + "; the remote is on \(focus)")
+            return cells.first { $0.hasFocus }?.label ?? ""
+        }
+        func looks(_ why: String, for seconds: TimeInterval, every gap: TimeInterval) { let end = Date().addingTimeInterval(seconds); while Date() < end { _ = look(why); wait(gap) } }
+        expect(app, "sail")
+        for (round, pause) in [14.0, 4, 6, 2, 8, 5].enumerated() {
+            remote.press(.home); note("ROUND \(round + 1), left the app"); wait(2); _ = look("home")
+            for _ in 0..<2 where !icon.hasFocus { remote.press(.down); wait(0.5) }
+            for _ in 0..<6 where !icon.hasFocus { remote.press(.left); wait(0.3) }
+            for _ in 0..<6 where !icon.hasFocus { remote.press(.right); wait(0.3) }
+            note("on the icon: \(icon.hasFocus)")
+            _ = home.cells.matching(identifier: "BannerTopShelfCell").firstMatch.waitForExistence(timeout: 40)
+            looks("unpicked", for: pause, every: 0.7)
+            remote.press(.up); note("UP"); looks("picked", for: round == 0 ? 20 : 2, every: 0.3)
+            for press in 1...(round == 0 ? 7 : 3) {
+                if round > 0, look("before").hasPrefix("Tomorrow") { break }
+                remote.press(.right); note("RIGHT \(press)"); looks("after right", for: 1.5, every: 0.1)
+            }
+            let was = look("last look"); remote.press(.select); note("SELECT on \(was.prefix(8))"); wait(4)
+            let today = app.descendants(matching: .any)["today"], tomorrow = app.descendants(matching: .any)["tomorrow"]
+            note("the app is \(app.state == .runningForeground ? "open" : "not open"), on \(today.hasFocus ? "today" : tomorrow.hasFocus ? "tomorrow" : "something else"): \(tomorrow.hasFocus == was.hasPrefix("Tomorrow") ? "right" : "WRONG")")
+            if app.state != .runningForeground { app.activate(); wait(2) }
+        }
+        let paper = XCTAttachment(string: diary); paper.name = "Trial"; paper.lifetime = .keepAlways; add(paper)
+    }
+
     /* ---------- Helpers ---------- */
     @MainActor private func open() throws -> XCUIApplication {
         continueAfterFailure = false
