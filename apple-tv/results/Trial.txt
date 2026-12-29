@@ -1,0 +1,293 @@
+  0.42  ROUND 1, left the app
+  2.55  home: Tomorrow#7552 at -1685 | 5:49 pm,#7552 at 90 | Tomorrow#7552 at 1865; the remote is on AppCell “Wally Weathe”
+  2.99  on the icon: true
+  4.07  unpicked: Tomorrow#7552 at -1685 | 5:49 pm,#7552 at 90 | Tomorrow#7552 at 1865; the remote is on AppCell “Wally Weathe”
+  4.82  unpicked: Tomorrow#7552 at -1685 | 5:49 pm,#7552 at 90 | Tomorrow#7552 at 1865; the remote is on AppCell “Wally Weathe”
+  5.56  unpicked: Tomorrow#7552 at -1685 | 5:49 pm,#7552 at 90 | Tomorrow#7552 at 1865; the remote is on AppCell “Wally Weathe”
+  6.35  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+  7.10  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+  7.88  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+  8.63  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+  9.40  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 10.21  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 10.99  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 11.80  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 12.57  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 13.32  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 14.08  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 14.86  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 15.63  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 16.49  unpicked: 5:50 pm,#7600 at -1685 | Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 17.26  unpicked: 5:50 pm,#7600 at -1685 | Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 18.02  unpicked: 5:50 pm,#7600 at -1685 | Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 19.01  UP
+ 19.19  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 19.55  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 19.91  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 20.28  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 20.63  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 20.98  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 21.33  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 21.69  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 22.06  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 22.42  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 22.78  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 23.16  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 23.55  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 23.93  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 24.30  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 24.68  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 25.04  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 25.43  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 25.79  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 26.14  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 26.51  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 26.88  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 27.23  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 27.58  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 27.94  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 28.31  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 28.67  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 29.01  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 29.38  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 29.73  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 30.08  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 30.45  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 30.84  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 31.23  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 31.62  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 32.01  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 32.39  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 32.76  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 33.14  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 33.54  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 33.93  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 34.32  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 34.70  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 35.09  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 35.46  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 35.84  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 36.19  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 36.54  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 36.92  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 37.29  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 37.66  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 38.05  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 38.43  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 38.81  picked: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 39.55  RIGHT 1
+ 39.76  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 39.99  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 40.19  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 40.39  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 40.62  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 40.80  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 41.02  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 41.35  RIGHT 2
+ 41.44  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 41.65  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 41.87  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 42.07  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 42.26  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 42.45  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 42.63  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 42.81  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 43.14  RIGHT 3
+ 43.24  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 43.45  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 43.62  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 43.88  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 44.04  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 44.20  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 44.39  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 44.55  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 44.87  RIGHT 4
+ 44.95  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 45.16  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 45.36  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 45.54  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 45.73  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 45.90  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 46.10  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 46.32  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 46.65  RIGHT 5
+ 46.77  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 46.96  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 47.18  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 47.36  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 47.52  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 47.67  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 47.83  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 48.00  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 48.16  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 48.49  RIGHT 6
+ 48.59  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 48.78  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 48.99  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 49.15  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 49.34  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 49.52  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 49.69  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 49.85  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 50.03  after right: 5:50 pm,#7600 at -1685 | *Tomorrow#7600 at 90 | 5:50 pm,#7600 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 50.35  RIGHT 7
+ 50.47  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 50.69  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 50.92  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 51.09  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 51.27  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 51.44  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 51.62  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 51.81  after right: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 51.98  last look: Tomorrow#7600 at -1685 | *5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 52.24  SELECT on 5:50 pm,
+ 56.31  the app is open, on today: right
+ 56.52  ROUND 2, left the app
+ 58.60  home: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 59.19  on the icon: true
+ 60.30  unpicked: Tomorrow#7600 at -1685 | 5:50 pm,#7600 at 90 | Tomorrow#7600 at 1865; the remote is on AppCell “Wally Weathe”
+ 61.08  unpicked: Tomorrow#7656 at -1685 | 5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on AppCell “Wally Weathe”
+ 61.84  unpicked: Tomorrow#7656 at -1685 | 5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on AppCell “Wally Weathe”
+ 62.60  unpicked: Tomorrow#7656 at -1685 | 5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on AppCell “Wally Weathe”
+ 63.35  unpicked: Tomorrow#7656 at -1685 | 5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on AppCell “Wally Weathe”
+ 64.11  unpicked: Tomorrow#7656 at -1685 | 5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on AppCell “Wally Weathe”
+ 65.04  UP
+ 65.21  picked: Tomorrow#7656 at -1685 | *5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 65.63  picked: Tomorrow#7656 at -1685 | *5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 66.00  picked: Tomorrow#7656 at -1685 | *5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 66.38  picked: Tomorrow#7656 at -1685 | *5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 66.73  picked: Tomorrow#7656 at -1685 | *5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 67.11  picked: Tomorrow#7656 at -1685 | *5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 67.49  before: Tomorrow#7656 at -1685 | *5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on BannerTopShelfCell “5:50 pm, Goo”
+ 67.71  RIGHT 1
+ 68.08  after right: 5:50 pm,#7656 at -1685 | *Tomorrow#7656 at 90 | 5:50 pm,#7656 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 68.35  after right: 5:50 pm,#7656 at -1685 | *Tomorrow#7656 at 90 | 5:50 pm,#7656 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 68.55  after right: 5:50 pm,#7656 at -1685 | *Tomorrow#7656 at 90 | 5:50 pm,#7656 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 68.74  after right: 5:50 pm,#7656 at -1685 | *Tomorrow#7656 at 90 | 5:50 pm,#7656 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 68.91  after right: 5:50 pm,#7656 at -1685 | *Tomorrow#7656 at 90 | 5:50 pm,#7656 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 69.08  after right: 5:50 pm,#7656 at -1685 | *Tomorrow#7656 at 90 | 5:50 pm,#7656 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 69.26  after right: 5:50 pm,#7656 at -1685 | *Tomorrow#7656 at 90 | 5:50 pm,#7656 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 69.43  before: 5:50 pm,#7656 at -1685 | *Tomorrow#7656 at 90 | 5:50 pm,#7656 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 69.50  last look: 5:50 pm,#7656 at -1685 | *Tomorrow#7656 at 90 | 5:50 pm,#7656 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 69.72  SELECT on Tomorrow
+ 73.81  the app is open, on tomorrow: right
+ 74.05  ROUND 3, left the app
+ 76.16  home: Tomorrow#7656 at -1685 | 5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on AppCell “Wally Weathe”
+ 76.92  on the icon: true
+ 78.11  unpicked: Tomorrow#7656 at -1685 | 5:50 pm,#7656 at 90 | Tomorrow#7656 at 1865; the remote is on AppCell “Wally Weathe”
+ 78.97  unpicked: Tomorrow#7674 at -1685 | 5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on AppCell “Wally Weathe”
+ 79.74  unpicked: Tomorrow#7674 at -1685 | 5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on AppCell “Wally Weathe”
+ 80.53  unpicked: Tomorrow#7674 at -1685 | 5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on AppCell “Wally Weathe”
+ 81.31  unpicked: Tomorrow#7674 at -1685 | 5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on AppCell “Wally Weathe”
+ 82.08  unpicked: Tomorrow#7674 at -1685 | 5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on AppCell “Wally Weathe”
+ 82.83  unpicked: Tomorrow#7674 at -1685 | 5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on AppCell “Wally Weathe”
+ 83.59  unpicked: Tomorrow#7674 at -1685 | 5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on AppCell “Wally Weathe”
+ 84.53  UP
+ 84.78  picked: Tomorrow#7674 at -1685 | *5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+ 85.17  picked: Tomorrow#7674 at -1685 | *5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+ 85.56  picked: Tomorrow#7674 at -1685 | *5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+ 85.97  picked: Tomorrow#7674 at -1685 | *5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+ 86.33  picked: Tomorrow#7674 at -1685 | *5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+ 86.69  before: Tomorrow#7674 at -1685 | *5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+ 86.91  RIGHT 1
+ 87.17  after right: 5:51 pm,#7674 at -1685 | *Tomorrow#7674 at 90 | 5:51 pm,#7674 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 87.59  after right: 5:51 pm,#7674 at -1685 | *Tomorrow#7674 at 90 | 5:51 pm,#7674 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 87.75  after right: 5:51 pm,#7674 at -1685 | *Tomorrow#7674 at 90 | 5:51 pm,#7674 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 87.90  after right: 5:51 pm,#7674 at -1685 | *Tomorrow#7674 at 90 | 5:51 pm,#7674 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 88.06  after right: 5:51 pm,#7674 at -1685 | *Tomorrow#7674 at 90 | 5:51 pm,#7674 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 88.22  after right: 5:51 pm,#7674 at -1685 | *Tomorrow#7674 at 90 | 5:51 pm,#7674 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 88.39  after right: 5:51 pm,#7674 at -1685 | *Tomorrow#7674 at 90 | 5:51 pm,#7674 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 88.58  before: 5:51 pm,#7674 at -1685 | *Tomorrow#7674 at 90 | 5:51 pm,#7674 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 88.64  last look: 5:51 pm,#7674 at -1685 | *Tomorrow#7674 at 90 | 5:51 pm,#7674 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+ 88.86  SELECT on Tomorrow
+ 92.93  the app is open, on tomorrow: right
+ 93.15  ROUND 4, left the app
+ 95.20  home: Tomorrow#7674 at -1685 | 5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on AppCell “Wally Weathe”
+ 95.64  on the icon: true
+ 96.79  unpicked: Tomorrow#7674 at -1685 | 5:51 pm,#7674 at 90 | Tomorrow#7674 at 1865; the remote is on AppCell “Wally Weathe”
+ 97.65  unpicked: Tomorrow#7693 at -1685 | 5:51 pm,#7693 at 90 | Tomorrow#7693 at 1865; the remote is on AppCell “Wally Weathe”
+ 98.41  unpicked: Tomorrow#7693 at -1685 | 5:51 pm,#7693 at 90 | Tomorrow#7693 at 1865; the remote is on AppCell “Wally Weathe”
+ 99.34  UP
+ 99.45  picked: Tomorrow#7693 at -1685 | *5:51 pm,#7693 at 90 | Tomorrow#7693 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+ 99.87  picked: Tomorrow#7693 at -1685 | *5:51 pm,#7693 at 90 | Tomorrow#7693 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+100.25  picked: Tomorrow#7693 at -1685 | *5:51 pm,#7693 at 90 | Tomorrow#7693 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+100.62  picked: Tomorrow#7693 at -1685 | *5:51 pm,#7693 at 90 | Tomorrow#7693 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+101.01  picked: Tomorrow#7693 at -1685 | *5:51 pm,#7693 at 90 | Tomorrow#7693 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+101.37  picked: Tomorrow#7693 at -1685 | *5:51 pm,#7693 at 90 | Tomorrow#7693 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+101.78  before: Tomorrow#7693 at -1685 | *5:51 pm,#7693 at 90 | Tomorrow#7693 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+102.00  RIGHT 1
+102.09  after right: 5:51 pm,#7693 at -1685 | *Tomorrow#7693 at 90 | 5:51 pm,#7693 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+102.37  after right: 5:51 pm,#7693 at -1685 | *Tomorrow#7693 at 90 | 5:51 pm,#7693 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+102.57  after right: 5:51 pm,#7693 at -1685 | *Tomorrow#7693 at 90 | 5:51 pm,#7693 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+102.74  after right: 5:51 pm,#7693 at -1685 | *Tomorrow#7693 at 90 | 5:51 pm,#7693 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+102.90  after right: 5:51 pm,#7693 at -1685 | *Tomorrow#7693 at 90 | 5:51 pm,#7693 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+103.08  after right: 5:51 pm,#7693 at -1685 | *Tomorrow#7693 at 90 | 5:51 pm,#7693 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+103.26  after right: 5:51 pm,#7693 at -1685 | *Tomorrow#7693 at 90 | 5:51 pm,#7693 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+103.43  after right: 5:51 pm,#7693 at -1685 | *Tomorrow#7693 at 90 | 5:51 pm,#7693 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+103.58  before: 5:51 pm,#7693 at -1685 | *Tomorrow#7693 at 90 | 5:51 pm,#7693 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+103.64  last look: 5:51 pm,#7693 at -1685 | *Tomorrow#7693 at 90 | 5:51 pm,#7693 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+103.86  SELECT on Tomorrow
+107.94  the app is open, on tomorrow: right
+108.15  ROUND 5, left the app
+110.22  home: Tomorrow#7693 at -1685 | 5:51 pm,#7693 at 90 | Tomorrow#7693 at 1865; the remote is on AppCell “Wally Weathe”
+110.68  on the icon: true
+111.84  unpicked: Tomorrow#7693 at -1685 | 5:51 pm,#7693 at 90 | Tomorrow#7693 at 1865; the remote is on AppCell “Wally Weathe”
+112.63  unpicked: Tomorrow#7707 at -1685 | 5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on AppCell “Wally Weathe”
+113.41  unpicked: Tomorrow#7707 at -1685 | 5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on AppCell “Wally Weathe”
+114.20  unpicked: Tomorrow#7707 at -1685 | 5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on AppCell “Wally Weathe”
+114.95  unpicked: Tomorrow#7707 at -1685 | 5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on AppCell “Wally Weathe”
+115.71  unpicked: Tomorrow#7707 at -1685 | 5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on AppCell “Wally Weathe”
+116.47  unpicked: Tomorrow#7707 at -1685 | 5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on AppCell “Wally Weathe”
+117.24  unpicked: Tomorrow#7707 at -1685 | 5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on AppCell “Wally Weathe”
+118.00  unpicked: Tomorrow#7707 at -1685 | 5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on AppCell “Wally Weathe”
+118.76  unpicked: Tomorrow#7707 at -1685 | 5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on AppCell “Wally Weathe”
+119.51  unpicked: Tomorrow#7707 at -1685 | 5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on AppCell “Wally Weathe”
+120.44  UP
+120.59  picked: Tomorrow#7707 at -1685 | *5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+120.94  picked: Tomorrow#7707 at -1685 | *5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+121.33  picked: Tomorrow#7707 at -1685 | *5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+121.72  picked: Tomorrow#7707 at -1685 | *5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+122.09  picked: Tomorrow#7707 at -1685 | *5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+122.46  picked: Tomorrow#7707 at -1685 | *5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+123.01  before: Tomorrow#7707 at -1685 | *5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on BannerTopShelfCell “5:51 pm, Goo”
+123.24  RIGHT 1
+123.34  after right: 5:51 pm,#7707 at -1685 | *Tomorrow#7707 at 90 | 5:51 pm,#7707 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+123.59  after right: 5:51 pm,#7707 at -1685 | *Tomorrow#7707 at 90 | 5:51 pm,#7707 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+123.83  after right: 5:51 pm,#7707 at -1685 | *Tomorrow#7707 at 90 | 5:51 pm,#7707 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+124.07  after right: 5:51 pm,#7707 at -1685 | *Tomorrow#7707 at 90 | 5:51 pm,#7707 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+124.28  after right: 5:51 pm,#7707 at -1685 | *Tomorrow#7707 at 90 | 5:51 pm,#7707 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+124.48  after right: 5:51 pm,#7707 at -1685 | *Tomorrow#7707 at 90 | 5:51 pm,#7707 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+124.68  after right: 5:51 pm,#7707 at -1685 | *Tomorrow#7707 at 90 | 5:51 pm,#7707 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+124.87  before: 5:51 pm,#7707 at -1685 | *Tomorrow#7707 at 90 | 5:51 pm,#7707 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+124.94  last look: 5:51 pm,#7707 at -1685 | *Tomorrow#7707 at 90 | 5:51 pm,#7707 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+125.18  SELECT on Tomorrow
+129.25  the app is open, on tomorrow: right
+129.47  ROUND 6, left the app
+131.54  home: Tomorrow#7707 at -1685 | 5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on AppCell “Wally Weathe”
+132.05  on the icon: true
+133.16  unpicked: Tomorrow#7707 at -1685 | 5:51 pm,#7707 at 90 | Tomorrow#7707 at 1865; the remote is on AppCell “Wally Weathe”
+133.93  unpicked: Tomorrow#7729 at -1685 | 5:52 pm,#7729 at 90 | Tomorrow#7729 at 1865; the remote is on AppCell “Wally Weathe”
+134.69  unpicked: Tomorrow#7729 at -1685 | 5:52 pm,#7729 at 90 | Tomorrow#7729 at 1865; the remote is on AppCell “Wally Weathe”
+135.45  unpicked: Tomorrow#7729 at -1685 | 5:52 pm,#7729 at 90 | Tomorrow#7729 at 1865; the remote is on AppCell “Wally Weathe”
+136.23  unpicked: Tomorrow#7729 at -1685 | 5:52 pm,#7729 at 90 | Tomorrow#7729 at 1865; the remote is on AppCell “Wally Weathe”
+136.99  unpicked: Tomorrow#7729 at -1685 | 5:52 pm,#7729 at 90 | Tomorrow#7729 at 1865; the remote is on AppCell “Wally Weathe”
+137.75  unpicked: Tomorrow#7729 at -1685 | 5:52 pm,#7729 at 90 | Tomorrow#7729 at 1865; the remote is on AppCell “Wally Weathe”
+138.68  UP
+138.88  picked: Tomorrow#7729 at -1685 | *5:52 pm,#7729 at 90 | Tomorrow#7729 at 1865; the remote is on BannerTopShelfCell “5:52 pm, Goo”
+139.27  picked: Tomorrow#7729 at -1685 | *5:52 pm,#7729 at 90 | Tomorrow#7729 at 1865; the remote is on BannerTopShelfCell “5:52 pm, Goo”
+139.64  picked: Tomorrow#7729 at -1685 | *5:52 pm,#7729 at 90 | Tomorrow#7729 at 1865; the remote is on BannerTopShelfCell “5:52 pm, Goo”
+140.06  picked: Tomorrow#7729 at -1685 | *5:52 pm,#7729 at 90 | Tomorrow#7729 at 1865; the remote is on BannerTopShelfCell “5:52 pm, Goo”
+140.43  picked: Tomorrow#7729 at -1685 | *5:52 pm,#7729 at 90 | Tomorrow#7729 at 1865; the remote is on BannerTopShelfCell “5:52 pm, Goo”
+140.81  before: Tomorrow#7729 at -1685 | *5:52 pm,#7729 at 90 | Tomorrow#7729 at 1865; the remote is on BannerTopShelfCell “5:52 pm, Goo”
+141.04  RIGHT 1
+141.31  after right: 5:52 pm,#7729 at -1685 | *Tomorrow#7729 at 90 | 5:52 pm,#7729 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+141.55  after right: 5:52 pm,#7729 at -1685 | *Tomorrow#7729 at 90 | 5:52 pm,#7729 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+141.76  after right: 5:52 pm,#7729 at -1685 | *Tomorrow#7729 at 90 | 5:52 pm,#7729 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+141.96  after right: 5:52 pm,#7729 at -1685 | *Tomorrow#7729 at 90 | 5:52 pm,#7729 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+142.16  after right: 5:52 pm,#7729 at -1685 | *Tomorrow#7729 at 90 | 5:52 pm,#7729 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+142.41  after right: 5:52 pm,#7729 at -1685 | *Tomorrow#7729 at 90 | 5:52 pm,#7729 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+142.63  after right: 5:52 pm,#7729 at -1685 | *Tomorrow#7729 at 90 | 5:52 pm,#7729 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+142.82  before: 5:52 pm,#7729 at -1685 | *Tomorrow#7729 at 90 | 5:52 pm,#7729 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+142.91  last look: 5:52 pm,#7729 at -1685 | *Tomorrow#7729 at 90 | 5:52 pm,#7729 at 1865; the remote is on BannerTopShelfCell “Tomorrow, 5 ”
+143.16  SELECT on Tomorrow
+147.36  the app is open, on tomorrow: right
