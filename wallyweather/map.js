@@ -5,12 +5,12 @@ import { relation } from './rules.js';
 import { activityIcon } from './action.js';
 import { swell } from './swell.js';
 import { clouds } from './clouds.js';
+import { arrange, timed } from './names.js';
 import { at12, compass, speed, unit, breeze } from './format.js';
 
 const PHOTO = { west: -2700, east: 4500, north: -9000, south: 7400 }; // what it covers, in metres, as in tools/make_photo.py
 const R = 4.6;                         // the compass, in rem
 const SHORE = { onshore: 'onshore', offshore: 'offshore', cross: 'cross-shore' };
-const LEFT = ['Wurtulla Beach', 'Currimundi Lake', 'Currimundi Beach', 'Dicky Beach', 'Moffat Beach']; // names that would rather sit to the left of their beach
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const { sin, cos, abs, min, max, PI } = Math, pen = document.createElement('canvas').getContext('2d');
 const long = (text, size, weight) => { pen.font = `${weight} ${size * 10}px Barlow`; return pen.measureText(text).width / 10; }; // how wide words are, in rem
@@ -32,54 +32,15 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
       <text class="breeze" y="${(R + 2) * rem}"></text><text class="source" y="${(R + 3.25) * rem}"></text></g><g class="names"></g>`;
   }
 
-  // Finds each name a clear spot: beside its beach, a little higher or lower, or right above or below. Off the pins, the compass, the other
-  // names and the words around the map. In rem.
+  // Where the names go: off the compass, the cloud button, and the words above and below the map.
   let kept = {};
-  function arrange(list) {
-    const key = [button.offsetWidth, ...list.flatMap(({ n, say }) => [n, say])].join('|');
+  function place(list) {
+    const key = [button.offsetWidth, ...list.flatMap(({ n, say }) => [n, say])].join('|'), [cx, cy] = rose.map(v => v / rem);
     if (kept.key === key) return kept.spots; // nothing has changed
-    const sum = (l, f) => l.reduce((s, v) => s + f(v), 0);
-    const hit = (a, b) => max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1])), [cx, cy] = rose.map(v => v / rem);
-    room = button.offsetWidth; // for the cloud button, which grows once it's on
+    room = button.offsetWidth; // the cloud button grows once it's on
     const taken = [[cx - R, cy - R - .7, cx + R + .9, cy + 3.4], [cx - 3.4, cy + 3.4, cx + 3.4, cy + R + 1], [cx - 4.3, cy + R + 1, cx + 4.3, cy + R + 3.6], [(edge - room) / rem - 1.8, low - button.offsetHeight / rem - .4, W / rem, low], [0, 0, W / rem, over]];
-    const options = list.map(({ b, n, say }) => {
-      const x = X(b.x) / rem, y = Y(b.y) / rem, words = max(long(b.name, 1.05, 600), long(say, .95, 500)), more = 2.3 * max(0, n - 1), near = (n ? 1.6 : .8) + more, r = n ? 1.36 : .45, deep = say ? .2 : .75;
-      const choice = (side, tx, ty, anchor, cost, named = side) => { // `side` is where the pins go, `named` the name, and `ty` its first line's foot
-        const from = tx - words * { start: 0, middle: .5, end: 1 }[anchor], name = [from, ty - .85, from + words, ty + (say ? 1.3 : .25)], pin = [min(x, x + side * more) - r, y - r, max(x, x + side * more) + r, y + r];
-        const off = max(0, .6 - from) + max(0, from + words + .6 - edge / rem) + max(0, name[3] - low);
-        return { b, n, say, x, y, tx, ty, anchor, side, boxes: [name, pin], cost: cost + (named < 0 === LEFT.includes(b.name) ? 0 : .8) + 20 * off + 9 * sum(taken, t => hit(name, t)) };
-      };
-      return [1, -1].flatMap(side => [
-        ...[0, -.85, .85].map(shift => choice(side, x + side * near, y + shift + (say ? -.12 : .32), side > 0 ? 'start' : 'end', abs(shift) / 2)),
-        choice(side, x + side * more / 2, y - r - 1.35 + deep * .5, 'middle', .7), choice(side, x + side * more / 2, y + r + .95, 'middle', .75),
-        ...n > 1 ? [0, -.85, .85].map(shift => choice(side, x - side * 1.6, y + shift + (say ? -.12 : .32), side < 0 ? 'start' : 'end', .4 + abs(shift) / 2, -side)) : [], // the name one way and the pins the other
-      ]).sort((a, b) => a.cost - b.cost);
-    }).sort((a, b) => b[0].cost - a[0].cost); // the hardest to place goes first
-    const touch = (o, p) => 9 * sum(o.boxes, a => sum(p.boxes, b => hit(a, b))), clash = options.map((l, i) => options.map((m, j) => j <= i ? null : l.map(o => m.map(p => touch(o, p)))));
-    const cost = (i, a, j, b) => i < j ? clash[i][j][a][b] : clash[j][i][b][a], meet = (i, j) => clash[min(i, j)][max(i, j)].some(l => l.some(v => v));
-    // Only neighbours get in each other's way, so it finds the best mix for each cluster of names on its own.
-    const clusters = options.reduce((all, _, i) => { const by = all.filter(g => g.some(j => meet(i, j))); return [...all.filter(g => !by.includes(g)), [...by.flat(), i]]; }, []), mix = [];
-    for (const g of clusters) {
-      let best = { cost: Infinity }, tries = 4000; // the first few hundred nearly always have it
-      (function seek(n, chosen, sofar, left) { // `left` is what each choice would cost the names still to place, clashes and all
-        if (!left.length) { best = { chosen, cost: sofar }; return; }
-        const [here, ...later] = left;
-        for (const k of here.map((_, k) => k).sort((a, b) => here[a] - here[b])) { // tries the likely ones first, and gives up on any mix that can't win
-          if (tries-- < 0 && best.chosen) return;
-          const now = sofar + here[k], next = later.map((l, j) => l.map((v, m) => v + cost(g[n], k, g[n + 1 + j], m)));
-          if (now + sum(next, l => min(...l)) < best.cost - 1e-6) seek(n + 1, [...chosen, k], now, next);
-        }
-      })(0, [], 0, g.map(i => options[i].map(o => o.cost)));
-      best.chosen.forEach((k, n) => { mix[g[n]] = options[g[n]][k]; });
-    }
-    // Then it eases them apart: any name with a roomier spot takes it.
-    const close = (o, p) => { const [a, b, c, d] = o.boxes[0]; return .4 * hit([a, b - .5, c, d + .5], p.boxes[0]); };
-    for (let n = 0; n < 4; n++) options.forEach((l, i) => {
-      const price = o => o.cost + mix.reduce((s, p, j) => j === i ? s : s + touch(o, p) + close(o, p), 0);
-      mix[i] = l.map(o => [price(o), o]).reduce((a, b) => b[0] < a[0] - 1e-6 ? b : a, [price(mix[i]), mix[i]])[1];
-    });
-    kept = { key, spots: mix };
-    return mix;
+    kept = { key, spots: arrange(list.map(o => ({ ...o, x: X(o.b.x) / rem, y: Y(o.b.y) / rem, long: max(long(o.b.name, 1.05, 600), long(o.say, .95, 500)) })), { taken, first: .6, last: edge / rem - .6, low, disc: { reach: 1.36, step: 2.3, gap: 1.6 } }) };
+    return kept.spots;
   }
 
   function draw(next) {
@@ -97,9 +58,8 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
 
     const busy = new Map();
     for (const p of s.pins ?? []) if (p.beach.x != null) busy.set(p.beach.name, [...(busy.get(p.beach.name) ?? []), p]);
-    const fill = s.lake && (s.lake.on ? `filling until ${at12(s.lake.to)}` : `fills from ${at12(s.lake.from)}`), isle = s.bank && (s.bank.on ? `until ${at12(s.bank.to)}` : `from ${at12(s.bank.from)}`), dogs = s.walk && `dog walk ${s.walk.on ? `until ${at12(s.walk.to)}` : `from ${at12(s.walk.from)}`}`;
-    const shore = b => b.lake ? fill ?? '' : b.bank ? isle ?? '' : b.dogs && dogs ? dogs : still || w.dir == null ? '' : SHORE[relation(w.dir, b.faces)], spots = arrange(BEACHES.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) })));
-    marks.querySelector('.names').innerHTML = spots.map(({ b, n, say, x, y, tx, ty, anchor }) => `${n ? '' : `<circle class="spot" cx="${x * rem}" cy="${y * rem}" r="${.4 * rem}"/>`}<text x="${tx * rem}" y="${ty * rem}" text-anchor="${anchor}">${b.name}<tspan class="say" x="${tx * rem}" dy="1.1em">${say}</tspan></text>`).join('');
+    const shore = b => timed(b, s) || (b.lake || b.bank || still || w.dir == null ? '' : SHORE[relation(w.dir, b.faces)]), spots = place(BEACHES.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) })));
+    marks.querySelector('.names').innerHTML = spots.map(({ b, n, say, x, y, tx, ty, a }) => `${n ? '' : `<circle class="spot" cx="${x * rem}" cy="${y * rem}" r="${.4 * rem}"/>`}<text x="${tx * rem}" y="${ty * rem}" text-anchor="${['start', 'middle', 'end'][2 * a]}">${b.name}<tspan class="say" x="${tx * rem}" dy="1.1em">${say}</tspan></text>`).join('');
     marks.setAttribute('aria-label', `Satellite photo of Caloundra${cloudy ? ', with the last 40 minutes of cloud moving over it' : ''}.${w ? ` Wind ${speed(w.speed)} ${unit()} ${compass(w.dir)}, ${breeze(w.speed).toLowerCase()}.` : ''} ${BEACHES.map(b => `${b.name} ${shore(b)}`.trim()).join(', ')}.`);
     const html = spots.flatMap(({ b, x, y, side }) => (busy.get(b.name) ?? []).map((p, i) => `<span class="disc ${p.rating.toLowerCase()}" style="left:${(x + side * i * 2.3) * rem}px;top:${y * rem}px">${activityIcon(p.activity)}</span>`)).join('');
     if (pins.dataset.now !== html) { pins.innerHTML = html; pins.dataset.now = html; }

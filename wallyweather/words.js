@@ -44,6 +44,7 @@ export function coverUp(t, at) {
 // What to do, and where: "Surf", "at", "Dicky Beach".
 const DO = { surf: ['Surf', 'at'], swim: ['Swim', 'at'], paddle: ['Paddle', 'to', 'Bribie Island'], sail: ['Sail', 'at'], bank: ['Sandbank', '', 'off Golden Beach'], pool: ['Pool', '', 'at the resort'] };
 export const outing = s => { const [what, link, where = s.beach?.name] = DO[s.activity]; return where ? [s.beach?.bank ? s.beach.name : what, link, where] : [what, '', '']; };
+export const trip = s => `${s.rating} ${{ bank: 'sandbank trip', pool: 'pool swim' }[s.activity] ?? s.activity}`; // "Great sail"
 const SHORE = { onshore: 'Onshore', offshore: 'Offshore', cross: 'Cross-shore' };
 const windOf = steps => {
   const [low, high] = [Math.min(...steps.map(h => h.speed)), Math.max(...steps.map(h => h.speed))], [a, b] = [low, high].map(speed);

@@ -1,0 +1,57 @@
+// Finds each beach's name a clear spot on the map. Everything here is in rem, across and down the map.
+import { at12 } from './format.js';
+
+const LEFT = ['Wurtulla Beach', 'Currimundi Lake', 'Currimundi Beach', 'Dicky Beach', 'Moffat Beach']; // names that would rather sit to the left of their beach
+const { abs, min, max } = Math, sum = (l, f) => l.reduce((s, v) => s + f(v), 0);
+const hit = (a, b) => max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1])); // how much two boxes overlap. Each is [left, top, right, bottom]
+
+// What to say under the names of the places that go by the tide.
+const TIMES = { lake: ['filling until', 'fills from'], bank: ['until', 'from'], walk: ['dog walk until', 'dog walk from'] };
+export function timed(b, now) {
+  const k = b.lake ? 'lake' : b.bank ? 'bank' : b.dogs ? 'walk' : '', s = now[k];
+  return !s ? '' : s.on ? `${TIMES[k][0]} ${at12(s.to)}` : `${TIMES[k][1]} ${at12(s.from)}`;
+}
+
+// A name can go beside its beach, a little higher or lower, or right above or below: off the pins, the other names and whatever is in `taken`.
+// `list` has a beach (`b`) with where it is (`x`, `y`), how many pins it has (`n`), what goes under its name (`say`) and how wide its words are (`long`).
+// `first`, `last` and `low` are where names can start, end and finish, `disc` is a pin: its reach, the step to the next one and the gap to a name,
+// and `shifts` how far up or down a name can go beside its beach.
+export function arrange(list, { taken, first, last, low, disc: { reach, step, gap }, shifts = [0, -.85, .85] }) {
+  const options = list.map(o => {
+    const { b, n, say, long, x, y } = o, more = step * max(0, n - 1), near = (n ? gap : .8) + more, r = n ? reach : .45, deep = say ? .2 : .75;
+    const choice = (side, tx, ty, a, cost, named = side) => { // `side` is where the pins go, `named` the name, `ty` its first line's foot, and `a` where `tx` falls along it
+      const from = tx - long * a, name = [from, ty - .85, from + long, ty + (say ? 1.3 : .25)], pin = [min(x, x + side * more) - r, y - r, max(x, x + side * more) + r, y + r];
+      const off = max(0, first - from) + max(0, from + long - last) + max(0, name[3] - low);
+      return { ...o, tx, ty, a, side, boxes: [name, pin], cost: cost + (named < 0 === LEFT.includes(b.name) ? 0 : .8) + 20 * off + 9 * sum(taken, t => hit(name, t)) };
+    };
+    return [1, -1].flatMap(side => [
+      ...shifts.map(shift => choice(side, x + side * near, y + shift + (say ? -.12 : .32), side > 0 ? 0 : 1, abs(shift) / 2)),
+      choice(side, x + side * more / 2, y - r - 1.35 + deep * .5, .5, .7), choice(side, x + side * more / 2, y + r + .95, .5, .75),
+      ...n > 1 ? shifts.map(shift => choice(side, x - side * gap, y + shift + (say ? -.12 : .32), side < 0 ? 0 : 1, .4 + abs(shift) / 2, -side)) : [], // the name one way and the pins the other
+    ]).sort((a, b) => a.cost - b.cost);
+  }).sort((a, b) => b[0].cost - a[0].cost); // the hardest to place goes first
+  const touch = (o, p) => 9 * sum(o.boxes, a => sum(p.boxes, b => hit(a, b))), clash = options.map((l, i) => options.map((m, j) => j <= i ? null : l.map(o => m.map(p => touch(o, p)))));
+  const cost = (i, a, j, b) => i < j ? clash[i][j][a][b] : clash[j][i][b][a], meet = (i, j) => clash[min(i, j)][max(i, j)].some(l => l.some(v => v));
+  // Only neighbours get in each other's way, so it finds the best mix for each cluster of names on its own.
+  const clusters = options.reduce((all, _, i) => { const by = all.filter(g => g.some(j => meet(i, j))); return [...all.filter(g => !by.includes(g)), [...by.flat(), i]]; }, []), mix = [];
+  for (const g of clusters) {
+    let best = { cost: Infinity }, tries = 4000; // the first few hundred nearly always have it
+    (function seek(n, chosen, sofar, left) { // `left` is what each choice would cost the names still to place, clashes and all
+      if (!left.length) { best = { chosen, cost: sofar }; return; }
+      const [here, ...later] = left;
+      for (const k of here.map((_, k) => k).sort((a, b) => here[a] - here[b])) { // tries the likely ones first, and gives up on any mix that can't win
+        if (tries-- < 0 && best.chosen) return;
+        const now = sofar + here[k], next = later.map((l, j) => l.map((v, m) => v + cost(g[n], k, g[n + 1 + j], m)));
+        if (now + sum(next, l => min(...l)) < best.cost - 1e-6) seek(n + 1, [...chosen, k], now, next);
+      }
+    })(0, [], 0, g.map(i => options[i].map(o => o.cost)));
+    best.chosen.forEach((k, n) => { mix[g[n]] = options[g[n]][k]; });
+  }
+  // Then it eases them apart: any name with a roomier spot takes it.
+  const close = (o, p) => { const [a, b, c, d] = o.boxes[0]; return .4 * hit([a, b - .5, c, d + .5], p.boxes[0]); };
+  for (let n = 0; n < 4; n++) options.forEach((l, i) => {
+    const price = o => o.cost + mix.reduce((s, p, j) => j === i ? s : s + touch(o, p) + close(o, p), 0);
+    mix[i] = l.map(o => [price(o), o]).reduce((a, b) => b[0] < a[0] - 1e-6 ? b : a, [price(mix[i]), mix[i]])[1];
+  });
+  return mix;
+}

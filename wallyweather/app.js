@@ -1,10 +1,11 @@
 import { loadWeather, loadWind, loadRain, loadAirport, loadMonth, loadSea, loadBuoy, loadGauge } from './data.js';
 import { BEACHES } from './beaches.js';
-import { loadTide, settle } from './tide.js';
-import { build, nearest, peak, reading, asHour } from './local.js';
-import { sun, moon, moonAt, sunHeight, cloudCode } from './model.js';
-import { plan, rate } from './rules.js';
-import { describe, because, atOnce, whyNot, uvBand, coverUp, outing } from './words.js';
+import { loadTide } from './tide.js';
+import { outlook } from './outlook.js';
+import { nearest, reading, asHour } from './local.js';
+import { sun, moonAt, sunHeight, cloudCode } from './model.js';
+import { rate } from './rules.js';
+import { because, atOnce, whyNot, uvBand, coverUp, outing, trip } from './words.js';
 import { seaside } from './map.js';
 import { board } from './board.js';
 import { weatherIcon, skyName, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, glowIcon, controlIcon } from './icons.js';
@@ -90,19 +91,10 @@ const soon = () => { queued ??= setTimeout(() => { queued = null; draw(); }, 60)
 /* ---------- Everything worked out from the feeds ---------- */
 // A day's golden and blue hours, in order.
 const glow = ({ first, last, golden: [[a, b], [c, d]] }) => [['Blue', first, a], ['Golden', a, b], ['Golden', c, d], ['Blue', d, last]];
-let m = null, tideKey = [], tide = null, cursor = null, day = 0; // the day on show: 0 today, 1 tomorrow
+let m = null, cursor = null, day = 0; // the day on show: 0 today, 1 tomorrow
 function think() {
-  const t = now(), t0 = midnight(t);
-  if (data.tide && (tideKey[0] !== data.tide || tideKey[1] !== data.gauge)) { tide = settle(data.tide, data.gauge); tideKey = [data.tide, data.gauge]; }
-  const f = build(data, tide, t, t0 - 3 * HOUR, t0 + 51 * HOUR);
-  const days = [t0, t0 + DAY].map(start => ({ start, ...sun(start), moon: moon(start) }));
-  for (const d of days) {
-    const sea = f.hours.filter(h => h.wave != null && h.t >= d.start + 5 * HOUR && h.t <= d.start + 18 * HOUR);
-    Object.assign(d, { peak: peak(d, f.hours, data.airport), words: describe(d, f.hours, t), wave: sea.length ? sea.reduce((s, h) => s + h.wave, 0) / sea.length : null });
-  }
-  const plans = days.map(d => plan(d, f.at, BEACHES, t)), glows = [0, 1, 2].flatMap(i => glow(sun(t0 + i * DAY)));
-  const next = tide?.turns.find(e => e.t > t);
-  return { t0, now: t, f, days, day, plans, glows, tide, airport: data.airport, buoy: data.buoy, cursor, rising: next?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
+  const o = outlook(data, now()), glows = [0, 1, 2].flatMap(i => glow(sun(o.t0 + i * DAY)));
+  return { ...o, day, glows, cursor, rising: o.tide?.turns.find(e => e.t > o.now)?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
 }
 // Leaves things be when nothing changed, so icons keep moving smoothly.
 const fill = (id, html) => { const e = $(id); if (e.was !== html) e.innerHTML = e.was = html; };
@@ -146,7 +138,7 @@ const fact = (icon, text, name) => `<li title="${name}">${icon}<span class="unse
 const when = p => p.from <= m.now ? `Now to ${at12(p.to)}` : span(p.from, p.to);
 // How each activity rates at the moment in view. After dark that's the next sunrise. Tomorrow shows each at its best until you point at an hour.
 const ACTIVITIES = ['surf', 'swim', 'paddle', 'sail', 'bank', 'pool'];
-$('rates').innerHTML = ACTIVITIES.map(a => `<li><span class="disc">${activityIcon(a)}</span><b class="name"><span class="do"></span> <span class="at"><i></i> <span></span></span></b><span class="why"></span><span class="few" aria-hidden="true"></span><b class="when"></b><b class="tag"></b></li>`).join('');
+$('rates').innerHTML = ACTIVITIES.map(a => `<li><span class="disc">${activityIcon(a)}</span><b class="name"><span class="do"></span> <span class="at"><i></i> <span></span></span></b><span class="why"></span><span class="few"></span><b class="when"></b><b class="tag"></b></li>`).join('');
 function drawRates() {
   const [a, b] = m.days, night = m.now < a.first ? a.rise : m.now > a.set ? b.rise : null, best = day && cursor == null, t = cursor ?? night ?? m.now;
   const on = m.days.findLast(d => t >= d.start), all = best ? m.plans[1] : rate(asHour(reading(m, cursor ?? night)), on, BEACHES), rows = ACTIVITIES.map(k => all.find(p => p.activity === k));
@@ -178,7 +170,7 @@ function drawDay() {
   fill('other', `<span class="head">${i ? '' : controlIcon('back')}<b class="title"><span class="unseen">Show </span>${dayName(i)}</b>${i ? controlIcon('next') : ''}</span>
     ${v.code == null ? '' : `${weatherIcon(v.code, !v.night)}<span class="temps"><b>${num(v.max)}°</b> <span>${num(v.min)}°</span></span>`}
     ${o.peak ? `<span class="sock">${sockIcon(o.peak.speed)}</span><span class="blow"><span class="unseen">Strongest wind </span>${gust(o)}</span>` : ''}
-    ${best ? `<span class="disc ${best.rating.toLowerCase()}">${activityIcon(best.activity)}</span><span class="best"><b>${best.rating} ${{ bank: 'sandbank trip', pool: 'pool swim' }[best.activity] ?? best.activity}</b> <span>${when(best)}</span></span>` : `<span class="best none">${done ? 'All done for today' : some ? 'Nothing worth the trip' : wait ? 'Loading…' : 'No forecast yet'}</span>`}`);
+    ${best ? `<span class="disc ${best.rating.toLowerCase()}">${activityIcon(best.activity)}</span><span class="best"><b>${trip(best)}</b> <span>${when(best)}</span></span>` : `<span class="best none">${done ? 'All done for today' : some ? 'Nothing worth the trip' : wait ? 'Loading…' : 'No forecast yet'}</span>`}`);
 }
 // Swap days: press the card, slide the chart sideways, or walk along it with the arrow keys.
 function turn(n) {
