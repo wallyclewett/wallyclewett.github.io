@@ -7,6 +7,8 @@ final class ScreenController: UIViewController {
     private lazy var brain = Brain { [weak self] in self?.take($0) }
     private var spots: [String: Spot] = [:], home = true, day = "today", asleep = false
     private var wanted: String?, asked: String? // where the remote should go next, when it's up to the brain or the home screen
+    private var place: String?, active = false // where the remote belongs, and whether it's in your hands yet
+    private let old = UserDefaults.standard.bool(forKey: "WallyOldWay")
     private var held = Set<UIPress>(), repeating: Timer?, dozing: Timer?, swiped: CGFloat = 0, swiping = false
     private let above = UIFocusGuide(), waiting = Spot("") // `waiting` has the remote until there's somewhere to go
 
@@ -47,12 +49,14 @@ final class ScreenController: UIViewController {
             above.preferredFocusEnvironments = spots[day].map { [$0] } ?? []
             for (id, spot) in spots { spot.accessibilityTraits = id == day ? [.button, .selected] : .button }
         }
-        if let go = asked.flatMap({ spots[$0]?.id }) ?? news.go { asked = nil; send(to: go) }
+        if let go = asked.flatMap({ spots[$0]?.id }) ?? news.go { note("the brain says \(news.go ?? "-"), the home screen \(asked ?? "-")"); asked = nil; send(to: go) }
         if focused == "wind", UIAccessibility.isVoiceOverRunning, news.parts?.contains(where: { $0.id == "cursor" }) ?? false { UIAccessibility.post(notification: .announcement, argument: words(on: "wind")) }
     }
     private func send(to id: String) {
+        note("send to \(id), from \(focused ?? "nowhere")"); place = id
         guard id != focused else { return }
         wanted = id; stage.light(id); setNeedsFocusUpdate(); updateFocusIfNeeded()
+        note("sent to \(id), now on \(focused ?? "nowhere")")
         if focused != id { brain.focus(id, moved: false) } // it can't go there while the app is away, but it will when it's back
     }
     private func place(_ places: [String: [CGFloat]]) {
@@ -66,14 +70,24 @@ final class ScreenController: UIViewController {
 
     /* ---------- The remote ---------- */
     private var focused: String? { (UIFocusSystem.focusSystem(for: view)?.focusedItem as? Spot)?.id }
-    override var preferredFocusEnvironments: [UIFocusEnvironment] { (wanted ?? focused).flatMap { spots[$0] }.map { [$0] } ?? super.preferredFocusEnvironments }
+    override var preferredFocusEnvironments: [UIFocusEnvironment] {
+        let id = old ? wanted ?? focused : place
+        note("where should it go? \(id ?? "anywhere") (wanted \(wanted ?? "-"), on \(focused ?? "nowhere"), belongs on \(place ?? "-"))")
+        return id.flatMap { spots[$0] }.map { [$0] } ?? super.preferredFocusEnvironments
+    }
     override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool { !swiping && super.shouldUpdateFocus(in: context) } // swiping along the graph doesn't wander off it
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         super.didUpdateFocus(in: context, with: coordinator)
+        note("moved from \((context.previouslyFocusedItem as? Spot)?.id ?? "nowhere") to \((context.nextFocusedItem as? Spot)?.id ?? "nowhere"), \(active ? "active" : "not active")")
         guard let spot = context.nextFocusedItem as? Spot, spot !== waiting else { return }
         waiting.removeFromSuperview(); above.isEnabled = spot.frame.minY > 134 // from the days themselves, down goes to the cards
-        stage.light(spot.id); brain.focus(spot.id, moved: spot.id != wanted); wanted = nil; stir()
+        if old { stage.light(spot.id); brain.focus(spot.id, moved: spot.id != wanted); wanted = nil; place = spot.id; stir(); return }
+        guard active || place == nil || spot.id == place else { return } // the Apple TV put it there while the app was on its way: see arrive()
+        stage.light(spot.id); brain.focus(spot.id, moved: spot.id != place); wanted = nil; place = spot.id; stir()
     }
+    /// The remote is in your hands. The Apple TV may have put it somewhere else on the way, so make sure it's where it belongs.
+    func arrive() { active = true; guard !old, let place, place != focused else { return }; note("belongs on \(place)"); setNeedsFocusUpdate(); updateFocusIfNeeded(); note("so now on \(focused ?? "nowhere")") }
+    func leave() { active = false }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let ours = presses.filter { began($0.type) }
