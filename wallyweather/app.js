@@ -149,7 +149,7 @@ function drawRates() {
   fill('moment', best ? 'Best times<span> tomorrow</span>' : cursor != null ? `At ${at12(t)}` : night ? `At sunrise<span>, ${at12(t)}</span>` : 'Right now');
   rows.forEach((p, i) => {
     const li = $('rates').children[i], lost = p.none && !p.steps?.length, put = (c, text) => { const e = li.querySelector(c); if (e.textContent !== text) e.textContent = text; };
-    const rated = lost ? 'none' : p.rating.toLowerCase(), say = few => lost ? !data.wind && !status.wind?.error ? 'Loading…' : few ? 'Not available' : 'Forecast not available right now' : !best ? atOnce(p, on, m.tide?.turns, few) : p.none ? whyNot(p, null, few) : because(p, m.tide?.turns), [what, link, where] = outing(p);
+    const rated = lost ? 'none' : p.rating.toLowerCase(), say = few => lost ? !data.wind && !status.wind?.error ? 'Loading…' : few ? 'Not available' : 'No forecast right now' : !best ? atOnce(p, on, m.tide?.turns, few) : p.none ? whyNot(p, null, few) : because(p, m.tide?.turns), [what, link, where] = outing(p);
     li.className = rated; li.firstChild.className = `disc ${rated === 'poor' ? 'none' : rated}`;
     put('.do', what); put('.at i', link); put('.at span', where); put('.tag', lost ? '' : p.rating); put('.when', best && !p.none ? when(p) : '');
     put('.why', say()); put('.few', say(true));

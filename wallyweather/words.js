@@ -87,7 +87,7 @@ export function atOnce(s, day, turns, few) {
 export const whyNot = (s, day, few) => few && s.steps.length > 1 ? reason(s, day, few).split(', ')[0] : reason(s, day, few);
 function reason(s, day, few) {
   const { part, steps, activity } = s, one = steps.length === 1, blow = few ? plain : windOf;
-  if (!steps.length) return few ? 'Not available' : 'Forecast not available right now';
+  if (!steps.length) return few ? 'Not available' : 'No forecast right now';
   if (part === 'dark') return steps[0].t < day.first || steps[0].t > day.last ? 'Too dark' : steps[0].t < day.rise ? 'Before sunrise' : 'After sunset';
   const winds = steps.map(h => h.speed), most = Math.max(...winds), calm = Math.min(...winds), wave = mean(steps.map(h => h.wave));
   if (part === 'storm') return 'Storms about';

@@ -1037,7 +1037,7 @@
   var whyNot = (s2, day2, few) => few && s2.steps.length > 1 ? reason(s2, day2, few).split(", ")[0] : reason(s2, day2, few);
   function reason(s2, day2, few) {
     const { part: part2, steps, activity } = s2, one = steps.length === 1, blow = few ? plain : windOf;
-    if (!steps.length) return few ? "Not available" : "Forecast not available right now";
+    if (!steps.length) return few ? "Not available" : "No forecast right now";
     if (part2 === "dark") return steps[0].t < day2.first || steps[0].t > day2.last ? "Too dark" : steps[0].t < day2.rise ? "Before sunrise" : "After sunset";
     const winds = steps.map((h) => h.speed), most = Math.max(...winds), calm = Math.min(...winds), wave = mean2(steps.map((h) => h.wave));
     if (part2 === "storm") return "Storms about";
