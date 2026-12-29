@@ -1,19 +1,19 @@
 // node helper/test.mjs     Runs the helper on the TV tests' made-up day, with a pretend GitHub. Nothing leaves this computer.
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
-const read = p => readFileSync(new URL(p, import.meta.url), 'utf8'), asked = [], filed = []; let github = 201, down = [], got;
+const read = p => readFileSync(new URL(p, import.meta.url), 'utf8'), asked = [], filed = []; let github = 201, down = [], odd = false, got;
 globalThis.tv = {}; globalThis.wally = { answered: (id, status, text) => { got = text; } }; runInThisContext(read('../apple-tv/tests/day.txt')); // the clock and every feed
 globalThis.fetch = async (u, o) => {
   u = String(u); asked.push(u); if (down.some(k => k.test(u))) return new Response('', { status: 500 });
   if (u.startsWith('https://api.github.com/')) {
-    if (github >= 300) return new Response('{}', { status: github });
+    if (github >= 300) return new Response('{}', { status: github }); if (odd) return new Response('<html>'); if (o.headers.authorization !== 'Bearer pretend-key') return new Response('{}', { status: 401 });
     if (o.method === 'GET') return new Response(JSON.stringify([...filed].reverse().slice(0, 100).map(i => ({ created_at: i.at, state: 'open' }))));
     filed.push({ u, at: new Date(Date.now()).toISOString(), key: o.headers.authorization, ...JSON.parse(o.body) }); return new Response('{}', { status: github });
   }
   if (u.includes('/tides/')) return new Response(read(`../wallyweather/tides/${u.split('/tides/')[1]}`));
   tv.ask(0, u); return new Response(got);
 };
-const { door, timer } = await import('./helper.js'), { tidy } = await import('./feedback.js'), kept = new Map();
+const { door } = await import('./helper.js'), { timer } = await import('./timer.js'), { tidy } = await import('./feedback.js'), kept = new Map();
 const shelf = { get: async k => kept.get(k) ?? null, put: async (k, v) => { kept.set(k, v); } };
 const env = { shelf, gap: 0, inbox: 'someone/private-list', key: 'pretend-key', most: 12, rush: 99 }, ok = (what, yes, more = '') => { console.log(yes ? '  yes ' : '  NO  ', what, more); if (!yes) process.exitCode = 1; };
 const get = async () => { const r = await door(new Request('http://x/now.json'), env); return [r.status, await r.json()]; }, post = (body, way = 'POST') => door(new Request('http://x/feedback', { method: way, body: way === 'POST' ? typeof body === 'string' ? body : JSON.stringify(body) : undefined }), env);
@@ -43,3 +43,18 @@ let last; for (let i = 0; i < 14; i++) last = (await post(good)).status; ok('sto
 const today = Date.now; Date.now = () => today() + 25 * 3600e3; r = await post(good); ok('opens again the next day', r.status === 201); env.rush = 3; for (let i = 0; i < 4; i++) last = (await post(good)).status; ok('slows a rush', last === 429 && filed.length === 15, `${filed.length} filed in all`); Date.now = today; env.rush = 99;
 r = await door(new Request('http://x/now.json'), { inbox: 'a/b', key: 'k' }); ok('takes feedback without a database', r.status === 503);
 r = await post(null, 'OPTIONS'); ok('lets the website post to it', r.status === 204 && r.headers.get('access-control-allow-origin') === '*');
+odd = true; r = await post(good); odd = false; ok('and when GitHub sends a web page, not an answer', r.status === 503);
+const twin = await import('./helper.js?another-copy'), most = env.most; env.most = filed.length + 1; const one = (await post(good)).status, two = (await twin.door(new Request('http://x/feedback', { method: 'POST', body: JSON.stringify(good) }), env)).status; env.most = most;
+ok('counts the day across every running copy', one === 201 && two === 429);
+
+console.log('On Cloudflare');
+const { default: worker } = await import('./cloudflare.js'), settings = read('../wrangler.jsonc'), set = JSON.parse(settings.replace(/(^|\s)\/\/ .*$/gm, '')), files = new Set();
+const visit = (path, way, body, KEY = 'pretend-key') => worker.fetch(new Request(`https://x.workers.dev${path}`, { method: way, headers: { origin: 'https://wallyclewett.github.io' }, body: body && JSON.stringify(body) }), { INBOX: 'someone/private-list', KEY });
+r = await visit('/feedback', 'POST', good); ok('files one from the website', r.status === 201 && r.headers.get('access-control-allow-origin') === '*' && filed.at(-1).u.endsWith('/repos/someone/private-list/issues'), `"${filed.at(-1).title}"`);
+r = await visit('/feedback', 'OPTIONS'); ok("passes the browser's check", r.status === 204 && r.headers.get('access-control-allow-methods').includes('POST'));
+r = await visit('/feedback', 'POST', good, ' “pretend-key”\u200b\n'); ok('tidies a badly pasted key', r.status === 201 && filed.at(-1).key === 'Bearer pretend-key');
+const held = filed.length; r = await worker.fetch(new Request('https://x.workers.dev/feedback', { method: 'POST', body: JSON.stringify(good) }), { INBOX: 'someone/private-list' }); ok('files nothing without a key', r.status === 503 && filed.length === held);
+r = await visit('/', 'GET'); ok('has nothing else to show', r.status === 404);
+ok('has settings with no key in them, and keeps no logs', !('KEY' in set.vars) && !/ghp_|github_pat_/.test(settings) && /^[\w-]+\/[\w-]+$/.test(set.vars.INBOX) && set.observability.enabled === false);
+const walk = f => { if (!files.has(f)) { files.add(f); for (const [, to] of read(`../${f}`).matchAll(/(?:from |import\()'(\..+?)'/g)) walk(new URL(to, `http://x/${f}`).pathname.slice(1)); } }; walk(set.main);
+const watched = read('README.md').match(/`(helper\/\*, .+?)`/)?.[1].split(', ') ?? []; ok('is made only of files Cloudflare watches', watched.includes('wrangler.jsonc') && [...files].every(f => watched.some(w => w.endsWith('*') ? f.startsWith(w.slice(0, -1)) : f === w)), [...files].join(', '));
