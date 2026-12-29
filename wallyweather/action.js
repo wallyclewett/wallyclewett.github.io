@@ -331,7 +331,8 @@ function bank(c, t) {
 }
 
 /* ---------- On the page ---------- */
-const DO = { surf, swim, paddle, sail, bank, pool, walk }, STILL = { surf: 1.35, swim: 1.85, paddle: .25, sail: .95, bank: 1.6, pool: .5, walk: .3 }; // the moment to show people who prefer no movement
+const DO = { surf, swim, paddle, sail, bank, pool, walk };
+export const STILL = { surf: 1.35, swim: 1.85, paddle: .25, sail: .95, bank: 1.6, pool: .5, walk: .3 }; // the moment to show people who prefer no movement
 export const activityIcon = name => `<canvas class="act" data-do="${name}" aria-hidden="true"></canvas>`;
 export function draw(c, name, t, ink) {
   c.save(); c.fillStyle = ink;
