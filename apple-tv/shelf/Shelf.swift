@@ -11,11 +11,15 @@ final class Shelf: TVTopShelfContentProvider {
     override func loadTopShelfContent(completionHandler: @escaping (TVTopShelfContent?) -> Void) {
         #if DEBUG
         setenv("JSC_useJIT", "0", 1) // as on a real Apple TV
+        let asked = 1000 + Int(Date().timeIntervalSince1970) % 9000
+        jot("     home screen asks for pictures, #\(asked)")
         #endif
         Brain().banners(TVTopShelfInsetContent.imageSize, patience: 10) { banners in
             let items = banners.compactMap { banner in autoreleasepool { Self.item(banner) } }
             #if DEBUG
             items.last?.title? += ", \(Self.most) MB" // the tests check it
+            for item in items { item.title? += " #\(asked)" }
+            jot("     home screen gets \(items.count) pictures, #\(asked)")
             #endif
             completionHandler(items.isEmpty ? nil : TVTopShelfInsetContent(items: items)) // without any, the Apple TV shows the picture that comes with the app
         }
@@ -40,3 +44,10 @@ final class Shelf: TVTopShelfContentProvider {
     }
     #endif
 }
+
+#if DEBUG
+private func jot(_ text: String) {
+    let line = Data((String(format: "%9.3f  ", ProcessInfo.processInfo.systemUptime) + text + "\n").utf8), file = URL(fileURLWithPath: "/tmp/wally-app.txt")
+    if let old = try? FileHandle(forWritingTo: file) { old.seekToEndOfFile(); old.write(line); try? old.close() } else { try? line.write(to: file) }
+}
+#endif

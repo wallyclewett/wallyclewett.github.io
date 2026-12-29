@@ -59,11 +59,63 @@ final class WallyTests: XCTestCase {
         keep("Tomorrow, from cold")
     }
 
+    /// A trial: left on Today with slow sums, the old way and the new; then whether the home screen always opens the picture that's picked.
+    @MainActor func testTrial() throws {
+        let notes = URL(fileURLWithPath: "/tmp/wally-app.txt"), slowly = "/tmp/wally-slow.txt", home = XCUIApplication(bundleIdentifier: "com.apple.HeadBoard"), icon = home.icons["Wally Weather"]
+        let pictures = home.cells.matching(identifier: "BannerTopShelfCell"), picture = pictures.matching(NSPredicate(format: "label BEGINSWITH 'Tomorrow'")).firstMatch
+        let day = try String(contentsOfFile: try XCTUnwrap(Bundle(for: Self.self).path(forResource: "day", ofType: "txt")), encoding: .utf8)
+        try (day + "\n{ const show = tv.show; tv.show = text => { const end = Date.now() + 500; while (Date.now() < end); show(text); }; }\n").write(toFile: slowly, atomically: true, encoding: .utf8)
+        var sums = ""
+        func note(_ text: String) {
+            let line = Data((String(format: "%9.3f  ", ProcessInfo.processInfo.systemUptime) + text + "\n").utf8)
+            if let old = try? FileHandle(forWritingTo: notes) { old.seekToEndOfFile(); old.write(line); try? old.close() } else { try? line.write(to: notes) }
+        }
+        func stamp(_ e: XCUIElement) -> String { let l = e.label; return (l.split(separator: ",").first.map(String.init) ?? "?") + " " + (l.range(of: #"#\d+"#, options: .regularExpression).map { String(l[$0]) } ?? "-") }
+        func ending(_ app: XCUIApplication, _ name: String) -> Bool {
+            let today = app.descendants(matching: .any)["today"], tomorrow = app.descendants(matching: .any)["tomorrow"]
+            let on = today.hasFocus ? "today" : tomorrow.hasFocus ? "tomorrow" : "something else", shows = says(app, "sail"), right = on == "tomorrow" && shows.contains("to 2 pm")
+            if !right { keep(name) }
+            note("TEST: \(right ? "right" : "WRONG"), it's on \(on), and the sail card says “\(shows)”"); return right
+        }
+        for way in ["OLD", "NEW"] {
+            let app = try open(["-WallyOldWay", way == "OLD" ? "YES" : "NO", "-WallyPrelude", slowly]), today = app.descendants(matching: .any)["today"], tomorrow = app.descendants(matching: .any)["tomorrow"]; var wrong = 0
+            expect(app, "sail"); wait(3)
+            for round in 1...4 {
+                if tomorrow.hasFocus { remote.press(.left) } else { for _ in 0..<2 where !today.hasFocus { remote.press(.up); wait(0.5) } }
+                wait(2); note("===== \(way) WAY, round \(round), leaving from \(today.hasFocus ? "today" : "somewhere else")"); remote.press(.home)
+                XCTAssertTrue(picture.waitForExistence(timeout: 40)); wait(2)
+                for _ in 0..<2 where !icon.hasFocus { remote.press(.down); wait(0.5) }
+                remote.press(.up); wait(0.6)
+                for _ in 0..<3 where !picture.hasFocus { remote.press(.right); wait(0.6) }
+                note("TEST: select, on \(stamp(picture))"); remote.press(.select); wait(5)
+                if !ending(app, "\(way) \(round)") { wrong += 1 }
+            }
+            sums += "\(way) WAY, left on Today, slow: \(wrong) of 4 wrong\n"
+        }
+        let app = try open(); var wrong = 0
+        expect(app, "sail"); wait(2)
+        for round in 0..<18 {
+            let quick = round % 2 == 1 // picked at once and held while the new pictures come, or in the test's own time
+            note("===== HOME SCREEN, round \(round), \(quick ? "picked at once" : "as in the test")"); remote.press(.home); wait(quick ? 2 : 3)
+            for _ in 0..<3 { remote.press(.left) }
+            for _ in 0..<6 where !icon.hasFocus { remote.press(.right); wait(quick ? 0.2 : 0.5) }
+            XCTAssertTrue(pictures.firstMatch.waitForExistence(timeout: 40)); if !quick { wait(4) }
+            remote.press(.up); wait(quick ? 0.6 : 2); note("TEST: up, first is \(stamp(pictures.firstMatch))")
+            for _ in 0..<3 where !picture.hasFocus { remote.press(.right); wait(0.6) }
+            note("TEST: picked \(stamp(picture))"); wait(Double(round / 2) * 0.45)
+            note("TEST: select, on \(stamp(picture)), \(picture.hasFocus ? "still picked" : "NOT picked")"); remote.press(.select); wait(3)
+            if !ending(app, "Home \(round)") { wrong += 1 }
+            if app.state != .runningForeground { app.activate(); wait(2) }
+        }
+        sums += "HOME SCREEN: \(wrong) of 18 wrong\n"
+        let paper = XCTAttachment(string: sums + "\n" + ((try? String(contentsOf: notes, encoding: .utf8)) ?? "no notes")); paper.name = "Trial"; paper.lifetime = .keepAlways; add(paper)
+    }
+
     /* ---------- Helpers ---------- */
-    @MainActor private func open() throws -> XCUIApplication {
+    @MainActor private func open(_ more: [String] = []) throws -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication(), day = try XCTUnwrap(Bundle(for: Self.self).path(forResource: "day", ofType: "txt"))
-        app.launchArguments = ["-WallyPrelude", day, "-WallyStill", "YES"]; app.launch()
+        app.launchArguments = (more.contains("-WallyPrelude") ? [] : ["-WallyPrelude", day]) + ["-WallyStill", "YES"] + more; app.launch()
         return app
     }
     @MainActor private func says(_ app: XCUIApplication, _ id: String) -> String { spoken(app.descendants(matching: .any)[id]) }
