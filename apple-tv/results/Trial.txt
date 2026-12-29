@@ -1,0 +1,674 @@
+OLD WAY, usual: 0 of 8 wrong
+OLD WAY, slow: 0 of 8 wrong
+NEW WAY, usual: 0 of 8 wrong
+NEW WAY, slow: 0 of 8 wrong
+
+  289.730  connected, asked for nothing
+  289.734  coming to the front
+  289.867  where should it go? anywhere
+  289.877  active
+  290.043  where should it go? anywhere
+  290.043  moved from nowhere to 
+  290.283  the brain says surf, day today
+  290.283  send to surf, from 
+  290.283  where should it go? surf
+  290.283  moved from  to surf
+  291.727  the brain says sail, day -
+  291.727  send to sail, from surf
+  291.728  where should it go? sail
+  291.728  moved from surf to sail
+  297.458  moved from sail to surf
+  297.809  moved from surf to swim
+  298.119  moved from swim to today
+  298.392  moved from today to tomorrow
+  299.829  the brain says sail, day today
+  299.829  send to sail, from tomorrow
+  299.830  where should it go? sail
+  299.830  moved from tomorrow to sail
+  304.536  connected, asked for nothing
+  304.539  coming to the front
+  304.624  where should it go? anywhere
+  304.626  active
+  304.830  where should it go? anywhere
+  304.831  moved from nowhere to 
+  305.409  the brain says surf, day today
+  305.409  send to surf, from 
+  305.411  where should it go? surf
+  305.412  moved from  to surf
+  305.964  the brain says sail, day -
+  305.965  send to sail, from surf
+  305.965  where should it go? sail
+  305.966  moved from surf to sail
+  306.963  no longer active
+  307.042  moved from sail to nowhere
+  308.097  in the background
+  332.992  ASKED FOR tomorrow
+  332.994  coming to the front
+  333.024  active
+  333.321  where should it go? tomorrow
+  333.323  moved from nowhere to sail
+  333.499  the brain says tomorrow, day tomorrow
+  333.499  send to tomorrow, from sail
+  333.500  where should it go? tomorrow
+  333.500  moved from sail to tomorrow
+  334.320  no longer active
+  334.378  moved from tomorrow to nowhere
+  335.578  in the background
+  341.121  ASKED FOR now
+  341.123  coming to the front
+  341.144  active
+  341.278  the brain says sail, day today
+  341.279  send to sail, from nowhere
+  341.282  where should it go? sail
+  341.451  where should it go? sail
+  341.452  moved from nowhere to sail
+  347.340  connected, asked for nothing
+  347.341  coming to the front
+  347.462  where should it go? anywhere
+  347.467  active
+  347.702  the brain says surf, day today
+  347.702  send to surf, from nowhere
+  347.703  where should it go? surf
+  347.711  where should it go? surf
+  347.712  moved from nowhere to surf
+  348.576  the brain says sail, day -
+  348.577  send to sail, from surf
+  348.577  where should it go? sail
+  348.578  moved from surf to sail
+  350.219  no longer active
+  350.284  moved from sail to nowhere
+  351.508  in the background
+  353.645  coming to the front
+  353.664  active
+  353.956  the brain says sail, day today
+  353.956  send to sail, from nowhere
+  353.957  where should it go? sail
+  353.959  where should it go? sail
+  353.959  moved from nowhere to sail
+  358.861  connected, asked for nothing
+  358.863  coming to the front
+  358.964  where should it go? anywhere
+  358.977  active
+  359.178  where should it go? anywhere
+  359.179  moved from nowhere to 
+  359.649  the brain says surf, day today
+  359.649  send to surf, from 
+  359.649  where should it go? surf
+  359.650  moved from  to surf
+  359.946  the brain says sail, day -
+  359.946  send to sail, from surf
+  359.947  where should it go? sail
+  359.948  moved from surf to sail
+  360.675  moved from sail to wind
+  369.926  connected, asked for nothing
+  369.927  coming to the front
+  369.992  where should it go? anywhere
+  369.994  active
+  370.221  where should it go? anywhere
+  370.221  moved from nowhere to 
+  370.637  the brain says surf, day today
+  370.638  send to surf, from 
+  370.640  where should it go? surf
+  370.641  moved from  to surf
+  370.971  the brain says sail, day -
+  370.971  send to sail, from surf
+  370.972  where should it go? sail
+  370.972  moved from surf to sail
+  374.597  ===== OLD WAY, usual, round 1, leaving from a card
+  374.989  no longer active
+  375.030  moved from sail to nowhere
+  376.206  in the background
+  380.164  TEST: select, with the remote on tomorrow's picture
+  381.469  ASKED FOR tomorrow
+  381.473  coming to the front
+  381.517  active
+  381.844  the brain says sail, day today
+  381.845  send to tomorrow, from nowhere
+  381.849  where should it go? tomorrow
+  381.856  where should it go? tomorrow
+  381.857  moved from nowhere to tomorrow
+  383.505  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  383.725  the brain says sail, day today
+  383.725  send to sail, from tomorrow
+  383.727  where should it go? sail
+  383.727  moved from tomorrow to sail
+  385.884  ===== OLD WAY, usual, round 2, leaving from a card
+  386.282  no longer active
+  386.323  moved from sail to nowhere
+  387.627  in the background
+  392.787  TEST: select, with the remote on tomorrow's picture
+  394.131  ASKED FOR tomorrow
+  394.133  coming to the front
+  394.176  active
+  394.393  the brain says sail, day today
+  394.394  send to tomorrow, from nowhere
+  394.395  where should it go? tomorrow
+  394.494  where should it go? tomorrow
+  394.496  moved from nowhere to tomorrow
+  396.107  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  396.187  ===== OLD WAY, usual, round 3, leaving from tomorrow
+  396.586  no longer active
+  396.632  moved from tomorrow to nowhere
+  397.846  in the background
+  404.428  TEST: select, with the remote on tomorrow's picture
+  405.796  ASKED FOR tomorrow
+  405.799  coming to the front
+  405.847  active
+  406.141  where should it go? anywhere
+  406.142  moved from nowhere to tomorrow
+  406.244  the brain says sail, day today
+  406.245  send to tomorrow, from tomorrow
+  407.752  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  407.896  the brain says sail, day today
+  407.896  send to sail, from tomorrow
+  407.898  where should it go? sail
+  407.899  moved from tomorrow to sail
+  410.113  ===== OLD WAY, usual, round 4, leaving from a card
+  410.511  no longer active
+  410.591  moved from sail to nowhere
+  411.817  in the background
+  419.668  TEST: select, with the remote on tomorrow's picture
+  421.065  ASKED FOR tomorrow
+  421.068  coming to the front
+  421.106  active
+  421.401  where should it go? anywhere
+  421.402  moved from nowhere to sail
+  421.463  the brain says sail, day today
+  421.464  send to tomorrow, from sail
+  421.465  where should it go? tomorrow
+  421.465  moved from sail to tomorrow
+  423.506  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  423.575  ===== OLD WAY, usual, round 5, leaving from tomorrow
+  423.971  no longer active
+  424.017  moved from tomorrow to nowhere
+  425.242  in the background
+  428.669  TEST: select, with the remote on tomorrow's picture
+  429.918  ASKED FOR tomorrow
+  429.919  coming to the front
+  429.937  active
+  430.246  where should it go? anywhere
+  430.247  moved from nowhere to tomorrow
+  430.499  the brain says sail, day today
+  430.499  send to tomorrow, from tomorrow
+  431.978  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  432.113  the brain says sail, day today
+  432.113  send to sail, from tomorrow
+  432.114  where should it go? sail
+  432.114  moved from tomorrow to sail
+  434.286  ===== OLD WAY, usual, round 6, leaving from a card
+  434.667  no longer active
+  434.700  moved from sail to nowhere
+  435.894  in the background
+  440.767  TEST: select, with the remote on tomorrow's picture
+  442.007  ASKED FOR tomorrow
+  442.008  coming to the front
+  442.037  active
+  442.200  the brain says sail, day today
+  442.200  send to tomorrow, from nowhere
+  442.201  where should it go? tomorrow
+  442.321  where should it go? tomorrow
+  442.322  moved from nowhere to tomorrow
+  444.148  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  444.222  ===== OLD WAY, usual, round 7, leaving from tomorrow
+  444.593  no longer active
+  444.615  moved from tomorrow to nowhere
+  445.847  in the background
+  451.906  TEST: select, with the remote on tomorrow's picture
+  453.190  ASKED FOR tomorrow
+  453.192  coming to the front
+  453.218  active
+  453.396  the brain says sail, day today
+  453.396  send to tomorrow, from nowhere
+  453.397  where should it go? tomorrow
+  453.531  where should it go? tomorrow
+  453.532  moved from nowhere to tomorrow
+  455.215  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  455.319  the brain says sail, day today
+  455.320  send to sail, from tomorrow
+  455.321  where should it go? sail
+  455.322  moved from tomorrow to sail
+  457.498  ===== OLD WAY, usual, round 8, leaving from a card
+  457.896  no longer active
+  457.962  moved from sail to nowhere
+  459.219  in the background
+  465.524  TEST: select, with the remote on tomorrow's picture
+  466.777  ASKED FOR tomorrow
+  466.779  coming to the front
+  466.806  active
+  467.109  where should it go? anywhere
+  467.110  moved from nowhere to sail
+  467.479  the brain says sail, day today
+  467.480  send to tomorrow, from sail
+  467.480  where should it go? tomorrow
+  467.481  moved from sail to tomorrow
+  468.859  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  528.377  connected, asked for nothing
+  528.379  coming to the front
+  528.431  where should it go? anywhere
+  528.440  active
+  528.665  where should it go? anywhere
+  528.665  moved from nowhere to 
+  529.460  the brain says surf, day today
+  529.460  send to surf, from 
+  529.461  where should it go? surf
+  529.461  moved from  to surf
+  530.273  the brain says sail, day -
+  530.273  send to sail, from surf
+  530.274  where should it go? sail
+  530.274  moved from surf to sail
+  534.459  ===== OLD WAY, slow, round 1, leaving from a card
+  534.845  no longer active
+  534.879  moved from sail to nowhere
+  536.080  in the background
+  540.084  TEST: select, with the remote on tomorrow's picture
+  541.331  ASKED FOR tomorrow
+  541.332  coming to the front
+  541.358  active
+  541.641  where should it go? anywhere
+  541.642  moved from nowhere to sail
+  541.946  the brain says sail, day today
+  541.946  send to tomorrow, from sail
+  541.947  where should it go? tomorrow
+  541.947  moved from sail to tomorrow
+  545.388  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  546.027  the brain says sail, day today
+  546.027  send to sail, from tomorrow
+  546.028  where should it go? sail
+  546.028  moved from tomorrow to sail
+  547.750  ===== OLD WAY, slow, round 2, leaving from a card
+  548.143  no longer active
+  548.192  moved from sail to nowhere
+  549.364  in the background
+  554.520  TEST: select, with the remote on tomorrow's picture
+  555.832  ASKED FOR tomorrow
+  555.833  coming to the front
+  555.870  active
+  556.170  where should it go? anywhere
+  556.171  moved from nowhere to sail
+  556.498  the brain says sail, day today
+  556.499  send to tomorrow, from sail
+  556.500  where should it go? tomorrow
+  556.501  moved from sail to tomorrow
+  559.873  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  559.976  ===== OLD WAY, slow, round 3, leaving from tomorrow
+  560.369  no longer active
+  560.418  moved from tomorrow to nowhere
+  561.792  in the background
+  568.107  TEST: select, with the remote on tomorrow's picture
+  569.450  ASKED FOR tomorrow
+  569.452  coming to the front
+  569.488  active
+  569.795  where should it go? anywhere
+  569.797  moved from nowhere to tomorrow
+  570.208  the brain says sail, day today
+  570.208  send to tomorrow, from tomorrow
+  573.463  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  574.125  the brain says sail, day today
+  574.126  send to sail, from tomorrow
+  574.126  where should it go? sail
+  574.127  moved from tomorrow to sail
+  575.806  ===== OLD WAY, slow, round 4, leaving from a card
+  576.204  no longer active
+  576.258  moved from sail to nowhere
+  577.494  in the background
+  585.246  TEST: select, with the remote on tomorrow's picture
+  586.566  ASKED FOR tomorrow
+  586.568  coming to the front
+  586.604  active
+  586.911  where should it go? anywhere
+  586.912  moved from nowhere to sail
+  587.335  the brain says sail, day today
+  587.336  send to tomorrow, from sail
+  587.337  where should it go? tomorrow
+  587.337  moved from sail to tomorrow
+  590.637  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  590.728  ===== OLD WAY, slow, round 5, leaving from tomorrow
+  591.112  no longer active
+  591.155  moved from tomorrow to nowhere
+  592.359  in the background
+  594.944  TEST: select, with the remote on tomorrow's picture
+  596.229  ASKED FOR tomorrow
+  596.231  coming to the front
+  596.275  active
+  596.581  where should it go? anywhere
+  596.582  moved from nowhere to tomorrow
+  597.154  the brain says sail, day today
+  597.154  send to tomorrow, from tomorrow
+  600.255  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  600.877  the brain says sail, day today
+  600.878  send to sail, from tomorrow
+  600.878  where should it go? sail
+  600.879  moved from tomorrow to sail
+  602.577  ===== OLD WAY, slow, round 6, leaving from a card
+  602.969  no longer active
+  603.008  moved from sail to nowhere
+  604.204  in the background
+  608.106  TEST: select, with the remote on tomorrow's picture
+  609.392  ASKED FOR tomorrow
+  609.394  coming to the front
+  609.436  active
+  609.749  where should it go? anywhere
+  609.750  moved from nowhere to sail
+  610.030  the brain says sail, day today
+  610.030  send to tomorrow, from sail
+  610.031  where should it go? tomorrow
+  610.031  moved from sail to tomorrow
+  613.400  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  613.433  ===== OLD WAY, slow, round 7, leaving from tomorrow
+  613.820  no longer active
+  613.864  moved from tomorrow to nowhere
+  615.091  in the background
+  620.365  TEST: select, with the remote on tomorrow's picture
+  621.667  ASKED FOR tomorrow
+  621.671  coming to the front
+  621.699  active
+  622.003  where should it go? anywhere
+  622.004  moved from nowhere to tomorrow
+  622.344  the brain says sail, day today
+  622.344  send to tomorrow, from tomorrow
+  625.703  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  626.347  the brain says sail, day today
+  626.348  send to sail, from tomorrow
+  626.349  where should it go? sail
+  626.350  moved from tomorrow to sail
+  628.028  ===== OLD WAY, slow, round 8, leaving from a card
+  628.404  no longer active
+  628.448  moved from sail to nowhere
+  629.649  in the background
+  636.049  TEST: select, with the remote on tomorrow's picture
+  637.327  ASKED FOR tomorrow
+  637.329  coming to the front
+  637.391  active
+  637.685  where should it go? anywhere
+  637.686  moved from nowhere to sail
+  638.009  the brain says sail, day today
+  638.010  send to tomorrow, from sail
+  638.010  where should it go? tomorrow
+  638.011  moved from sail to tomorrow
+  641.434  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  645.256  connected, asked for nothing
+  645.257  coming to the front
+  645.371  where should it go? anywhere
+  645.378  active
+  645.575  where should it go? anywhere
+  645.576  moved from nowhere to 
+  645.755  the brain says surf, day today
+  645.756  send to surf, from 
+  645.757  where should it go? surf
+  645.758  moved from  to surf
+  646.445  the brain says sail, day -
+  646.445  send to sail, from surf
+  646.451  where should it go? sail
+  646.452  moved from surf to sail
+  650.283  ===== NEW WAY, usual, round 1, leaving from a card
+  650.683  no longer active
+  650.750  moved from sail to nowhere
+  651.990  in the background
+  655.855  TEST: select, with the remote on tomorrow's picture
+  657.153  ASKED FOR tomorrow
+  657.155  coming to the front
+  657.200  active
+  657.477  the brain says tomorrow, day tomorrow
+  657.481  send to tomorrow, from nowhere
+  657.482  where should it go? tomorrow
+  657.501  where should it go? tomorrow
+  657.501  moved from nowhere to tomorrow
+  659.164  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  659.282  the brain says sail, day today
+  659.282  send to sail, from tomorrow
+  659.283  where should it go? sail
+  659.283  moved from tomorrow to sail
+  661.504  ===== NEW WAY, usual, round 2, leaving from a card
+  661.880  no longer active
+  661.919  moved from sail to nowhere
+  663.147  in the background
+  668.356  TEST: select, with the remote on tomorrow's picture
+  669.624  ASKED FOR tomorrow
+  669.626  coming to the front
+  669.653  active
+  669.820  the brain says tomorrow, day tomorrow
+  669.820  send to tomorrow, from nowhere
+  669.821  where should it go? tomorrow
+  669.962  where should it go? tomorrow
+  669.964  moved from nowhere to tomorrow
+  671.649  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  671.713  ===== NEW WAY, usual, round 3, leaving from tomorrow
+  672.096  no longer active
+  672.136  moved from tomorrow to nowhere
+  673.338  in the background
+  679.796  TEST: select, with the remote on tomorrow's picture
+  681.070  ASKED FOR tomorrow
+  681.072  coming to the front
+  681.106  active
+  681.200  the brain says tomorrow, day tomorrow
+  681.200  send to tomorrow, from nowhere
+  681.201  where should it go? tomorrow
+  681.406  where should it go? tomorrow
+  681.407  moved from nowhere to tomorrow
+  683.166  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  683.319  the brain says sail, day today
+  683.320  send to sail, from tomorrow
+  683.321  where should it go? sail
+  683.322  moved from tomorrow to sail
+  685.632  ===== NEW WAY, usual, round 4, leaving from a card
+  686.013  no longer active
+  686.057  moved from sail to nowhere
+  687.202  in the background
+  694.993  TEST: select, with the remote on tomorrow's picture
+  696.232  ASKED FOR tomorrow
+  696.233  coming to the front
+  696.249  active
+  696.378  the brain says tomorrow, day tomorrow
+  696.379  send to tomorrow, from nowhere
+  696.379  where should it go? tomorrow
+  696.536  where should it go? tomorrow
+  696.536  moved from nowhere to tomorrow
+  698.328  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  698.397  ===== NEW WAY, usual, round 5, leaving from tomorrow
+  698.779  no longer active
+  698.816  moved from tomorrow to nowhere
+  699.980  in the background
+  703.517  TEST: select, with the remote on tomorrow's picture
+  704.771  ASKED FOR tomorrow
+  704.771  coming to the front
+  704.796  active
+  704.894  the brain says tomorrow, day tomorrow
+  704.895  send to tomorrow, from nowhere
+  704.896  where should it go? tomorrow
+  705.091  where should it go? tomorrow
+  705.093  moved from nowhere to tomorrow
+  706.856  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  706.988  the brain says sail, day today
+  706.988  send to sail, from tomorrow
+  706.988  where should it go? sail
+  706.989  moved from tomorrow to sail
+  709.203  ===== NEW WAY, usual, round 6, leaving from a card
+  709.583  no longer active
+  709.626  moved from sail to nowhere
+  710.862  in the background
+  714.819  TEST: select, with the remote on tomorrow's picture
+  716.092  ASKED FOR tomorrow
+  716.094  coming to the front
+  716.140  active
+  716.314  the brain says tomorrow, day tomorrow
+  716.315  send to tomorrow, from nowhere
+  716.315  where should it go? tomorrow
+  716.420  where should it go? tomorrow
+  716.421  moved from nowhere to tomorrow
+  718.311  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  718.405  ===== NEW WAY, usual, round 7, leaving from tomorrow
+  718.784  no longer active
+  718.818  moved from tomorrow to nowhere
+  720.031  in the background
+  726.050  TEST: select, with the remote on tomorrow's picture
+  727.288  ASKED FOR tomorrow
+  727.289  coming to the front
+  727.306  active
+  727.428  the brain says tomorrow, day tomorrow
+  727.429  send to tomorrow, from nowhere
+  727.430  where should it go? tomorrow
+  727.594  where should it go? tomorrow
+  727.596  moved from nowhere to tomorrow
+  729.371  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  729.473  the brain says sail, day today
+  729.473  send to sail, from tomorrow
+  729.474  where should it go? sail
+  729.474  moved from tomorrow to sail
+  731.674  ===== NEW WAY, usual, round 8, leaving from a card
+  732.050  no longer active
+  732.087  moved from sail to nowhere
+  733.275  in the background
+  739.760  TEST: select, with the remote on tomorrow's picture
+  741.003  ASKED FOR tomorrow
+  741.004  coming to the front
+  741.037  active
+  741.174  the brain says tomorrow, day tomorrow
+  741.175  send to tomorrow, from nowhere
+  741.176  where should it go? tomorrow
+  741.321  where should it go? tomorrow
+  741.321  moved from nowhere to tomorrow
+  743.106  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  746.433  connected, asked for nothing
+  746.434  coming to the front
+  746.527  where should it go? anywhere
+  746.535  active
+  746.736  where should it go? anywhere
+  746.736  moved from nowhere to 
+  747.302  the brain says surf, day today
+  747.303  send to surf, from 
+  747.304  where should it go? surf
+  747.304  moved from  to surf
+  748.195  the brain says sail, day -
+  748.196  send to sail, from surf
+  748.196  where should it go? sail
+  748.197  moved from surf to sail
+  752.613  ===== NEW WAY, slow, round 1, leaving from a card
+  753.005  no longer active
+  753.044  moved from sail to nowhere
+  754.287  in the background
+  758.053  TEST: select, with the remote on tomorrow's picture
+  759.285  ASKED FOR tomorrow
+  759.287  coming to the front
+  759.307  active
+  759.617  where should it go? tomorrow
+  759.619  moved from nowhere to sail
+  759.972  the brain says tomorrow, day tomorrow
+  759.972  send to tomorrow, from sail
+  759.980  where should it go? tomorrow
+  759.981  moved from sail to tomorrow
+  763.358  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  763.972  the brain says sail, day today
+  763.972  send to sail, from tomorrow
+  763.973  where should it go? sail
+  763.974  moved from tomorrow to sail
+  765.680  ===== NEW WAY, slow, round 2, leaving from a card
+  766.064  no longer active
+  766.109  moved from sail to nowhere
+  767.282  in the background
+  772.556  TEST: select, with the remote on tomorrow's picture
+  773.811  ASKED FOR tomorrow
+  773.812  coming to the front
+  773.842  active
+  774.145  where should it go? tomorrow
+  774.156  moved from nowhere to sail
+  774.520  the brain says tomorrow, day tomorrow
+  774.520  send to tomorrow, from sail
+  774.520  where should it go? tomorrow
+  774.521  moved from sail to tomorrow
+  777.900  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  777.955  ===== NEW WAY, slow, round 3, leaving from tomorrow
+  778.350  no longer active
+  778.383  moved from tomorrow to nowhere
+  779.644  in the background
+  785.986  TEST: select, with the remote on tomorrow's picture
+  787.259  ASKED FOR tomorrow
+  787.262  coming to the front
+  787.297  active
+  787.586  where should it go? tomorrow
+  787.587  moved from nowhere to tomorrow
+  787.893  the brain says tomorrow, day tomorrow
+  787.894  send to tomorrow, from tomorrow
+  791.298  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  791.909  the brain says sail, day today
+  791.909  send to sail, from tomorrow
+  791.910  where should it go? sail
+  791.910  moved from tomorrow to sail
+  793.607  ===== NEW WAY, slow, round 4, leaving from a card
+  793.982  no longer active
+  794.017  moved from sail to nowhere
+  795.178  in the background
+  803.055  TEST: select, with the remote on tomorrow's picture
+  804.304  ASKED FOR tomorrow
+  804.306  coming to the front
+  804.340  active
+  804.615  where should it go? tomorrow
+  804.616  moved from nowhere to sail
+  804.969  the brain says tomorrow, day tomorrow
+  804.969  send to tomorrow, from sail
+  804.970  where should it go? tomorrow
+  804.970  moved from sail to tomorrow
+  808.362  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  808.435  ===== NEW WAY, slow, round 5, leaving from tomorrow
+  808.814  no longer active
+  808.852  moved from tomorrow to nowhere
+  810.017  in the background
+  813.523  TEST: select, with the remote on tomorrow's picture
+  814.752  ASKED FOR tomorrow
+  814.754  coming to the front
+  814.782  active
+  815.079  where should it go? tomorrow
+  815.081  moved from nowhere to tomorrow
+  815.403  the brain says tomorrow, day tomorrow
+  815.403  send to tomorrow, from tomorrow
+  818.844  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  819.475  the brain says sail, day today
+  819.476  send to sail, from tomorrow
+  819.478  where should it go? sail
+  819.478  moved from tomorrow to sail
+  821.196  ===== NEW WAY, slow, round 6, leaving from a card
+  821.579  no longer active
+  821.612  moved from sail to nowhere
+  822.804  in the background
+  826.787  TEST: select, with the remote on tomorrow's picture
+  828.042  ASKED FOR tomorrow
+  828.043  coming to the front
+  828.067  active
+  828.370  where should it go? tomorrow
+  828.371  moved from nowhere to sail
+  828.706  the brain says tomorrow, day tomorrow
+  828.707  send to tomorrow, from sail
+  828.707  where should it go? tomorrow
+  828.707  moved from sail to tomorrow
+  832.106  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  832.229  ===== NEW WAY, slow, round 7, leaving from tomorrow
+  832.612  no longer active
+  832.646  moved from tomorrow to nowhere
+  833.803  in the background
+  838.949  TEST: select, with the remote on tomorrow's picture
+  840.192  ASKED FOR tomorrow
+  840.193  coming to the front
+  840.223  active
+  840.517  where should it go? tomorrow
+  840.518  moved from nowhere to tomorrow
+  840.828  the brain says tomorrow, day tomorrow
+  840.829  send to tomorrow, from tomorrow
+  844.270  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  844.872  the brain says sail, day today
+  844.873  send to sail, from tomorrow
+  844.874  where should it go? sail
+  844.874  moved from tomorrow to sail
+  846.576  ===== NEW WAY, slow, round 8, leaving from a card
+  846.963  no longer active
+  847.006  moved from sail to nowhere
+  848.172  in the background
+  854.611  TEST: select, with the remote on tomorrow's picture
+  855.861  ASKED FOR tomorrow
+  855.863  coming to the front
+  855.894  active
+  856.174  where should it go? tomorrow
+  856.174  moved from nowhere to sail
+  856.542  the brain says tomorrow, day tomorrow
+  856.543  send to tomorrow, from sail
+  856.543  where should it go? tomorrow
+  856.543  moved from sail to tomorrow
+  859.943  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
