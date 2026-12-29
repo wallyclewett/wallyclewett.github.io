@@ -21,10 +21,10 @@ export const UV = { low: ['#2e8534', '#ffffff'], mid: ['#f5c400', '#2f2500'], hi
 const fit = (s, room, z, w = 500) => { const now = wide(s, z, w); if (now <= room) return { z }; const small = Math.max(23, z * room / now); return wide(s, small, w) <= room + .01 ? { z: small } : { z: small, face: 'semi', track: Math.min(0, (room - wide(s, small, w, 'semi')) / s.length / small) }; };
 // Finds words the spot that hides the least. Boxes are [left, top, right, bottom].
 const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-const least = (list, taken, room = [0, -Infinity, WIDE, Infinity]) => list.map((c, i) => { const [l, t, r, b] = c.box; return { ...c, cost: (c.cost ?? 0) + i * .01 + taken.reduce((s, q) => s + over(c.box, q), 0) / 30 + 50 * (Math.max(0, room[0] - l) + Math.max(0, r - room[2]) + Math.max(0, room[1] - t) + Math.max(0, b - room[3])) }; }).reduce((a, b) => b.cost < a.cost ? b : a);
+const least = (list, taken, room = [0, -Infinity, WIDE, Infinity], touch = 0) => list.map((c, i) => { const [l, t, r, b] = c.box; return { ...c, cost: (c.cost ?? 0) + i * .01 + taken.reduce((s, q) => { const o = over(c.box, q); return o ? s + touch + o / 30 : s; }, 0) + 50 * (Math.max(0, room[0] - l) + Math.max(0, r - room[2]) + Math.max(0, room[1] - t) + Math.max(0, b - room[3])) }; }).reduce((a, b) => b.cost < a.cost ? b : a);
 const spot = (x, y, w, z, a, more) => ({ x, y, a, box: [x - w * a, y - .78 * z, x + w * (1 - a), y + .22 * z], ...more });
 // Finds several their spots: each takes its best in turn, three times over, so the first can make room for the last.
-const settle = (items, taken, room) => { const at = []; for (let n = 0; n < 3; n++) items.forEach((spots, i) => { at[i] = least(spots, [...taken, ...at.filter((_, j) => j !== i).map(q => q.box)], room); }); return at; };
+const settle = (items, taken, room, touch) => { const at = []; for (let n = 0; n < 3; n++) items.forEach((spots, i) => { at[i] = least(spots, [...taken, ...at.filter((_, j) => j !== i).map(q => q.box)], room, touch); }); return at; };
 
 /* ---------- What to show ---------- */
 // `s` is where the remote is: the day (0 or 1), the time picked on the graph (or null for now), the part of the screen it's on, and whether it has been left alone.
@@ -209,7 +209,7 @@ const skyWords = (m, v, c) => {
   if (!today || m.now < b) add('gold', [0, 1, -1, 1.6, -1.6].map((q, i) => { const px = edge(x((a + b) / 2) + q * (gw / 2 + 20), gw); return { x: px, box: [px - gw / 2, 12, px + gw / 2, 72], cost: i }; }), at => [words('one', at.x, 34, one, 27, { w: 600, a: .5, f: '#ffe3a3', halo: HALO }), words('two', at.x, 66, two, 26, { a: .5, halo: HALO })]);
   if (m.tide) add('name', [[22, 146, 0], [WIDE - 22, 146, 1], [22, 38, 0], [330, 146, 0], [WIDE - 330, 146, 1]].map(([px, py, a], i) => spot(px, py, wide('Tide', 29, 600), 29, a, { cost: 2 * i })), at => [words('say', at.x, at.y, 'Tide', 29, { w: 600, a: at.a, f: PALE, halo: HALO })]);
   if (now) items.unshift(now.spots);
-  const at = settle(items, [...moons(d).filter(o => !today || Math.abs(o.x - nx) > 30).map(o => [o.x - 22, 12, o.x + 22, 56]), ...(today ? [[nx - 14, 0, nx + 14, DEEP], [nx - 24, arcY(sunHeight(m.now)) - 22, nx + 24, arcY(sunHeight(m.now)) + 22]] : [])], STRIP); if (now) c.now = at.shift();
+  const at = settle(items, [...moons(d).filter(o => !today || Math.abs(o.x - nx) > 30).map(o => [o.x - 22, 12, o.x + 22, 56]), ...(today ? [[nx - 14, 0, nx + 14, DEEP], [nx - 24, arcY(sunHeight(m.now)) - 22, nx + 24, arcY(sunHeight(m.now)) + 22]] : [])], STRIP, 2); if (now) c.now = at.shift();
   return made.map(({ id, k }, i) => ({ id, box: at[i].box, k: k(at[i]) }));
 };
 

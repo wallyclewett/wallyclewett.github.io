@@ -82,11 +82,12 @@ enum Sky {
     /// The air, a dot at a time but small, to be stretched: soft by nature and quick to paint. Four bytes a dot: blue, green, red and 255.
     static func air(_ s: SkyScene, width w: Int, height h: Int, wide: Double, floor: Double) -> [UInt8] {
         let columns: [Column] = (0..<w).map { i in
-            let t = s.from + (Double(i) + 0.5) / Double(w) * (s.to - s.from), up = s.often(\.sun, t), c = colours(up), day = ease(up, -8, 10), all = s.hourly(\.cloud, t), cover = clamp((all ?? 0) / 100)
+            let t = s.from + (Double(i) + 0.5) / Double(w) * (s.to - s.from), up = s.often(\.sun, t), c = colours(up), day = ease(up, -8, 10), all = s.hourly(\.cloud, t)
+            let cover = clamp(((s.hourly(\.cloud, t - 2700) ?? all ?? 0) + 2 * (all ?? 0) + (s.hourly(\.cloud, t + 2700) ?? all ?? 0)) / 400) // an overcast hour comes and goes gently
             let flat = mix(RGB(26, 38, 56), RGB(176, 192, 204), day), grey = 0.85 * pow(cover, 2.4) // an overcast day has no blue in it
             return Column(hour: (t / 3600).truncatingRemainder(dividingBy: 5000), day: day, wet: ease(s.hourly(\.rain, t) ?? 0, 0.25, 0.8),
                 top: mix(c[0], mix(flat, RGB(96, 116, 134), 0.5 * day), grey), middle: mix(c[1], flat, grey), low: mix(c[2], mix(flat, RGB(216, 224, 228), day), grey), lit: c[3], dark: c[4],
-                cut: layers.map { l in let v = s.hourly(l.list, t) ?? all ?? 0; return v < 4 ? 2 : cutoff(clamp(v / 100 * 0.92 + 0.02)) })
+                cut: layers.map { l in let v = s.hourly(l.list, t) ?? all ?? 0; return v <= 0 ? 2 : cutoff(clamp(v / 100 * 0.92 + 0.02 * min(1, v / 4))) })
         }
         let zoom = wide / s.rem / ((s.to - s.from) / 3600) / 1.67 // clouds keep their shape however wide an hour is
         var out = [UInt8](repeating: 255, count: w * h * 4)
@@ -119,21 +120,25 @@ enum Sky {
     /// The whole picture, `size` in points.
     static func picture(_ s: SkyScene, size: CGSize, scale: CGFloat) -> CGImage? {
         guard let c = Paper.sheet(size, scale: scale) else { return nil }
-        draw(s, size: size, in: c)
+        draw(s, size: size, air: air(s, size: size), in: c)
         return c.makeImage()
     }
 
-    /// Draws it into a context whose y goes down.
-    static func draw(_ s: SkyScene, size: CGSize, in c: CGContext) {
+    /// The air as a picture, about half size.
+    static func air(_ s: SkyScene, size: CGSize) -> CGImage? {
+        let W = Double(size.width), H = Double(size.height), w = min(1240, Int((W / 2).rounded())), h = Int((Double(w) * H / W * 1.15).rounded())
+        var small = air(s, width: w, height: h, wide: W, floor: s.horizon / H)
+        return small.withUnsafeMutableBytes { CGContext(data: $0.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: Paper.space, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)?.makeImage() }
+    }
+
+    /// Draws it all into a context whose y goes down.
+    static func draw(_ s: SkyScene, size: CGSize, air: CGImage?, in c: CGContext) {
         let W = Double(size.width), H = Double(size.height), rem = s.rem, horizon = s.horizon
         func time(_ x: Double) -> Double { s.from + x / W * (s.to - s.from) }
-        let w = min(1240, Int((W / 2).rounded())), h = Int((Double(w) * H / W * 1.15).rounded())
-        var small = air(s, width: w, height: h, wide: W, floor: horizon / H)
-        let picture = small.withUnsafeMutableBytes { CGContext(data: $0.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: Paper.space, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)?.makeImage() }
-        if let picture {
+        if let air {
             c.saveGState(); c.interpolationQuality = .high
             c.translateBy(x: 0, y: size.height); c.scaleBy(x: 1, y: -1) // pictures are drawn from the bottom up
-            c.draw(picture, in: CGRect(origin: .zero, size: size)); c.restoreGState()
+            c.draw(air, in: CGRect(origin: .zero, size: size)); c.restoreGState()
         }
 
         // Stars. The cloud's cover decides how much shows.

@@ -2,15 +2,36 @@ import CoreGraphics
 import Foundation
 
 /// Paints what the brain describes as a picture, for the home screen. The app itself uses layers, so things can move: see Stage.swift.
-struct Painter {
-    let scale: CGFloat
+/// It paints a strip at a time, because there's little memory to do it in: see JPEG.swift.
+final class Painter {
+    private let scale: CGFloat
+    private var air: CGImage?, stills: [String: CGImage] = [:] // slow to make, so they're kept from strip to strip
 
-    func picture(_ banner: Banner) -> CGImage? {
-        guard let c = Paper.sheet(CGSize(width: banner.w, height: banner.h), scale: scale) else { return nil }
-        banner.k.forEach { draw($0, in: c) }
-        return c.makeImage()
+    init(scale: CGFloat) { self.scale = scale }
+
+    func jpeg(_ banner: Banner) -> Data? {
+        let width = Int((banner.w * scale).rounded()), height = Int((banner.h * scale).rounded()), strip = 128
+        guard let c = Paper.sheet(width, strip), let dots = c.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        var file = JPEG(width: width, height: height, quality: 88)
+        for top in stride(from: 0, to: height, by: strip) {
+            autoreleasepool {
+                c.saveGState(); defer { c.restoreGState() }
+                c.translateBy(x: 0, y: CGFloat(strip + top)); c.scaleBy(x: scale, y: -scale) // from the top down, in points
+                banner.k.forEach { draw($0, in: c) }
+            }
+            file.add(dots, rowBytes: c.bytesPerRow, rows: min(strip, height - top))
+        }
+        air = nil
+        return file.end()
     }
 
+    #if DEBUG
+    func whole(_ banner: Banner) -> CGImage? {
+        guard let c = Paper.sheet(CGSize(width: banner.w, height: banner.h), scale: scale) else { return nil }
+        banner.k.forEach { draw($0, in: c) }; air = nil
+        return c.makeImage()
+    }
+    #endif
     private func draw(_ n: Node, in c: CGContext) {
         guard n.o != 0 else { return }
         c.saveGState(); defer { c.restoreGState() }
@@ -39,12 +60,16 @@ struct Painter {
             if let line = n.c { c.setStrokeColor(line.cg); c.setLineWidth(n.w ?? 1); if let dash = n.dash { c.setLineDash(phase: 0, lengths: dash) }; c.addPath(path); c.strokePath() }
         case .words: Words.draw(n, Words.outline(n), in: c, scale: scale)
         case .activity:
-            guard let name = n.n, let grey = Paper.grey("Stills/\(name)"), let still = Paper.white(grey) else { return }
+            guard let name = n.n, let still = stills[name] ?? Paper.grey("Stills/\(name)").flatMap(Paper.white) else { return }
+            stills[name] = still
             let all = CGRect(x: 0, y: 0, width: n.w ?? 0, height: n.w ?? 0)
             c.addPath(CGPath.box(all, corner: all.width / 2)); c.clip()
             c.translateBy(x: 0, y: all.height); c.scaleBy(x: 1, y: -1); c.interpolationQuality = .high // pictures are drawn from the bottom up
             c.draw(still, in: all)
-        case .sky: if let sky = n.sky { Sky.draw(sky, size: n.rect.size, in: c) }
+        case .sky:
+            guard let sky = n.sky else { return }
+            air = air ?? Sky.air(sky, size: n.rect.size)
+            Sky.draw(sky, size: n.rect.size, air: air, in: c)
         }
     }
     private func ramp(_ stops: [Stop]) -> CGGradient? { CGGradient(colorsSpace: Paper.space, colors: stops.map { $0.colour.cg } as CFArray, locations: stops.map(\.at)) }

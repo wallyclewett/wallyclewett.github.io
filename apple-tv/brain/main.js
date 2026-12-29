@@ -67,6 +67,6 @@ globalThis.wally = {
   wake() { sent = {}; settle(); tick(true); }, // the app is back on the screen: draw it all again, for right now
   focus, press, step, home,
   online(yes) { const was = net.onLine; net.onLine = yes; if (yes && !was) retry(soon); },
-  banner: () => { if (!m) { recall(); think(); } return JSON.stringify(banner(m)); }, // for the home screen
+  banner: (w, h) => { if (!m) { recall(); think(); } return JSON.stringify(banner(m, w, h)); }, // for the home screen
   answered, failed, rang,
 };

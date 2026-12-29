@@ -6,7 +6,7 @@ import os
 /// Runs the app's brain, which is the page's own sums in JavaScript (see brain/main.js), on a queue of its own.
 /// It gives them what a browser would: the internet, a clock, and somewhere to keep things.
 final class Brain {
-    private let queue = DispatchQueue(label: "brain", qos: .userInitiated), log = Logger(subsystem: "io.github.wallyclewett.wallyweather", category: "brain")
+    private let queue = DispatchQueue(label: "brain", qos: .userInitiated, autoreleaseFrequency: .workItem), log = Logger(subsystem: "io.github.wallyclewett.wallyweather", category: "brain")
     private let reader = JSONDecoder(), monitor = NWPathMonitor(), shown: (News) -> Void
     private var context: JSContext?, asking = Set<Int>(), quietSince = Date()
     private let web: URLSession = {
@@ -46,13 +46,18 @@ final class Brain {
     @discardableResult private func call(_ name: String, _ more: [Any]) -> JSValue? { context?.objectForKeyedSubscript("wally")?.invokeMethod(name, withArguments: more) }
 
     /// The pictures for the home screen, once the feeds are in, or after `patience` seconds with whatever has arrived.
-    func banners(patience: TimeInterval, _ done: @escaping ([Banner]) -> Void) {
-        queue.async { self.quietSince = Date(); self.look(until: Date().addingTimeInterval(patience), done) }
+    /// It's the last thing this brain does: all it holds is let go before `done`, because painting them needs the room.
+    func banners(_ size: CGSize, patience: TimeInterval, _ done: @escaping ([Banner]) -> Void) {
+        queue.async { self.quietSince = Date(); self.look(size, until: Date().addingTimeInterval(patience), done) }
     }
-    private func look(until end: Date, _ done: @escaping ([Banner]) -> Void) {
-        if Date() < end, !asking.isEmpty || Date().timeIntervalSince(quietSince) < 1.5 { return queue.asyncAfter(deadline: .now() + 0.1) { self.look(until: end, done) } }
-        let text = call("banner")?.toString() ?? ""
-        do { done(try reader.decode([Banner].self, from: Data(text.utf8))) } catch { log.error("No pictures: \(String(describing: error), privacy: .public)"); done([]) }
+    private func look(_ size: CGSize, until end: Date, _ done: @escaping ([Banner]) -> Void) {
+        if Date() < end, !asking.isEmpty || Date().timeIntervalSince(quietSince) < 1.5 { return queue.asyncAfter(deadline: .now() + 0.1) { self.look(size, until: end, done) } }
+        let banners: [Banner] = autoreleasepool {
+            defer { context = nil; monitor.cancel(); web.invalidateAndCancel() }
+            let text = call("banner", Double(size.width), Double(size.height))?.toString() ?? ""
+            do { return try reader.decode([Banner].self, from: Data(text.utf8)) } catch { log.error("No pictures: \(String(describing: error), privacy: .public)"); return [] }
+        }
+        queue.async { done(banners) }
     }
 
     /* What the brain asks of the app: `tv`, in brain/host.js. */

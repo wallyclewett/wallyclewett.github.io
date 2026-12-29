@@ -39,6 +39,7 @@
 		B1000000000000000000001E /* Settings.bundle in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000019 /* Settings.bundle */; };
 		B1000000000000000000001F /* tides in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001A /* tides */; };
 		B10000000000000000000020 /* tides in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001A /* tides */; };
+		B10000000000000000000021 /* JPEG.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001B /* JPEG.swift */; };
 		B20000000000000000000001 /* WallyShelf.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* WallyShelf.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -100,6 +101,7 @@
 		F10000000000000000000018 /* Shelf-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Shelf-Info.plist"; sourceTree = "<group>"; };
 		F10000000000000000000019 /* Settings.bundle */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.plug-in"; path = Settings.bundle; sourceTree = "<group>"; };
 		F1000000000000000000001A /* tides */ = {isa = PBXFileReference; lastKnownFileType = folder; name = tides; path = ../wallyweather/tides; sourceTree = "<group>"; };
+		F1000000000000000000001B /* JPEG.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JPEG.swift; sourceTree = "<group>"; };
 		F20000000000000000000001 /* WallyWeather.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WallyWeather.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F20000000000000000000002 /* WallyShelf.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WallyShelf.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F20000000000000000000003 /* WallyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WallyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -163,6 +165,7 @@
 		C10000000000000000000003 /* shelf */ = {
 			isa = PBXGroup;
 			children = (
+				F1000000000000000000001B /* JPEG.swift */,
 				F1000000000000000000000B /* Painter.swift */,
 				F1000000000000000000000C /* Shelf.swift */,
 				F1000000000000000000000D /* Stills */,
@@ -372,6 +375,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B10000000000000000000021 /* JPEG.swift in Sources */,
 				B1000000000000000000000B /* Painter.swift in Sources */,
 				B1000000000000000000000C /* Shelf.swift in Sources */,
 				B1000000000000000000000F /* Brain.swift in Sources */,
@@ -503,6 +507,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.wallyclewett.wallyweather.shelf;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
 			};
 			name = Debug;
 		};

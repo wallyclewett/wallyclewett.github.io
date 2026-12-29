@@ -30,19 +30,21 @@ final class WallyTests: XCTestCase {
         app.activate(); expect(app, "sail", "Sail, Great, Golden Beach")
     }
 
-    /// Which pictures will the home screen take? Each way in turn, with the extension's own diary.
-    @MainActor func testTrials() throws {
-        let app = try open(), diary = "/tmp/wally-shelf.txt"; expect(app, "sail")
-        for way in ["plain", "slow", "bundle", "web", "data", "real"] {
-            try? FileManager.default.removeItem(atPath: diary); try Data(way.utf8).write(to: URL(fileURLWithPath: "/tmp/wally-way.txt"))
-            app.activate(); wait(3); remote.press(.home); wait(3)
-            for _ in 0..<5 { remote.press(.left) }; remote.press(.right); remote.press(.right) // past Settings and the app that runs these tests
-            let end = Date().addingTimeInterval(25); func said() -> String { (try? String(contentsOfFile: diary, encoding: .utf8)) ?? "nothing" }
-            while Date() < end, !said().contains("given") { wait(0.5) }
-            wait(5); keep("Trial \(way)"); note("Trial \(way)", "\(Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 10000)) looked\n\(said())\n\(XCUIApplication(bundleIdentifier: "com.apple.HeadBoard").debugDescription.prefix(6000))")
-        }
-        for n in 1...3 { remote.press(n == 1 ? .up : .right); wait(3); keep("Shelf \(n)") } // up into the pictures, then along them
-        remote.press(.select); wait(6); keep("Shelf opened"); expect(app, "tomorrow", "Tomorrow")
+    /// While the app is picked in the top row, the home screen shows your weather (the real thing, not the made-up day). Each picture opens the app on its day.
+    @MainActor func testHomeScreen() throws {
+        let diary = "/tmp/wally-shelf.txt"; try? FileManager.default.removeItem(atPath: diary)
+        defer { note("Diary", (try? String(contentsOfFile: diary, encoding: .utf8)) ?? "nothing"); if let file = try? Data(contentsOf: URL(fileURLWithPath: "/tmp/wally-strips.jpg")) { let shot = XCTAttachment(data: file, uniformTypeIdentifier: "public.jpeg"); shot.name = "Strips"; shot.lifetime = .keepAlways; add(shot) } }
+        let app = try open(), home = XCUIApplication(bundleIdentifier: "com.apple.HeadBoard"), icon = home.icons["Wally Weather"], pictures = home.cells.matching(identifier: "BannerTopShelfCell")
+        expect(app, "sail"); remote.press(.home); wait(3)
+        for _ in 0..<6 { remote.press(.left) }
+        for _ in 0..<6 where !icon.hasFocus { remote.press(.right); wait(0.5) }
+        XCTAssertTrue(icon.hasFocus, "The app isn't in the top row")
+        XCTAssertTrue(pictures.firstMatch.waitForExistence(timeout: 40), "The home screen has no weather on it"); wait(4); keep("Home screen")
+        XCTAssertTrue(pictures.firstMatch.label.contains("knots"), "The first picture says “\(pictures.firstMatch.label)”")
+        remote.press(.up); wait(2); keep("Home screen, picked")
+        let tomorrow = pictures.matching(NSPredicate(format: "label BEGINSWITH 'Tomorrow'")).firstMatch
+        for _ in 0..<3 where !tomorrow.hasFocus { remote.press(.right); wait(1.5) }
+        keep("Home screen, tomorrow"); remote.press(.select); expect(app, "tomorrow", "Tomorrow")
     }
 
     /* ---------- Helpers ---------- */
