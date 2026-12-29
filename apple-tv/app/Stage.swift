@@ -48,7 +48,8 @@ extension CALayer {
     /// Fades in from nothing.
     func appear() { let f = CABasicAnimation(keyPath: "opacity"); f.fromValue = 0; f.duration = 0.25; add(f, forKey: "appear") }
 }
-private func atOnce(_ change: () -> Void) { CATransaction.begin(); CATransaction.setDisableActions(true); change(); CATransaction.commit() }
+/// Changes layers without Core Animation easing them there.
+func atOnce(_ change: () -> Void) { CATransaction.begin(); CATransaction.setDisableActions(true); change(); CATransaction.commit() }
 
 /// One thing on the screen, the layer that draws it, and the pieces inside it.
 private final class Piece {
@@ -184,7 +185,7 @@ private final class Piece {
     /* ---------- What never stops moving ---------- */
     func run() { kids.forEach { $0.run() }; start() }
     private func start() {
-        if node.t == .activity, let name = node.n { atOnce { look.loops.play(name, on: layer, begun: look.begun, still: look.still) } }
+        if node.t == .activity, let name = node.n { look.loops.play(name, on: layer, begun: look.begun, still: look.still) }
         guard let move = node.move, let drift else { return }
         guard !look.still else { return drift.removeAllAnimations() }
         guard drift.animation(forKey: "drift") == nil else { return }

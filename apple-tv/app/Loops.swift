@@ -30,7 +30,7 @@ final class Loops {
     /// Keeps every layer showing the same activity in step, by counting from `begun`.
     func play(_ name: String, on layer: CALayer, begun: CFTimeInterval, still: Bool) {
         guard let strip = strips[name] else { return waiting.append((layer, name, begun, still)) }
-        layer.contents = strip.picture; layer.contentsRect = strip.still
+        atOnce { layer.contents = strip.picture; layer.contentsRect = strip.still } // or it would zoom in from the whole strip
         guard !still else { return layer.removeAnimation(forKey: "loop") }
         let reel = CAKeyframeAnimation(keyPath: "contentsRect")
         reel.values = strip.frames.map { NSValue(cgRect: $0) }
