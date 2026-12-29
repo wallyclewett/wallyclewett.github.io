@@ -67,6 +67,8 @@ globalThis.wally = {
   wake() { sent = {}; settle(); tick(true); }, // the app is back on the screen: draw it all again, for right now
   focus, press, step, home,
   online(yes) { const was = net.onLine; net.onLine = yes; if (yes && !was) retry(soon); },
-  banner: (w, h) => { if (!m) { recall(); think(); } return JSON.stringify(banner(m, w, h)); }, // for the home screen
+  // For the home screen: the feeds, then its pictures. There's little memory there, so nothing else is worked out.
+  gather() { recall(); refresh(() => {}).then(() => tv.gathered()); },
+  banner(w, h) { think(); return JSON.stringify(banner(m, w, h)); },
   answered, failed, rang,
 };

@@ -2040,14 +2040,16 @@
       net.onLine = yes;
       if (yes && !was2) retry(soon);
     },
-    banner: (w, h) => {
-      if (!m) {
-        recall();
-        think();
-      }
+    // For the home screen: the feeds, then its pictures. There's little memory there, so nothing else is worked out.
+    gather() {
+      recall();
+      refresh(() => {
+      }).then(() => tv.gathered());
+    },
+    banner(w, h) {
+      think();
       return JSON.stringify(banner(m, w, h));
     },
-    // for the home screen
     answered,
     failed,
     rang

@@ -13,14 +13,12 @@ final class Shelf: TVTopShelfContentProvider {
         setenv("JSC_useJIT", "0", 1) // as on a real Apple TV
         Diary.say("asked for \(TVTopShelfInsetContent.imageSize)")
         #endif
-        let brain = Brain()
-        brain.start()
         #if DEBUG
-        for s in [0.3, 1, 2] { DispatchQueue.global().asyncAfter(deadline: .now() + s) { Diary.say("\(s) s on") } }
+        Brain.note = Diary.say
         #endif
-        brain.banners(TVTopShelfInsetContent.imageSize, patience: 8) { banners in
+        Brain().banners(TVTopShelfInsetContent.imageSize, patience: 10) { banners in
             #if DEBUG
-            Diary.say("\(banners.count) pictures described, brain let go")
+            Diary.say("\(banners.count) pictures described, brain let go, a beat waited")
             defer { Diary.say("given"); if let first = banners.first { DispatchQueue.global().asyncAfter(deadline: .now() + 1) { Diary.say("a second later"); Diary.compare(first) } } }
             #endif
             let items = banners.compactMap(Self.item)
