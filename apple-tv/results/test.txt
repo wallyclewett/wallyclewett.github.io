@@ -1,0 +1,43 @@
+2026-12-29 05:37:32.719 appintentsmetadataprocessor[3910:15599] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-29 05:37:49.313 appintentsmetadataprocessor[4350:16744] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-29 05:37:52.943 appintentsmetadataprocessor[4672:17441] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+Test Case '-[WallyTests.WallyTests testGettingAround]' started.
+2026-12-29 05:38:18.702509+0000 WallyTests-Runner[4809:18672] [Common] Snapshot request 0x600000c3dda0 complete with error: <NSError: 0x600000c49080; domain: FBSSceneSnapshotErrorDomain; code: 4; "an unrelated condition or state was not satisfied"> {
+2026-12-29 05:38:18.734015+0000 WallyTests-Runner[4809:18672] [Common] Snapshot request 0x600000c3db30 complete with error: <NSError: 0x600000c47cf0; domain: FBSSceneSnapshotErrorDomain; code: 4; "an unrelated condition or state was not satisfied"> {
+/Users/runner/work/wallyclewett.github.io/wallyclewett.github.io/apple-tv/tests/WallyTests.swift:9: error: -[WallyTests.WallyTests testGettingAround] : XCTAssertTrue failed - The remote should be on sail, saying “Sail, Good, Golden Beach”. It says “Sail, Great, Golden Beach”.
+Test Case '-[WallyTests.WallyTests testGettingAround]' failed (12.697 seconds).
+Test Case '-[WallyTests.WallyTests testLeavingAndComingBack]' started.
+/Users/runner/work/wallyclewett.github.io/wallyclewett.github.io/apple-tv/tests/WallyTests.swift:28: error: -[WallyTests.WallyTests testLeavingAndComingBack] : XCTAssertTrue failed - The remote should be on sail, saying “”. It says “Sail, Great, Golden Beach”.
+Test Case '-[WallyTests.WallyTests testLeavingAndComingBack]' failed (31.664 seconds).
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' started.
+/Users/runner/work/wallyclewett.github.io/wallyclewett.github.io/apple-tv/tests/WallyTests.swift:19: error: -[WallyTests.WallyTests testTimeAlongTheGraph] : XCTAssertTrue failed - The remote should be on sail, saying “”. It says “Sail, Great, Golden Beach”.
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' failed (32.167 seconds).
+	 Executed 3 tests, with 3 failures (0 unexpected) in 76.528 (76.531) seconds
+	 Executed 3 tests, with 3 failures (0 unexpected) in 76.528 (76.532) seconds
+	 Executed 3 tests, with 3 failures (0 unexpected) in 76.528 (76.533) seconds
+...
+    t =    31.69s Find the "sail" Button
+/Users/runner/work/wallyclewett.github.io/wallyclewett.github.io/apple-tv/tests/WallyTests.swift:19: error: -[WallyTests.WallyTests testTimeAlongTheGraph] : XCTAssertTrue failed - The remote should be on sail, saying “”. It says “Sail, Great, Golden Beach”.
+    t =    31.72s Tear Down
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' failed (32.167 seconds).
+Test Suite 'WallyTests' failed at 2026-12-29 05:39:29.466.
+	 Executed 3 tests, with 3 failures (0 unexpected) in 76.528 (76.531) seconds
+Test Suite 'WallyTests.xctest' failed at 2026-12-29 05:39:29.466.
+	 Executed 3 tests, with 3 failures (0 unexpected) in 76.528 (76.532) seconds
+Test Suite 'All tests' failed at 2026-12-29 05:39:29.467.
+	 Executed 3 tests, with 3 failures (0 unexpected) in 76.528 (76.533) seconds
+2026-12-29 05:39:56.683 xcodebuild[2578:12039] [MT] IDETestOperationsObserverDebug: 123.509 elapsed -- Testing started completed.
+2026-12-29 05:39:56.684 xcodebuild[2578:12039] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 05:39:56.684 xcodebuild[2578:12039] [MT] IDETestOperationsObserverDebug: 123.509 sec, +123.509 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/test.xcresult
+
+Failing tests:
+	WallyTests.testGettingAround()
+	WallyTests.testLeavingAndComingBack()
+	WallyTests.testTimeAlongTheGraph()
+
+** TEST FAILED **
+
+Testing started
