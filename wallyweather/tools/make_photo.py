@@ -8,6 +8,9 @@ EAST and NORTH to SOUTH in metres from (-26.81, 153.13), the same grid as coast.
     pip install rasterio pillow numpy
     python make_photo.py 56/J/NR/2026/9/S2B_56JNR_20260920_0_L2A ../photo
 
+It saves the photo twice: most browsers take the AVIF, and the page falls back to the WebP. (The AVIF there
+now was made from the WebP, with the same settings, using Pillow 13.)
+
 The TV app has its own copy, with a little more to the west and less to the south. Give the four edges
 to get a JPEG of just the photo:
     python make_photo.py 56/J/NR/2026/9/S2B_56JNR_20260920_0_L2A ../../apple-tv/app/Map/photo -3400 4100 -8400 2700
@@ -65,6 +68,7 @@ if edges:
     img.save(f"{OUT}.jpg", quality=88, subsampling=0, optimize=True)
     sys.exit(print(img.size, os.path.getsize(f"{OUT}.jpg") // 1024, "KB"))
 img.save(f"{OUT}.webp", quality=74, method=6)
+img.save(f"{OUT}.avif", quality=50, speed=2, subsampling="4:2:0")  # what most browsers get, at a bit over half the size
 alpha = Image.fromarray((step(water[..., 0], .35, .9) * 255).astype("u1")).resize((SIZE[1] // 2, SIZE[0] // 2), Image.LANCZOS)
 Image.merge("LA", [Image.new("L", alpha.size, 0), alpha]).save(f"{OUT}-water.webp", quality=60, method=6)
-print(img.size, *(f"{f} {os.path.getsize(f) // 1024} KB" for f in (f"{OUT}.webp", f"{OUT}-water.webp")))
+print(img.size, *(f"{f} {os.path.getsize(f) // 1024} KB" for f in (f"{OUT}.webp", f"{OUT}.avif", f"{OUT}-water.webp")))

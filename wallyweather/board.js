@@ -6,6 +6,7 @@ import { nearest, reading } from './local.js';
 import { BEACHES } from './beaches.js';
 import { weatherIcon, dropIcon, sockIcon, tideIcon, waveIcon, moonFace } from './icons.js';
 import { activityIcon } from './action.js';
+import { calm } from './calm.js';
 import { HOUR, DAY, at12, clock, hourOf, span, compass, num, speed, toUnit, unit, units } from './format.js';
 
 const f1 = v => v.toFixed(1);
@@ -26,7 +27,7 @@ function reach(p, a, b) {
 
 // `look(t)` hears which hour is under the pointer, and `turn(n)` which day has slid into view: 0 today, 1 tomorrow.
 export function board(box, look, turn) {
-  box.innerHTML = '<div class="names" aria-hidden="true"></div><div class="scroll" tabindex="-1"><div class="reel" aria-hidden="true"><canvas class="sky"></canvas><svg class="plot"></svg><div class="strip"></div><div class="labels"></div><i class="page"></i><i class="page"></i></div></div>';
+  box.innerHTML = '<div class="names" aria-hidden="true"></div><div class="scroll" tabindex="0" role="group" aria-label="Sky, tide, wind and waves through the day, then tomorrow. Use the left and right arrow keys to see any hour, and how each activity rates then."><div class="reel" aria-hidden="true"><canvas class="sky"></canvas><svg class="plot"></svg><div class="strip"></div><div class="labels"></div><i class="page"></i><i class="page"></i></div></div>';
   const [names, scroll] = box.children, reel = scroll.firstChild, [canvas, svg, strip, labels] = reel.children;
   let scale = null, painted = null, last = null, page = 0;
 
@@ -280,7 +281,7 @@ export function board(box, look, turn) {
   }
 
   /* ---------- Sliding between today and tomorrow ---------- */
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'), settle = () => { scroll.scrollLeft = page * scroll.clientWidth; };
+  const settle = () => { scroll.scrollLeft = page * scroll.clientWidth; };
   const slide = n => scroll.scrollTo({ left: n * scroll.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
   scroll.addEventListener('scroll', () => {
     const n = Math.round(scroll.scrollLeft / scroll.clientWidth);

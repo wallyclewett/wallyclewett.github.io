@@ -1,0 +1,5 @@
+{
+  "deploy": {
+    "runtime": { "type": "dynamic", "entrypoint": "helper/deno.js" }
+  }
+}

@@ -1,5 +1,6 @@
 // Rates each activity at any moment, and finds the best times for it. Every threshold is here: change them to suit.
 // Scores run from 0 to 1. Speeds are knots, heights metres, times Unix seconds.
+import { BANK } from './beaches.js';
 
 export const SAIL_RANGE = [12, 18];               // the wind you like
 const HOURS = { surf: [5, 11], swim: [5, 11], sail: [8, 18], paddle: [5, 19], bank: [6, 18], pool: [7, 19] }; // earliest start and latest finish, while it's light
@@ -17,7 +18,7 @@ const PLACES = {
   swim: ['Kings Beach', 'Dicky Beach', 'Currimundi Beach', 'Moffat Beach', 'Happy Valley', 'Bribie Island North', 'Bribie Island South', 'Currimundi Lake'], // only beaches with waves, and the lake while the sea runs in
   sail: ['Golden Beach'],
   paddle: ['Golden Beach'], // across to Bribie Island and back
-  bank: ['Sandbank'], // paddle over on any board, then chill or surf the baby waves
+  bank: [BANK], // paddle over on any board, then chill or surf the baby waves
   pool: ['Pool'], // at the resort, so it isn't on the map
   walk: ['Wurtulla Beach'], // with the dog at low tide. It only shows on the map
 };
