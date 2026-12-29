@@ -192,18 +192,27 @@ const skyPart = (m, v, c) => {
   return group('sky', LEFT, SKY, out);
 };
 const fills = (m, d) => m.tide?.lake.fills.find(e => e.to > Math.max(d.start === m.t0 ? m.now : 0, d.rise + HOUR) && e.from < d.set - HOUR); // the next one by day
-const tideSay = (m, v, c) => { // the tide at that moment
+const roomy = q => ({ ...q, box: [q.box[0] - 6, q.box[1] - 4, q.box[2] + 6, q.box[3] + 4] }); // a little air around words
+const tideSay = (m, v, c, until) => { // the tide at that moment, and `until` when, if the next turn has no room for its own words
   const h = v.r.tide; if (h == null || v.best) return null;
-  const px = v.x(v.t), next = m.tide.turns.find(e => e.t > v.t), s = [[`${num(h, 1)} m`, 600], [next ? next.high ? '  rising' : '  falling' : '', 500]], w = wide(s, 27), py = c.y(v.t), after = c.shown.some(e => px - c.x(e.t) > 0 && px - c.x(e.t) < 180) ? 4 : 0; // just past a turn, whose own words want that side
-  return { py, s, spots: [[36, 0], [-14, 1.5], [66, 2]].flatMap(([down, cost]) => [spot(px - 22, py + down, w, 27, 1, { cost: cost + after }), spot(px + 22, py + down, w, 27, 0, { cost: cost + .5 })]).map(q => ({ ...q, box: [q.box[0] - 6, q.box[1], q.box[2] + 6, q.box[3]] })) };
+  const px = v.x(v.t), next = m.tide.turns.find(e => e.t > v.t), s = [[`${num(h, 1)} m`, 600], [next ? `  ${next.high ? 'rising' : 'falling'}${until ? ` until ${at12(next.t)}` : ''}` : '', 500]], w = wide(s, 27), py = c.y(v.t), after = c.shown.some(e => px - c.x(e.t) > 0 && px - c.x(e.t) < 180) ? 4 : 0; // just past a turn, whose own words want that side
+  return { py, s, spots: [[36, 0], [-16, 1.5], [46, 1.2], [64, 2]].flatMap(([down, cost]) => [spot(px - 22, py + down, w, 27, 1, { cost: cost + after }), spot(px + 22, py + down, w, 27, 0, { cost: cost + .5 })]).map(roomy) };
 };
-const STRIP = [14, 4, WIDE - 14, DEEP - 6];
+const STRIP = [8, 0, WIDE - 8, DEEP - 2], WORTH = { lake: 16, gold: 12, name: 16 };
+const lay = (list, taken) => { // finds every item its spot, then leaves out whatever costs more than it's worth, the worst first
+  let on = list.filter(q => q.spots.length), cost = list.reduce((s, q) => s + (q.spots.length ? 0 : q.worth), 0);
+  for (;;) {
+    const at = settle(on.map(q => q.spots), taken, STRIP, 2), extra = at.map((a, i) => a.cost - on[i].worth), most = Math.max(...extra), out = extra.indexOf(most);
+    if (!(most > 0)) return { on, at, cost: at.reduce((s, a) => s + a.cost, cost) };
+    cost += on[out].worth; on = on.filter((_, i) => i !== out);
+  }
+};
 const skyWords = (m, v, c) => {
-  const { d } = v, { x, y } = c, today = d.start === m.t0, nx = x(m.now), now = today && tideSay(m, { ...v, t: m.now, r: m.live, best: false }, c), items = [], made = [], edge = (at, w) => Math.min(Math.max(at, 14 + w / 2), WIDE - 14 - w / 2);
-  const add = (id, spots, k) => { items.push(spots.map(q => ({ ...q, box: [q.box[0] - 6, q.box[1], q.box[2] + 6, q.box[3]] }))); made.push({ id, k }); };
+  const { d } = v, { x, y } = c, today = d.start === m.t0, nx = x(m.now), say = until => today && tideSay(m, { ...v, t: m.now, r: m.live, best: false }, c, until), items = [], edge = (at, w) => Math.min(Math.max(at, 14 + w / 2), WIDE - 14 - w / 2);
+  const add = (id, spots, k, turn) => { items.push({ id, k, turn, spots: spots.map(roomy).filter(q => !turn || !today || (x(turn.t) > nx ? q.box[0] >= nx + 8 && q.box[2] < WIDE - 7 : q.box[2] <= nx - 8 && q.box[0] > 7)) }); }; // a turn's words stay on its own side of the time line
   for (const e of c.shown) {
     const s = [[`${num(e.h, 1)} m`, 600], [`  ${at12(e.t)}`, 500]], w = wide(s, 27), foot = Math.min(y(e.t) + 34, DEEP - 12), shift = [0, .25, -.25, .5, -.5].map(q => edge(x(e.t) + q * w, w));
-    add(`${e.high ? 'high' : 'low'} ${e.t < d.start + DAY / 2 ? 'am' : 'pm'}`, [...shift.map((q, i) => spot(q, foot, w, 27, .5, { cost: i })), ...(today && Math.abs(x(e.t) - nx) < w ? [spot(nx + 22, foot, w, 27, 0, { cost: 5 }), spot(nx - 22, foot, w, 27, 1, { cost: 5 })] : []), ...shift.map((q, i) => spot(q, y(e.t) - 16, w, 27, .5, { cost: 6 + i }))], at => [words('say', at.x, at.y, s, 27, { a: at.a, halo: HALO })]);
+    add(`${e.high ? 'high' : 'low'} ${e.t < d.start + DAY / 2 ? 'am' : 'pm'}`, [...shift.map((q, i) => spot(q, foot, w, 27, .5, { cost: i })), ...(today && Math.abs(x(e.t) - nx) < w ? [spot(nx + 22, foot, w, 27, 0, { cost: 5 }), spot(nx - 22, foot, w, 27, 1, { cost: 5 })] : []), ...shift.map((q, i) => spot(q, y(e.t) - 16, w, 27, .5, { cost: 6 + i }))], at => [words('say', at.x, at.y, s, 27, { a: at.a, halo: HALO })], e);
   }
   const fill = fills(m, d);
   if (fill) {
@@ -213,9 +222,15 @@ const skyWords = (m, v, c) => {
   const [a, b] = d.golden[1], one = 'Golden hour', two = span(a, b), gw = Math.max(wide(one, 27, 600), wide(two, 26));
   if (!today || m.now < b) add('gold', [0, 1, -1, 1.6, -1.6].map((q, i) => { const px = edge(x((a + b) / 2) + q * (gw / 2 + 20), gw); return { x: px, box: [px - gw / 2, 12, px + gw / 2, 72], cost: i }; }), at => [words('one', at.x, 34, one, 27, { w: 600, a: .5, f: '#ffe3a3', halo: HALO }), words('two', at.x, 66, two, 26, { a: .5, halo: HALO })]);
   if (m.tide) add('name', [[22, 146, 0], [WIDE - 22, 146, 1], [22, 38, 0], [330, 146, 0], [WIDE - 330, 146, 1]].map(([px, py, a], i) => spot(px, py, wide('Tide', 29, 600), 29, a, { cost: 2 * i })), at => [words('say', at.x, at.y, 'Tide', 29, { w: 600, a: at.a, f: PALE, halo: HALO })]);
-  if (now) items.unshift(now.spots);
-  const at = settle(items, [...moons(d).filter(o => !today || Math.abs(o.x - nx) > 30).map(o => [o.x - 22, 12, o.x + 22, 56]), ...(today ? [[nx - 14, 0, nx + 14, DEEP], [nx - 24, arcY(sunHeight(m.now)) - 22, nx + 24, arcY(sunHeight(m.now)) + 22]] : [])], STRIP, 2); if (now) c.now = at.shift();
-  return made.map(({ id, k }, i) => ({ id, box: at[i].box, k: k(at[i]) }));
+  const taken = [...moons(d).filter(o => !today || Math.abs(o.x - nx) > 30).map(o => [o.x - 22, 12, o.x + 22, 56]), ...(today ? [[nx - 14, 0, nx + 14, DEEP], [nx - 24, arcY(sunHeight(m.now)) - 22, nx + 24, arcY(sunHeight(m.now)) + 22]] : [])];
+  // `now` tries each of its spots, and the rest keep clear of it. Words with no room stay away and, if they were the next turn's, `now` says when it comes.
+  const next = m.tide?.turns.find(e => e.t > m.now), tries = [false, true].flatMap(until => { const q = say(until); return q ? q.spots.map(at => ({ ...least([at], taken, STRIP, 2), s: q.s, until })).map(at => ({ ...at, cost: at.cost + c.walls.reduce((s, b) => s + over(at.box, b), 0) / 30 })).filter(at => at.cost < 40) : []; });
+  const best = (tries.length ? tries : [null]).map(n => {
+    const all = lay(items.map(q => { const own = q.turn && q.turn === next; return { ...q, spots: own && n?.until ? [] : n ? q.spots.filter(p => over(p.box, n.box) < 3) : q.spots, worth: own ? n?.until ? 8 : 24 : WORTH[q.id] ?? 14 }; }), n ? [...taken, n.box] : taken);
+    return { ...all, n, cost: all.cost + (n?.cost ?? 0) };
+  }).reduce((a, b) => b.cost < a.cost ? b : a);
+  if (best.n) c.now = best.n;
+  return best.on.map(({ id, k }, i) => ({ id, box: best.at[i].box, k: k(best.at[i]) }));
 };
 
 /* ---------- The time line, down both graphs ---------- */
@@ -261,7 +276,7 @@ export function screen(m, s, note) {
   return {
     sea: sea(v.r.wind, v.r.wave, v.t), on: v.top?.activity ?? 'surf',
     parts: [
-      group('map', 0, 0, [rose(v.r.wind), part('beaches', `${pins.map(p => p.activity + p.beach.name + p.rating)} ${JSON.stringify([lake, bank, walk])}`, () => beaches(pins, { lake, bank, walk }))]),
+      group('map', 0, 0, [rose(v.r.wind, m.waiting), part('beaches', `${pins.map(p => p.activity + p.beach.name + p.rating)} ${JSON.stringify([lake, bank, walk])}`, () => beaches(pins, { lake, bank, walk }))]),
       timePart(m, v), headPart(m, s, v), titlePart(m, v, note), cardsPart(m, v), factsPart(m, v),
       part('wind', slot, () => windPart(m, v, w)), part('sky', now, () => skyPart(m, v, q)), hoursPart(s, v), off('wind words', 0, onWind, blow), off('sky words', SKY, onSky, level), cursorPart(m, v, blow, level),
     ],

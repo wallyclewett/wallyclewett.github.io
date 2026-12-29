@@ -40,6 +40,7 @@ final class WallyTests: XCTestCase {
         XCTAssertTrue(icon.hasFocus, "The app isn't in the top row")
         XCTAssertTrue(pictures.firstMatch.waitForExistence(timeout: 40), "The home screen has no weather on it"); wait(4); keep("Home screen")
         XCTAssertTrue(pictures.firstMatch.label.contains("knots"), "The first picture says “\(pictures.firstMatch.label)”")
+        wait(10) // after the remote has been off the icon and back, the Apple TV soon asks for fresh pictures, and goes back to the first when they arrive
 
         func pick(_ picture: XCUIElement) { // from wherever the remote is on the home screen
             XCTAssertTrue(picture.waitForExistence(timeout: 40)); wait(1)
@@ -60,35 +61,14 @@ final class WallyTests: XCTestCase {
         remote.press(.home); pick(now); remote.press(.select); expect(app, "sail", "Sail, Great, Golden Beach") // back to right now
         remote.press(.up); remote.press(.up); expect(app, "today", "Today"); remote.press(.home); openTomorrow() // the Apple TV puts the remote back on Today first
         remote.press(.home); wait(3); app.terminate(); pick(tomorrow); remote.press(.select); expect(app, "tomorrow", "Tomorrow") // from cold, with the real weather
-        wait(3); keep("Tomorrow, from cold")
-    }
-
-    /// A trial: how often the home screen swaps the pictures while Tomorrow's is held, with the app asking it to on the way out, and without.
-    @MainActor func testTrial() throws {
-        let notes = URL(fileURLWithPath: "/tmp/wally-app.txt"), home = XCUIApplication(bundleIdentifier: "com.apple.HeadBoard"), icon = home.icons["Wally Weather"]
-        let picture = home.cells.matching(identifier: "BannerTopShelfCell").matching(NSPredicate(format: "label BEGINSWITH 'Tomorrow'")).firstMatch
-        for way in ["ASKING", "QUIET"] {
-            let app = try open(["-WallyQuiet", way == "QUIET" ? "YES" : "NO"]); expect(app, "sail"); wait(12)
-            for round in 1...4 {
-                let wander = round > 2 // off the icon and back again first
-                jot("===== \(way), round \(round)\(wander ? ", off the icon and back" : "")"); remote.press(.home); wait(2.5)
-                if wander { remote.press(.left); wait(1); remote.press(.right); wait(0.5) }
-                for _ in 0..<2 where !icon.hasFocus { remote.press(.down); wait(0.4) }
-                XCTAssertTrue(picture.waitForExistence(timeout: 40)); remote.press(.up); wait(0.6)
-                for _ in 0..<3 where !picture.hasFocus { remote.press(.right); wait(0.6) }
-                jot("TEST: on tomorrow's picture: \(picture.hasFocus)"); let end = Date().addingTimeInterval(25)
-                while Date() < end { if !picture.hasFocus { jot("TEST: it jumped"); remote.press(.right); wait(0.6); jot("TEST: back on it: \(picture.hasFocus)") }; wait(0.4) }
-                app.activate(); wait(12)
-            }
-        }
-        let paper = XCTAttachment(string: (try? String(contentsOf: notes, encoding: .utf8)) ?? "no notes"); paper.name = "Trial"; paper.lifetime = .keepAlways; add(paper)
+        wait(8); keep("Tomorrow, from cold") // the last of the feeds takes a few seconds
     }
 
     /* ---------- Helpers ---------- */
-    @MainActor private func open(_ more: [String] = []) throws -> XCUIApplication {
+    @MainActor private func open() throws -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication(), day = try XCTUnwrap(Bundle(for: Self.self).path(forResource: "day", ofType: "txt"))
-        app.launchArguments = ["-WallyPrelude", day, "-WallyStill", "YES"] + more; app.launch()
+        app.launchArguments = ["-WallyPrelude", day, "-WallyStill", "YES"]; app.launch()
         return app
     }
     @MainActor private func says(_ app: XCUIApplication, _ id: String) -> String { spoken(app.descendants(matching: .any)[id]) }
@@ -105,12 +85,3 @@ final class WallyTests: XCTestCase {
     private func wait(_ seconds: TimeInterval) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
     @MainActor private func keep(_ name: String) { let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); shot.name = name; shot.lifetime = .keepAlways; add(shot) }
 }
-
-#if DEBUG
-func jot(_ text: String) {
-    let line = Data((String(format: "%9.3f  ", ProcessInfo.processInfo.systemUptime) + text + "\n").utf8), file = URL(fileURLWithPath: "/tmp/wally-app.txt")
-    if let old = try? FileHandle(forWritingTo: file) { old.seekToEndOfFile(); old.write(line); try? old.close() } else { try? line.write(to: file) }
-}
-#else
-func jot(_ text: String) {}
-#endif

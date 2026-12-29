@@ -19,12 +19,3 @@ final class Scene: UIResponder, UIWindowSceneDelegate {
     /// The day that a picture on the home screen opens: wallyweather://today or wallyweather://tomorrow. The one for right now only opens the app, which starts there anyway.
     private func asked(_ contexts: Set<UIOpenURLContext>) -> String? { contexts.first?.url.host.flatMap { ["today", "tomorrow"].contains($0) ? $0 : nil } }
 }
-
-#if DEBUG
-func jot(_ text: String) {
-    let line = Data((String(format: "%9.3f  ", ProcessInfo.processInfo.systemUptime) + text + "\n").utf8), file = URL(fileURLWithPath: "/tmp/wally-app.txt")
-    if let old = try? FileHandle(forWritingTo: file) { old.seekToEndOfFile(); old.write(line); try? old.close() } else { try? line.write(to: file) }
-}
-#else
-func jot(_ text: String) {}
-#endif

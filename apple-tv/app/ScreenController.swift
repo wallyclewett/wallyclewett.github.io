@@ -127,7 +127,7 @@ final class ScreenController: UIViewController {
     /* ---------- Awake and asleep ---------- */
     /// Back to right now, or to the day that a picture on the home screen has asked for.
     func wake(_ day: String? = nil) { guard asleep || day != nil else { return }; asleep = false; place = day ?? place; map.rest(false); calm(); brain.wake(day); stir() }
-    func sleep() { asleep = true; map.rest(true); UIApplication.shared.isIdleTimerDisabled = false; jot("left"); if !UserDefaults.standard.bool(forKey: "WallyQuiet") { TVTopShelfContentProvider.topShelfContentDidChange() } }
+    func sleep() { asleep = true; map.rest(true); UIApplication.shared.isIdleTimerDisabled = false; TVTopShelfContentProvider.topShelfContentDidChange() }
     /// Holds the screen saver off for an hour after the remote was last touched.
     private func stir() {
         UIApplication.shared.isIdleTimerDisabled = true; dozing?.invalidate()

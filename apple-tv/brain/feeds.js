@@ -18,12 +18,13 @@ const SOURCES = { // name, how to load it, and minutes between checks
   tide: ['Tide tables', loadTide, 12 * 60],
 };
 const COPY = 1; // goes up when a feed is kept differently
+const LASTS = { month: 7 * DAY }; // how long a copy is worth showing: a day, though the airport's month hardly ages
 
 // The Apple TV may clear these copies when it's short of space, so nothing depends on them.
 export function recall() {
   for (const k of Object.keys(SOURCES)) if (k !== 'tide') try {
     const { v, at, value } = JSON.parse(tv.kept(k) ?? 'null') ?? {};
-    if (v === COPY && now() - at < DAY && at <= now()) { data[k] = value; status[k] = { at }; }
+    if (v === COPY && now() - at < (LASTS[k] ?? DAY) && at <= now()) { data[k] = value; status[k] = { at }; }
   } catch { /* unreadable copy */ }
 }
 const busy = new Set(), isDue = (s, k) => s.error ? now() >= s.next : now() - (s.at ?? 0) >= SOURCES[k][2] * 60 - 5;
@@ -48,11 +49,19 @@ export async function refresh(changed, which = isDue) {
 }
 export const retry = changed => refresh(changed, (s, k) => s.error || isDue(s, k)); // as soon as the internet is back
 
-// One short line when something is wrong, and nothing when all is well. A single failed try isn't news while there's still something to show.
+// For the home screen, which won't wait for the next try: whatever's due, then once more for any feed that has left nothing to go on.
+export async function gather() {
+  recall(); await refresh(() => {});
+  if (Object.keys(SOURCES).some(k => !data[k])) { await pause(2500); await refresh(() => {}, (s, k) => !data[k]); }
+}
+
+// One short line when something is wrong, and nothing when all is well. A single failed try isn't news while there's still something to show,
+// and the airport's month can go without for days.
 export function trouble() {
-  const bad = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k] })).filter(s => s.error && !(s.fails === 1 && (s.at || s.k === 'month') && s.why !== 'no internet'));
+  const news = s => s.why === 'no internet' || !(s.k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1);
+  const bad = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k] })).filter(s => s.error && news(s));
   if (!bad.length) return '';
-  const old = bad.map(s => s.at).filter(Boolean), since = old.length ? `, showing ${clock(Math.min(...old))}` : '';
+  const old = bad.filter(s => s.k !== 'month').map(s => s.at).filter(Boolean), since = old.length ? `, showing ${clock(Math.min(...old))}` : '';
   if (bad.some(s => s.why === 'no internet')) return `No internet${since}`;
   return bad.length > 2 ? `${bad.length} feeds not available${since}` : `${bad.map(s => s.name).join(' and ').replace(/ and (.)/, (_, c) => ` and ${c.toLowerCase()}`)}: ${bad[0].why}${since}`;
 }
