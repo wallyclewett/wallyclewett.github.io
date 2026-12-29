@@ -11,13 +11,11 @@ final class Shelf: TVTopShelfContentProvider {
     override func loadTopShelfContent(completionHandler: @escaping (TVTopShelfContent?) -> Void) {
         #if DEBUG
         setenv("JSC_useJIT", "0", 1) // as on a real Apple TV
-        let asked = 1000 + Int(Date().timeIntervalSince1970) % 9000
         #endif
         Brain().banners(TVTopShelfInsetContent.imageSize, patience: 10) { banners in
             let items = banners.compactMap { banner in autoreleasepool { Self.item(banner) } }
             #if DEBUG
             items.last?.title? += ", \(Self.most) MB" // the tests check it
-            for item in items { item.title? += " #\(asked)" }
             #endif
             completionHandler(items.isEmpty ? nil : TVTopShelfInsetContent(items: items)) // without any, the Apple TV shows the picture that comes with the app
         }

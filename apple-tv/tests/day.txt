@@ -27,4 +27,5 @@
     return JSON.stringify({ result: { records } });
   }
   tv.ask = (id, url) => wally.answered(id, 200, made(url), '');
+  tv.kept = () => null; tv.keep = () => {}; // it leaves nothing behind for the real weather, and sees nothing left from before
 }
