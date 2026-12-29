@@ -882,6 +882,13 @@
       return { activity, ...best, ...dark && { score: 0, part: "dark" }, rating: word(activity, dark ? 0 : best.score), steps: [h] };
     });
   }
+  function lasting(p, now3, day2, at) {
+    let to = Math.floor(now3 / HALF2 + 1) * HALF2;
+    if (!(p.score >= GOOD) || to > day2.set) return null;
+    const good = (h) => ready[p.activity](h) && product(PARTS[p.activity](h, p.beach)) >= GOOD, steps = [at(to)];
+    while (to + HALF2 <= day2.set && good(steps.at(-1)) && good(at(to + HALF2))) steps.push(at(to += HALF2));
+    return { ...p, from: now3, to, steps };
+  }
   function sessions(activity, times, at, spots2) {
     const steps = times.map(at).filter(ready[activity]), out = [];
     const scores = spots2.map((b) => steps.map((h) => product(PARTS[activity](h, b))));
@@ -932,15 +939,19 @@
     };
     mix2(0, [], 0);
     const done = (s2) => s2.to - HALF2 <= now3, keep = top2.list.filter((s2) => !done(s2));
+    const next = (k) => {
+      const [s2] = all[k].out.filter((o) => !done(o)).sort((a, b) => b.worth - a.worth);
+      return s2 && { ...s2, rating: word(k, s2.score) };
+    };
     for (const s2 of top2.list.filter(done)) {
       const again = all[s2.activity].out.filter((o) => o.score >= AGAIN && o.from > now3 - HALF2 && !keep.some((k) => clash(k, o))).sort((a, b) => b.worth - a.worth)[0];
-      keep.push(again ?? { ...s2, over: true });
+      keep.push(again ?? { ...s2, over: true, later: next(s2.activity) });
     }
     const live = keep.filter((s2) => !s2.over), rank = (s2) => s2.score * RARE[s2.activity], pick = live.reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null);
     const list = keep.map((s2) => ({ ...s2, pick: s2 === pick, rating: word(s2.activity, s2.score) })).sort((a, b) => a.from - b.from);
     return [...list, ...Object.keys(all).filter((k) => !list.some((s2) => s2.activity === k)).map((k) => {
-      const other = all[k].out.filter((o) => !done(o)).sort((a, b) => b.worth - a.worth)[0];
-      return other ? { ...other, spare: true, rating: word(k, other.score) } : { activity: k, none: true, rating: "Poor", ...spoiler(k, all[k]) };
+      const other = next(k);
+      return other ? { ...other, spare: true } : { activity: k, none: true, rating: "Poor", ...spoiler(k, all[k]) };
     })];
   }
 
@@ -1501,7 +1512,8 @@
     const d = m2.days[s2.day], live = s2.t == null, dark = m2.now < m2.days[0].first ? m2.days[0].rise : m2.now > m2.days[0].set ? m2.days[1].rise : null, best = s2.day === 1 && live;
     const t = s2.t ?? m2.now, r = reading2(m2, s2.t), when = s2.t ?? dark ?? m2.now, on = m2.days.findLast((q) => when >= q.start) ?? d;
     const rates = best ? m2.plans[1] : rate(asHour(reading2(m2, s2.t ?? dark)), on, BEACHES), top2 = ACTIVITIES.map((k) => rates.find((p) => p.activity === k)).reduce((a, b) => (b?.score ?? 0) > (a?.score ?? 0) ? b : a);
-    const plan2 = m2.plans[s2.day].filter((p) => !p.none && !p.over), slot = !s2.rest && ACTIVITIES.includes(s2.on) ? plan2.find((p) => p.activity === s2.on) : plan2.find((p) => p.pick);
+    const plan2 = m2.plans[s2.day].map((p) => p.over ? p.later : p).filter((p) => p && !p.none), its = rates.find((p) => p.activity === s2.on), gone = (p) => live && its.rating === "Poor" && p.from <= m2.now;
+    const slot = s2.rest || !ACTIVITIES.includes(s2.on) ? plan2.find((p) => p.pick) : live && !dark && !s2.day && lasting(its, m2.now, d, m2.f.at) || plan2.find((p) => p.activity === s2.on && !gone(p));
     return { d, live, dark, best, t, r, when, on, rates, top: top2, slot, x: (q) => (q - d.start) / DAY2 * WIDE3 };
   }
   var timePart = (m2, v) => group("time", 80, 0, [
@@ -1669,8 +1681,8 @@
       ];
       Object.assign(plan2, { one, two });
       items.push(heights.flatMap((q, i) => sides.map(([px, a, cost]) => {
-        const at2 = spot(px, q, w, 33, a, { cost: cost + i * 1.5 });
-        return { ...at2, box: [at2.box[0] - 6, q - 28, at2.box[2] + 6, q + 44] };
+        const at2 = spot(px, q, w, 33, a), away = Math.max(0, at2.box[0] - r, l - at2.box[2]);
+        return { ...at2, cost: cost + i * 1.5 + away / 160, box: [at2.box[0] - 6, q - 28, at2.box[2] + 6, q + 44] };
       })));
     }
     const none = c.all.length ? "" : m2.waiting ? "Loading the wind…" : "Wind forecast not available right now", broad = wide(none, 31);

@@ -1,7 +1,7 @@
 // Lays out the whole screen, 1920 by 1080 points, as drawing instructions. Each part is worked out only when something in it changes.
 import { reading, asHour, nearest } from '../../wallyweather/local.js';
 import { sunHeight, moonAt } from '../../wallyweather/model.js';
-import { rate, SAIL_RANGE } from '../../wallyweather/rules.js';
+import { rate, lasting, SAIL_RANGE } from '../../wallyweather/rules.js';
 import { atOnce, whyNot, uvBand, outing, trip } from '../../wallyweather/words.js';
 import { BEACHES } from '../../wallyweather/beaches.js';
 import { timesOn } from '../../wallyweather/names.js';
@@ -32,8 +32,9 @@ export function look(m, s) {
   const d = m.days[s.day], live = s.t == null, dark = m.now < m.days[0].first ? m.days[0].rise : m.now > m.days[0].set ? m.days[1].rise : null, best = s.day === 1 && live;
   const t = s.t ?? m.now, r = reading(m, s.t), when = s.t ?? dark ?? m.now, on = m.days.findLast(q => when >= q.start) ?? d;
   const rates = best ? m.plans[1] : rate(asHour(reading(m, s.t ?? dark)), on, BEACHES), top = ACTIVITIES.map(k => rates.find(p => p.activity === k)).reduce((a, b) => (b?.score ?? 0) > (a?.score ?? 0) ? b : a);
-  // The graph marks the best thing still to come that day, or the next chance for the activity the remote is on.
-  const plan = m.plans[s.day].filter(p => !p.none && !p.over), slot = !s.rest && ACTIVITIES.includes(s.on) ? plan.find(p => p.activity === s.on) : plan.find(p => p.pick);
+  // The graph marks the best thing still to come that day. For the activity the remote is on, it marks how long it stays good or, if it isn't, its next chance.
+  const plan = m.plans[s.day].map(p => p.over ? p.later : p).filter(p => p && !p.none), its = rates.find(p => p.activity === s.on), gone = p => live && its.rating === 'Poor' && p.from <= m.now;
+  const slot = s.rest || !ACTIVITIES.includes(s.on) ? plan.find(p => p.pick) : (live && !dark && !s.day && lasting(its, m.now, d, m.f.at)) || plan.find(p => p.activity === s.on && !gone(p));
   return { d, live, dark, best, t, r, when, on, rates, top, slot, x: q => (q - d.start) / DAY * WIDE };
 }
 
@@ -152,7 +153,7 @@ const windWords = (m, v, c) => {
     const mid = pinAt(v, c), l = Math.min(x(slot.from), mid - 40) - 18, r = Math.max(x(slot.to), mid + 40) + 18, nx = today ? x(m.now) : -99, heights = [top + 38, top + 60, 640, 680, 720, 740, 600, top - 56].filter(q => q <= BASE - 50 && q >= ROOF + 20);
     const sides = [ // beside its hours, its pin, the edges or the time line
       [r, 0, 0], [l, 1, 1], [mid + 58, 0, 2.5], [mid - 58, 1, 3.5], [WIDE - 12, 1, 1.5], [12, 0, 1.5], ...(nx > l - w - 20 && nx < r + w + 20 ? [[nx + 20, 0, 4], [nx - 20, 1, 4.5]] : [])];
-    Object.assign(plan, { one, two }); items.push(heights.flatMap((q, i) => sides.map(([px, a, cost]) => { const at = spot(px, q, w, 33, a, { cost: cost + i * 1.5 }); return { ...at, box: [at.box[0] - 6, q - 28, at.box[2] + 6, q + 44] }; })));
+    Object.assign(plan, { one, two }); items.push(heights.flatMap((q, i) => sides.map(([px, a, cost]) => { const at = spot(px, q, w, 33, a), away = Math.max(0, at.box[0] - r, l - at.box[2]); return { ...at, cost: cost + i * 1.5 + away / 160, box: [at.box[0] - 6, q - 28, at.box[2] + 6, q + 44] }; })));
   }
   const none = c.all.length ? '' : m.waiting ? 'Loading the wind…' : 'Wind forecast not available right now', broad = wide(none, 31);
   if (none) items.splice(1, 0, [spot(WIDE / 2, 700, broad, 31, .5), ...(today ? [spot(x(m.now) + 28, 700, broad, 31, 0, { cost: 1 }), spot(x(m.now) - 28, 700, broad, 31, 1, { cost: 1 })] : [])]);

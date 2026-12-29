@@ -143,6 +143,14 @@ export function rate(h, day, beaches) {
   });
 }
 
+// How long something that's good now stays good at its beach: to the next half hour at least, if it's still light. `p` is its rating now, from `rate`.
+export function lasting(p, now, day, at) {
+  let to = Math.floor(now / HALF + 1) * HALF; if (!(p.score >= GOOD) || to > day.set) return null;
+  const good = h => ready[p.activity](h) && product(PARTS[p.activity](h, p.beach)) >= GOOD, steps = [at(to)];
+  while (to + HALF <= day.set && good(steps.at(-1)) && good(at(to + HALF))) steps.push(at(to += HALF));
+  return { ...p, from: now, to, steps };
+}
+
 // Every session worth having, at its best beach.
 function sessions(activity, times, at, spots) {
   const steps = times.map(at).filter(ready[activity]), out = [];
@@ -172,7 +180,7 @@ function spoiler(activity, { steps: all, spots, scores }) {
 const clash = (a, b) => { const pack = a.beach === b.beach ? 0 : HALF; return a.from < b.to + pack && b.from < a.to + pack; };
 
 // `day` has `start` (midnight), `first` and `last` light, `rise` and `set`. `at(t)` gives conditions at any time.
-// Returns one entry per activity in time order. `spare` marks one that's good, but only while something better is on, and `none` the ones to skip, and why.
+// Returns one entry per activity in time order. `spare` marks one that's good, but only while something better is on, `over` one that's been, with its next chance `later`, and `none` the ones to skip, and why.
 export function plan(day, at, beaches, now = 0) {
   const times = (from, to) => { const l = []; for (let t = Math.ceil(from / HALF) * HALF; t <= to; t += HALF) l.push(t); return l; };
   const light = (k, [a, b]) => times(Math.max(day.start + a * HOUR, day[LIGHT[k]]), Math.min(day.start + b * HOUR, day.set));
@@ -195,14 +203,15 @@ export function plan(day, at, beaches, now = 0) {
 
   // Part-way through the day: keep what's still to come, and look for a second chance at what's gone.
   const done = s => s.to - HALF <= now, keep = top.list.filter(s => !done(s));
+  const next = k => { const [s] = all[k].out.filter(o => !done(o)).sort((a, b) => b.worth - a.worth); return s && { ...s, rating: word(k, s.score) }; }; // its best time from here on, whatever else is on
   for (const s of top.list.filter(done)) {
     const again = all[s.activity].out.filter(o => o.score >= AGAIN && o.from > now - HALF && !keep.some(k => clash(k, o))).sort((a, b) => b.worth - a.worth)[0];
-    keep.push(again ?? { ...s, over: true });
+    keep.push(again ?? { ...s, over: true, later: next(s.activity) });
   }
   const live = keep.filter(s => !s.over), rank = s => s.score * RARE[s.activity], pick = live.reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null);
   const list = keep.map(s => ({ ...s, pick: s === pick, rating: word(s.activity, s.score) })).sort((a, b) => a.from - b.from);
   return [...list, ...Object.keys(all).filter(k => !list.some(s => s.activity === k)).map(k => {
-    const other = all[k].out.filter(o => !done(o)).sort((a, b) => b.worth - a.worth)[0];
-    return other ? { ...other, spare: true, rating: word(k, other.score) } : { activity: k, none: true, rating: 'Poor', ...spoiler(k, all[k]) };
+    const other = next(k);
+    return other ? { ...other, spare: true } : { activity: k, none: true, rating: 'Poor', ...spoiler(k, all[k]) };
   })];
 }
