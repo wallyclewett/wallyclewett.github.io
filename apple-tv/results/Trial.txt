@@ -1,0 +1,71 @@
+  395.378  left
+  397.581       asks, process 8090, nothing kept in memory
+  402.318       gets 2 new
+  439.523  left
+  440.708       asks, process 8090, 38.4 s after the last
+  442.131       gets 2 new
+  447.134  left
+  455.650  left
+  456.686       asks, process 8090, 14.6 s after the last
+  458.255       gets 2 new
+  500.937  left
+  516.653       asks, process 12239, nothing kept in memory
+  531.303       gets 2 new
+  542.469  ===== NEW, round 1
+  544.348  left
+  545.369       asks, process 12239, 14.1 s after the last
+  547.122       gets 2 new
+  550.546  TEST: on tomorrow's picture: true
+  576.474  ===== NEW, round 2
+  578.230  left
+  579.283       asks, process 12239, 32.2 s after the last
+  581.014       gets 2 new
+  584.262  TEST: on tomorrow's picture: true
+  610.284  ===== NEW, round 3
+  611.994  left
+  613.034       asks, process 12239, 32.0 s after the last
+  614.556       gets 2 new
+  617.991  TEST: on tomorrow's picture: true
+  643.996  ===== NEW, round 4
+  645.776  left
+  646.898       asks, process 12239, 32.3 s after the last
+  648.723       gets 2 new
+  651.890  TEST: on tomorrow's picture: true
+  677.839  ===== NEW, round 5
+  679.669  left
+  680.703       asks, process 12239, 32.0 s after the last
+  682.093       gets 2 new
+  685.498  TEST: on tomorrow's picture: true
+  711.528  ===== SAME, round 1
+  713.360  left
+  714.405       asks, process 12239, 32.3 s after the last
+  714.405       gets the same 2, from memory
+  719.302  TEST: on tomorrow's picture: true
+  724.504       asks, process 12239, 42.4 s after the last
+  724.505       gets the same 2, from memory
+  745.411  ===== SAME, round 2
+  747.473  left
+  748.535       asks, process 12239, 66.4 s after the last
+  748.535       gets the same 2, from memory
+  753.733  TEST: on tomorrow's picture: true
+  758.674       asks, process 12239, 76.6 s after the last
+  758.675       gets the same 2, from memory
+  779.488  ===== SAME, round 3
+  781.325  left
+  782.369       asks, process 12239, 100.3 s after the last
+  782.370       gets the same 2, from memory
+  787.335  TEST: on tomorrow's picture: true
+  792.503       asks, process 12239, 110.4 s after the last
+  792.504       gets the same 2, from memory
+  813.195  ===== SAME, round 4
+  815.180  left
+  816.305       asks, process 12239, 134.2 s after the last
+  818.076       gets 2 new
+  820.916  TEST: on tomorrow's picture: true
+  847.026  ===== SAME, round 5
+  848.800  left
+  849.915       asks, process 12239, 31.8 s after the last
+  849.915       gets the same 2, from memory
+  855.367  TEST: on tomorrow's picture: true
+  860.304       asks, process 12239, 42.2 s after the last
+  860.304       gets the same 2, from memory

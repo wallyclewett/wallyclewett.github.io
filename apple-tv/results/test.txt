@@ -1,0 +1,44 @@
+2026-12-29 11:22:26.183 appintentsmetadataprocessor[4919:18789] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-29 11:22:46.523 appintentsmetadataprocessor[5792:20983] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-29 11:22:51.559 appintentsmetadataprocessor[6075:21661] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+Test Case '-[WallyTests.WallyTests testGettingAround]' started.
+2026-12-29 11:23:21.229707+0000 WallyTests-Runner[6450:23412] [Common] Snapshot request 0x600000c473c0 complete with error: <NSError: 0x600000c0bf60; domain: FBSSceneSnapshotErrorDomain; code: 4; "an unrelated condition or state was not satisfied"> {
+2026-12-29 11:23:21.266097+0000 WallyTests-Runner[6450:23408] [Common] Snapshot request 0x600000c476c0 complete with error: <NSError: 0x600000c4a790; domain: FBSSceneSnapshotErrorDomain; code: 4; "an unrelated condition or state was not satisfied"> {
+Test Case '-[WallyTests.WallyTests testGettingAround]' passed (21.149 seconds).
+Test Case '-[WallyTests.WallyTests testHomeScreen]' started.
+Test Case '-[WallyTests.WallyTests testHomeScreen]' passed (107.463 seconds).
+Test Case '-[WallyTests.WallyTests testLeavingAndComingBack]' started.
+Test Case '-[WallyTests.WallyTests testLeavingAndComingBack]' passed (20.563 seconds).
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' started.
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' passed (23.867 seconds).
+Test Case '-[WallyTests.WallyTests testTrial]' started.
+Test Case '-[WallyTests.WallyTests testTrial]' passed (353.534 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 526.575 (526.583) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 526.575 (526.586) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 526.575 (526.587) seconds
+...
+    t =   346.26s Find the "BannerTopShelfCell" Cell
+    t =   346.72s Find the "BannerTopShelfCell" Cell
+    t =   347.15s Find the "BannerTopShelfCell" Cell
+    t =   347.60s Open io.github.wallyclewett.wallyweather
+    t =   347.60s     Activate io.github.wallyclewett.wallyweather
+    t =   349.24s         Wait for io.github.wallyclewett.wallyweather to idle
+    t =   353.27s Added attachment named 'Trial'
+    t =   353.33s Tear Down
+Test Case '-[WallyTests.WallyTests testTrial]' passed (353.534 seconds).
+Test Suite 'WallyTests' passed at 2026-12-29 11:32:03.914.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 526.575 (526.583) seconds
+Test Suite 'WallyTests.xctest' passed at 2026-12-29 11:32:03.917.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 526.575 (526.586) seconds
+Test Suite 'All tests' passed at 2026-12-29 11:32:03.917.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 526.575 (526.587) seconds
+2026-12-29 11:32:05.599 xcodebuild[2834:13217] [MT] IDETestOperationsObserverDebug: 553.630 elapsed -- Testing started completed.
+2026-12-29 11:32:05.600 xcodebuild[2834:13217] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 11:32:05.600 xcodebuild[2834:13217] [MT] IDETestOperationsObserverDebug: 553.630 sec, +553.630 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/test.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
