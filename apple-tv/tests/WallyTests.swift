@@ -6,7 +6,7 @@ final class WallyTests: XCTestCase {
 
     @MainActor func testGettingAround() throws {
         let app = try open()
-        expect(app, "sail", "Sail, Great, Golden Beach"); keep("Today") // it starts on the best of the six
+        expect(app, "sail", "Sail, Great, Golden Beach"); wait(4); keep("Today") // it starts on the best of the six
         remote.press(.up); expect(app, "surf", "Surf, Poor, Too windy, 12 kn")
         remote.press(.right); expect(app, "swim", "Swim, Good, Currimundi Lake")
         remote.press(.up); expect(app, "today", "Today") // the day that's showing, though Tomorrow is nearer
@@ -30,12 +30,17 @@ final class WallyTests: XCTestCase {
         app.activate(); expect(app, "sail", "Sail, Great, Golden Beach")
     }
 
-    /// Goes to the home screen and rests on the app in the top row, where its pictures fill the top of the TV, then opens it from one of them.
-    @MainActor func testHomeScreen() throws {
-        let app = try open(); expect(app, "sail"); remote.press(.home); wait(3); keep("Home 1")
-        for _ in 0..<5 { remote.press(.left) }; remote.press(.right); remote.press(.right); wait(3); keep("Home 2") // past Settings and the app that runs these tests
-        wait(20); keep("Home 3"); remote.press(.up); wait(4); keep("Home 4"); remote.press(.right); wait(4); keep("Home 5"); remote.press(.select); wait(8); keep("Home 6")
-        remote.press(.home); wait(3); note("Home tree", ["com.apple.HeadBoard", "com.apple.PineBoard"].map { let home = XCUIApplication(bundleIdentifier: $0); return "\($0) \(home.state.rawValue)\n\(home.state.rawValue > 1 ? home.debugDescription : "")" }.joined(separator: "\n"))
+    /// Which pictures will the home screen take? Each way in turn, with the extension's own diary.
+    @MainActor func testTrials() throws {
+        let app = try open(), diary = "/tmp/wally-shelf.txt"; expect(app, "sail")
+        for way in ["real", "plain", "slow", "bundle", "web", "data"] {
+            try? FileManager.default.removeItem(atPath: diary); try Data(way.utf8).write(to: URL(fileURLWithPath: "/tmp/wally-way.txt"))
+            app.activate(); wait(3); remote.press(.home); wait(3)
+            for _ in 0..<5 { remote.press(.left) }; remote.press(.right); remote.press(.right) // past Settings and the app that runs these tests
+            let end = Date().addingTimeInterval(40); func said() -> String { (try? String(contentsOfFile: diary, encoding: .utf8)) ?? "nothing" }
+            while Date() < end, !said().contains("given") { wait(0.5) }
+            wait(5); keep("Trial \(way)"); note("Trial \(way)", "\(Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 10000)) looked\n\(said())\n\(XCUIApplication(bundleIdentifier: "com.apple.HeadBoard").debugDescription.prefix(6000))")
+        }
     }
 
     /* ---------- Helpers ---------- */
@@ -45,14 +50,15 @@ final class WallyTests: XCTestCase {
         app.launchArguments = ["-WallyPrelude", day, "-WallyStill", "YES"]; app.launch()
         return app
     }
-    @MainActor private func says(_ app: XCUIApplication, _ id: String) -> String { app.descendants(matching: .any)[id].label }
+    @MainActor private func says(_ app: XCUIApplication, _ id: String) -> String { spoken(app.descendants(matching: .any)[id]) }
+    @MainActor private func spoken(_ spot: XCUIElement) -> String { spot.label.replacingOccurrences(of: "\u{a0}", with: " ") } // some of its spaces keep words on one line
     /// Waits for the remote to be on part of the screen, and for that to say something.
     @MainActor private func expect(_ app: XCUIApplication, _ id: String, _ words: String = "", file: StaticString = #filePath, line: UInt = #line) {
         let spot = app.descendants(matching: .any)[id], end = Date().addingTimeInterval(15)
-        func right() -> Bool { spot.exists && spot.hasFocus && (words.isEmpty || spot.label.contains(words)) }
+        func right() -> Bool { spot.exists && spot.hasFocus && (words.isEmpty || spoken(spot).contains(words)) }
         while !right() {
             if Date() < end { wait(0.2); continue }
-            keep("Wrong on line \(line)"); return XCTFail("The remote should be on \(id)\(words.isEmpty ? "" : ", saying “\(words)”"). \(!spot.exists ? "It isn't there." : "It says “\(spot.label)”\(spot.hasFocus ? "" : ", and the remote is somewhere else").")", file: file, line: line)
+            keep("Wrong on line \(line)"); return XCTFail("The remote should be on \(id)\(words.isEmpty ? "" : ", saying “\(words)”"). \(!spot.exists ? "It isn't there." : "It says “\(spoken(spot))”\(spot.hasFocus ? "" : ", and the remote is somewhere else").")", file: file, line: line)
         }
     }
     private func wait(_ seconds: TimeInterval) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
