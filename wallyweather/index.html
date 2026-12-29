@@ -10,10 +10,37 @@
 <link rel="icon" href="icon.svg" sizes="any" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="style.css">
 <link rel="preload" href="fonts/Barlow-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/BarlowSemiCondensed-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="photo.webp" as="image">
-<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preconnect" href="https://marine-api.open-meteo.com" crossorigin>
+<link rel="preconnect" href="https://www.data.qld.gov.au" crossorigin>
+<link rel="preconnect" href="https://mesonet.agron.iastate.edu" crossorigin>
+<!-- scripts -->
+<link rel="modulepreload" href="action.js">
+<link rel="modulepreload" href="beaches.js">
+<link rel="modulepreload" href="board.js">
+<link rel="modulepreload" href="calm.js">
+<link rel="modulepreload" href="clouds.js">
+<link rel="modulepreload" href="coast.js">
+<link rel="modulepreload" href="data.js">
+<link rel="modulepreload" href="feedback.js">
+<link rel="modulepreload" href="format.js">
+<link rel="modulepreload" href="icons.js">
+<link rel="modulepreload" href="local.js">
+<link rel="modulepreload" href="map.js">
+<link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="names.js">
+<link rel="modulepreload" href="outlook.js">
+<link rel="modulepreload" href="rules.js">
+<link rel="modulepreload" href="shade.js">
+<link rel="modulepreload" href="sky.js">
+<link rel="modulepreload" href="swell.js">
+<link rel="modulepreload" href="tide.js">
+<link rel="modulepreload" href="words.js">
+<!-- /scripts -->
+<link rel="preload" href="photo.avif" as="image" type="image/avif">
 </head>
 <body>
 <aside class="now" aria-label="Conditions now">
@@ -22,14 +49,10 @@
     <header class="brand">
       <img src="icon.svg" alt="" width="40" height="40">
       <h1>Wally Weather</h1>
-      <div class="controls">
-        <button id="table" type="button"></button>
-        <button id="unit" type="button"></button>
-        <button id="theme" type="button"></button>
-        <button id="full" type="button"></button>
-      </div>
+      <details id="menu" class="menu"><summary>Options</summary><div id="options" class="options"></div></details>
     </header>
-    <div class="clock"><div><time id="time"></time><p id="date"></p></div><div id="sky-now"></div></div>
+    <div class="clock"><div><time id="time"></time><p id="date"></p><p id="stale"></p></div><div id="sky-now"></div></div>
+    <section class="glance"><h2 id="glance-when"></h2><ul id="glance"></ul></section>
     <button id="clouds" class="clouds" type="button"></button>
     <p class="photo-credit">Contains modified <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> data 2026<span>. Clouds: JMA, NOAA</span></p>
   </div>
@@ -44,7 +67,7 @@
     </section>
     <button id="other" class="other" type="button"></button>
   </div>
-  <div id="board" class="board" tabindex="0" role="group" aria-label="Sky, tide, wind and waves through the day, then tomorrow. Use the left and right arrow keys to see any hour, and how each activity rates then."></div>
+  <div id="board" class="board"></div>
   <div id="hours" class="hours" tabindex="0" role="region" aria-label="Every hour, as a table" hidden></div>
   <footer>
     <p id="sources"></p>
@@ -52,6 +75,7 @@
     <p>Data: <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://www.data.qld.gov.au/">Queensland Government</a> (CC BY 4.0, tides adapted), <a href="https://mesonet.agron.iastate.edu/">Iowa State University</a>, <a href="https://registry.opendata.aws/noaa-himawari/">Himawari-9</a> (JMA via NOAA, clouds adapted), © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
   </footer>
 </main>
+<dialog id="card" class="card" aria-labelledby="card-name"></dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>

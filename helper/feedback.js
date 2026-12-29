@@ -1,6 +1,8 @@
 // Takes one piece of feedback, checks it, and files it in a private place. It keeps nothing about who or where the sender is, unless they choose to leave an address.
-const DO = { surf: 'Surf', swim: 'Swim', paddle: 'Paddle', sail: 'Sail', bank: 'Sandbank', pool: 'Pool', app: 'The app' };
-const HOW = { lighter: 'lighter than we said', windier: 'windier than we said', gusty: 'gustier than we said', rough: 'rougher than we said', flat: 'flatter than we said', small: 'waves were smaller', big: 'waves were bigger', shallow: 'too shallow', deep: 'too deep', shade: 'no shade yet', sun: 'too hot in the sun', cold: 'colder than we said', busy: 'too crowded', better: 'better than we said', worse: 'worse than we said', broken: 'something is broken', idea: 'an idea', other: 'something else' };
+import { BANK } from '../wallyweather/beaches.js';
+
+const DO = { surf: 'Surf', swim: 'Swim', paddle: 'Paddle', sail: 'Sail', bank: BANK, pool: 'Pool', app: 'The app' };
+const HOW = { lighter: 'lighter than we said', windier: 'windier than we said', gusty: 'gustier than we said', rough: 'rougher than we said', flat: 'flatter than we said', small: 'smaller waves than we said', big: 'bigger waves than we said', shallow: 'too shallow', deep: 'too deep', shade: 'no shade yet', sun: 'too hot in the sun', cold: 'colder than we said', busy: 'too crowded', better: 'better than we said', worse: 'worse than we said', broken: 'something is broken', idea: 'an idea', other: 'something else' };
 const NUMBERS = ['wind', 'gust', 'dir', 'wave', 'period', 'tide', 'temp', 'uv', 'rain', 'shade'], ON = ['web', 'iphone', 'ipad', 'mac', 'tv', 'watch'];
 const plain = (s, most) => typeof s === 'string' ? s.normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, most) : '';
 const fence = s => s.replace(/[\\`*_{}[\]()#+!|<>@~-]/g, c => `\\${c}`).replace(/https?:/gi, 'link:'); // shows as typed: no links, pictures, or names that ping people

@@ -1,6 +1,7 @@
 // The living map: a satellite photo of Caloundra with the wind blowing across it and the swell
 // rolling in, both in their real directions and in step with their real strength.
 import { BEACHES } from './beaches.js';
+import { calm } from './calm.js';
 import { relation } from './rules.js';
 import { activityIcon } from './action.js';
 import { swell } from './swell.js';
@@ -11,13 +12,13 @@ import { at12, compass, speed, unit, breeze } from './format.js';
 const PHOTO = { west: -2700, east: 4500, north: -9000, south: 7400 }; // what it covers, in metres, as in tools/make_photo.py
 const R = 4.6;                         // the compass, in rem
 const SHORE = { onshore: 'onshore', offshore: 'offshore', cross: 'cross-shore' };
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const { sin, cos, abs, min, max, PI } = Math, pen = document.createElement('canvas').getContext('2d');
 const long = (text, size, weight) => { pen.font = `${weight} ${size * 10}px Barlow`; return pen.measureText(text).width / 10; }; // how wide words are, in rem
 
 export function seaside(box, say) { // `say` gets the time of the clouds on show
-  box.innerHTML = '<img src="photo.webp" alt="" decoding="async"><canvas class="swell"></canvas><canvas class="air"></canvas><canvas class="veil"></canvas><svg class="marks" role="img"></svg><div class="pins"></div>';
+  box.innerHTML = '<img src="photo.avif" alt="" decoding="async"><canvas class="swell"></canvas><canvas class="air"></canvas><canvas class="veil"></canvas><svg class="marks" role="img"></svg><div class="pins"></div>';
   const [photo, sea, air, veil, marks, pins] = box.children, button = box.parentElement.querySelector('.clouds'), water = swell(sea, () => pose());
+  photo.onerror = () => { photo.onerror = null; photo.src = 'photo.webp'; }; // twice the size, for browsers too old for the first
   let s = {}, W = 0, H = 0, rem = 16, k = 1, left = 0, top = 0, rose = [0, 0], over = 0, low = 0, edge = 0, room = 0, turn = 0, moved = false, later;
   let cloudy = false, sky = null, view = null, facts = {};
   const X = x => left + (x - PHOTO.west) * k, Y = y => top + (y - PHOTO.north) * k;
@@ -49,7 +50,7 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
     const w = s.wind, still = !w || w.speed < 1, put = (c, text) => { marks.querySelector(c).textContent = text; };
     put('.knots', w ? speed(w.speed) : '–');
     put('.from', `${unit() === 'kn' ? 'knots' : 'km/h'}${still ? '' : ` ${compass(w.dir)}`}`);
-    put('.breeze', !w ? 'No wind reading' : w.seen && w.gust ? `Gusts to ${speed(w.gust)}` : breeze(w.speed)); // the airport only mentions gusts well above the wind
+    put('.breeze', !w ? s.waiting ? '' : 'No wind reading' : w.seen && w.gust ? `Gusts to ${speed(w.gust)}` : breeze(w.speed)); // the airport only mentions gusts well above the wind
     put('.source', !w ? '' : w.seen ? `Airport, ${at12(w.seen.t)}` : w.gust ? `Gusts to ${speed(w.gust)}` : 'Forecast');
     const needle = marks.querySelector('.needle');
     needle.style.opacity = still || w.dir == null ? 0 : 1;
@@ -87,8 +88,10 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
     paths.forEach((path, i) => { c.globalAlpha = [.25, .4, .7][i]; c.lineWidth = rem * [.07, .1, .13][i]; c.stroke(path); });
   }
   const pose = () => { if (calm.matches) { breath(0, 0); water.frame(0); } }; // one frame, for people who prefer no movement
-  let gust = '#fff';
+  let gust = '#fff', seen = true;
+  new IntersectionObserver(l => { seen = l.at(-1).isIntersecting; }).observe(box);
   function move(at, gone, full) { // milliseconds; the swell creeps, so it only needs the full beats
+    if (!seen) return; // scrolled away on a phone, so give the battery a rest
     if (cloudy) sky.move(gone);
     if (!W || calm.matches) return;
     breath(gone / 1000, at);
@@ -103,7 +106,7 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
     over = own('--over') + brow; low = tall - own('--under') - .3; edge = W - parseFloat(css.paddingRight);
     k = rem / min(max((last - first) / max(low - over - 2.7, 8), 180), 7150 / (W / rem), 16300 / tall); // metres to one rem
     left = max(min(notch + 14.4 * rem - (714 - PHOTO.west) * k, 0), W - (PHOTO.east - PHOTO.west) * k);
-    top = max(min((over + low) / 2 * rem - ((first + last) / 2 - PHOTO.north) * k, (brow + .36 * own('--over') + 1.2) * rem), H - (PHOTO.south - PHOTO.north) * k); // it can start a little way down, behind the words
+    top = max(min((over + low) / 2 * rem - ((first + last) / 2 - PHOTO.north) * k, (brow + own('--solid') + 1.2) * rem), H - (PHOTO.south - PHOTO.north) * k); // it can start a little way down, behind the words
     rose = [edge - (R + 1.25) * rem, (over + R + 1.2) * rem];
     const [x, y, w, h] = [left, top, (PHOTO.east - PHOTO.west) * k, (PHOTO.south - PHOTO.north) * k].map(v => `${v.toFixed(1)}px`);
     Object.assign(photo.style, { left: x, top: y, width: w, height: h });

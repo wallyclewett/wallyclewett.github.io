@@ -1,5 +1,7 @@
 // The things to do, each drawn as it's done: a surfer on a wave, a swimmer doing freestyle, a paddler standing up to paddle, a boat with
 // the wind in its sails, someone taking it easy on a sandbank, another in a pool, and a dog out for a walk. Each is a function of time on a 48 by 48 grid, in one ink at a few strengths, so it suits a disc of any colour.
+import { calm } from './calm.js';
+
 const { sin, cos, acos, atan2, hypot, sqrt, exp, min, max, floor, abs, PI } = Math, TAU = 2 * PI, DEG = PI / 180;
 
 /* ---------- Tools ---------- */
@@ -338,18 +340,18 @@ export function draw(c, name, t, ink) {
   c.save(); c.fillStyle = ink;
   DO[name](c, t); c.globalCompositeOperation = 'destination-in'; fill(c, 1, c => ball(c, [24, 24], 24)); c.restore();
 }
-const calm = matchMedia('(prefers-reduced-motion: reduce)'), all = document.getElementsByClassName('act');
-export function play(at, fresh) { // in milliseconds; `fresh` draws only icons that have just arrived, so none is ever seen blank
-  const dpr = min(devicePixelRatio || 1, 3);
+const all = document.getElementsByClassName('act');
+export function play(at, fresh, front) { // in milliseconds; `fresh` draws only icons that have just arrived, so none is ever seen blank, and with something in `front` the rest hold still
+  const dpr = min(devicePixelRatio || 1, 3), still = calm.matches;
   for (const box of all) {
-    if (fresh && box.look) continue;
+    if (box.look && (fresh || front && !front.contains(box))) continue;
     const { left, right, top, bottom, width } = box.getBoundingClientRect(), size = Math.round(width * dpr), name = box.dataset.do;
     if (!size) continue;
-    const ink = getComputedStyle(box).color, look = size + ink, far = right < 0 || left > innerWidth || bottom < -innerHeight || top > 2 * innerHeight;
-    if (box.look === look && (far || calm.matches)) continue; // one picture is enough
+    const ink = getComputedStyle(box).color, look = size + ink + still, far = right < 0 || left > innerWidth || bottom < -innerHeight || top > 2 * innerHeight;
+    if (box.look === look && (far || still)) continue; // one picture is enough
     box.look = look;
     if (box.width !== size) box.width = box.height = size;
     const c = box.getContext('2d'); c.setTransform(size / 48, 0, 0, size / 48, 0, 0); c.clearRect(0, 0, 48, 48);
-    draw(c, name, calm.matches ? STILL[name] : at / 1000, ink);
+    draw(c, name, still ? STILL[name] : at / 1000, ink);
   }
 }

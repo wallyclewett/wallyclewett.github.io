@@ -75,9 +75,6 @@ export const uvIcon = band => `<svg class="icon uv-${band}" viewBox="0 0 48 48" 
 /* ---------- Buttons ---------- */
 const CONTROL = {
   cloud: '<path d="M14.5 37H34a8.6 8.6 0 0 0 1.3-17.1A12.2 12.2 0 0 0 12 21.6 7.8 7.8 0 0 0 14.5 37z"/>', cloudy: '<path d="M14.5 37H34a8.6 8.6 0 0 0 1.3-17.1A12.2 12.2 0 0 0 12 21.6 7.8 7.8 0 0 0 14.5 37z" fill="currentColor"/>',
-  table: '<path d="M8 12h32M8 24h32M8 36h32M19 12v24"/>', charts: '<path d="M7 34l10-12 9 7L41 12"/><path d="M7 41h34"/>',
-  auto: '<circle cx="24" cy="24" r="14"/><path d="M24 10a14 14 0 0 1 0 28z" fill="currentColor"/>', next: '<path d="M18 10l14 14-14 14"/>', back: '<path d="M30 10L16 24l14 14"/>',
-  light: '<circle cx="24" cy="24" r="7.5" fill="currentColor"/><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M11.3 36.7l3.5-3.5M33.2 14.8l3.5-3.5"/>', dark: '<path d="M29 8a17 17 0 1 0 11 24A15 15 0 0 1 29 8z" fill="currentColor"/>',
-  full: '<path d="M8 18V8h10M30 8h10v10M40 30v10H30M18 40H8V30"/>', exit: '<path d="M18 8v10H8M40 18H30V8M30 40V30h10M8 30h10v10"/>',
+  next: '<path d="M18 10l14 14-14 14"/>', back: '<path d="M30 10L16 24l14 14"/>', close: '<path d="M13 13l22 22M35 13L13 35"/>',
 };
 export const controlIcon = name => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CONTROL[name]}</svg>`;
