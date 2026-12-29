@@ -1,0 +1,84 @@
+5412.2278208732605 looked
+5404.51 6664 asked, by way of web; pictures should be (1740.0, 560.0); at home in /Users/runner/Library/Developer/CoreSimulator/Devices/95CD96EE-68B0-4971-88A0-414F38900AD2/data/Containers/Data/PluginKitPlugin/7745ED27-D712-464E-A6BE-A38E48DFE57A
+5404.52 6664 picture 0 at 1x: /Users/runner/Library/Developer/CoreSimulator/Devices/95CD96EE-68B0-4971-88A0-414F38900AD2/data/Containers/Data/PluginKitPlugin/7745ED27-D712-464E-A6BE-A38E48DFE57A/Library/Caches/web-0@1x 691A87C5.jpg, 22545 bytes
+5404.55 6664 picture 0 at 2x: /Users/runner/Library/Developer/CoreSimulator/Devices/95CD96EE-68B0-4971-88A0-414F38900AD2/data/Containers/Data/PluginKitPlugin/7745ED27-D712-464E-A6BE-A38E48DFE57A/Library/Caches/web-0@2x 6A56A19F.jpg, 85938 bytes
+5404.56 6664 picture 1 at 1x: /Users/runner/Library/Developer/CoreSimulator/Devices/95CD96EE-68B0-4971-88A0-414F38900AD2/data/Containers/Data/PluginKitPlugin/7745ED27-D712-464E-A6BE-A38E48DFE57A/Library/Caches/web-1@1x F0FB5898.jpg, 22589 bytes
+5404.61 6664 picture 1 at 2x: /Users/runner/Library/Developer/CoreSimulator/Devices/95CD96EE-68B0-4971-88A0-414F38900AD2/data/Containers/Data/PluginKitPlugin/7745ED27-D712-464E-A6BE-A38E48DFE57A/Library/Caches/web-1@2x 7B56BFA9.jpg, 86025 bytes
+5404.61 6664 given
+
+Attributes: Application, 0x105e7aec0, pid: 3071, label: 'HeadBoard'
+Element subtree:
+ →Application, 0x105e7aec0, pid: 3071, label: 'HeadBoard'
+    Window (Main), 0x105e79420, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x105e7bb00, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x105e7b6e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x105e7bf20, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x105e7c560, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x105e7b2c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              CollectionView, 0x105e7a880, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'GridCollectionView'
+                Other, 0x105e7a460, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x105e7a040, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x105e79c20, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x105e79800, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x105e79000, {{0.0, 162.0}, {1920.0, 560.0}}
+                          CollectionView, 0x105e78be0, {{0.0, 162.0}, {1920.0, 560.0}}
+                            Cell, 0x105e76640, {{-1685.0, 162.0}, {1740.0, 560.0}}, identifier: 'BannerTopShelfCell', label: 'Trial 1'
+                              Other, 0x105e75120, {{-1685.0, 162.0}, {1740.0, 560.0}}
+                                Other, 0x105e772a0, {{-1685.0, 162.0}, {1740.0, 560.0}}
+                                  Other, 0x105e76a60, {{-1685.0, 162.0}, {1.0, 1.0}}
+                            Cell, 0x105e76e80, {{90.0, 162.0}, {1740.0, 560.0}}, identifier: 'BannerTopShelfCell', label: 'Trial 0'
+                              Other, 0x105e776c0, {{90.0, 162.0}, {1740.0, 560.0}}
+                                Other, 0x105e7c980, {{90.0, 162.0}, {1740.0, 560.0}}
+                                  Other, 0x105e7caa0, {{90.0, 162.0}, {1.0, 1.0}}
+                            Cell, 0x105e7cbc0, {{1865.0, 162.0}, {1740.0, 560.0}}, identifier: 'BannerTopShelfCell', label: 'Trial 1'
+                              Other, 0x105e7cce0, {{1865.0, 162.0}, {1740.0, 560.0}}
+                                Other, 0x105e7ce00, {{1865.0, 162.0}, {1740.0, 560.0}}
+                                  Other, 0x105e7cf20, {{1865.0, 162.0}, {1.0, 1.0}}
+                Other, 0x105e7d040, {{50.0, 784.0}, {1820.0, 230.0}}
+                  Other, 0x105e7d160, {{50.0, 784.0}, {1820.0, 230.0}}
+                    Other, 0x105e7d280, {{50.0, 784.0}, {1820.0, 230.0}}
+                      Other, 0x105e7d3a0, {{50.0, 784.0}, {1820.0, 230.0}}
+                        Other, 0x105e7d4c0, {{50.0, 784.0}, {1820.0, 230.0}}
+                          Other, 0x105e7d5e0, {{50.0, 784.0}, {1820.0, 230.0}}
+                            Other, 0x105e7d700, {{50.0, 784.0}, {1820.0, 230.0}}
+                              Other, 0x105e7d820, {{50.0, 784.0}, {1820.0, 230.0}}
+                          Other, 0x105e7d940, {{50.0, 784.0}, {1820.0, 230.0}}
+                            Other, 0x105e7da60, {{50.0, 784.0}, {1820.0, 230.0}}
+                Icon, 0x105e7db80, {{90.0, 824.0}, {250.0, 150.0}}, identifier: 'AppCell', label: 'Settings'
+                  Other, 0x105e7dca0, {{90.0, 824.0}, {250.0, 150.0}}
+                    Other, 0x105e7ddc0, {{90.0, 824.0}, {250.0, 150.0}}
+                      Other, 0x105e7dee0, {{90.0, 824.0}, {250.0, 150.0}}
+                        Other, 0x105e7e000, {{90.0, 824.0}, {250.0, 150.0}}
+                      Other, 0x105e7e120, {{90.0, 824.0}, {250.0, 150.0}}
+                        Other, 0x105e7e240, {{90.0, 824.0}, {250.0, 150.0}}
+                          Image, 0x105e7e360, {{81.0, 821.0}, {268.0, 168.5}}, label: 'home-screen/app-icon-idle-shadow'
+                          Image, 0x105e7e480, {{90.0, 824.0}, {250.0, 150.0}}
+                Icon, 0x105e7e5a0, {{388.0, 824.0}, {250.0, 150.0}}, identifier: 'AppCell', label: 'WallyTests-Runner'
+                  Other, 0x105e7e6c0, {{388.0, 824.0}, {250.0, 150.0}}
+                    Other, 0x105e7e7e0, {{388.0, 824.0}, {250.0, 150.0}}
+                      Other, 0x105e7e900, {{388.0, 824.0}, {250.0, 150.0}}
+                        Other, 0x105e7ea20, {{388.0, 824.0}, {250.0, 150.0}}
+                      Other, 0x105e7eb40, {{388.0, 824.0}, {250.0, 150.0}}
+                        Other, 0x105e7ec60, {{388.0, 824.0}, {250.0, 150.0}}
+                          Image, 0x105e7ed80, {{379.0, 821.0}, {268.0, 168.5}}, label: 'home-screen/app-icon-idle-shadow'
+                          Image, 0x105e7eea0, {{388.0, 824.0}, {250.0, 150.0}}
+                Icon, 0x105e7efc0, {{686.0, 824.0}, {250.0, 150.0}}, identifier: 'AppCell', label: 'Wally Weather', Focused
+                  Other, 0x105e7f0e0, {{686.0, 824.0}, {250.0, 150.0}}
+                    Other, 0x105e7f200, {{658.0, 807.0}, {306.0, 184.0}}
+                      Other, 0x105e7f320, {{658.0, 807.0}, {306.0, 184.0}}
+                        Other, 0x105e7f440, {{658.0, 807.0}, {306.0, 184.0}}
+                      Other, 0x105e7f560, {{658.0, 807.0}, {306.0, 184.0}}
+                        Other, 0x105e7f680, {{658.0, 807.0}, {306.0, 184.0}}
+                          Image, 0x105e7f7a0, {{658.0, 807.0}, {306.0, 184.0}}
+                          Image, 0x105e7f8c0, {{658.0, 807.0}, {306.0, 184.0}}
+                          Image, 0x105e7f9e0, {{656.5, 806.1}, {309.1, 185.8}}
+                          Image, 0x105e7fb00, {{654.9, 805.2}, {312.1, 187.7}}
+                          Image, 0x105e7fc20, {{653.4, 804.2}, {315.2, 189.5}}
+                          Image, 0x105e7fd40, {{431.3, 355.9}, {655.5, 656.9}}, label: 'home-screen/specular-highlight'
+Path to element:
+ →Application, 0x105e7aec0, pid: 3071, label: 'HeadBoard'
+Query chain:
+ →Find: Application 'com.apple.HeadBoard'
+  Output: {
+    Application, 0x105b0dd20, pid: 3071, label: 'HeadBoard'
+  }
