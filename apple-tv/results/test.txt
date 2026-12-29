@@ -1,0 +1,42 @@
+2026-12-29 05:52:39.429 appintentsmetadataprocessor[7194:25010] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-29 05:53:23.417 appintentsmetadataprocessor[9001:29722] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-29 05:53:30.725 appintentsmetadataprocessor[9045:30005] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+Test Case '-[WallyTests.WallyTests testGettingAround]' started.
+2026-12-29 05:54:04.647521+0000 WallyTests-Runner[9714:32470] [Common] Snapshot request 0x600000c48e40 complete with error: <NSError: 0x600000c326d0; domain: FBSSceneSnapshotErrorDomain; code: 4; "an unrelated condition or state was not satisfied"> {
+2026-12-29 05:54:04.708495+0000 WallyTests-Runner[9714:32469] [Common] Snapshot request 0x600000c2bc30 complete with error: <NSError: 0x600000c30030; domain: FBSSceneSnapshotErrorDomain; code: 4; "an unrelated condition or state was not satisfied"> {
+Test Case '-[WallyTests.WallyTests testGettingAround]' passed (16.121 seconds).
+Test Case '-[WallyTests.WallyTests testHomeScreen]' started.
+Test Case '-[WallyTests.WallyTests testHomeScreen]' passed (69.973 seconds).
+Test Case '-[WallyTests.WallyTests testLeavingAndComingBack]' started.
+Test Case '-[WallyTests.WallyTests testLeavingAndComingBack]' passed (12.175 seconds).
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' started.
+/Users/runner/work/wallyclewett.github.io/wallyclewett.github.io/apple-tv/tests/WallyTests.swift:20: error: -[WallyTests.WallyTests testTimeAlongTheGraph] : failed - The remote should be on wind, saying “12 pm”. It says “Wind and tide, 14 knots, Gusts 18, 1.2 m  rising, 12 pm”.
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' failed (34.534 seconds).
+	 Executed 4 tests, with 1 failure (0 unexpected) in 132.803 (132.809) seconds
+	 Executed 4 tests, with 1 failure (0 unexpected) in 132.803 (132.810) seconds
+...
+    t =    33.67s Checking existence of `"wind" Button`
+    t =    33.69s Find the "wind" Button
+    t =    33.77s Find the "wind" Button
+/Users/runner/work/wallyclewett.github.io/wallyclewett.github.io/apple-tv/tests/WallyTests.swift:20: error: -[WallyTests.WallyTests testTimeAlongTheGraph] : failed - The remote should be on wind, saying “12 pm”. It says “Wind and tide, 14 knots, Gusts 18, 1.2 m  rising, 12 pm”.
+    t =    34.32s Tear Down
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' failed (34.534 seconds).
+Test Suite 'WallyTests' failed at 2026-12-29 05:56:12.778.
+	 Executed 4 tests, with 1 failure (0 unexpected) in 132.803 (132.809) seconds
+Test Suite 'WallyTests.xctest' failed at 2026-12-29 05:56:12.779.
+	 Executed 4 tests, with 1 failure (0 unexpected) in 132.803 (132.809) seconds
+Test Suite 'All tests' failed at 2026-12-29 05:56:12.779.
+	 Executed 4 tests, with 1 failure (0 unexpected) in 132.803 (132.810) seconds
+2026-12-29 05:56:50.332 xcodebuild[4976:19248] [MT] IDETestOperationsObserverDebug: 198.947 elapsed -- Testing started completed.
+2026-12-29 05:56:50.334 xcodebuild[4976:19248] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 05:56:50.334 xcodebuild[4976:19248] [MT] IDETestOperationsObserverDebug: 198.947 sec, +198.947 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/test.xcresult
+
+Failing tests:
+	WallyTests.testTimeAlongTheGraph()
+
+** TEST FAILED **
+
+Testing started
