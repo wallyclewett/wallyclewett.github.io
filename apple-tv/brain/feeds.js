@@ -28,8 +28,8 @@ export function recall() {
   } catch { /* unreadable copy */ }
 }
 const busy = new Set(), isDue = (s, k) => s.error ? now() >= s.next : now() - (s.at ?? 0) >= SOURCES[k][2] * 60 - 5;
-let airport = Promise.resolve(); // its service wants a second between requests, so its two feeds take turns
-const inTurn = job => { const go = airport.then(job, job); airport = go.then(() => pause(1200), () => pause(1200)); return go; };
+let airport = Promise.resolve(); // its service refuses a second request within two seconds, so its two feeds take turns
+const inTurn = job => { const go = airport.then(job, job), rest = () => pause(2500); airport = go.then(rest, rest); return go; };
 
 export async function refresh(changed, which = isDue) {
   await Promise.all(Object.entries(SOURCES).filter(([k]) => !busy.has(k) && which(status[k] ?? {}, k)).map(async ([k, [, load]]) => {
@@ -48,12 +48,6 @@ export async function refresh(changed, which = isDue) {
   }));
 }
 export const retry = changed => refresh(changed, (s, k) => s.error || isDue(s, k)); // as soon as the internet is back
-
-// For the home screen, which won't wait for the next try: whatever's due, then once more for any feed that has left nothing to go on.
-export async function gather() {
-  recall(); await refresh(() => {});
-  if (Object.keys(SOURCES).some(k => !data[k])) { await pause(2500); await refresh(() => {}, (s, k) => !data[k]); }
-}
 
 // One short line when something is wrong, and nothing when all is well. A single failed try isn't news while there's still something to show,
 // and the airport's month can go without for days.

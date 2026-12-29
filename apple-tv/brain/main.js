@@ -1,6 +1,6 @@
 // The app's brain: it keeps the feeds fresh, follows the remote and says what to draw. The app calls `wally`, at the foot of this file (see Brain.swift).
 import { net, answered, failed, rang } from './host.js'; // first, because it stands in for the browser
-import { data, status, recall, refresh, retry, gather, trouble } from './feeds.js';
+import { data, status, recall, refresh, retry, trouble } from './feeds.js';
 import { outlook } from '../../wallyweather/outlook.js';
 import { sun } from '../../wallyweather/model.js';
 import { HOUR, DAY } from '../../wallyweather/format.js';
@@ -72,7 +72,7 @@ globalThis.wally = {
   wake, focus, press, step, home,
   online(yes) { const was = net.onLine; net.onLine = yes; if (yes && !was) retry(soon); },
   // For the home screen: the feeds, then its pictures. There's little memory there, so nothing else is worked out.
-  gather() { gather().then(() => tv.gathered()); },
+  gather() { recall(); refresh(() => {}).then(() => tv.gathered()); },
   banner(w, h) { think(); return JSON.stringify(banner(m, w, h)); },
   answered, failed, rang,
 };

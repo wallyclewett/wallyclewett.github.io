@@ -42,22 +42,23 @@ const SOURCES = { // name, how to load it, and minutes between checks
 // The last good copy of each feed stays in the browser, so a reload during an
 // outage still has something to show. Copies over a day old, or from a page that kept them differently, are ignored.
 const KEEP = ['airport', 'buoy', 'gauge', 'wind', 'weather', 'rain', 'sea', 'month'], COPY = 2;
+const LASTS = { month: 7 * DAY }; // the airport's history hardly ages
 // Takes the saved copy if it's newer than what's here.
 function takeSaved(k) {
   try {
     const { v, at, value } = JSON.parse(store.get(`wally-${k}`, 'null')) ?? {};
-    if (v === COPY && now() - at < DAY && at > (status[k]?.at ?? 0)) { data[k] = value; status[k] = { at }; return true; }
+    if (v === COPY && now() - at < (LASTS[k] ?? DAY) && at > (status[k]?.at ?? 0)) { data[k] = value; status[k] = { at }; return true; }
   } catch { /* unreadable copy */ }
 }
 KEEP.forEach(takeSaved);
 // Two displays or windows share each reading: one asks while the other waits, then takes its copy.
-// The airport's service also wants a second between requests, so its two feeds take turns.
+// The airport's service also refuses a second request within two seconds, so its two feeds take turns.
 async function alone(k, job) {
   const name = k === 'month' ? 'airport' : k; let mine = false;
   const go = async () => {
     mine = true; let wrong;
     try { await job(); soon(); } catch (e) { wrong = e; }
-    if (!wrong || wrong.wait) await new Promise(done => setTimeout(done, name === 'airport' ? 1200 : 200)); // answered, so leave a gap
+    if (!wrong || wrong.wait) await new Promise(done => setTimeout(done, name === 'airport' ? 2500 : 200)); // answered, so leave a gap
     if (wrong) throw wrong;
   };
   try { await navigator.locks.request(`wally-${name}`, { signal: AbortSignal.timeout(20000) }, go); }
@@ -193,11 +194,12 @@ function drawTable() {
     }).join('')}</tbody></table>`;
 }
 function drawSources() {
-  // One failed try isn't news while there's still something to show: the next is minutes away. The airport's history only fine-tunes the wind.
-  const all = Object.entries(SOURCES).map(([k, [name]]) => ({ name, ...status[k], quiet: status[k]?.fails === 1 && (status[k].at || k === 'month') && status[k].why !== 'no internet' }));
+  // One failed try isn't news while there's still something to show: the next is minutes away. The airport's history only fine-tunes the wind, and an old copy will do.
+  const calm = (k, s) => s?.error && s.why !== 'no internet' && (k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1);
+  const all = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k], quiet: calm(k, status[k]) }));
   const failed = all.filter(s => s.error && !s.quiet);
   $('sources').innerHTML = failed.length ? [...new Set(failed.map(s => s.why))].map(why => {
-    const l = failed.filter(s => s.why === why), old = l.map(s => s.at).filter(Boolean);
+    const l = failed.filter(s => s.why === why), old = l.filter(s => s.k !== 'month').map(s => s.at).filter(Boolean);
     return `<span class="fail">${why === 'no internet' ? 'No internet' : `${l.map((s, i) => i ? s.name.replace(/^(Airport|Wind|Weather|Rain|Wave|Tide)/, c => c.toLowerCase()) : s.name).join(', ')}: ${why}`}${old.length ? `, showing data from ${clock(Math.min(...old))}` : ''}. Next try ${clock(Math.min(...l.map(s => s.next)))}.</span>`;
   }).join(' ') : all.some(s => !s.at && !s.quiet) ? 'Loading…' : `Updated ${clock(Math.max(...all.map(s => s.at ?? 0)))}.${m.f.tuned ? ' Wind tuned to Sunshine Coast Airport.' : ''}`;
 }

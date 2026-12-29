@@ -525,8 +525,8 @@
   var isDue = (s2, k) => s2.error ? now() >= s2.next : now() - (s2.at ?? 0) >= SOURCES[k][2] * 60 - 5;
   var airport2 = Promise.resolve();
   var inTurn = (job) => {
-    const go = airport2.then(job, job);
-    airport2 = go.then(() => pause(1200), () => pause(1200));
+    const go = airport2.then(job, job), rest = () => pause(2500);
+    airport2 = go.then(rest, rest);
     return go;
   };
   async function refresh(changed, which = isDue) {
@@ -547,16 +547,6 @@
     }));
   }
   var retry = (changed) => refresh(changed, (s2, k) => s2.error || isDue(s2, k));
-  async function gather() {
-    recall();
-    await refresh(() => {
-    });
-    if (Object.keys(SOURCES).some((k) => !data[k])) {
-      await pause(2500);
-      await refresh(() => {
-      }, (s2, k) => !data[k]);
-    }
-  }
   function trouble() {
     const news = (s2) => s2.why === "no internet" || !(s2.k === "month" ? s2.at || s2.fails === 1 : s2.at && s2.fails === 1);
     const bad = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k] })).filter((s2) => s2.error && news(s2));
@@ -2085,7 +2075,9 @@
     },
     // For the home screen: the feeds, then its pictures. There's little memory there, so nothing else is worked out.
     gather() {
-      gather().then(() => tv.gathered());
+      recall();
+      refresh(() => {
+      }).then(() => tv.gathered());
     },
     banner(w, h) {
       think();
