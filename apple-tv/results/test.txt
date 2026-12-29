@@ -1,0 +1,42 @@
+2026-12-29 06:50:58.151 appintentsmetadataprocessor[2837:12898] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-29 06:51:06.005 appintentsmetadataprocessor[3157:13719] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-29 06:51:07.882 appintentsmetadataprocessor[3169:13801] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+Test Case '-[WallyTests.WallyTests testGettingAround]' started.
+2026-12-29 06:51:20.894194+0000 WallyTests-Runner[3440:14657] [Common] Snapshot request 0x600000c3de90 complete with error: <NSError: 0x600000c2c510; domain: FBSSceneSnapshotErrorDomain; code: 4; "an unrelated condition or state was not satisfied"> {
+2026-12-29 06:51:20.923822+0000 WallyTests-Runner[3440:14657] [Common] Snapshot request 0x600000c49950 complete with error: <NSError: 0x600000c46310; domain: FBSSceneSnapshotErrorDomain; code: 4; "an unrelated condition or state was not satisfied"> {
+Test Case '-[WallyTests.WallyTests testGettingAround]' passed (12.726 seconds).
+Test Case '-[WallyTests.WallyTests testHomeScreen]' started.
+Test Case '-[WallyTests.WallyTests testHomeScreen]' passed (27.241 seconds).
+Test Case '-[WallyTests.WallyTests testLeavingAndComingBack]' started.
+Test Case '-[WallyTests.WallyTests testLeavingAndComingBack]' passed (8.090 seconds).
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' started.
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' passed (9.232 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 57.289 (57.291) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 57.289 (57.292) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 57.289 (57.293) seconds
+...
+    t =     5.52s Pressing and holding Right button for 1.5s
+    t =     8.20s Find the "wind" Any
+    t =     8.77s Added attachment named 'Later'
+    t =     8.77s Pressing Select button
+    t =     8.98s Checking existence of `"wind" Any`
+    t =     8.99s Find the "wind" Any
+    t =     9.01s Find the "wind" Button
+    t =     9.03s Tear Down
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' passed (9.232 seconds).
+Test Suite 'WallyTests' passed at 2026-12-29 06:52:15.325.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 57.289 (57.291) seconds
+Test Suite 'WallyTests.xctest' passed at 2026-12-29 06:52:15.326.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 57.289 (57.292) seconds
+Test Suite 'All tests' passed at 2026-12-29 06:52:15.326.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 57.289 (57.293) seconds
+2026-12-29 06:52:15.890 xcodebuild[1985:10382] [MT] IDETestOperationsObserverDebug: 67.879 elapsed -- Testing started completed.
+2026-12-29 06:52:15.890 xcodebuild[1985:10382] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 06:52:15.890 xcodebuild[1985:10382] [MT] IDETestOperationsObserverDebug: 67.879 sec, +67.879 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/test.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

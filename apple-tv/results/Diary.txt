@@ -1,0 +1,22 @@
+7097.41 [4050] 9.5 MB, most so far 9.7: asked for (1740.0, 560.0), room for 0
+7097.42 [4050] 12.0 MB, most so far 12.1: an empty engine, room for 0
+7097.45 [4050] 14.6 MB, most so far 14.7: the brain loaded, room for 0
+7097.46 [4050] 15.9 MB, most so far 15.9: asked for the feeds, room for 0
+7102.14 [4050] 17.8 MB, most so far 17.8: mesonet.agron.iastate.edu 5930 bytes, room for 0
+7102.17 [4050] 18.2 MB, most so far 18.4: marine-api.open-meteo.com 21599 bytes, room for 0
+7102.19 [4050] 17.9 MB, most so far 18.4: api.open-meteo.com 105686 bytes, room for 0
+7102.27 [4050] 17.9 MB, most so far 18.4: api.open-meteo.com 5150 bytes, room for 0
+7102.64 [4050] 17.8 MB, most so far 18.4: api.open-meteo.com 5473 bytes, room for 0
+7102.74 [4050] 17.6 MB, most so far 18.4: www.data.qld.gov.au 37687 bytes, room for 0
+7102.91 [4050] 17.7 MB, most so far 18.4: www.data.qld.gov.au 75810 bytes, room for 0
+7103.41 [4050] 17.6 MB, most so far 18.4: mesonet.agron.iastate.edu 50 bytes, room for 0
+7103.41 [4050] 17.6 MB, most so far 18.4: the feeds are in, room for 0
+7103.49 [4050] 18.5 MB, most so far 18.6: the sums are done, 20609 letters, room for 0
+7103.50 [4050] 18.6 MB, most so far 18.7: let go, room for 0
+7103.81 [4050] 15.0 MB, most so far 18.7: 3 pictures described, brain let go, a beat waited, room for 0
+7103.94 [4050] 16.1 MB, most so far 18.9: painted now, 286423 bytes, room for 0
+7104.08 [4050] 16.6 MB, most so far 19.4: painted today, 312334 bytes, room for 0
+7104.23 [4050] 17.1 MB, most so far 21.0: painted tomorrow, 347702 bytes, room for 0
+7104.23 [4050] 19.2 MB, most so far 21.0: given, room for 0
+7105.30 [4050] 15.5 MB, most so far 21.0: a second later, room for 0
+7105.59 [4050] 60.6 MB, most so far 75.5: strips and whole differ by 0.925 a dot, 0.999 at the seams, 2.631 in the worst row, 100 at the most; 3480 by 1120, whole 3480 by 1120, room for 0
