@@ -21,7 +21,8 @@ final class Brain {
 
     func start() {
         queue.async { [self] in
-            guard let context = JSContext(), let file = Bundle.main.url(forResource: "brain", withExtension: "txt"), let code = try? String(contentsOf: file, encoding: .utf8) else { return log.fault("The brain is missing") }
+            let file = Bundle.carried("brain.txt")
+            guard let context = JSContext(), let code = try? String(contentsOf: file, encoding: .utf8) else { return log.fault("The brain is missing") }
             self.context = context
             context.exceptionHandler = { [log] _, error in log.error("\(error?.toString() ?? "", privacy: .public) \(error?.objectForKeyedSubscript("stack")?.toString() ?? "", privacy: .public)") }
             lend(to: context)
@@ -58,17 +59,16 @@ final class Brain {
     private func lend(to context: JSContext) {
         let ask: @convention(block) (Int, String) -> Void = { [weak self] in self?.ask($0, $1) }
         let wait: @convention(block) (Int, Double) -> Void = { [weak self] id, ms in self?.queue.asyncAfter(wallDeadline: .now() + ms / 1000) { [weak self] in self?.call("rang", id) } }
-        let file: @convention(block) (String) -> String? = { name in // the tide tables
-            let path = URL(fileURLWithPath: name)
-            return Bundle.main.url(forResource: path.deletingPathExtension().lastPathComponent, withExtension: path.pathExtension).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
-        }
+        let file: @convention(block) (String) -> String? = { try? String(contentsOf: Bundle.carried($0), encoding: .utf8) } // the tide tables
         let keep: @convention(block) (String, String) -> Void = { name, text in try? Data(text.utf8).write(to: Self.shelf.appendingPathComponent("\(name).json"), options: .atomic) }
         let kept: @convention(block) (String) -> String? = { try? String(contentsOf: Self.shelf.appendingPathComponent("\($0).json"), encoding: .utf8) }
         let measure: @convention(block) (String, Double, Int, String) -> Double = { Double(Words.width($0, size: $1, weight: $2, face: $3)) }
         let note: @convention(block) (String) -> Void = { [log] in log.notice("\($0, privacy: .public)") }
         let show: @convention(block) (String) -> Void = { [weak self] in self?.show($0) }
         guard let tv = JSValue(newObjectIn: context) else { return }
-        for (name, job) in [("ask", ask), ("wait", wait), ("file", file), ("keep", keep), ("kept", kept), ("measure", measure), ("log", note), ("show", show)] as [(String, Any)] { tv.setObject(job, forKeyedSubscript: name as NSString) }
+        tv.setObject(ask, forKeyedSubscript: "ask" as NSString); tv.setObject(wait, forKeyedSubscript: "wait" as NSString)
+        tv.setObject(file, forKeyedSubscript: "file" as NSString); tv.setObject(keep, forKeyedSubscript: "keep" as NSString); tv.setObject(kept, forKeyedSubscript: "kept" as NSString)
+        tv.setObject(measure, forKeyedSubscript: "measure" as NSString); tv.setObject(note, forKeyedSubscript: "log" as NSString); tv.setObject(show, forKeyedSubscript: "show" as NSString)
         context.setObject(tv, forKeyedSubscript: "tv" as NSString)
         #if DEBUG
         // For tests: a script that can set the clock, or answer in place of the internet. See tests/.

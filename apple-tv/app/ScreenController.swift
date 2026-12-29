@@ -3,7 +3,7 @@ import UIKit
 
 /// The whole screen: the map, the stage over it, and an unseen view over each part the remote can go to.
 final class ScreenController: UIViewController {
-    private let stage = Stage(scale: UIScreen.main.scale, still: UIAccessibility.isReduceMotionEnabled), map = MapView(frame: CGRect(x: 0, y: 0, width: 726, height: 1080)), back = CAGradientLayer()
+    private let stage = Stage(scale: UIScreen.main.scale, still: ScreenController.still), map = MapView(frame: CGRect(x: 0, y: 0, width: 726, height: 1080)), back = CAGradientLayer()
     private lazy var brain = Brain { [weak self] in self?.take($0) }
     private var spots: [String: Spot] = [:], home = true, day = "today", asleep = false
     private var wanted: String?, asked: String? // where the remote should go next, when it's up to the brain or the home screen
@@ -27,7 +27,14 @@ final class ScreenController: UIViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(calm), name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
         calm(); brain.start(); stir()
     }
-    @objc private func calm() { stage.move(still: UIAccessibility.isReduceMotionEnabled); map.move(still: UIAccessibility.isReduceMotionEnabled) }
+    @objc private func calm() { stage.move(still: Self.still); map.move(still: Self.still) }
+    /// Whether things keep still, for people who prefer no movement, and for tests, which wait until nothing moves.
+    private static var still: Bool {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "WallyStill") { return true }
+        #endif
+        return UIAccessibility.isReduceMotionEnabled
+    }
 
     /* ---------- What the brain says ---------- */
     private func take(_ news: News) {
@@ -96,7 +103,7 @@ final class ScreenController: UIViewController {
     /// Half an hour along the graph, then on and on while the button is held.
     private func walk(_ way: Int) {
         brain.step(way); repeating?.invalidate()
-        let more = Timer(fire: Date().addingTimeInterval(0.4), interval: 0.09, repeats: true) { [weak self] _ in self?.brain.step(way) }
+        let more = Timer(fire: Date().addingTimeInterval(0.4), interval: 0.09, repeats: true) { [weak self] _ in MainActor.assumeIsolated { if let self { self.brain.step(way) } } }
         RunLoop.main.add(more, forMode: .common); repeating = more
     }
     /// A finger along the remote moves the time as well, half an hour for each little way.
@@ -120,7 +127,7 @@ final class ScreenController: UIViewController {
     /// Holds the screen saver off for an hour after the remote was last touched.
     private func stir() {
         UIApplication.shared.isIdleTimerDisabled = true; dozing?.invalidate()
-        dozing = Timer.scheduledTimer(withTimeInterval: 3600, repeats: false) { _ in UIApplication.shared.isIdleTimerDisabled = false }
+        dozing = Timer.scheduledTimer(withTimeInterval: 3600, repeats: false) { _ in MainActor.assumeIsolated { UIApplication.shared.isIdleTimerDisabled = false } }
     }
 }
 

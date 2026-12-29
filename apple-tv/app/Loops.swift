@@ -8,10 +8,10 @@ final class Loops {
 
     init(scale: CGFloat) {
         DispatchQueue.global(qos: .userInitiated).async {
-            guard let url = Bundle.main.url(forResource: "activities", withExtension: "json"), let data = try? Data(contentsOf: url), let sheet = try? JSONDecoder().decode(Sheet.self, from: data) else { return }
+            guard let data = try? Data(contentsOf: Bundle.carried("Activities/activities.json")), let sheet = try? JSONDecoder().decode(Sheet.self, from: data) else { return }
             let size = scale > 1 ? 144 : 72
             for (name, loop) in sheet.loops {
-                guard let grey = Paper.grey("\(name)-\(size)"), let picture = Paper.white(grey) else { continue }
+                guard let grey = Paper.grey("Activities/\(name)-\(size)"), let picture = Paper.white(grey) else { continue }
                 let step = size + sheet.gap, wide = Double(grey.width), high = Double(grey.height)
                 let frames = (0..<loop.frames).map { i in CGRect(x: Double(i % loop.across * step + sheet.gap / 2) / wide, y: Double(i / loop.across * step + sheet.gap / 2) / high, width: Double(size) / wide, height: Double(size) / high) }
                 let strip = Strip(picture: picture, frames: frames, still: frames[loop.still], seconds: Double(loop.frames) / sheet.fps)

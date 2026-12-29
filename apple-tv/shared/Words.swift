@@ -7,7 +7,7 @@ enum Words {
     private static let files: [String: CTFontDescriptor] = {
         var found: [String: CTFontDescriptor] = [:]
         for name in ["Barlow-500", "Barlow-600", "BarlowSemiCondensed-500", "BarlowSemiCondensed-600"] {
-            guard let url = Bundle.main.url(forResource: name, withExtension: "ttf"), let list = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] else { continue }
+            guard let list = CTFontManagerCreateFontDescriptorsFromURL(Bundle.carried("Fonts/\(name).ttf") as CFURL) as? [CTFontDescriptor] else { continue }
             found[name] = list.first
         }
         return found

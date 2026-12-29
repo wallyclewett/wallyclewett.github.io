@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PreferenceSpecifiers</key>
+	<array>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>Thanks to</string>
+			<key>FooterText</key>
+			<string>Open-Meteo and the Queensland Government share their data under CC BY 4.0, and the tides are adapted. The photo contains modified Copernicus Sentinel data 2026. The map uses data © OpenStreetMap contributors. Barlow comes under the SIL Open Font License.</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSTitleValueSpecifier</string>
+			<key>Title</key>
+			<string>Forecasts</string>
+			<key>Key</key>
+			<string>forecasts</string>
+			<key>DefaultValue</key>
+			<string>Open-Meteo</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSTitleValueSpecifier</string>
+			<key>Title</key>
+			<string>Tides and wave buoy</string>
+			<key>Key</key>
+			<string>tides</string>
+			<key>DefaultValue</key>
+			<string>Queensland Government</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSTitleValueSpecifier</string>
+			<key>Title</key>
+			<string>Airport readings</string>
+			<key>Key</key>
+			<string>airport</string>
+			<key>DefaultValue</key>
+			<string>Iowa State University</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSTitleValueSpecifier</string>
+			<key>Title</key>
+			<string>Satellite photo</string>
+			<key>Key</key>
+			<string>photo</string>
+			<key>DefaultValue</key>
+			<string>Copernicus Sentinel</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSTitleValueSpecifier</string>
+			<key>Title</key>
+			<string>Map</string>
+			<key>Key</key>
+			<string>map</string>
+			<key>DefaultValue</key>
+			<string>OpenStreetMap</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSTitleValueSpecifier</string>
+			<key>Title</key>
+			<string>Lettering</string>
+			<key>Key</key>
+			<string>lettering</string>
+			<key>DefaultValue</key>
+			<string>Barlow</string>
+		</dict>
+	</array>
+</dict>
+</plist>

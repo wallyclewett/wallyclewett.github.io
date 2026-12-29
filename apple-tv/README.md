@@ -1,0 +1,40 @@
+# Wally Weather for Apple TV
+
+The weather, wind, waves and tide around Caloundra, and what they're good for right now, on the big screen. It's a real Apple TV app that does its sums with the same code as [the page](https://wallyclewett.github.io/wallyweather/), so the two always agree. It needs tvOS 17 or later.
+
+## Put it on your Apple TV
+
+You need a Mac with Xcode, which is free in the Mac App Store. The Mac and the Apple TV must be on the same Wi-Fi.
+
+1. **Get the code.** On GitHub, choose this branch, then Code > Download ZIP. Open `apple-tv/WallyWeather.xcodeproj`.
+2. **Sign in.** In Xcode > Settings > Apple Accounts, add your Apple Account. A free one will do.
+3. **Sign the app.** Click WallyWeather at the top of the sidebar, then Signing & Capabilities, and choose your name as the team. Do it for both targets, WallyWeather and WallyShelf.
+4. **Pair the TV.** On the Apple TV, open Settings > Remotes and Devices > Remote App and Devices. In Xcode, open the list of devices at the top of the window and choose Manage Devices, then + > Pair Nearby Device…, and type the code the TV shows. If the TV doesn't turn up, check that your router has IPv6 on.
+5. **Run it.** Choose the TV in that same list and press Run, the triangle.
+6. **Show it off.** Move the app to the top row of the home screen. When you rest on it, the weather fills the top of the TV.
+
+With a free account the app stops opening after 7 days, until you press Run again. The Apple Developer Program, at US$99 a year, does away with that.
+
+## The remote
+
+- **Up, down, left and right** go between the two days, the six activities and the graph. Resting on an activity shows where it's good on the map and when it's good on the graph.
+- **On the graph,** left and right move through the day, half an hour at a time. Hold the button, or slide a finger along the remote, to go faster. Press to come back to now.
+- **Back** returns to right now, and from there to the home screen. Left alone for a minute, the app returns to right now by itself.
+
+## What's here
+
+| Folder | What it holds |
+| --- | --- |
+| `brain` | Gets the feeds, follows the remote and says what to draw. It's JavaScript, built on the page's own files in `../wallyweather` |
+| `app` | The screen: the moving map, the words and shapes, and the activities |
+| `shelf` | The pictures on the home screen |
+| `shared` | What the app and the home screen both use, with `brain` packed into one file, `brain.txt` |
+| `config` | The app's settings, and the credits that show in the Apple TV's own Settings |
+| `tests` | Uses the app with a pretend remote, on a made-up day: Product > Test, with an Apple TV simulator chosen |
+| `tools` | Makes the artwork and `brain.txt`, and shows the screen in a browser |
+
+After changing `brain`, or the page's own sums, run `node apple-tv/tools/assets.mjs brain` and build again. To see the screen without a Mac, serve the repository's root and open `/apple-tv/tools/preview.html`.
+
+## Thanks to
+
+[Open-Meteo](https://open-meteo.com/) and the [Queensland Government](https://www.data.qld.gov.au/), who share their data under CC BY 4.0 (the tides are adapted), [Iowa State University](https://mesonet.agron.iastate.edu/) for the airport's readings, and © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. The photo contains modified [Copernicus Sentinel](https://dataspace.copernicus.eu/) data 2026. The lettering is [Barlow](https://github.com/jpt/barlow), under the SIL Open Font License.

@@ -1,0 +1,591 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000000000000000000001 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* App.swift */; };
+		B10000000000000000000002 /* Loops.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* Loops.swift */; };
+		B10000000000000000000003 /* MapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* MapView.swift */; };
+		B10000000000000000000004 /* ScreenController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* ScreenController.swift */; };
+		B10000000000000000000005 /* Shader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* Shader.swift */; };
+		B10000000000000000000006 /* Stage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000006 /* Stage.swift */; };
+		B10000000000000000000007 /* Swell.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* Swell.swift */; };
+		B10000000000000000000008 /* Activities in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000008 /* Activities */; };
+		B10000000000000000000009 /* Map in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* Map */; };
+		B1000000000000000000000A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000A /* Assets.xcassets */; };
+		B1000000000000000000000B /* Painter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000B /* Painter.swift */; };
+		B1000000000000000000000C /* Shelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000C /* Shelf.swift */; };
+		B1000000000000000000000D /* Stills in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000D /* Stills */; };
+		B1000000000000000000000E /* Brain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000E /* Brain.swift */; };
+		B1000000000000000000000F /* Brain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000E /* Brain.swift */; };
+		B10000000000000000000010 /* Node.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000F /* Node.swift */; };
+		B10000000000000000000011 /* Node.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000F /* Node.swift */; };
+		B10000000000000000000012 /* Shapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* Shapes.swift */; };
+		B10000000000000000000013 /* Shapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* Shapes.swift */; };
+		B10000000000000000000014 /* Sky.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000011 /* Sky.swift */; };
+		B10000000000000000000015 /* Sky.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000011 /* Sky.swift */; };
+		B10000000000000000000016 /* Words.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* Words.swift */; };
+		B10000000000000000000017 /* Words.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* Words.swift */; };
+		B10000000000000000000018 /* brain.txt in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000013 /* brain.txt */; };
+		B10000000000000000000019 /* brain.txt in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000013 /* brain.txt */; };
+		B1000000000000000000001A /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000014 /* Fonts */; };
+		B1000000000000000000001B /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000014 /* Fonts */; };
+		B1000000000000000000001C /* WallyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000015 /* WallyTests.swift */; };
+		B1000000000000000000001D /* day.txt in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* day.txt */; };
+		B1000000000000000000001E /* Settings.bundle in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000019 /* Settings.bundle */; };
+		B1000000000000000000001F /* tides in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001A /* tides */; };
+		B10000000000000000000020 /* tides in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001A /* tides */; };
+		B20000000000000000000001 /* WallyShelf.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* WallyShelf.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		DA0000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000000000000000000002;
+			remoteInfo = WallyShelf;
+		};
+		DA0000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000000000000000000001;
+			remoteInfo = WallyWeather;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D10000000000000000000004 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B20000000000000000000001 /* WallyShelf.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		F10000000000000000000001 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* Loops.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Loops.swift; sourceTree = "<group>"; };
+		F10000000000000000000003 /* MapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapView.swift; sourceTree = "<group>"; };
+		F10000000000000000000004 /* ScreenController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenController.swift; sourceTree = "<group>"; };
+		F10000000000000000000005 /* Shader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shader.swift; sourceTree = "<group>"; };
+		F10000000000000000000006 /* Stage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stage.swift; sourceTree = "<group>"; };
+		F10000000000000000000007 /* Swell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swell.swift; sourceTree = "<group>"; };
+		F10000000000000000000008 /* Activities */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Activities; sourceTree = "<group>"; };
+		F10000000000000000000009 /* Map */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Map; sourceTree = "<group>"; };
+		F1000000000000000000000A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F1000000000000000000000B /* Painter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Painter.swift; sourceTree = "<group>"; };
+		F1000000000000000000000C /* Shelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shelf.swift; sourceTree = "<group>"; };
+		F1000000000000000000000D /* Stills */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Stills; sourceTree = "<group>"; };
+		F1000000000000000000000E /* Brain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brain.swift; sourceTree = "<group>"; };
+		F1000000000000000000000F /* Node.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Node.swift; sourceTree = "<group>"; };
+		F10000000000000000000010 /* Shapes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shapes.swift; sourceTree = "<group>"; };
+		F10000000000000000000011 /* Sky.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sky.swift; sourceTree = "<group>"; };
+		F10000000000000000000012 /* Words.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Words.swift; sourceTree = "<group>"; };
+		F10000000000000000000013 /* brain.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = brain.txt; sourceTree = "<group>"; };
+		F10000000000000000000014 /* Fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fonts; sourceTree = "<group>"; };
+		F10000000000000000000015 /* WallyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallyTests.swift; sourceTree = "<group>"; };
+		F10000000000000000000016 /* day.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = day.txt; sourceTree = "<group>"; };
+		F10000000000000000000017 /* App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
+		F10000000000000000000018 /* Shelf-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Shelf-Info.plist"; sourceTree = "<group>"; };
+		F10000000000000000000019 /* Settings.bundle */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.plug-in"; path = Settings.bundle; sourceTree = "<group>"; };
+		F1000000000000000000001A /* tides */ = {isa = PBXFileReference; lastKnownFileType = folder; name = tides; path = ../wallyweather/tides; sourceTree = "<group>"; };
+		F20000000000000000000001 /* WallyWeather.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WallyWeather.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F20000000000000000000002 /* WallyShelf.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WallyShelf.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F20000000000000000000003 /* WallyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WallyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D10000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D10000000000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1000000000000000000000A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		C10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000002 /* app */,
+				C10000000000000000000003 /* shelf */,
+				C10000000000000000000004 /* shared */,
+				C10000000000000000000005 /* tests */,
+				C10000000000000000000006 /* config */,
+				F1000000000000000000001A /* tides */,
+				C10000000000000000000009 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		C10000000000000000000002 /* app */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000001 /* App.swift */,
+				F10000000000000000000002 /* Loops.swift */,
+				F10000000000000000000003 /* MapView.swift */,
+				F10000000000000000000004 /* ScreenController.swift */,
+				F10000000000000000000005 /* Shader.swift */,
+				F10000000000000000000006 /* Stage.swift */,
+				F10000000000000000000007 /* Swell.swift */,
+				F10000000000000000000008 /* Activities */,
+				F10000000000000000000009 /* Map */,
+				F1000000000000000000000A /* Assets.xcassets */,
+			);
+			path = app;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000003 /* shelf */ = {
+			isa = PBXGroup;
+			children = (
+				F1000000000000000000000B /* Painter.swift */,
+				F1000000000000000000000C /* Shelf.swift */,
+				F1000000000000000000000D /* Stills */,
+			);
+			path = shelf;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000004 /* shared */ = {
+			isa = PBXGroup;
+			children = (
+				F1000000000000000000000E /* Brain.swift */,
+				F1000000000000000000000F /* Node.swift */,
+				F10000000000000000000010 /* Shapes.swift */,
+				F10000000000000000000011 /* Sky.swift */,
+				F10000000000000000000012 /* Words.swift */,
+				F10000000000000000000013 /* brain.txt */,
+				F10000000000000000000014 /* Fonts */,
+			);
+			path = shared;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000005 /* tests */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000015 /* WallyTests.swift */,
+				F10000000000000000000016 /* day.txt */,
+			);
+			path = tests;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000006 /* config */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000017 /* App-Info.plist */,
+				F10000000000000000000018 /* Shelf-Info.plist */,
+				F10000000000000000000019 /* Settings.bundle */,
+			);
+			path = config;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000009 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F20000000000000000000001 /* WallyWeather.app */,
+				F20000000000000000000002 /* WallyShelf.appex */,
+				F20000000000000000000003 /* WallyTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E10000000000000000000001 /* WallyWeather */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A20000000000000000000002 /* Build configuration list for PBXNativeTarget "WallyWeather" */;
+			buildPhases = (
+				D10000000000000000000001 /* Sources */,
+				D10000000000000000000002 /* Frameworks */,
+				D10000000000000000000003 /* Resources */,
+				D10000000000000000000004 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DB0000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = WallyWeather;
+			productName = WallyWeather;
+			productReference = F20000000000000000000001 /* WallyWeather.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E10000000000000000000002 /* WallyShelf */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A20000000000000000000003 /* Build configuration list for PBXNativeTarget "WallyShelf" */;
+			buildPhases = (
+				D10000000000000000000005 /* Sources */,
+				D10000000000000000000006 /* Frameworks */,
+				D10000000000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WallyShelf;
+			productName = WallyShelf;
+			productReference = F20000000000000000000002 /* WallyShelf.appex */;
+			productType = "com.apple.product-type.tv-app-extension";
+		};
+		E10000000000000000000003 /* WallyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A20000000000000000000004 /* Build configuration list for PBXNativeTarget "WallyTests" */;
+			buildPhases = (
+				D10000000000000000000009 /* Sources */,
+				D1000000000000000000000A /* Frameworks */,
+				D1000000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DB0000000000000000000002 /* PBXTargetDependency */,
+			);
+			name = WallyTests;
+			productName = WallyTests;
+			productReference = F20000000000000000000003 /* WallyTests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AA0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					E10000000000000000000001 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					E10000000000000000000002 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					E10000000000000000000003 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = E10000000000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = A20000000000000000000001 /* Build configuration list for PBXProject "WallyWeather" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = C10000000000000000000001;
+			productRefGroup = C10000000000000000000009 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E10000000000000000000001 /* WallyWeather */,
+				E10000000000000000000002 /* WallyShelf */,
+				E10000000000000000000003 /* WallyTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D10000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000008 /* Activities in Resources */,
+				B10000000000000000000009 /* Map in Resources */,
+				B1000000000000000000000A /* Assets.xcassets in Resources */,
+				B10000000000000000000018 /* brain.txt in Resources */,
+				B1000000000000000000001A /* Fonts in Resources */,
+				B1000000000000000000001E /* Settings.bundle in Resources */,
+				B1000000000000000000001F /* tides in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D10000000000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000000000000000000000D /* Stills in Resources */,
+				B10000000000000000000019 /* brain.txt in Resources */,
+				B1000000000000000000001B /* Fonts in Resources */,
+				B10000000000000000000020 /* tides in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1000000000000000000000B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000000000000000000001D /* day.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D10000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000001 /* App.swift in Sources */,
+				B10000000000000000000002 /* Loops.swift in Sources */,
+				B10000000000000000000003 /* MapView.swift in Sources */,
+				B10000000000000000000004 /* ScreenController.swift in Sources */,
+				B10000000000000000000005 /* Shader.swift in Sources */,
+				B10000000000000000000006 /* Stage.swift in Sources */,
+				B10000000000000000000007 /* Swell.swift in Sources */,
+				B1000000000000000000000E /* Brain.swift in Sources */,
+				B10000000000000000000010 /* Node.swift in Sources */,
+				B10000000000000000000012 /* Shapes.swift in Sources */,
+				B10000000000000000000014 /* Sky.swift in Sources */,
+				B10000000000000000000016 /* Words.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D10000000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000000000000000000000B /* Painter.swift in Sources */,
+				B1000000000000000000000C /* Shelf.swift in Sources */,
+				B1000000000000000000000F /* Brain.swift in Sources */,
+				B10000000000000000000011 /* Node.swift in Sources */,
+				B10000000000000000000013 /* Shapes.swift in Sources */,
+				B10000000000000000000015 /* Sky.swift in Sources */,
+				B10000000000000000000017 /* Words.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D10000000000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000000000000000000001C /* WallyTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		DB0000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E10000000000000000000002 /* WallyShelf */;
+			targetProxy = DA0000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		DB0000000000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E10000000000000000000001 /* WallyWeather */;
+			targetProxy = DA0000000000000000000002 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A10000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MARKETING_VERSION = 1.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = appletvos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MARKETING_VERSION = 1.0;
+				SDKROOT = appletvos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A10000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "config/App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Wally Weather";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.wallyclewett.wallyweather;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		A10000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "config/App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Wally Weather";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.wallyclewett.wallyweather;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		A10000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "config/Shelf-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Wally Weather";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.wallyclewett.wallyweather.shelf;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		A10000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "config/Shelf-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Wally Weather";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.wallyclewett.wallyweather.shelf;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		A10000000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.wallyclewett.wallyweather.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = WallyWeather;
+			};
+			name = Debug;
+		};
+		A10000000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.wallyclewett.wallyweather.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = WallyWeather;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A20000000000000000000001 /* Build configuration list for PBXProject "WallyWeather" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000001 /* Debug */,
+				A10000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A20000000000000000000002 /* Build configuration list for PBXNativeTarget "WallyWeather" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000003 /* Debug */,
+				A10000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A20000000000000000000003 /* Build configuration list for PBXNativeTarget "WallyShelf" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000005 /* Debug */,
+				A10000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A20000000000000000000004 /* Build configuration list for PBXNativeTarget "WallyTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000007 /* Debug */,
+				A10000000000000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AA0000000000000000000001 /* Project object */;
+}

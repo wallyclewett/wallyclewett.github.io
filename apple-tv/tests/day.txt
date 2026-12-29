@@ -1,0 +1,30 @@
+// A made-up day for the tests: Tuesday 29 December 2026 from 11:05 am, fine and mild, with a sea breeze that peaks at 15 knots.
+// The app runs this before its brain, so the clock and every feed come from here, and what's on the screen is always the same.
+{
+  const HOUR = 3600, real = Date.now.bind(Date), began = real(), at = Date.parse('2026-12-29T11:05:00+10:00');
+  Date.now = () => at + real() - began;
+  const hill = (h, from, to) => h > from && h < to ? Math.sin(Math.PI * (h - from) / (to - from)) : 0, hourOf = t => (t / HOUR + 10) % 24; // the time of day here
+  const wind = h => 5 + 10 * hill(h, 8, 20);
+  const FORECAST = {
+    wind_speed_10m: wind, wind_gusts_10m: h => 1.3 * wind(h), wind_direction_10m: () => 45,
+    temperature_2m: h => 23 + 6 * hill(h, 5, 20), apparent_temperature: h => 25 + 7 * hill(h, 5, 20), relative_humidity_2m: () => 70, uv_index: h => 11 * hill(h, 5, 19) ** 2,
+    weather_code: () => 1, cloud_cover: () => 25, cloud_cover_low: () => 15, cloud_cover_mid: () => 5, cloud_cover_high: () => 20, precipitation: () => 0, precipitation_probability: () => 10,
+    wave_height: () => 1, wave_direction: () => 90, wave_period: () => 8, wave_peak_period: () => 9, wind_wave_height: () => .3, swell_wave_height: () => .9, secondary_swell_wave_height: () => .2,
+  };
+  const past = (gap, count) => Array.from({ length: count }, (_, i) => (Math.floor(at / 1000 / gap) - i) * gap); // the latest first
+  function made(url) {
+    const ask = Object.fromEntries(url.split('?')[1].split('&').map(p => p.split('=').map(decodeURIComponent)));
+    if (/open-meteo/.test(url)) {
+      const day = Math.floor((at / 1000 + (ask.timezone ? 10 * HOUR : 0)) / 86400) * 86400 - (ask.timezone ? 10 * HOUR : 0), time = Array.from({ length: (+ask.past_days + +ask.forecast_days) * 24 }, (_, i) => day + (i - ask.past_days * 24) * HOUR), hourly = { time };
+      for (const k of ask.hourly.split(',')) for (const m of ask.models?.split(',') ?? ['']) hourly[m ? `${k}_${m}` : k] = time.map(t => +FORECAST[k](hourOf(t)).toFixed(1));
+      return JSON.stringify({ hourly });
+    }
+    if (/asos/.test(url)) { // the airport: station, time, then whatever was asked for
+      const keys = [...url.matchAll(/&data=(\w+)/g)].map(m => m[1]), is = { sknt: h => Math.round(wind(h)), drct: () => 50, gust: () => '', tmpf: h => (FORECAST.temperature_2m(h) * 1.8 + 32).toFixed(1), relh: () => 70 };
+      return [`station,valid,${keys}`, ...past(HOUR / 2, 2 * ask.hours).map(t => `YBSU,${new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ')},${keys.map(k => is[k](hourOf(t)))}`)].join('\n');
+    }
+    const records = /Hmax/.test(url) ? past(HOUR / 2, 400).map(t => ({ Seconds: t, Hs: 1, Hmax: 1.8, Tp: 9, Direction: 90, SST: 27 })) : past(HOUR / 6, 400).map(t => ({ Seconds: t, 'Water Level': -99, Prediction: -99 })); // no readings at the tide gauge, so the tide is just as the tables have it
+    return JSON.stringify({ result: { records } });
+  }
+  tv.ask = (id, url) => wally.answered(id, 200, made(url), '');
+}

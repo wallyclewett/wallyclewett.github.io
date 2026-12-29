@@ -13,7 +13,7 @@ const save = (path, data) => { mkdirSync(join(TV, path, '..'), { recursive: true
 /* ---------- The brain ---------- */
 // One file that needs nothing else. It ends in .txt so Xcode copies it as it is.
 if (want('brain')) {
-  execFileSync('npx', ['--yes', 'esbuild@0.28.2', join(TV, 'brain/main.js'), '--bundle', '--format=iife', '--target=safari17', '--charset=utf8', '--legal-comments=none', `--outfile=${join(TV, 'shared/brain.txt')}`], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync('npx', ['--yes', 'esbuild@0.28.2', join(TV, 'brain/main.js'), '--bundle', '--format=iife', '--target=safari17', '--charset=utf8', '--legal-comments=none', `--outfile=${join(TV, 'shared/brain.txt')}`], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
   console.log('shared/brain.txt', `${Math.round(readFileSync(join(TV, 'shared/brain.txt')).length / 1024)} KB`);
 }
 if (!['activities', 'water', 'icon'].some(want)) process.exit();
@@ -25,11 +25,11 @@ await new Promise(done => server.once('listening', done));
 const browser = await chromium.launch(), page = await browser.newPage(); page.on('pageerror', e => { throw e; });
 await page.goto(`http://127.0.0.1:${server.address().port}/`);
 
-// A PNG with one number for each dot: how solid it is.
-function solid(bytes, w, h) {
-  const rows = Buffer.alloc((w + 1) * h), part = (name, body) => { const b = Buffer.concat([Buffer.from(name), body]), size = Buffer.alloc(4), sum = Buffer.alloc(4); size.writeUInt32BE(body.length); sum.writeUInt32BE(crc32(b)); return Buffer.concat([size, b, sum]); };
-  for (let y = 0; y < h; y++) { rows[y * (w + 1)] = y ? 2 : 0; for (let x = 0; x < w; x++) rows[y * (w + 1) + 1 + x] = bytes[y * w + x] - (y ? bytes[(y - 1) * w + x] : 0); }
-  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8;
+// A PNG with nothing see-through in it. Each dot is one number, for how solid something else is there, or three for its colour.
+function png(bytes, w, h, each = 1) {
+  const row = w * each, rows = Buffer.alloc((row + 1) * h), part = (name, body) => { const b = Buffer.concat([Buffer.from(name), body]), size = Buffer.alloc(4), sum = Buffer.alloc(4); size.writeUInt32BE(body.length); sum.writeUInt32BE(crc32(b)); return Buffer.concat([size, b, sum]); };
+  for (let y = 0; y < h; y++) { rows[y * (row + 1)] = y ? 2 : 0; for (let x = 0; x < row; x++) rows[y * (row + 1) + 1 + x] = bytes[y * row + x] - (y ? bytes[(y - 1) * row + x] : 0); }
+  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = each - 1;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', head), part('IDAT', deflateSync(rows, { level: 9 })), part('IEND', Buffer.alloc(0))]);
 }
 const bytes = text => Buffer.from(text, 'base64');
@@ -51,13 +51,13 @@ if (want('activities')) {
         }
         let text = ''; for (let i = 0; i < sheet.length; i += 32768) text += String.fromCharCode(...sheet.subarray(i, i + 32768)); return btoa(text);
       }, { name, frames, size, across, down, FPS, GAP, BLEND });
-      save(`app/Activities/${name}-${size}.png`, solid(bytes(strip), across * (size + GAP), down * (size + GAP)));
+      save(`app/Activities/${name}-${size}.png`, png(bytes(strip), across * (size + GAP), down * (size + GAP)));
     }
     const { still, shot } = await page.evaluate(async name => { // the moment that says it best, for the home screen and for people who prefer no movement
       const { draw, STILL } = await import('/wallyweather/action.js'), S = 256, c = Object.assign(document.createElement('canvas'), { width: S, height: S }), g = c.getContext('2d'); g.scale(S / 48, S / 48); draw(g, name, STILL[name], '#fff');
       const d = g.getImageData(0, 0, S, S).data; let text = ''; for (let i = 3; i < d.length; i += 4) text += String.fromCharCode(d[i]); return { still: STILL[name], shot: btoa(text) };
     }, name);
-    save(`shelf/Stills/${name}.png`, solid(bytes(shot), 256, 256));
+    save(`shelf/Stills/${name}.png`, png(bytes(shot), 256, 256));
     about.loops[name] = { frames, across, still: ((Math.round((still - 12) * FPS) % frames) + frames) % frames };
   }
   save('app/Activities/activities.json', JSON.stringify(about));
@@ -69,7 +69,7 @@ if (want('water')) {
     const img = new Image(); img.src = '/wallyweather/photo-water.webp'; await img.decode(); const [w, h] = [img.width, img.height], c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d'); g.drawImage(img, 0, 0);
     const d = g.getImageData(0, 0, w, h).data; let text = ''; for (let i = 3; i < d.length; i += 4) text += String.fromCharCode(d[i]); return { w, h, text: btoa(text) };
   });
-  save('app/Map/water.png', solid(bytes(text), w, h));
+  save('app/Map/water.png', png(bytes(text), w, h));
 }
 
 /* ---------- The icon, and what the home screen shows before the app has anything to say ---------- */
@@ -81,11 +81,13 @@ if (want('icon')) {
   const parts = { Wave: `<path fill="#fff" d="${wave}"/>`, Sea: `<path fill="url(#d)" d="${LEFT}"/><path fill="url(#d)" d="${RIGHT}"/><path fill="url(#d)" d="${sea}"/>`, Sun: sun, Sky: '<path fill="url(#s)" d="M-200 0h464v64h-464z"/>' };
   const paint = async (w, h, inside, type) => bytes(await page.evaluate(async ({ w, h, inside, inks, type }) => {
     const wide = 64 * w / h, img = new Image(); img.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${32 - wide / 2} 0 ${wide} 64">${inks}${inside}</svg>`)}`; await img.decode();
-    const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); c.getContext('2d').drawImage(img, 0, 0); return c.toDataURL(type, .92).split(',')[1];
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d'); g.drawImage(img, 0, 0); if (type) return c.toDataURL(type, .92).split(',')[1];
+    const d = g.getImageData(0, 0, w, h).data; let text = ''; for (let i = 0; i < d.length; i += 4) text += String.fromCharCode(d[i], d[i + 1], d[i + 2]); return btoa(text); // only the colours
   }, { w, h, inside, inks, type }));
-  const set = async (path, sizes, inside, type = 'image/png') => { const images = []; for (const [scale, w, h] of sizes) { const filename = `${scale}.${type === 'image/png' ? 'png' : 'jpg'}`; save(`${path}/${filename}`, await paint(w, h, inside, type)); images.push({ filename, idiom: 'tv', scale }); } save(`${path}/Contents.json`, JSON.stringify({ images, info }, null, 2)); };
+  const set = async (path, sizes, inside, type = 'image/png') => { const images = []; for (const [scale, w, h] of sizes) { const filename = `${scale}.${type === 'image/jpeg' ? 'jpg' : 'png'}`, dots = await paint(w, h, inside, type); save(`${path}/${filename}`, type ? dots : png(dots, w, h, 3)); images.push({ filename, idiom: 'tv', scale }); } save(`${path}/Contents.json`, JSON.stringify({ images, info }, null, 2)); };
   for (const [name, sizes] of [['App Icon', [['1x', 400, 240], ['2x', 800, 480]]], ['App Icon - App Store', [['1x', 1280, 768]]]]) {
-    for (const [layer, inside] of Object.entries(parts)) { await set(`${KIT}/${name}.imagestack/${layer}.imagestacklayer/Content.imageset`, sizes, inside); save(`${KIT}/${name}.imagestack/${layer}.imagestacklayer/Contents.json`, JSON.stringify({ info }, null, 2)); }
+    for (const [layer, inside] of Object.entries(parts)) { // Apple won't have a see-through channel in the one at the back, even an unused one
+      await set(`${KIT}/${name}.imagestack/${layer}.imagestacklayer/Content.imageset`, sizes, inside, layer === 'Sky' ? null : 'image/png'); save(`${KIT}/${name}.imagestack/${layer}.imagestacklayer/Contents.json`, JSON.stringify({ info }, null, 2)); }
     save(`${KIT}/${name}.imagestack/Contents.json`, JSON.stringify({ info, layers: Object.keys(parts).map(layer => ({ filename: `${layer}.imagestacklayer` })) }, null, 2)); // from the front to the back
   }
   const whole = Object.values(parts).reverse().join('');

@@ -25,12 +25,13 @@ final class MapView: UIView, MTKViewDelegate {
         addSubview(sheet)
         work.async {
             do { let kit = try Self.prepare(chip); DispatchQueue.main.async { [weak self] in self?.begin(kit) } }
-            catch { NSLog("No moving map: \(error)"); DispatchQueue.main.async { [weak self] in self?.settle() } }
+            catch { NSLog("No moving map: %@", "\(error)"); DispatchQueue.main.async { [weak self] in self?.settle() } }
         }
     }
     required init?(coder: NSCoder) { fatalError() }
 
     private struct Missing: Error {}
+    private nonisolated static let photograph = Bundle.carried("Map/photo.jpg")
     private nonisolated static func prepare(_ chip: MTLDevice) throws -> Kit {
         let code = try chip.makeLibrary(source: Shader.code, options: nil)
         func way(_ points: String, _ dots: String, over: Bool) throws -> MTLRenderPipelineState {
@@ -40,8 +41,8 @@ final class MapView: UIView, MTKViewDelegate {
             ink.sourceRGBBlendFactor = .one; ink.sourceAlphaBlendFactor = .one; ink.destinationRGBBlendFactor = .oneMinusSourceAlpha; ink.destinationAlphaBlendFactor = .oneMinusSourceAlpha
             return try chip.makeRenderPipelineState(descriptor: plan)
         }
-        guard let orders = chip.makeCommandQueue(), let picture = Bundle.main.url(forResource: "photo", withExtension: "jpg"), let grey = Paper.grey("water") else { throw Missing() }
-        let photo = try MTKTextureLoader(device: chip).newTexture(URL: picture, options: [.SRGB: false, .generateMipmaps: true])
+        guard let orders = chip.makeCommandQueue(), let grey = Paper.grey("Map/water") else { throw Missing() }
+        let photo = try MTKTextureLoader(device: chip).newTexture(URL: photograph, options: [.SRGB: false, .generateMipmaps: true])
         let shape = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: grey.width, height: grey.height, mipmapped: false)
         guard let water = chip.makeTexture(descriptor: shape) else { throw Missing() }
         water.replace(region: MTLRegionMake2D(0, 0, grey.width, grey.height), mipmapLevel: 0, withBytes: grey.bytes, bytesPerRow: grey.width)
@@ -57,7 +58,7 @@ final class MapView: UIView, MTKViewDelegate {
             return g
         }
         let dark = Colour("#04213a")
-        still = true; clipsToBounds = true; plain = UIImageView(image: UIImage(named: "photo.jpg")); if let sea { show(sea) }
+        still = true; clipsToBounds = true; plain = UIImageView(image: UIImage(contentsOfFile: Self.photograph.path)); if let sea { show(sea) }
         guard let plain else { return }
         addSubview(plain)
         layer.addSublayer(ramp([dark.at(0.96), dark.at(0.72), dark.at(0)], [0.3, 0.62, 1], across: false, CGRect(x: 0, y: 0, width: bounds.width, height: 300)))

@@ -37,6 +37,11 @@ extension CGPath {
     }
 }
 
+extension Bundle {
+    /// Something that comes with the app, such as "tides/2026.json". Its folders are the ones in the project.
+    static func carried(_ path: String) -> URL { main.bundleURL.appendingPathComponent(path) }
+}
+
 /// Somewhere to draw, and the pictures that come with the app.
 enum Paper {
     static let space = CGColorSpace(name: CGColorSpace.sRGB)!
@@ -55,8 +60,8 @@ enum Paper {
 
     /// A greyscale picture, one byte a dot.
     struct Grey { let bytes: [UInt8], width: Int, height: Int }
-    static func grey(_ name: String) -> Grey? {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "png"), let source = CGImageSourceCreateWithURL(url as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+    static func grey(_ path: String) -> Grey? {
+        guard let source = CGImageSourceCreateWithURL(Bundle.carried("\(path).png") as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
         let (w, h) = (image.width, image.height); var bytes = [UInt8](repeating: 0, count: w * h)
         if image.bitsPerPixel == 8, let data = image.dataProvider?.data as Data?, data.count >= image.bytesPerRow * (h - 1) + w {
             for y in 0..<h { let from = data.startIndex + y * image.bytesPerRow; bytes.replaceSubrange(y * w..<(y + 1) * w, with: data[from..<from + w]) }

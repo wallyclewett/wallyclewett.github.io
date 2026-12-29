@@ -39,7 +39,7 @@ struct Painter {
             if let line = n.c { c.setStrokeColor(line.cg); c.setLineWidth(n.w ?? 1); if let dash = n.dash { c.setLineDash(phase: 0, lengths: dash) }; c.addPath(path); c.strokePath() }
         case .words: Words.draw(n, Words.outline(n), in: c, scale: scale)
         case .activity:
-            guard let name = n.n, let grey = Paper.grey(name), let still = Paper.white(grey) else { return }
+            guard let name = n.n, let grey = Paper.grey("Stills/\(name)"), let still = Paper.white(grey) else { return }
             let all = CGRect(x: 0, y: 0, width: n.w ?? 0, height: n.w ?? 0)
             c.addPath(CGPath.box(all, corner: all.width / 2)); c.clip()
             c.translateBy(x: 0, y: all.height); c.scaleBy(x: 1, y: -1); c.interpolationQuality = .high // pictures are drawn from the bottom up
