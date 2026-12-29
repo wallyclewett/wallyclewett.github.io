@@ -10,30 +10,32 @@ import { banner } from './banner.js';
 const now = () => Date.now() / 1000, HALF = HOUR / 2, QUIET = 60e3; // left alone this long, the screen goes back to right now
 
 /* ---------- Drawing ---------- */
-let m = null, count = 0, sent = {}, queued = null, minute = null, quiet = null;
+let m = null, count = 0, sent = {}, day = null, queued = null, minute = null, quiet = null;
 const s = { day: 0, t: null, on: '', rest: true }; // where the remote is: see look() in screen.js
 function think() {
   const o = outlook(data, now());
   m = { ...o, id: ++count, next: sun(o.t0 + 2 * DAY), waiting: !data.wind && !status.wind?.error };
 }
-// Sends the app whatever has changed since last time, as one line of JSON. `go` moves the remote's focus there.
+// Sends the app whatever has changed since last time, as one line of JSON. `go` moves the remote's focus there, and `turn` says it's another day.
 function draw(go) {
   const { sea, on, parts } = screen(m, s, trouble()), out = [], news = (k, v) => { const j = JSON.stringify(v); if (sent[k] === j) return null; sent[k] = j; return j; };
   const add = (k, v) => { const j = news(k, v); if (j) out.push(`"${k}":${j}`); };
   const fresh = parts.map(p => news(`part ${p.id}`, p)).filter(Boolean);
   if (fresh.length) out.push(`"parts":[${fresh}]`);
-  add('sea', sea); add('spots', spots()); add('best', on); add('home', !s.day && s.t == null);
+  add('sea', sea); add('spots', spots()); add('day', s.day ? 'tomorrow' : 'today'); add('home', !s.day && s.t == null);
   if (go || s.rest && s.on !== on) { s.on = on; out.push(`"go":"${on}"`); }
+  if (day !== m.days[s.day].start) { day = m.days[s.day].start; out.push('"turn":true'); }
   if (out.length) tv.show(`{${out}}`);
 }
 const soon = () => { queued ??= setTimeout(() => { queued = null; think(); draw(); }, 60); }; // feeds land in a rush at the start, so draw once for each handful
-function tick() { // on the minute, every minute
+function tick(go) { // on the minute, every minute
   clearTimeout(minute); minute = setTimeout(tick, (60 - now() % 60) * 1000 + 20);
-  think(); draw(); refresh(soon);
+  think(); draw(go); refresh(soon);
 }
 
 /* ---------- The remote ---------- */
-function home() { clearTimeout(quiet); Object.assign(s, { day: 0, t: null, rest: true }); draw(true); }
+const settle = () => { clearTimeout(quiet); Object.assign(s, { day: 0, t: null, rest: true }); };
+const home = () => { settle(); draw(true); };
 const stir = () => { s.rest = false; clearTimeout(quiet); quiet = setTimeout(home, QUIET); };
 const turn = day => { if (day !== s.day) Object.assign(s, { day, t: null }); };
 function focus(id, moved) { // `moved` is false when it was the app that moved it
@@ -61,8 +63,8 @@ function step(n) { // along the graph, half an hour at a time, from the start of
 }
 
 globalThis.wally = {
-  start() { recall(); think(); draw(true); tick(); },
-  wake() { sent = {}; think(); draw(true); tick(); }, // the app is back on the screen
+  start() { recall(); tick(true); },
+  wake() { sent = {}; settle(); tick(true); }, // the app is back on the screen: draw it all again, for right now
   focus, press, step, home,
   online(yes) { const was = net.onLine; net.onLine = yes; if (yes && !was) retry(soon); },
   banner: () => { if (!m) { recall(); think(); } return JSON.stringify(banner(m)); }, // for the home screen

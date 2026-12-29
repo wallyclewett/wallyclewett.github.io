@@ -17,7 +17,7 @@ const [LOW, HIGH] = [SAIL_RANGE[0] - .5, SAIL_RANGE[1] + .5]; // the wind you li
 export const UV = { low: ['#2e8534', '#ffffff'], mid: ['#f5c400', '#2f2500'], high: ['#f7821b', '#331700'], very: ['#dc2f38', '#ffffff'], extreme: ['#8f45c9', '#ffffff'] };
 
 // Shrinks words a little, or sets them narrower, to fit. 23 points is the smallest that reads from the couch.
-const fit = (s, room, z, w = 500) => { const now = wide(s, z, w); if (now <= room) return { z }; const small = Math.max(23, z * room / now); return wide(s, small, w) <= room ? { z: small } : { z: small, face: 'semi', track: Math.min(0, (room - wide(s, small, w, 'semi')) / s.length / small) }; };
+const fit = (s, room, z, w = 500) => { const now = wide(s, z, w); if (now <= room) return { z }; const small = Math.max(23, z * room / now); return wide(s, small, w) <= room + .01 ? { z: small } : { z: small, face: 'semi', track: Math.min(0, (room - wide(s, small, w, 'semi')) / s.length / small) }; };
 // Finds words the spot that hides the least. Boxes are [left, top, right, bottom].
 const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 const least = (list, taken, room = [0, -Infinity, WIDE, Infinity]) => list.map((c, i) => { const [l, t, r, b] = c.box; return { ...c, cost: (c.cost ?? 0) + i * .01 + taken.reduce((s, q) => s + over(c.box, q), 0) / 30 + 50 * (Math.max(0, room[0] - l) + Math.max(0, r - room[2]) + Math.max(0, room[1] - t) + Math.max(0, b - room[3])) }; }).reduce((a, b) => b.cost < a.cost ? b : a);

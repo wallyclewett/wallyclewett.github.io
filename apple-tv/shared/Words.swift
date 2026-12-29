@@ -20,7 +20,7 @@ enum Words {
     }
 
     private static func line(_ runs: [Run], size: CGFloat, weight: Int, face: String?, track: CGFloat) -> CTLine {
-        let text = NSMutableAttributedString()
+        let text = NSMutableAttributedString(string: "")
         for run in runs {
             var look: [NSAttributedString.Key: Any] = [NSAttributedString.Key(kCTFontAttributeName as String): font(size, weight: run.weight ?? weight, face: face)]
             if track != 0 { look[NSAttributedString.Key(kCTTrackingAttributeName as String)] = track * size }

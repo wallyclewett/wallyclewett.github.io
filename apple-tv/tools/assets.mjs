@@ -36,9 +36,9 @@ const bytes = text => Buffer.from(text, 'base64');
 
 /* ---------- The moving activities ---------- */
 // Each is a film strip, folded into rows, that plays round and round. `loop` is where the movement meets itself best, in frames, and the join is blended.
-const LOOPS = { surf: 156, swim: 72, paddle: 75, sail: 251, bank: 180, pool: 180, walk: 162 }, FPS = 30, GAP = 4, BLEND = 12;
+const LOOPS = { surf: 156, swim: 72, paddle: 75, sail: 251, bank: 180, pool: 180 }, FPS = 30, GAP = 4, BLEND = 12;
 if (want('activities')) {
-  const about = { fps: FPS, gap: GAP };
+  const about = { fps: FPS, gap: GAP, loops: {} };
   for (const [name, frames] of Object.entries(LOOPS)) {
     const across = Math.ceil(Math.sqrt(frames)), down = Math.ceil(frames / across);
     for (const size of [144, 72]) {
@@ -57,8 +57,8 @@ if (want('activities')) {
       const { draw, STILL } = await import('/wallyweather/action.js'), S = 256, c = Object.assign(document.createElement('canvas'), { width: S, height: S }), g = c.getContext('2d'); g.scale(S / 48, S / 48); draw(g, name, STILL[name], '#fff');
       const d = g.getImageData(0, 0, S, S).data; let text = ''; for (let i = 3; i < d.length; i += 4) text += String.fromCharCode(d[i]); return { still: STILL[name], shot: btoa(text) };
     }, name);
-    if (name !== 'walk') save(`shelf/Stills/${name}.png`, solid(bytes(shot), 256, 256));
-    about[name] = { frames, across, still: ((Math.round((still - 12) * FPS) % frames) + frames) % frames };
+    save(`shelf/Stills/${name}.png`, solid(bytes(shot), 256, 256));
+    about.loops[name] = { frames, across, still: ((Math.round((still - 12) * FPS) % frames) + frames) % frames };
   }
   save('app/Activities/activities.json', JSON.stringify(about));
 }

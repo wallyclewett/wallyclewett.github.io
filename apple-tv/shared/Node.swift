@@ -49,6 +49,11 @@ struct Node: Decodable, Equatable {
     /// A box, with its corner in points.
     var rect: CGRect { CGRect(x: x ?? 0, y: y ?? 0, width: w ?? 0, height: h ?? 0) }
     var corner: CGFloat { min(r ?? 0, (w ?? 0) / 2, (h ?? 0) / 2) }
+
+    /// Everything it says, for VoiceOver. Words that only show while the remote is there are the same ones in another colour, so they're left out.
+    var words: [String] { o == 0 ? [] : t == .words ? [runs.map(\.text).joined()] : (k ?? []).flatMap(\.words) }
+    /// What it says on one part of the screen.
+    func words(on id: String) -> [String] { on == id ? words : (k ?? []).flatMap { $0.words(on: id) } }
 }
 
 struct Lit: Decodable, Equatable { var s: CGFloat?, o: CGFloat? }
@@ -119,8 +124,8 @@ struct Colour: Decodable, Equatable {
     }
     init(from decoder: Decoder) throws { self.init(try decoder.singleValueContainer().decode(String.self)) }
     var cg: CGColor { CGColor(srgbRed: red, green: green, blue: blue, alpha: alpha) }
-    /// The same without its see-through part, for shadows, which take that separately.
-    var solid: CGColor { CGColor(srgbRed: red, green: green, blue: blue, alpha: 1) }
+    /// The same colour, as solid as you like. Shadows take that separately.
+    func at(_ alpha: CGFloat) -> CGColor { CGColor(srgbRed: red, green: green, blue: blue, alpha: alpha) }
 }
 
 /// What the brain says each time something changes. Anything missing is as it was.
@@ -129,11 +134,13 @@ struct News: Decodable {
     var sea: Sea?
     /// Where the remote can go: left, top, width and height.
     var spots: [String: [CGFloat]]?
+    /// The day that's showing: "today" or "tomorrow".
+    var day: String?
     /// Whether the screen shows right now, where the Back button leaves the app.
     var home: Bool?
     /// Where the remote should be, when it's up to the brain.
     var go: String?
-    /// Another day has come up, so the screen fades across to it.
+    /// Whether it's another day from the one that was showing.
     var turn: Bool?
 }
 

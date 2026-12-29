@@ -1,0 +1,99 @@
+import Foundation
+import JavaScriptCore
+import Network
+import os
+
+/// Runs the app's brain, which is the page's own sums in JavaScript (see brain/main.js), on a queue of its own.
+/// It gives them what a browser would: the internet, a clock, and somewhere to keep things.
+final class Brain {
+    private let queue = DispatchQueue(label: "brain", qos: .userInitiated), log = Logger(subsystem: "io.github.wallyclewett.wallyweather", category: "brain")
+    private let reader = JSONDecoder(), monitor = NWPathMonitor(), shown: (News) -> Void
+    private var context: JSContext?, asking = Set<Int>(), quietSince = Date()
+    private let web: URLSession = {
+        let how = URLSessionConfiguration.default
+        how.requestCachePolicy = .reloadRevalidatingCacheData
+        how.timeoutIntervalForRequest = 20; how.timeoutIntervalForResource = 20
+        return URLSession(configuration: how)
+    }()
+
+    /// `shown` gets whatever has changed on the screen, on the main queue.
+    init(shown: @escaping (News) -> Void = { _ in }) { self.shown = shown }
+
+    func start() {
+        queue.async { [self] in
+            guard let context = JSContext(), let file = Bundle.main.url(forResource: "brain", withExtension: "txt"), let code = try? String(contentsOf: file, encoding: .utf8) else { return log.fault("The brain is missing") }
+            self.context = context
+            context.exceptionHandler = { [log] _, error in log.error("\(error?.toString() ?? "", privacy: .public) \(error?.objectForKeyedSubscript("stack")?.toString() ?? "", privacy: .public)") }
+            lend(to: context)
+            context.evaluateScript(code, withSourceURL: file)
+            call("start")
+            monitor.pathUpdateHandler = { [weak self] in self?.call("online", $0.status != .unsatisfied) } // it answers on the brain's queue
+            monitor.start(queue: queue)
+        }
+    }
+
+    /* What the app tells the brain: see the foot of brain/main.js. */
+    func wake() { tell("wake") }
+    func home() { tell("home") }
+    func press(_ id: String) { tell("press", id) }
+    func step(_ count: Int) { tell("step", count) }
+    /// `moved` is false when it was the brain that sent the remote there.
+    func focus(_ id: String, moved: Bool) { tell("focus", id, moved) }
+
+    private func tell(_ name: String, _ more: Any...) { queue.async { self.call(name, more) } }
+    @discardableResult private func call(_ name: String, _ more: Any...) -> JSValue? { call(name, more) }
+    @discardableResult private func call(_ name: String, _ more: [Any]) -> JSValue? { context?.objectForKeyedSubscript("wally")?.invokeMethod(name, withArguments: more) }
+
+    /// The pictures for the home screen, once the feeds are in, or after `patience` seconds with whatever has arrived.
+    func banners(patience: TimeInterval, _ done: @escaping ([Banner]) -> Void) {
+        queue.async { self.quietSince = Date(); self.look(until: Date().addingTimeInterval(patience), done) }
+    }
+    private func look(until end: Date, _ done: @escaping ([Banner]) -> Void) {
+        if Date() < end, !asking.isEmpty || Date().timeIntervalSince(quietSince) < 1.5 { return queue.asyncAfter(deadline: .now() + 0.1) { self.look(until: end, done) } }
+        let text = call("banner")?.toString() ?? ""
+        do { done(try reader.decode([Banner].self, from: Data(text.utf8))) } catch { log.error("No pictures: \(String(describing: error), privacy: .public)"); done([]) }
+    }
+
+    /* What the brain asks of the app: `tv`, in brain/host.js. */
+    private func lend(to context: JSContext) {
+        let ask: @convention(block) (Int, String) -> Void = { [weak self] in self?.ask($0, $1) }
+        let wait: @convention(block) (Int, Double) -> Void = { [weak self] id, ms in self?.queue.asyncAfter(wallDeadline: .now() + ms / 1000) { [weak self] in self?.call("rang", id) } }
+        let file: @convention(block) (String) -> String? = { name in // the tide tables
+            let path = URL(fileURLWithPath: name)
+            return Bundle.main.url(forResource: path.deletingPathExtension().lastPathComponent, withExtension: path.pathExtension).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+        }
+        let keep: @convention(block) (String, String) -> Void = { name, text in try? Data(text.utf8).write(to: Self.shelf.appendingPathComponent("\(name).json"), options: .atomic) }
+        let kept: @convention(block) (String) -> String? = { try? String(contentsOf: Self.shelf.appendingPathComponent("\($0).json"), encoding: .utf8) }
+        let measure: @convention(block) (String, Double, Int, String) -> Double = { Double(Words.width($0, size: $1, weight: $2, face: $3)) }
+        let note: @convention(block) (String) -> Void = { [log] in log.notice("\($0, privacy: .public)") }
+        let show: @convention(block) (String) -> Void = { [weak self] in self?.show($0) }
+        guard let tv = JSValue(newObjectIn: context) else { return }
+        for (name, job) in [("ask", ask), ("wait", wait), ("file", file), ("keep", keep), ("kept", kept), ("measure", measure), ("log", note), ("show", show)] as [(String, Any)] { tv.setObject(job, forKeyedSubscript: name as NSString) }
+        context.setObject(tv, forKeyedSubscript: "tv" as NSString)
+        #if DEBUG
+        // For tests: a script that can set the clock, or answer in place of the internet. See tests/.
+        if let path = UserDefaults.standard.string(forKey: "WallyPrelude"), let text = try? String(contentsOfFile: path, encoding: .utf8) { context.evaluateScript(text) }
+        #endif
+    }
+
+    private func ask(_ id: Int, _ address: String) {
+        guard let url = URL(string: address) else { call("failed", id, "a bad address"); return }
+        asking.insert(id)
+        web.dataTask(with: url) { [queue] data, answer, error in
+            queue.async { [weak self] in
+                guard let self else { return }
+                if self.asking.remove(id) != nil, self.asking.isEmpty { self.quietSince = Date() }
+                if let answer = answer as? HTTPURLResponse, let data { self.call("answered", id, answer.statusCode, String(decoding: data, as: UTF8.self), answer.value(forHTTPHeaderField: "Retry-After") ?? "") }
+                else { self.call("failed", id, error?.localizedDescription ?? "no answer") }
+            }
+        }.resume()
+    }
+
+    private func show(_ text: String) {
+        do { let news = try reader.decode(News.self, from: Data(text.utf8)); DispatchQueue.main.async { self.shown(news) } }
+        catch { log.error("Unreadable: \(String(describing: error), privacy: .public)") }
+    }
+
+    /// Where the last good copy of each feed is kept. The Apple TV may clear it when it's short of space.
+    private static let shelf: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+}

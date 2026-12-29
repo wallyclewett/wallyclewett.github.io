@@ -21,12 +21,12 @@ struct Swell {
     }
 
     /// From a picture of the water, one byte a dot: a patch is water when more than half of it is.
-    init(water: UnsafeBufferPointer<UInt8>, width: Int, height: Int, row: Int) {
+    init(water: [UInt8], width: Int, height: Int) {
         var wet = [Bool](repeating: false, count: Self.n)
         for y in 0..<Self.ny {
             for x in 0..<Self.nx {
                 let left = x * width / Self.nx, right = max((x + 1) * width / Self.nx, left + 1), top = y * height / Self.ny, bottom = max((y + 1) * height / Self.ny, top + 1)
-                var sum = 0; for b in top..<bottom { for a in left..<right { sum += Int(water[b * row + a]) } }
+                var sum = 0; for b in top..<bottom { for a in left..<right { sum += Int(water[b * width + a]) } }
                 wet[x + y * Self.nx] = sum > 127 * (right - left) * (bottom - top)
             }
         }

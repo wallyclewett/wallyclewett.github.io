@@ -30,9 +30,11 @@ export function arrange(list, { taken, first, last, low, disc: { reach, step, ga
       ...n > 1 ? shifts.map(shift => choice(side, x - side * gap, y + shift + (say ? -.12 : .32), side < 0 ? 0 : 1, .4 + abs(shift) / 2, -side)) : [], // the name one way and the pins the other
     ]).sort((a, b) => a.cost - b.cost);
   }).sort((a, b) => b[0].cost - a[0].cost); // the hardest to place goes first
-  const touch = (o, p) => 9 * sum(o.boxes, a => sum(p.boxes, b => hit(a, b))), clash = options.map((l, i) => options.map((m, j) => j <= i ? null : l.map(o => m.map(p => touch(o, p)))));
-  const cost = (i, a, j, b) => i < j ? clash[i][j][a][b] : clash[j][i][b][a], meet = (i, j) => clash[min(i, j)][max(i, j)].some(l => l.some(v => v));
-  // Only neighbours get in each other's way, so it finds the best mix for each cluster of names on its own.
+  // Only neighbours get in each other's way: those whose names could reach each other, wherever they went.
+  const spans = options.map(l => l.flatMap(o => o.boxes).reduce((a, b) => [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])])), near = spans.map(([a, b, c, d], i) => spans.map((_, j) => j).filter(j => j !== i && hit([a, b - .5, c, d + .5], spans[j])));
+  const touch = (o, p) => 9 * sum(o.boxes, a => sum(p.boxes, b => hit(a, b))), clash = options.map((l, i) => options.map((m, j) => j > i && near[i].includes(j) ? l.map(o => m.map(p => touch(o, p))) : null));
+  const cost = (i, a, j, b) => (i < j ? clash[i][j]?.[a][b] : clash[j][i]?.[b][a]) ?? 0, meet = (i, j) => clash[min(i, j)][max(i, j)]?.some(l => l.some(v => v));
+  // It finds the best mix for each cluster of names on its own.
   const clusters = options.reduce((all, _, i) => { const by = all.filter(g => g.some(j => meet(i, j))); return [...all.filter(g => !by.includes(g)), [...by.flat(), i]]; }, []), mix = [];
   for (const g of clusters) {
     let best = { cost: Infinity }, tries = 4000; // the first few hundred nearly always have it
@@ -50,7 +52,7 @@ export function arrange(list, { taken, first, last, low, disc: { reach, step, ga
   // Then it eases them apart: any name with a roomier spot takes it.
   const close = (o, p) => { const [a, b, c, d] = o.boxes[0]; return .4 * hit([a, b - .5, c, d + .5], p.boxes[0]); };
   for (let n = 0; n < 4; n++) options.forEach((l, i) => {
-    const price = o => o.cost + mix.reduce((s, p, j) => j === i ? s : s + touch(o, p) + close(o, p), 0);
+    const price = o => o.cost + near[i].reduce((s, j) => s + touch(o, mix[j]) + close(o, mix[j]), 0);
     mix[i] = l.map(o => [price(o), o]).reduce((a, b) => b[0] < a[0] - 1e-6 ? b : a, [price(mix[i]), mix[i]])[1];
   });
   return mix;

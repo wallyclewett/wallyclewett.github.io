@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 
 extension CGPath {
     /// Reads an outline the brain wrote: M, L, C and Z, always from fixed points.
@@ -29,16 +30,18 @@ extension CGPath {
         return path
     }
 
-    /// A box with its corners rounded off as far as they'll go.
+    /// A box with its corners rounded off, as far as they'll go.
     static func box(_ rect: CGRect, corner: CGFloat) -> CGPath {
         let r = min(corner, rect.width / 2, rect.height / 2)
         return r > 0 ? CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil) : CGPath(rect: rect, transform: nil)
     }
 }
 
+/// Somewhere to draw, and the pictures that come with the app.
 enum Paper {
     static let space = CGColorSpace(name: CGColorSpace.sRGB)!
-    /// Somewhere to draw, `width` by `height` in dots. Zero is at the bottom left, as Core Graphics has it.
+
+    /// A sheet `width` by `height` dots. Zero is at the bottom left, as Core Graphics has it.
     static func sheet(_ width: Int, _ height: Int) -> CGContext? {
         CGContext(data: nil, width: max(width, 1), height: max(height, 1), bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
     }
@@ -48,5 +51,27 @@ enum Paper {
         guard let c = sheet(Int((size.width * scale).rounded(.up)), Int(height)) else { return nil }
         c.translateBy(x: 0, y: height); c.scaleBy(x: scale, y: -scale)
         return c
+    }
+
+    /// A greyscale picture, one byte a dot.
+    struct Grey { let bytes: [UInt8], width: Int, height: Int }
+    static func grey(_ name: String) -> Grey? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png"), let source = CGImageSourceCreateWithURL(url as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        let (w, h) = (image.width, image.height); var bytes = [UInt8](repeating: 0, count: w * h)
+        if image.bitsPerPixel == 8, let data = image.dataProvider?.data as Data?, data.count >= image.bytesPerRow * (h - 1) + w {
+            for y in 0..<h { let from = data.startIndex + y * image.bytesPerRow; bytes.replaceSubrange(y * w..<(y + 1) * w, with: data[from..<from + w]) }
+        } else { // it was kept some other way
+            bytes.withUnsafeMutableBytes { CGContext(data: $0.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)?.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h)) }
+        }
+        return Grey(bytes: bytes, width: w, height: h)
+    }
+    /// White, as solid as the greyscale picture is light.
+    static func white(_ grey: Grey) -> CGImage? {
+        guard let c = sheet(grey.width, grey.height), let to = c.data else { return nil }
+        for y in 0..<grey.height {
+            let row = (to + y * c.bytesPerRow).assumingMemoryBound(to: UInt32.self)
+            for x in 0..<grey.width { row[x] = UInt32(grey.bytes[y * grey.width + x]) &* 0x01010101 }
+        }
+        return c.makeImage()
     }
 }

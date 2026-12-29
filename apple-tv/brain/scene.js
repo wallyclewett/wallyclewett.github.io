@@ -1,4 +1,4 @@
-// The drawing instructions the app understands (see Scene.swift), and a way to turn the page's SVG icons into them.
+// The drawing instructions the app understands (see Node.swift), and a way to turn the page's SVG icons into them.
 const tidy = v => Math.round(v * 100) / 100;
 const node = (t, id, more) => ({ t, id, ...more });
 /* Every node can also take: o (see-through, 0 to 1), on and lit (how it looks while the remote is on that part of the screen),
