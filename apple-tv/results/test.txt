@@ -1,0 +1,41 @@
+2026-12-29 06:42:36.402 appintentsmetadataprocessor[4476:17546] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-29 06:43:04.936 appintentsmetadataprocessor[5638:20399] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-29 06:43:08.822 appintentsmetadataprocessor[5668:20559] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+Test Case '-[WallyTests.WallyTests testGettingAround]' started.
+2026-12-29 06:43:30.585183+0000 WallyTests-Runner[6097:22001] [Common] Snapshot request 0x600000c2a820 complete with error: <NSError: 0x600000c39290; domain: FBSSceneSnapshotErrorDomain; code: 4; "an unrelated condition or state was not satisfied"> {
+2026-12-29 06:43:30.604921+0000 WallyTests-Runner[6097:22004] [Common] Snapshot request 0x600000c2a1c0 complete with error: <NSError: 0x600000c29f20; domain: FBSSceneSnapshotErrorDomain; code: 4; "an unrelated condition or state was not satisfied"> {
+Test Case '-[WallyTests.WallyTests testGettingAround]' passed (14.210 seconds).
+Test Case '-[WallyTests.WallyTests testHomeScreen]' started.
+Test Case '-[WallyTests.WallyTests testHomeScreen]' passed (39.939 seconds).
+Test Case '-[WallyTests.WallyTests testLeavingAndComingBack]' started.
+Test Case '-[WallyTests.WallyTests testLeavingAndComingBack]' passed (8.520 seconds).
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' started.
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' passed (10.672 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 73.341 (73.344) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 73.341 (73.345) seconds
+...
+    t =     6.80s Pressing and holding Right button for 1.5s
+    t =     9.50s Find the "wind" Any
+    t =    10.14s Added attachment named 'Later'
+    t =    10.15s Pressing Select button
+    t =    10.36s Checking existence of `"wind" Any`
+    t =    10.38s Find the "wind" Any
+    t =    10.45s Find the "wind" Button
+    t =    10.47s Tear Down
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' passed (10.672 seconds).
+Test Suite 'WallyTests' passed at 2026-12-29 06:44:41.370.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 73.341 (73.344) seconds
+Test Suite 'WallyTests.xctest' passed at 2026-12-29 06:44:41.371.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 73.341 (73.344) seconds
+Test Suite 'All tests' passed at 2026-12-29 06:44:41.371.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 73.341 (73.345) seconds
+2026-12-29 06:44:42.171 xcodebuild[2563:12481] [MT] IDETestOperationsObserverDebug: 93.079 elapsed -- Testing started completed.
+2026-12-29 06:44:42.172 xcodebuild[2563:12481] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 06:44:42.172 xcodebuild[2563:12481] [MT] IDETestOperationsObserverDebug: 93.079 sec, +93.079 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/test.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

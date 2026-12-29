@@ -1,0 +1,11 @@
+6642.11 [6950] 9.6 MB, most so far 9.7: asked for (1740.0, 560.0), room for 0
+6642.43 [6950] 15.3 MB, most so far 16.1: 0.3 s on, room for 0
+6643.14 [6950] 18.8 MB, most so far 19.2: 1.0 s on, room for 0
+6644.13 [6950] 20.4 MB, most so far 20.8: 2.0 s on, room for 0
+6646.25 [6950] 20.0 MB, most so far 20.8: 3 pictures described, brain let go, room for 0
+6646.49 [6950] 16.3 MB, most so far 21.4: painted now, 277626 bytes, room for 0
+6646.75 [6950] 16.8 MB, most so far 21.4: painted today, 311240 bytes, room for 0
+6647.03 [6950] 17.3 MB, most so far 21.4: painted tomorrow, 354461 bytes, room for 0
+6647.04 [6950] 19.4 MB, most so far 21.4: given, room for 0
+6648.08 [6950] 15.8 MB, most so far 21.4: a second later, room for 0
+6648.60 [6950] 60.7 MB, most so far 75.6: strips and whole differ by 0.912 a dot, 0.981 at the seams, 2.296 in the worst row, 102 at the most; 3480 by 1120, whole 3480 by 1120, room for 0
