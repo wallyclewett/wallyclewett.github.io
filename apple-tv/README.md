@@ -19,7 +19,7 @@ With a free account the app stops opening after 7 days, until you press Run agai
 
 - **Up, down, left and right** go between the two days, the six activities and the graph. Resting on an activity shows where it's good on the map, and how long it stays good on the graph. If it isn't good now, the graph shows its next chance.
 - **On the graph,** left and right move through the day, half an hour at a time. Hold the button, or slide a finger along the remote, to go faster. Press to come back to now.
-- **Back** returns to right now, and from there to the home screen. Left alone for a minute, the app returns to right now by itself.
+- **Back** returns to right now, and from there to the home screen. Left alone for a minute, the app returns to right now by itself: the cards say what's good now, and the graph marks the best thing still to come.
 
 ## What's here
 
