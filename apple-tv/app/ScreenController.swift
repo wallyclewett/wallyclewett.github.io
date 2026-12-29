@@ -6,11 +6,14 @@ final class ScreenController: UIViewController {
     private let stage = Stage(scale: UIScreen.main.scale, still: ScreenController.still), map = MapView(frame: CGRect(x: 0, y: 0, width: 726, height: 1080)), back = CAGradientLayer()
     private lazy var brain = Brain { [weak self] in self?.take($0) }
     private var spots: [String: Spot] = [:], home = true, day = "today", asleep = false
-    private var wanted: String?, asked: String? // where the remote should go next, when it's up to the brain or the home screen
-    private var place: String?, active = false // where the remote belongs, and whether it's in your hands yet
-    private let old = UserDefaults.standard.bool(forKey: "WallyOldWay")
+    private let old = UserDefaults.standard.bool(forKey: "WallyOldWay"); private var wanted: String?, asked: String?
+    private var place: String? // where the remote belongs. The Apple TV forgets each time the app goes away, and asks again just after it's back
     private var held = Set<UIPress>(), repeating: Timer?, dozing: Timer?, swiped: CGFloat = 0, swiping = false
     private let above = UIFocusGuide(), waiting = Spot("") // `waiting` has the remote until there's somewhere to go
+
+    /// `day` is the one to open on, if a picture on the home screen has asked for it.
+    init(_ day: String?) { place = day; super.init(nibName: nil, bundle: nil) }
+    required init?(coder: NSCoder) { fatalError() }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -27,7 +30,7 @@ final class ScreenController: UIViewController {
         finger.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirect.rawValue)]; finger.cancelsTouchesInView = false
         view.addGestureRecognizer(finger)
         NotificationCenter.default.addObserver(self, selector: #selector(calm), name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
-        calm(); brain.start(); stir()
+        calm(); brain.start(place); stir()
     }
     @objc private func calm() { stage.move(still: Self.still); map.move(still: Self.still) }
     /// Whether things keep still, for people who prefer no movement, and for tests, which wait until nothing moves.
@@ -40,7 +43,7 @@ final class ScreenController: UIViewController {
 
     /* ---------- What the brain says ---------- */
     private func take(_ news: News) {
-        if let places = news.spots { place(places) }
+        if let places = news.spots { arrange(places) }
         if let sea = news.sea { map.show(sea) }
         if let parts = news.parts { stage.show(parts, turning: news.turn ?? false) }
         if let home = news.home { self.home = home }
@@ -49,17 +52,16 @@ final class ScreenController: UIViewController {
             above.preferredFocusEnvironments = spots[day].map { [$0] } ?? []
             for (id, spot) in spots { spot.accessibilityTraits = id == day ? [.button, .selected] : .button }
         }
-        if let go = asked.flatMap({ spots[$0]?.id }) ?? news.go { note("the brain says \(news.go ?? "-"), the home screen \(asked ?? "-")"); asked = nil; send(to: go) }
+        if let go = old ? asked.flatMap({ spots[$0]?.id }) ?? news.go : news.go { note("the brain says \(news.go ?? "-"), day \(news.day ?? "-")"); asked = nil; send(to: go) }
         if focused == "wind", UIAccessibility.isVoiceOverRunning, news.parts?.contains(where: { $0.id == "cursor" }) ?? false { UIAccessibility.post(notification: .announcement, argument: words(on: "wind")) }
     }
     private func send(to id: String) {
-        note("send to \(id), from \(focused ?? "nowhere")"); place = id
-        guard id != focused else { return }
+        note("send to \(id), from \(focused ?? "nowhere")")
+        place = id; guard id != focused else { return }
         wanted = id; stage.light(id); setNeedsFocusUpdate(); updateFocusIfNeeded()
-        note("sent to \(id), now on \(focused ?? "nowhere")")
         if focused != id { brain.focus(id, moved: false) } // it can't go there while the app is away, but it will when it's back
     }
-    private func place(_ places: [String: [CGFloat]]) {
+    private func arrange(_ places: [String: [CGFloat]]) {
         for (id, r) in places {
             let spot = spots[id] ?? { let s = Spot(id) { [weak self] in self?.words(on: id) }; view.addSubview(s); spots[id] = s; return s }()
             spot.frame = CGRect(x: r[0], y: r[1], width: r[2], height: r[3])
@@ -72,22 +74,17 @@ final class ScreenController: UIViewController {
     private var focused: String? { (UIFocusSystem.focusSystem(for: view)?.focusedItem as? Spot)?.id }
     override var preferredFocusEnvironments: [UIFocusEnvironment] {
         let id = old ? wanted ?? focused : place
-        note("where should it go? \(id ?? "anywhere") (wanted \(wanted ?? "-"), on \(focused ?? "nowhere"), belongs on \(place ?? "-"))")
+        note("where should it go? \(id ?? "anywhere")")
         return id.flatMap { spots[$0] }.map { [$0] } ?? super.preferredFocusEnvironments
     }
     override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool { !swiping && super.shouldUpdateFocus(in: context) } // swiping along the graph doesn't wander off it
     override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
         super.didUpdateFocus(in: context, with: coordinator)
-        note("moved from \((context.previouslyFocusedItem as? Spot)?.id ?? "nowhere") to \((context.nextFocusedItem as? Spot)?.id ?? "nowhere"), \(active ? "active" : "not active")")
+        note("moved from \((context.previouslyFocusedItem as? Spot)?.id ?? "nowhere") to \((context.nextFocusedItem as? Spot)?.id ?? "nowhere")")
         guard let spot = context.nextFocusedItem as? Spot, spot !== waiting else { return }
         waiting.removeFromSuperview(); above.isEnabled = spot.frame.minY > 134 // from the days themselves, down goes to the cards
-        if old { stage.light(spot.id); brain.focus(spot.id, moved: spot.id != wanted); wanted = nil; place = spot.id; stir(); return }
-        guard active || place == nil || spot.id == place else { return } // the Apple TV put it there while the app was on its way: see arrive()
-        stage.light(spot.id); brain.focus(spot.id, moved: spot.id != place); wanted = nil; place = spot.id; stir()
+        stage.light(spot.id); brain.focus(spot.id, moved: spot.id != (old ? wanted : place)); wanted = nil; place = spot.id; stir()
     }
-    /// The remote is in your hands. The Apple TV may have put it somewhere else on the way, so make sure it's where it belongs.
-    func arrive() { active = true; guard !old, let place, place != focused else { return }; note("belongs on \(place)"); setNeedsFocusUpdate(); updateFocusIfNeeded(); note("so now on \(focused ?? "nowhere")") }
-    func leave() { active = false }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let ours = presses.filter { began($0.type) }
@@ -134,9 +131,14 @@ final class ScreenController: UIViewController {
     }
 
     /* ---------- Awake and asleep ---------- */
-    func open(_ day: String) { guard day == "today" || day == "tomorrow" else { return }; loadViewIfNeeded(); wake(); asked = day; brain.focus(day, moved: true); stir() }
-    /// Back to right now, unless a picture on the home screen has asked for a day.
-    func wake() { guard asleep else { return }; asleep = false; map.rest(false); calm(); brain.wake(); stir() }
+    /// Back to right now, or to the day that a picture on the home screen has asked for.
+    func wake(_ day: String? = nil) {
+        if old {
+            if asleep { asleep = false; map.rest(false); calm(); brain.wake(nil); stir() }
+            if let day { asked = day; brain.focus(day, moved: true); stir() }
+            return
+        }
+        guard asleep || day != nil else { return }; asleep = false; place = day ?? place; map.rest(false); calm(); brain.wake(day); stir() }
     func sleep() { asleep = true; map.rest(true); UIApplication.shared.isIdleTimerDisabled = false; TVTopShelfContentProvider.topShelfContentDidChange() }
     /// Holds the screen saver off for an hour after the remote was last touched.
     private func stir() {

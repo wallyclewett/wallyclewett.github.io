@@ -43,7 +43,7 @@ function rightNow(m, more) {
   const soon = m.plans[+(now > today.set)].find(p => p.pick), top = v.top, poor = !top || top.none || top.rating === 'Poor', lake = !v.dark && top?.beach.lake && m.f.at(now).lake; // after dark it looks ahead to the morning
   const doing = v.dark || poor ? soon && [soon, [trip(soon), `${now > today.set ? 'Tomorrow' : 'Today'}, ${timeOf(soon, now)}`]] : [top, [trip(top), lake?.on ? `${place(top)} until ${at12(lake.to)}` : saying(m, v, top)]];
   const { activity, rating } = doing?.[0] ?? top ?? { activity: 'swim' }, tide = m.tide?.turns.find(e => e.t > now), moon = !up && moonAt(now), left = nx > 1540;
-  return { id: 'now', day: 'today', k: [group('now', ...more, [
+  return { id: 'now', k: [group('now', ...more, [
     k, lake?.on && line('lake', curve(each(lake.from, lake.to, 600, t => [x(t), y(t)]).filter(q => q[0] >= -more[0] && q[0] <= W + more[0])), { c: LAKE, w: 8 }),
     up ? group('sun', nx, arcY(sunHeight(now)), [dot('glow', 0, 0, 130, '#ffffff00', { glow: [[0, '#fff3c4f2'], [.35, '#ffe9a866'], [1, '#ffe9a800']] }), dot('disc', 0, 0, 32, '#fff6d6')])
       : moon.height > 0 && group('moon', nx, arcY(moon.height), [dot('dark', 0, 0, 30, '#25395a'), line('face', moonFace(30, moon.age).match(/ d="([^"]+)"/)[1], { f: '#f4ecd2' })], { r: -18 }),
@@ -62,7 +62,7 @@ function wholeDay(m, i, more) {
     if (j) { const push = (Math.max(164, (long[j] + long[j - 1]) / 2 + 12) - at[j] + at[j - 1]) / 2; if (push > 0) { at[j - 1] -= push; at[j] += push; } }
     const edge = Math.max(100, long[j] / 2 + 24); at[j] = Math.min(Math.max(at[j], edge), W - edge);
   }
-  return { id: name.toLowerCase(), day: name.toLowerCase(), k: [group(name, ...more, [
+  return { id: name.toLowerCase(), k: [group(name, ...more, [
     k, words('name', 56, 90, name, 60, { w: 600, shade: ['#021a2ecc', 2, 22] }),
     plan.map((p, j) => group(p.activity, at[j], 166, [box('plate', -long[j] / 2, 53, long[j], 40, 20, '#03182c99'), words('when', 0, 82.5, when[j], 27, { w: 600, a: .5 }), dot('ring', 0, 0, 45, '#ffffff', { shade: ['#000a1666', 8, 22] }), dot('disc', 0, 0, 41, TONE[p.rating.toLowerCase()]), act('act', p.activity, 0, 0, 82)])),
     foot([{ activity: best.activity, tone: best.rating.toLowerCase() }, [trip(best), `${timeOf(best, m.now)}, ${place(best)}`]], { knots: d.peak.speed, dir: d.peak.dir, say: `Strongest around ${at12(d.peak.t)}` }, [`Top of ${num(w.max)}°`, `${w.sky.split('. ')[1].replace(/\.$/, '')}`]),

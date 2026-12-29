@@ -20,25 +20,26 @@ final class Brain {
     /// `shown` gets whatever has changed on the screen, on the main queue.
     init(shown: @escaping (News) -> Void = { _ in }) { self.shown = shown }
 
-    func start() {
+    /// `day` is the one to start on, if a picture on the home screen has asked for it. The same goes for `wake`.
+    func start(_ day: String?) {
         queue.async { [self] in
-            begin("start")
+            begin("start", day ?? "")
             monitor.pathUpdateHandler = { [weak self] in self?.call("online", $0.status != .unsatisfied) } // it answers on the brain's queue
             monitor.start(queue: queue)
         }
     }
-    private func begin(_ first: String) {
+    private func begin(_ first: String, _ more: Any...) {
         let file = Bundle.carried("brain.txt")
         guard let context = JSContext(), let code = try? String(contentsOf: file, encoding: .utf8) else { return log.fault("The brain is missing") }
         self.context = context
         context.exceptionHandler = { [log] _, error in log.error("\(error?.toString() ?? "", privacy: .public) \(error?.objectForKeyedSubscript("stack")?.toString() ?? "", privacy: .public)") }
         lend(to: context)
         context.evaluateScript(code, withSourceURL: file)
-        call(first)
+        call(first, more)
     }
 
     /* What the app tells the brain: see the foot of brain/main.js. */
-    func wake() { tell("wake") }
+    func wake(_ day: String?) { tell("wake", day ?? "") }
     func home() { tell("home") }
     func press(_ id: String) { tell("press", id) }
     func step(_ count: Int) { tell("step", count) }

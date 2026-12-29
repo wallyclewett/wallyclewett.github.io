@@ -29,7 +29,7 @@ final class Shelf: TVTopShelfContentProvider {
         let item = TVTopShelfItem(identifier: banner.id)
         item.setImageURL(picture, for: .screenScale1x); item.setImageURL(picture, for: .screenScale2x)
         item.title = banner.k.flatMap(\.words).joined(separator: ", ")
-        if let link = URL(string: "wallyweather://\(banner.day)") { let open = TVTopShelfAction(url: link); item.displayAction = open; item.playAction = open }
+        if let link = URL(string: "wallyweather://\(banner.id)") { let open = TVTopShelfAction(url: link); item.displayAction = open; item.playAction = open }
         return item
     }
 

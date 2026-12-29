@@ -9,19 +9,17 @@ final class Scene: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = ScreenController(); window.overrideUserInterfaceStyle = .dark; window.makeKeyAndVisible()
-        self.window = window
-        note("connected")
-        open(options.urlContexts)
+        window.rootViewController = ScreenController(asked(options.urlContexts)); window.overrideUserInterfaceStyle = .dark; window.makeKeyAndVisible()
+        self.window = window; note("connected, asked for \(asked(options.urlContexts) ?? "nothing")")
     }
-    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { open(contexts) }
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { note("ASKED FOR \(contexts.first?.url.host ?? "nothing")"); if let day = asked(contexts) { screen?.wake(day) } }
     func sceneWillEnterForeground(_ scene: UIScene) { note("coming to the front"); screen?.wake() }
-    func sceneDidBecomeActive(_ scene: UIScene) { note("active"); screen?.arrive() }
-    func sceneWillResignActive(_ scene: UIScene) { note("no longer active"); screen?.leave() }
+    func sceneDidBecomeActive(_ scene: UIScene) { note("active") }
+    func sceneWillResignActive(_ scene: UIScene) { note("no longer active") }
     func sceneDidEnterBackground(_ scene: UIScene) { note("in the background"); screen?.sleep() }
 
-    /// A picture on the home screen opens the day it shows: wallyweather://today or wallyweather://tomorrow.
-    private func open(_ contexts: Set<UIOpenURLContext>) { if let day = contexts.first?.url.host { note("ASKED FOR \(day)"); screen?.open(day) } }
+    /// The day that a picture on the home screen opens: wallyweather://today or wallyweather://tomorrow. The one for right now only opens the app, which starts there anyway.
+    private func asked(_ contexts: Set<UIOpenURLContext>) -> String? { contexts.first?.url.host.flatMap { ["today", "tomorrow"].contains($0) ? $0 : nil } }
 }
 
 func note(_ text: String) {

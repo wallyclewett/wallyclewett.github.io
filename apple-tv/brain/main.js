@@ -23,7 +23,7 @@ function draw(go) {
   const fresh = parts.map(p => news(`part ${p.id}`, p)).filter(Boolean);
   if (fresh.length) out.push(`"parts":[${fresh}]`);
   add('sea', sea); add('spots', spots()); add('day', s.day ? 'tomorrow' : 'today'); add('home', !s.day && s.t == null);
-  if (go || s.rest && s.on !== on) { s.on = on; out.push(`"go":"${on}"`); }
+  const to = s.rest ? on : s.on; if (go || s.on !== to) { s.on = to; out.push(`"go":"${to}"`); } // left alone, it rests on the best card
   if (day !== m.days[s.day].start) { day = m.days[s.day].start; out.push('"turn":true'); }
   if (out.length) tv.show(`{${out}}`);
 }
@@ -62,10 +62,14 @@ function step(n) { // along the graph, half an hour at a time, from the start of
   draw();
 }
 
+function wake(day) { // the app is on the screen again, so draw it all: right now, or the day that a picture on the home screen has asked for
+  sent = {}; settle(); if (day) { stir(); s.on = day; s.day = +(day === 'tomorrow'); }
+  tick(true);
+}
+
 globalThis.wally = {
-  start() { recall(); tick(true); },
-  wake() { sent = {}; settle(); tick(true); }, // the app is back on the screen: draw it all again, for right now
-  focus, press, step, home,
+  start(day) { recall(); wake(day); },
+  wake, focus, press, step, home,
   online(yes) { const was = net.onLine; net.onLine = yes; if (yes && !was) retry(soon); },
   // For the home screen: the feeds, then its pictures. There's little memory there, so nothing else is worked out.
   gather() { recall(); refresh(() => {}).then(() => tv.gathered()); },

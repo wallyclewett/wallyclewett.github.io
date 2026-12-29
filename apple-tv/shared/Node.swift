@@ -152,4 +152,4 @@ struct Sea: Decodable, Equatable {
 }
 
 /// A picture for the home screen.
-struct Banner: Decodable { let id: String, day: String, w: CGFloat, h: CGFloat, k: [Node] }
+struct Banner: Decodable { let id: String, w: CGFloat, h: CGFloat, k: [Node] }

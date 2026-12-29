@@ -1884,7 +1884,7 @@
     const soon2 = m2.plans[+(now3 > today.set)].find((p) => p.pick), top2 = v.top, poor = !top2 || top2.none || top2.rating === "Poor", lake2 = !v.dark && top2?.beach.lake && m2.f.at(now3).lake;
     const doing = v.dark || poor ? soon2 && [soon2, [trip(soon2), `${now3 > today.set ? "Tomorrow" : "Today"}, ${timeOf(soon2, now3)}`]] : [top2, [trip(top2), lake2?.on ? `${place3(top2)} until ${at12(lake2.to)}` : saying(m2, v, top2)]];
     const { activity, rating } = doing?.[0] ?? top2 ?? { activity: "swim" }, tide2 = m2.tide?.turns.find((e) => e.t > now3), moon2 = !up && moonAt(now3), left = nx > 1540;
-    return { id: "now", day: "today", k: [group("now", ...more, [
+    return { id: "now", k: [group("now", ...more, [
       k,
       lake2?.on && line("lake", curve(each(lake2.from, lake2.to, 600, (t) => [x(t), y(t)]).filter((q) => q[0] >= -more[0] && q[0] <= W + more[0])), { c: LAKE3, w: 8 }),
       up ? group("sun", nx, arcY2(sunHeight(now3)), [dot2("glow", 0, 0, 130, "#ffffff00", { glow: [[0, "#fff3c4f2"], [0.35, "#ffe9a866"], [1, "#ffe9a800"]] }), dot2("disc", 0, 0, 32, "#fff6d6")]) : moon2.height > 0 && group("moon", nx, arcY2(moon2.height), [dot2("dark", 0, 0, 30, "#25395a"), line("face", moonFace(30, moon2.age).match(/ d="([^"]+)"/)[1], { f: "#f4ecd2" })], { r: -18 }),
@@ -1912,7 +1912,7 @@
       const edge = Math.max(100, long2[j] / 2 + 24);
       at[j] = Math.min(Math.max(at[j], edge), W - edge);
     }
-    return { id: name.toLowerCase(), day: name.toLowerCase(), k: [group(name, ...more, [
+    return { id: name.toLowerCase(), k: [group(name, ...more, [
       k,
       words("name", 56, 90, name, 60, { w: 600, shade: ["#021a2ecc", 2, 22] }),
       plan2.map((p, j) => group(p.activity, at[j], 166, [box("plate", -long2[j] / 2, 53, long2[j], 40, 20, "#03182c99"), words("when", 0, 82.5, when[j], 27, { w: 600, a: 0.5 }), dot2("ring", 0, 0, 45, "#ffffff", { shade: ["#000a1666", 8, 22] }), dot2("disc", 0, 0, 41, TONE[p.rating.toLowerCase()]), act("act", p.activity, 0, 0, 82)])),
@@ -1958,9 +1958,10 @@
     add("spots", spots());
     add("day", s.day ? "tomorrow" : "today");
     add("home", !s.day && s.t == null);
-    if (go || s.rest && s.on !== on) {
-      s.on = on;
-      out.push(`"go":"${on}"`);
+    const to = s.rest ? on : s.on;
+    if (go || s.on !== to) {
+      s.on = to;
+      out.push(`"go":"${to}"`);
     }
     if (day !== m.days[s.day].start) {
       day = m.days[s.day].start;
@@ -2025,17 +2026,22 @@
     s.day = +(s.t >= m.t0 + DAY2);
     draw();
   }
+  function wake(day2) {
+    sent = {};
+    settle3();
+    if (day2) {
+      stir();
+      s.on = day2;
+      s.day = +(day2 === "tomorrow");
+    }
+    tick(true);
+  }
   globalThis.wally = {
-    start() {
+    start(day2) {
       recall();
-      tick(true);
+      wake(day2);
     },
-    wake() {
-      sent = {};
-      settle3();
-      tick(true);
-    },
-    // the app is back on the screen: draw it all again, for right now
+    wake,
     focus,
     press,
     step,
