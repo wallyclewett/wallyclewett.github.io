@@ -70,6 +70,12 @@ enum Paper {
         }
         return Grey(bytes: bytes, width: w, height: h)
     }
+    /// The same as a stencil, which lets paint through where it's light.
+    static func mask(_ grey: Grey) -> CGImage? {
+        guard let bytes = CGDataProvider(data: Data(grey.bytes) as CFData) else { return nil }
+        return CGImage(width: grey.width, height: grey.height, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: grey.width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: [], provider: bytes, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+    static let lit = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
     /// White, as solid as the greyscale picture is light.
     static func white(_ grey: Grey) -> CGImage? {
         guard let c = sheet(grey.width, grey.height), let to = c.data else { return nil }

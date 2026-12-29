@@ -56,11 +56,11 @@ export function paintSky(canvas, scene) {
   const w = Math.min(1240, Math.round(W / 2)), h = Math.round(w * H / W * 1.15), img = new ImageData(w, h), px = img.data, floor = horizon / H;
   const columns = Array.from({ length: w }, (_, i) => {
     const t = time((i + .5) / w * W), r = at(t), up = sunHeight(t), c = light(up), day = ease(up, -8, 10);
-    const near = [at(t - 2700), r, r, at(t + 2700)], soft = k => { const l = near.map(q => q[k]).filter(v => v != null); return l.length ? l.reduce((a, b) => a + b) / l.length : null; }; // cloud comes and goes gently
-    const all = soft('cloud') ?? 0, cover = clamp(all / 100);
+    const near = [-2, -1, 0, 1, 2].map(n => n ? at(t + n * 2700) : r), soft = (k, ...w) => { let sum = 0, n = 0; near.forEach((q, i) => { if (w[i] && q[k] != null) { sum += w[i] * q[k]; n += w[i]; } }); return n ? sum / n : null; };
+    const all = soft('cloud', 0, 1, 2, 1, 0) ?? 0, cover = clamp((soft('cloud', 1, 2, 3, 2, 1) ?? 0) / 100); // cloud comes and goes gently, and it takes more than one cloudy hour to grey the sky
     const flat = mix([26, 38, 56], [176, 192, 204], day), grey = .85 * cover ** 2.4; // an overcast day has no blue in it
     return { t, day, wet: ease(r.rain ?? 0, .25, .8), sky: [mix(c[0], mix(flat, [96, 116, 134], .5 * day), grey), mix(c[1], flat, grey), mix(c[2], mix(flat, [216, 224, 228], day), grey)],
-      lit: c[3], dark: c[4], cut: LAYERS.map(l => { const v = soft(l.key) ?? all; return v <= 0 ? 2 : cutoff(clamp(v / 100 * .92 + .02 * Math.min(1, v / 4))); }) };
+      lit: c[3], dark: c[4], cut: LAYERS.map(l => { const v = soft(l.key, 0, 1, 2, 1, 0) ?? all; return v < 1 ? 2 : cutoff(clamp(v / 100 * .92 + .02 * Math.min(1, v / 4))); }) };
   });
   const sun = [-.35, -.05], zoom = W / rem / ((t1 - t0) / HOUR) / 1.67; // light falls from the upper left; clouds keep their shape however wide an hour is
   for (let i = 0; i < w; i++) {

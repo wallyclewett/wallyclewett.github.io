@@ -10,7 +10,7 @@ final class Painter {
     init(scale: CGFloat) { self.scale = scale }
 
     func jpeg(_ banner: Banner) -> Data? {
-        let width = Int((banner.w * scale).rounded()), height = Int((banner.h * scale).rounded()), strip = 128
+        let width = Int((banner.w * scale).rounded()), height = Int((banner.h * scale).rounded()), strip = 64
         guard let c = Paper.sheet(width, strip), let dots = c.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         var file = JPEG(width: width, height: height, quality: 88)
         for top in stride(from: 0, to: height, by: strip) {
@@ -60,12 +60,12 @@ final class Painter {
             if let line = n.c { c.setStrokeColor(line.cg); c.setLineWidth(n.w ?? 1); if let dash = n.dash { c.setLineDash(phase: 0, lengths: dash) }; c.addPath(path); c.strokePath() }
         case .words: Words.draw(n, Words.outline(n), in: c, scale: scale)
         case .activity:
-            guard let name = n.n, let still = stills[name] ?? Paper.grey("Stills/\(name)").flatMap(Paper.white) else { return }
+            guard let name = n.n, let still = stills[name] ?? Paper.grey("Stills/\(name)").flatMap(Paper.mask) else { return }
             stills[name] = still
             let all = CGRect(x: 0, y: 0, width: n.w ?? 0, height: n.w ?? 0)
             c.addPath(CGPath.box(all, corner: all.width / 2)); c.clip()
             c.translateBy(x: 0, y: all.height); c.scaleBy(x: 1, y: -1); c.interpolationQuality = .high // pictures are drawn from the bottom up
-            c.draw(still, in: all)
+            c.clip(to: all, mask: still); c.setFillColor(Paper.lit); c.fill(all)
         case .sky:
             guard let sky = n.sky else { return }
             air = air ?? Sky.air(sky, size: n.rect.size)

@@ -1515,9 +1515,10 @@
   function look(m2, s2) {
     const d = m2.days[s2.day], live = s2.t == null, dark = m2.now < m2.days[0].first ? m2.days[0].rise : m2.now > m2.days[0].set ? m2.days[1].rise : null, best = s2.day === 1 && live;
     const t = s2.t ?? m2.now, r = reading2(m2, s2.t), when = s2.t ?? dark ?? m2.now, on = m2.days.findLast((q) => when >= q.start) ?? d;
-    const rates = best ? m2.plans[1] : rate(asHour(reading2(m2, s2.t ?? dark)), on, BEACHES), top2 = ACTIVITIES.map((k) => rates.find((p) => p.activity === k)).reduce((a, b) => (b?.score ?? 0) > (a?.score ?? 0) ? b : a);
-    const plan2 = m2.plans[s2.day].map((p) => p.over ? p.later : p).filter((p) => p && !p.none), its = rates.find((p) => p.activity === s2.on), gone = (p) => live && its.rating === "Poor" && p.from <= m2.now;
-    const slot = s2.rest || !ACTIVITIES.includes(s2.on) ? plan2.find((p) => p.pick) : live && !dark && !s2.day && lasting(its, m2.now, d, m2.f.at, m2.plans[0]) || plan2.find((p) => p.activity === s2.on && !gone(p));
+    const rates = best ? m2.plans[1] : rate(asHour(reading2(m2, s2.t ?? dark)), on, BEACHES), its = (k) => rates.find((p) => p.activity === k), plan2 = m2.plans[s2.day].map((p) => p.over ? p.later : p).filter((p) => p && !p.none);
+    const today = live && !dark && !s2.day, pick = plan2.find((p) => p.pick), begun = today && pick?.from <= m2.now, high = ACTIVITIES.map(its).reduce((a, b) => (b?.score ?? 0) > (a?.score ?? 0) ? b : a), top2 = begun && its(pick.activity).rating === high.rating ? its(pick.activity) : high;
+    const rest = s2.rest || !ACTIVITIES.includes(s2.on), run = (k) => today && lasting(its(k), m2.now, d, m2.f.at, m2.plans[0]), gone = (p) => live && its(s2.on).rating === "Poor" && p.from <= m2.now;
+    const slot = rest ? today && (!pick || begun && pick.activity !== top2.activity) && run(top2.activity) || pick : run(s2.on) || plan2.find((p) => p.activity === s2.on && !gone(p));
     return { d, live, dark, best, t, r, when, on, rates, top: top2, slot, x: (q) => (q - d.start) / DAY2 * WIDE3 };
   }
   var timePart = (m2, v) => group("time", 80, 0, [

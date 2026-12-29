@@ -31,10 +31,12 @@ const settle = (items, taken, room, touch) => { const at = []; for (let n = 0; n
 export function look(m, s) {
   const d = m.days[s.day], live = s.t == null, dark = m.now < m.days[0].first ? m.days[0].rise : m.now > m.days[0].set ? m.days[1].rise : null, best = s.day === 1 && live;
   const t = s.t ?? m.now, r = reading(m, s.t), when = s.t ?? dark ?? m.now, on = m.days.findLast(q => when >= q.start) ?? d;
-  const rates = best ? m.plans[1] : rate(asHour(reading(m, s.t ?? dark)), on, BEACHES), top = ACTIVITIES.map(k => rates.find(p => p.activity === k)).reduce((a, b) => (b?.score ?? 0) > (a?.score ?? 0) ? b : a);
-  // The graph marks the best thing still to come that day. For the activity the remote is on, it marks how long it stays good or, if it isn't, its next chance.
-  const plan = m.plans[s.day].map(p => p.over ? p.later : p).filter(p => p && !p.none), its = rates.find(p => p.activity === s.on), gone = p => live && its.rating === 'Poor' && p.from <= m.now;
-  const slot = s.rest || !ACTIVITIES.includes(s.on) ? plan.find(p => p.pick) : (live && !dark && !s.day && lasting(its, m.now, d, m.f.at, m.plans[0])) || plan.find(p => p.activity === s.on && !gone(p));
+  const rates = best ? m.plans[1] : rate(asHour(reading(m, s.t ?? dark)), on, BEACHES), its = k => rates.find(p => p.activity === k), plan = m.plans[s.day].map(p => p.over ? p.later : p).filter(p => p && !p.none);
+  // The best card is where the remote rests. Of cards rated the same, that's the one the day's best plan has on now, if there is one: it's good for longer.
+  const today = live && !dark && !s.day, pick = plan.find(p => p.pick), begun = today && pick?.from <= m.now, high = ACTIVITIES.map(its).reduce((a, b) => (b?.score ?? 0) > (a?.score ?? 0) ? b : a), top = begun && its(pick.activity).rating === high.rating ? its(pick.activity) : high;
+  // The graph marks the best thing still to come that day or, once that's begun, the best thing right now. For the activity the remote is on, it marks how long it stays good or, if it isn't, its next chance.
+  const rest = s.rest || !ACTIVITIES.includes(s.on), run = k => today && lasting(its(k), m.now, d, m.f.at, m.plans[0]), gone = p => live && its(s.on).rating === 'Poor' && p.from <= m.now;
+  const slot = rest ? (today && (!pick || begun && pick.activity !== top.activity) && run(top.activity)) || pick : run(s.on) || plan.find(p => p.activity === s.on && !gone(p));
   return { d, live, dark, best, t, r, when, on, rates, top, slot, x: q => (q - d.start) / DAY * WIDE };
 }
 

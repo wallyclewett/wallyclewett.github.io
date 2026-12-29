@@ -21,7 +21,7 @@ final class Shelf: TVTopShelfContentProvider {
             Diary.say("\(banners.count) pictures described, brain let go, a beat waited")
             defer { Diary.say("given"); if let first = banners.first { DispatchQueue.global().asyncAfter(deadline: .now() + 1) { Diary.say("a second later"); Diary.compare(first) } } }
             #endif
-            let items = banners.compactMap(Self.item)
+            let items = banners.compactMap { banner in autoreleasepool { Self.item(banner) } }
             completionHandler(items.isEmpty ? nil : TVTopShelfInsetContent(items: items)) // without any, the Apple TV shows the picture that comes with the app
         }
     }
@@ -64,7 +64,7 @@ enum Diary {
         a.draw(whole, in: all); b.draw(strips, in: all)
         let p = a.data!.assumingMemoryBound(to: UInt8.self), q = b.data!.assumingMemoryBound(to: UInt8.self); var rows = [Double](), most = 0
         for y in 0..<h { var sum = 0; for x in 0..<w { for k in 0..<3 { let d = abs(Int(p[y * a.bytesPerRow + x * 4 + k]) - Int(q[y * b.bytesPerRow + x * 4 + k])); sum += d; most = max(most, d) } }; rows.append(Double(sum) / Double(w * 3)) }
-        let seam = rows.indices.filter { $0 > 3 && ($0 % 128 < 2 || $0 % 128 > 125) }.map { rows[$0] }, mean = { (l: [Double]) in l.reduce(0, +) / Double(max(l.count, 1)) }
+        let seam = rows.indices.filter { $0 > 3 && ($0 % 64 < 2 || $0 % 64 > 61) }.map { rows[$0] }, mean = { (l: [Double]) in l.reduce(0, +) / Double(max(l.count, 1)) }
         say(String(format: "strips and whole differ by %.3f a dot, %.3f at the seams, %.3f in the worst row, %d at the most; \(strips.width) by \(strips.height), whole \(whole.width) by \(whole.height)", mean(rows), mean(seam), rows.max() ?? 0, most))
         #endif
     }

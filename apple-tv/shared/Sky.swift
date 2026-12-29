@@ -83,12 +83,16 @@ enum Sky {
     static func air(_ s: SkyScene, width w: Int, height h: Int, wide: Double, floor: Double) -> [UInt8] {
         let columns: [Column] = (0..<w).map { i in
             let t = s.from + (Double(i) + 0.5) / Double(w) * (s.to - s.from), up = s.often(\.sun, t), c = colours(up), day = ease(up, -8, 10)
-            func soft(_ list: KeyPath<SkyScene, [Double?]>) -> Double? { let l = [t - 2700, t, t, t + 2700].compactMap { s.hourly(list, $0) }; return l.isEmpty ? nil : l.reduce(0, +) / Double(l.count) } // cloud comes and goes gently
-            let all = soft(\.cloud) ?? 0, cover = clamp(all / 100)
+            func soft(_ list: KeyPath<SkyScene, [Double?]>, _ weights: [Double]) -> Double? {
+                var sum = 0.0, n = 0.0
+                for (i, w) in weights.enumerated() where w > 0 { if let v = s.hourly(list, t + Double(i - 2) * 2700) { sum += w * v; n += w } }
+                return n > 0 ? sum / n : nil
+            }
+            let all = soft(\.cloud, [0, 1, 2, 1, 0]) ?? 0, cover = clamp((soft(\.cloud, [1, 2, 3, 2, 1]) ?? 0) / 100) // cloud comes and goes gently, and it takes more than one cloudy hour to grey the sky
             let flat = mix(RGB(26, 38, 56), RGB(176, 192, 204), day), grey = 0.85 * pow(cover, 2.4) // an overcast day has no blue in it
             return Column(hour: (t / 3600).truncatingRemainder(dividingBy: 5000), day: day, wet: ease(s.hourly(\.rain, t) ?? 0, 0.25, 0.8),
                 top: mix(c[0], mix(flat, RGB(96, 116, 134), 0.5 * day), grey), middle: mix(c[1], flat, grey), low: mix(c[2], mix(flat, RGB(216, 224, 228), day), grey), lit: c[3], dark: c[4],
-                cut: layers.map { l in let v = soft(l.list) ?? all; return v <= 0 ? 2 : cutoff(clamp(v / 100 * 0.92 + 0.02 * min(1, v / 4))) })
+                cut: layers.map { l in let v = soft(l.list, [0, 1, 2, 1, 0]) ?? all; return v < 1 ? 2 : cutoff(clamp(v / 100 * 0.92 + 0.02 * min(1, v / 4))) })
         }
         let zoom = wide / s.rem / ((s.to - s.from) / 3600) / 1.67 // clouds keep their shape however wide an hour is
         var out = [UInt8](repeating: 255, count: w * h * 4)

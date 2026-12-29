@@ -47,7 +47,8 @@ struct JPEG {
     /// The finished file.
     mutating func end() -> Data {
         put(0x7f, 7) // fills up the last byte
-        return Data(bytes + [0xff, 0xd9])
+        bytes += [0xff, 0xd9]
+        return Data(bytes)
     }
 
     /// Eight rows of eight.
