@@ -882,12 +882,13 @@
       return { activity, ...best, ...dark && { score: 0, part: "dark" }, rating: word(activity, dark ? 0 : best.score), steps: [h] };
     });
   }
-  function lasting(p, now3, day2, at) {
+  function lasting(p, now3, day2, at, plan2) {
     let to = Math.floor(now3 / HALF2 + 1) * HALF2;
     if (!(p.score >= GOOD) || to > day2.set) return null;
     const good = (h) => ready[p.activity](h) && product(PARTS[p.activity](h, p.beach)) >= GOOD, steps = [at(to)];
     while (to + HALF2 <= day2.set && good(steps.at(-1)) && good(at(to + HALF2))) steps.push(at(to += HALF2));
-    return { ...p, from: now3, to, steps };
+    const on = plan2.find((s2) => s2.activity === p.activity && s2.beach === p.beach && s2.from <= now3 && s2.to > to && s2.score >= GOOD);
+    return { ...p, from: now3, to: on?.to ?? to, steps: on?.steps ?? steps };
   }
   function sessions(activity, times, at, spots2) {
     const steps = times.map(at).filter(ready[activity]), out = [];
@@ -1513,7 +1514,7 @@
     const t = s2.t ?? m2.now, r = reading2(m2, s2.t), when = s2.t ?? dark ?? m2.now, on = m2.days.findLast((q) => when >= q.start) ?? d;
     const rates = best ? m2.plans[1] : rate(asHour(reading2(m2, s2.t ?? dark)), on, BEACHES), top2 = ACTIVITIES.map((k) => rates.find((p) => p.activity === k)).reduce((a, b) => (b?.score ?? 0) > (a?.score ?? 0) ? b : a);
     const plan2 = m2.plans[s2.day].map((p) => p.over ? p.later : p).filter((p) => p && !p.none), its = rates.find((p) => p.activity === s2.on), gone = (p) => live && its.rating === "Poor" && p.from <= m2.now;
-    const slot = s2.rest || !ACTIVITIES.includes(s2.on) ? plan2.find((p) => p.pick) : live && !dark && !s2.day && lasting(its, m2.now, d, m2.f.at) || plan2.find((p) => p.activity === s2.on && !gone(p));
+    const slot = s2.rest || !ACTIVITIES.includes(s2.on) ? plan2.find((p) => p.pick) : live && !dark && !s2.day && lasting(its, m2.now, d, m2.f.at, m2.plans[0]) || plan2.find((p) => p.activity === s2.on && !gone(p));
     return { d, live, dark, best, t, r, when, on, rates, top: top2, slot, x: (q) => (q - d.start) / DAY2 * WIDE3 };
   }
   var timePart = (m2, v) => group("time", 80, 0, [

@@ -143,12 +143,14 @@ export function rate(h, day, beaches) {
   });
 }
 
-// How long something that's good now stays good at its beach: to the next half hour at least, if it's still light. `p` is its rating now, from `rate`.
-export function lasting(p, now, day, at) {
+// How long something that's good now stays good at its beach: to the next half hour at least, if it's still light, and to the end of any good session the `plan` has it in.
+// `p` is its rating now, from `rate`.
+export function lasting(p, now, day, at, plan) {
   let to = Math.floor(now / HALF + 1) * HALF; if (!(p.score >= GOOD) || to > day.set) return null;
   const good = h => ready[p.activity](h) && product(PARTS[p.activity](h, p.beach)) >= GOOD, steps = [at(to)];
   while (to + HALF <= day.set && good(steps.at(-1)) && good(at(to + HALF))) steps.push(at(to += HALF));
-  return { ...p, from: now, to, steps };
+  const on = plan.find(s => s.activity === p.activity && s.beach === p.beach && s.from <= now && s.to > to && s.score >= GOOD);
+  return { ...p, from: now, to: on?.to ?? to, steps: on?.steps ?? steps };
 }
 
 // Every session worth having, at its best beach.

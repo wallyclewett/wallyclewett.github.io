@@ -34,7 +34,7 @@ export function look(m, s) {
   const rates = best ? m.plans[1] : rate(asHour(reading(m, s.t ?? dark)), on, BEACHES), top = ACTIVITIES.map(k => rates.find(p => p.activity === k)).reduce((a, b) => (b?.score ?? 0) > (a?.score ?? 0) ? b : a);
   // The graph marks the best thing still to come that day. For the activity the remote is on, it marks how long it stays good or, if it isn't, its next chance.
   const plan = m.plans[s.day].map(p => p.over ? p.later : p).filter(p => p && !p.none), its = rates.find(p => p.activity === s.on), gone = p => live && its.rating === 'Poor' && p.from <= m.now;
-  const slot = s.rest || !ACTIVITIES.includes(s.on) ? plan.find(p => p.pick) : (live && !dark && !s.day && lasting(its, m.now, d, m.f.at)) || plan.find(p => p.activity === s.on && !gone(p));
+  const slot = s.rest || !ACTIVITIES.includes(s.on) ? plan.find(p => p.pick) : (live && !dark && !s.day && lasting(its, m.now, d, m.f.at, m.plans[0])) || plan.find(p => p.activity === s.on && !gone(p));
   return { d, live, dark, best, t, r, when, on, rates, top, slot, x: q => (q - d.start) / DAY * WIDE };
 }
 
