@@ -1,0 +1,65 @@
+  312.930  left
+  313.528       asks
+  317.018       gets 2
+  327.039       asks
+  328.611       gets 2
+  343.582  left
+  344.637       asks
+  346.091       gets 2
+  350.997  left
+  359.733  left
+  360.839       asks
+  362.023       gets 2
+  394.760  left
+  431.435  ===== ASKING, round 1
+  433.310  left
+  435.094       asks
+  436.596       gets 2
+  437.995  TEST: on tomorrow's picture: true
+  476.551  ===== ASKING, round 2
+  478.353  left
+  479.418       asks
+  480.599       gets 2
+  482.213  TEST: on tomorrow's picture: true
+  521.221  ===== ASKING, round 3, off the icon and back
+  523.026  left
+  524.104       asks
+  525.664       gets 2
+  528.899  TEST: on tomorrow's picture: true
+  567.756  ===== ASKING, round 4, off the icon and back
+  569.496  left
+  570.511       asks
+  571.600       gets 2
+  575.466  TEST: on tomorrow's picture: true
+  581.640       asks
+  582.576       gets 2
+  582.633  TEST: it jumped
+  583.573  TEST: back on it: true
+  631.801  ===== QUIET, round 1
+  633.639  left
+  634.841       asks
+  636.042       gets 2
+  637.495  TEST: on tomorrow's picture: true
+  676.201  ===== QUIET, round 2
+  678.028  left
+  679.041       asks
+  680.143       gets 2
+  681.800  TEST: on tomorrow's picture: true
+  720.417  ===== QUIET, round 3, off the icon and back
+  722.000  left
+  723.038       asks
+  724.103       gets 2
+  728.109  TEST: on tomorrow's picture: true
+  734.249       asks
+  735.255       gets 2
+  735.575  TEST: it jumped
+  736.446  TEST: back on it: true
+  766.641  ===== QUIET, round 4, off the icon and back
+  768.285  left
+  769.367       asks
+  770.357       gets 2
+  774.164  TEST: on tomorrow's picture: true
+  780.418       asks
+  781.516       gets 2
+  781.904  TEST: it jumped
+  782.764  TEST: back on it: true
