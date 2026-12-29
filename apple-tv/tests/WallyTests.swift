@@ -64,6 +64,28 @@ final class WallyTests: XCTestCase {
         wait(8); keep("Tomorrow, from cold") // the last of the feeds takes a few seconds
     }
 
+    /// A trial, not a test: does the home screen stay on a picture when it's handed exactly the same ones again?
+    @MainActor func testTrial() throws {
+        let notes = URL(fileURLWithPath: "/tmp/wally-app.txt"), home = XCUIApplication(bundleIdentifier: "com.apple.HeadBoard"), icon = home.icons["Wally Weather"], same = "/tmp/wally-same"
+        let picture = home.cells.matching(identifier: "BannerTopShelfCell").matching(NSPredicate(format: "label BEGINSWITH 'Tomorrow'")).firstMatch
+        let app = try open(); expect(app, "sail"); wait(5)
+        for way in ["NEW", "SAME"] {
+            if way == "SAME" { XCTAssertTrue(FileManager.default.createFile(atPath: same, contents: Data())) } else { try? FileManager.default.removeItem(atPath: same) }
+            for round in 1...5 {
+                jot("===== \(way), round \(round)"); remote.press(.home); wait(2.5)
+                remote.press(.left); wait(1); remote.press(.right); wait(0.5) // off the icon and back again
+                for _ in 0..<2 where !icon.hasFocus { remote.press(.down); wait(0.4) }
+                XCTAssertTrue(picture.waitForExistence(timeout: 40)); remote.press(.up); wait(0.6)
+                for _ in 0..<3 where !picture.hasFocus { remote.press(.right); wait(0.6) }
+                jot("TEST: on tomorrow's picture: \(picture.hasFocus)"); let end = Date().addingTimeInterval(20)
+                while Date() < end { if !picture.hasFocus { jot("TEST: it jumped"); remote.press(.right); wait(0.6); jot("TEST: back on it: \(picture.hasFocus)") }; wait(0.4) }
+                app.activate(); wait(4)
+            }
+        }
+        try? FileManager.default.removeItem(atPath: same)
+        let paper = XCTAttachment(string: (try? String(contentsOf: notes, encoding: .utf8)) ?? "no notes"); paper.name = "Trial"; paper.lifetime = .keepAlways; add(paper)
+    }
+
     /* ---------- Helpers ---------- */
     @MainActor private func open() throws -> XCUIApplication {
         continueAfterFailure = false
@@ -85,3 +107,12 @@ final class WallyTests: XCTestCase {
     private func wait(_ seconds: TimeInterval) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
     @MainActor private func keep(_ name: String) { let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); shot.name = name; shot.lifetime = .keepAlways; add(shot) }
 }
+
+#if DEBUG
+func jot(_ text: String) {
+    let line = Data((String(format: "%9.3f  ", ProcessInfo.processInfo.systemUptime) + text + "\n").utf8), file = URL(fileURLWithPath: "/tmp/wally-app.txt")
+    if let old = try? FileHandle(forWritingTo: file) { old.seekToEndOfFile(); old.write(line); try? old.close() } else { try? line.write(to: file) }
+}
+#else
+func jot(_ text: String) {}
+#endif
