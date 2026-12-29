@@ -11,6 +11,7 @@ const WORTH = { ...FAIR, sail: .5 };              // a whole session has to do b
 const EXTRA = { bank: .13, paddle: .1, pool: .08 }; // these fit around the others: enough to nudge their times, not to push one out
 const AGAIN = .5;                                 // worth a second go later in the day
 const RARE = { sail: 1.3, surf: 1.25, bank: 1.15, paddle: 1.1, swim: 1, pool: .7 }; // good wind and good surf come less often, so they win "best of the day"
+export const rank = p => p?.score ? p.score * RARE[p.activity] + (p.score >= GOOD) + (p.score >= FAIR[p.activity]) : 0; // though anything good beats anything fair, and that beats anything poor
 const PLACES = {
   surf: ['Dicky Beach', 'Wurtulla Beach', 'Currimundi Beach', 'Moffat Beach', 'Kings Beach', 'Bribie Island North', 'Happy Valley', 'Bribie Island South'], // when two rate the same, the first wins
   swim: ['Kings Beach', 'Dicky Beach', 'Currimundi Beach', 'Moffat Beach', 'Happy Valley', 'Bribie Island North', 'Bribie Island South', 'Currimundi Lake'], // only beaches with waves, and the lake while the sea runs in
@@ -210,7 +211,7 @@ export function plan(day, at, beaches, now = 0) {
     const again = all[s.activity].out.filter(o => o.score >= AGAIN && o.from > now - HALF && !keep.some(k => clash(k, o))).sort((a, b) => b.worth - a.worth)[0];
     keep.push(again ?? { ...s, over: true, later: next(s.activity) });
   }
-  const live = keep.filter(s => !s.over), rank = s => s.score * RARE[s.activity], pick = live.reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null);
+  const live = keep.filter(s => !s.over), pick = live.reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null);
   const list = keep.map(s => ({ ...s, pick: s === pick, rating: word(s.activity, s.score) })).sort((a, b) => a.from - b.from);
   return [...list, ...Object.keys(all).filter(k => !list.some(s => s.activity === k)).map(k => {
     const other = next(k);

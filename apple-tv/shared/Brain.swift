@@ -7,11 +7,6 @@ import os
 /// It gives them what a browser would: the internet, a clock, and somewhere to keep things.
 final class Brain {
     private let queue = DispatchQueue(label: "brain", qos: .userInitiated, autoreleaseFrequency: .workItem), log = Logger(subsystem: "io.github.wallyclewett.wallyweather", category: "brain")
-    #if DEBUG
-    nonisolated(unsafe) static var note: (String) -> Void = { _ in }
-    #else
-    static let note: (String) -> Void = { _ in }
-    #endif
     private let reader = JSONDecoder(), shown: (News) -> Void
     private var context: JSContext?, ready: (() -> Void)?
     private lazy var monitor = NWPathMonitor()
@@ -38,11 +33,8 @@ final class Brain {
         self.context = context
         context.exceptionHandler = { [log] _, error in log.error("\(error?.toString() ?? "", privacy: .public) \(error?.objectForKeyedSubscript("stack")?.toString() ?? "", privacy: .public)") }
         lend(to: context)
-        Self.note("an empty engine")
         context.evaluateScript(code, withSourceURL: file)
-        Self.note("the brain loaded")
         call(first)
-        Self.note("asked for the feeds")
     }
 
     /* What the app tells the brain: see the foot of brain/main.js. */
@@ -62,13 +54,12 @@ final class Brain {
     func banners(_ size: CGSize, patience: TimeInterval, _ done: @escaping ([Banner]) -> Void) {
         queue.async { [self] in
             ready = { [self] in
-                ready = nil; Self.note("the feeds are in")
+                ready = nil
                 let banners: [Banner] = autoreleasepool {
                     defer { context = nil; web.invalidateAndCancel() }
-                    let text = call("banner", Double(size.width), Double(size.height))?.toString() ?? ""; Self.note("the sums are done, \(text.utf8.count) letters")
+                    let text = call("banner", Double(size.width), Double(size.height))?.toString() ?? ""
                     do { return try reader.decode([Banner].self, from: Data(text.utf8)) } catch { log.error("No pictures: \(String(describing: error), privacy: .public)"); return [] }
                 }
-                Self.note("let go")
                 queue.asyncAfter(deadline: .now() + 0.3) { done(banners) } // the memory takes a moment to come back
             }
             begin("gather")
@@ -104,7 +95,6 @@ final class Brain {
         web.dataTask(with: url) { [queue] data, answer, error in
             queue.async { [weak self] in
                 guard let self else { return }
-                defer { Self.note("\(url.host ?? "") \(data?.count ?? 0) bytes") }
                 if let answer = answer as? HTTPURLResponse, let data { self.call("answered", id, answer.statusCode, String(decoding: data, as: UTF8.self), answer.value(forHTTPHeaderField: "Retry-After") ?? "") }
                 else { self.call("failed", id, error?.localizedDescription ?? "no answer") }
             }

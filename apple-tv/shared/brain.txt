@@ -735,6 +735,7 @@
   var EXTRA = { bank: 0.13, paddle: 0.1, pool: 0.08 };
   var AGAIN = 0.5;
   var RARE = { sail: 1.3, surf: 1.25, bank: 1.15, paddle: 1.1, swim: 1, pool: 0.7 };
+  var rank = (p) => p?.score ? p.score * RARE[p.activity] + (p.score >= GOOD) + (p.score >= FAIR[p.activity]) : 0;
   var PLACES = {
     surf: ["Dicky Beach", "Wurtulla Beach", "Currimundi Beach", "Moffat Beach", "Kings Beach", "Bribie Island North", "Happy Valley", "Bribie Island South"],
     // when two rate the same, the first wins
@@ -929,14 +930,14 @@
     const lists = Object.values(all).map(({ out }) => [...out].sort((a, b) => b.worth - a.worth));
     const hope = lists.map((_, i) => lists.slice(i).reduce((s2, l) => s2 + (l[0]?.worth ?? 0), 0));
     let top2 = { worth: -1, list: [] };
-    const mix2 = (i, list2, worth) => {
-      if (worth + (hope[i] ?? 0) <= top2.worth + 1e-9) return;
+    const mix2 = (i, list2, worth2) => {
+      if (worth2 + (hope[i] ?? 0) <= top2.worth + 1e-9) return;
       if (i === lists.length) {
-        top2 = { worth, list: list2 };
+        top2 = { worth: worth2, list: list2 };
         return;
       }
-      for (const s2 of lists[i]) if (!list2.some((o) => clash(o, s2))) mix2(i + 1, [...list2, s2], worth + s2.worth);
-      mix2(i + 1, list2, worth);
+      for (const s2 of lists[i]) if (!list2.some((o) => clash(o, s2))) mix2(i + 1, [...list2, s2], worth2 + s2.worth);
+      mix2(i + 1, list2, worth2);
     };
     mix2(0, [], 0);
     const done = (s2) => s2.to - HALF2 <= now3, keep = top2.list.filter((s2) => !done(s2));
@@ -948,7 +949,7 @@
       const again = all[s2.activity].out.filter((o) => o.score >= AGAIN && o.from > now3 - HALF2 && !keep.some((k) => clash(k, o))).sort((a, b) => b.worth - a.worth)[0];
       keep.push(again ?? { ...s2, over: true, later: next(s2.activity) });
     }
-    const live = keep.filter((s2) => !s2.over), rank = (s2) => s2.score * RARE[s2.activity], pick = live.reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null);
+    const live = keep.filter((s2) => !s2.over), pick = live.reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null);
     const list = keep.map((s2) => ({ ...s2, pick: s2 === pick, rating: word(s2.activity, s2.score) })).sort((a, b) => a.from - b.from);
     return [...list, ...Object.keys(all).filter((k) => !list.some((s2) => s2.activity === k)).map((k) => {
       const other = next(k);
@@ -1512,13 +1513,16 @@
     });
     return at;
   };
+  var STARS = { Great: 3, Good: 2, Fair: 1 };
+  var worth = (p) => 9 * Math.min(STARS[p?.rating] ?? 0, p?.activity === "pool" ? 2 : 3) + rank(p);
   function look(m2, s2) {
     const d = m2.days[s2.day], live = s2.t == null, dark = m2.now < m2.days[0].first ? m2.days[0].rise : m2.now > m2.days[0].set ? m2.days[1].rise : null, best = s2.day === 1 && live;
     const t = s2.t ?? m2.now, r = reading2(m2, s2.t), when = s2.t ?? dark ?? m2.now, on = m2.days.findLast((q) => when >= q.start) ?? d;
     const rates = best ? m2.plans[1] : rate(asHour(reading2(m2, s2.t ?? dark)), on, BEACHES), its = (k) => rates.find((p) => p.activity === k), plan2 = m2.plans[s2.day].map((p) => p.over ? p.later : p).filter((p) => p && !p.none);
-    const today = live && !dark && !s2.day, pick = plan2.find((p) => p.pick), begun = today && pick?.from <= m2.now, high = ACTIVITIES.map(its).reduce((a, b) => (b?.score ?? 0) > (a?.score ?? 0) ? b : a), top2 = begun && its(pick.activity).rating === high.rating ? its(pick.activity) : high;
-    const rest = s2.rest || !ACTIVITIES.includes(s2.on), run = (k) => today && lasting(its(k), m2.now, d, m2.f.at, m2.plans[0]), gone = (p) => live && its(s2.on).rating === "Poor" && p.from <= m2.now;
-    const slot = rest ? today && (!pick || begun && pick.activity !== top2.activity) && run(top2.activity) || pick : run(s2.on) || plan2.find((p) => p.activity === s2.on && !gone(p));
+    const today = live && !dark && !s2.day, run = (k) => today && lasting(its(k), m2.now, d, m2.f.at, m2.plans[0]), gone = (p) => live && its(s2.on).rating === "Poor" && p.from <= m2.now;
+    const pick = plan2.find((p) => p.pick), begun = today && pick?.from <= m2.now, first = ACTIVITIES.map(its).reduce((a, b) => worth(b) > worth(a) ? b : a);
+    const own = today && (!pick || begun && pick.activity !== first.activity) && run(first.activity), top2 = begun && !own ? its(pick.activity) : first;
+    const slot = s2.rest || !ACTIVITIES.includes(s2.on) ? own || pick : run(s2.on) || plan2.find((p) => p.activity === s2.on && !gone(p));
     return { d, live, dark, best, t, r, when, on, rates, top: top2, slot, x: (q) => (q - d.start) / DAY2 * WIDE3 };
   }
   var timePart = (m2, v) => group("time", 80, 0, [

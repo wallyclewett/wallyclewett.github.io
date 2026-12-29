@@ -32,8 +32,6 @@ final class WallyTests: XCTestCase {
 
     /// While the app is picked in the top row, the home screen shows your weather (the real thing, not the made-up day). Each picture opens the app on its day.
     @MainActor func testHomeScreen() throws {
-        let diary = "/tmp/wally-shelf.txt"; try? FileManager.default.removeItem(atPath: diary)
-        defer { note("Diary", (try? String(contentsOfFile: diary, encoding: .utf8)) ?? "nothing"); if let file = try? Data(contentsOf: URL(fileURLWithPath: "/tmp/wally-strips.jpg")) { let shot = XCTAttachment(data: file, uniformTypeIdentifier: "public.jpeg"); shot.name = "Strips"; shot.lifetime = .keepAlways; add(shot) } }
         let app = try open(), home = XCUIApplication(bundleIdentifier: "com.apple.HeadBoard"), icon = home.icons["Wally Weather"], pictures = home.cells.matching(identifier: "BannerTopShelfCell")
         expect(app, "sail"); remote.press(.home); wait(3)
         for _ in 0..<6 { remote.press(.left) }
@@ -44,7 +42,9 @@ final class WallyTests: XCTestCase {
         remote.press(.up); wait(2); keep("Home screen, picked")
         let tomorrow = pictures.matching(NSPredicate(format: "label BEGINSWITH 'Tomorrow'")).firstMatch
         for _ in 0..<3 where !tomorrow.hasFocus { remote.press(.right); wait(1.5) }
-        keep("Home screen, tomorrow"); remote.press(.select); expect(app, "tomorrow", "Tomorrow")
+        let label = tomorrow.label, most = try XCTUnwrap(label.range(of: #"\d+(?= MB)"#, options: .regularExpression).flatMap { Int(label[$0]) }, "It didn't say how much memory it took")
+        XCTAssertLessThan(most, 22, "A real Apple TV closes this part of the app at about 25 MB")
+        keep("Home screen, tomorrow, \(most) MB"); remote.press(.select); expect(app, "tomorrow", "Tomorrow")
     }
 
     /* ---------- Helpers ---------- */
@@ -67,5 +67,4 @@ final class WallyTests: XCTestCase {
     }
     private func wait(_ seconds: TimeInterval) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
     @MainActor private func keep(_ name: String) { let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); shot.name = name; shot.lifetime = .keepAlways; add(shot) }
-    @MainActor private func note(_ name: String, _ text: String) { let note = XCTAttachment(string: text); note.name = name; note.lifetime = .keepAlways; add(note) }
 }

@@ -25,13 +25,6 @@ final class Painter {
         return file.end()
     }
 
-    #if DEBUG
-    func whole(_ banner: Banner) -> CGImage? {
-        guard let c = Paper.sheet(CGSize(width: banner.w, height: banner.h), scale: scale) else { return nil }
-        banner.k.forEach { draw($0, in: c) }; air = nil
-        return c.makeImage()
-    }
-    #endif
     private func draw(_ n: Node, in c: CGContext) {
         guard n.o != 0 else { return }
         c.saveGState(); defer { c.restoreGState() }

@@ -1,7 +1,7 @@
 // Lays out the whole screen, 1920 by 1080 points, as drawing instructions. Each part is worked out only when something in it changes.
 import { reading, asHour, nearest } from '../../wallyweather/local.js';
 import { sunHeight, moonAt } from '../../wallyweather/model.js';
-import { rate, lasting, SAIL_RANGE } from '../../wallyweather/rules.js';
+import { rate, rank, lasting, SAIL_RANGE } from '../../wallyweather/rules.js';
 import { atOnce, whyNot, uvBand, outing, trip } from '../../wallyweather/words.js';
 import { BEACHES } from '../../wallyweather/beaches.js';
 import { timesOn } from '../../wallyweather/names.js';
@@ -27,16 +27,19 @@ const spot = (x, y, w, z, a, more) => ({ x, y, a, box: [x - w * a, y - .78 * z, 
 const settle = (items, taken, room, touch) => { const at = []; for (let n = 0; n < 3; n++) items.forEach((spots, i) => { at[i] = least(spots, [...taken, ...at.filter((_, j) => j !== i).map(q => q.box)], room, touch); }); return at; };
 
 /* ---------- What to show ---------- */
+// What's best right now: the highest rating, then whatever comes less often. A great pool swim is there most afternoons, so it ranks as a good one.
+const STARS = { Great: 3, Good: 2, Fair: 1 }, worth = p => 9 * Math.min(STARS[p?.rating] ?? 0, p?.activity === 'pool' ? 2 : 3) + rank(p);
 // `s` is where the remote is: the day (0 or 1), the time picked on the graph (or null for now), the part of the screen it's on, and whether it has been left alone.
 export function look(m, s) {
   const d = m.days[s.day], live = s.t == null, dark = m.now < m.days[0].first ? m.days[0].rise : m.now > m.days[0].set ? m.days[1].rise : null, best = s.day === 1 && live;
   const t = s.t ?? m.now, r = reading(m, s.t), when = s.t ?? dark ?? m.now, on = m.days.findLast(q => when >= q.start) ?? d;
   const rates = best ? m.plans[1] : rate(asHour(reading(m, s.t ?? dark)), on, BEACHES), its = k => rates.find(p => p.activity === k), plan = m.plans[s.day].map(p => p.over ? p.later : p).filter(p => p && !p.none);
-  // The best card is where the remote rests. Of cards rated the same, that's the one the day's best plan has on now, if there is one: it's good for longer.
-  const today = live && !dark && !s.day, pick = plan.find(p => p.pick), begun = today && pick?.from <= m.now, high = ACTIVITIES.map(its).reduce((a, b) => (b?.score ?? 0) > (a?.score ?? 0) ? b : a), top = begun && its(pick.activity).rating === high.rating ? its(pick.activity) : high;
-  // The graph marks the best thing still to come that day or, once that's begun, the best thing right now. For the activity the remote is on, it marks how long it stays good or, if it isn't, its next chance.
-  const rest = s.rest || !ACTIVITIES.includes(s.on), run = k => today && lasting(its(k), m.now, d, m.f.at, m.plans[0]), gone = p => live && its(s.on).rating === 'Poor' && p.from <= m.now;
-  const slot = rest ? (today && (!pick || begun && pick.activity !== top.activity) && run(top.activity)) || pick : run(s.on) || plan.find(p => p.activity === s.on && !gone(p));
+  const today = live && !dark && !s.day, run = k => today && lasting(its(k), m.now, d, m.f.at, m.plans[0]), gone = p => live && its(s.on).rating === 'Poor' && p.from <= m.now;
+  // The remote rests on the best card. The graph marks the best thing still to come that day or, once that's begun, the best thing right now.
+  const pick = plan.find(p => p.pick), begun = today && pick?.from <= m.now, first = ACTIVITIES.map(its).reduce((a, b) => worth(b) > worth(a) ? b : a);
+  const own = today && (!pick || begun && pick.activity !== first.activity) && run(first.activity), top = begun && !own ? its(pick.activity) : first;
+  // For the activity the remote is on, it marks how long it stays good or, if it isn't, its next chance.
+  const slot = s.rest || !ACTIVITIES.includes(s.on) ? own || pick : run(s.on) || plan.find(p => p.activity === s.on && !gone(p));
   return { d, live, dark, best, t, r, when, on, rates, top, slot, x: q => (q - d.start) / DAY * WIDE };
 }
 
