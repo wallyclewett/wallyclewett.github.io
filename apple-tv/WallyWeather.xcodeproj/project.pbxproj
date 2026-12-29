@@ -250,7 +250,7 @@
 			name = WallyShelf;
 			productName = WallyShelf;
 			productReference = F20000000000000000000002 /* WallyShelf.appex */;
-			productType = "com.apple.product-type.tv-app-extension";
+			productType = "com.apple.product-type.app-extension";
 		};
 		E10000000000000000000003 /* WallyTests */ = {
 			isa = PBXNativeTarget;

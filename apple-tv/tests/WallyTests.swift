@@ -33,14 +33,16 @@ final class WallyTests: XCTestCase {
     /// Which pictures will the home screen take? Each way in turn, with the extension's own diary.
     @MainActor func testTrials() throws {
         let app = try open(), diary = "/tmp/wally-shelf.txt"; expect(app, "sail")
-        for way in ["real", "plain", "slow", "bundle", "web", "data"] {
+        for way in ["plain", "slow", "bundle", "web", "data", "real"] {
             try? FileManager.default.removeItem(atPath: diary); try Data(way.utf8).write(to: URL(fileURLWithPath: "/tmp/wally-way.txt"))
             app.activate(); wait(3); remote.press(.home); wait(3)
             for _ in 0..<5 { remote.press(.left) }; remote.press(.right); remote.press(.right) // past Settings and the app that runs these tests
-            let end = Date().addingTimeInterval(40); func said() -> String { (try? String(contentsOfFile: diary, encoding: .utf8)) ?? "nothing" }
+            let end = Date().addingTimeInterval(25); func said() -> String { (try? String(contentsOfFile: diary, encoding: .utf8)) ?? "nothing" }
             while Date() < end, !said().contains("given") { wait(0.5) }
             wait(5); keep("Trial \(way)"); note("Trial \(way)", "\(Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 10000)) looked\n\(said())\n\(XCUIApplication(bundleIdentifier: "com.apple.HeadBoard").debugDescription.prefix(6000))")
         }
+        for n in 1...3 { remote.press(n == 1 ? .up : .right); wait(3); keep("Shelf \(n)") } // up into the pictures, then along them
+        remote.press(.select); wait(6); keep("Shelf opened"); expect(app, "tomorrow", "Tomorrow")
     }
 
     /* ---------- Helpers ---------- */
