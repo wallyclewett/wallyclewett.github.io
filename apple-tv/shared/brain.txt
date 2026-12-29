@@ -1676,7 +1676,7 @@
     const { d, slot } = v, { x, y } = c, today = d.start === m2.t0, now3 = today && windSay({ ...v, t: m2.now, r: m2.live, best: false }, c), disc = pinBox(v, c), taken = [...c.walls, ...disc, ...today ? [[x(m2.now) - 14, ROOF - 26, x(m2.now) + 14, BASE]] : []];
     const name = "Wind", long2 = wide(name, 29, 600), top2 = y(HIGH), items = [[spot(22, top2 + 40, long2, 29, 0), spot(WIDE3 - 22, top2 + 40, long2, 29, 1, { cost: 2 }), spot(22, BASE - 18, long2, 29, 0, { cost: 4 }), spot(WIDE3 - 22, BASE - 18, long2, 29, 1, { cost: 5 })]], plan2 = {};
     if (slot) {
-      const gust = Math.max(0, ...slot.steps.map((q) => q.gust ?? 0)), one = trip(slot), two = `${timeOf(slot, m2.now)}${slot.activity === "sail" ? gust ? `, gusts ${speed(gust)}` : "" : /surf|swim/.test(slot.activity) ? `, ${slot.beach.name}` : ""}`, w = Math.max(wide(one, 33, 600), wide(two, 28));
+      const gust = Math.max(slot.from > m2.now ? 0 : m2.live.gust ?? 0, ...slot.steps.filter((q) => q.t > m2.now).map((q) => q.gust ?? 0)), one = trip(slot), two = `${timeOf(slot, m2.now)}${slot.activity === "sail" ? gust ? `, gusts ${speed(gust)}` : "" : /surf|swim/.test(slot.activity) ? `, ${slot.beach.name}` : ""}`, w = Math.max(wide(one, 33, 600), wide(two, 28));
       const mid = pinAt(v, c), l = Math.min(x(slot.from), mid - 40) - 18, r = Math.max(x(slot.to), mid + 40) + 18, nx = today ? x(m2.now) : -99, heights = [top2 + 38, top2 + 60, 640, 680, 720, 740, 600, top2 - 56].filter((q) => q <= BASE - 50 && q >= ROOF + 20);
       const sides = [
         // beside its hours, its pin, the edges or the time line
