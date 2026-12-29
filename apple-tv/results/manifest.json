@@ -1,0 +1,98 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "95CD96EE-68B0-4971-88A0-414F38900AD2",
+        "deviceName" : "Apple TV 4K (3rd generation)",
+        "exportedFileName" : "B3A71603-7A1E-472F-99EC-A2FC68E7D336.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Tomorrow_0_F2A107AD-0AD4-4875-8D68-D0B48485C8CE.png",
+        "timestamp" : 1798532182.003
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "95CD96EE-68B0-4971-88A0-414F38900AD2",
+        "deviceName" : "Apple TV 4K (3rd generation)",
+        "exportedFileName" : "CA23AB64-05F4-4DF0-A23D-FBD2CCF556E4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Today_0_07934E30-5BEE-432B-BF3E-4D1B1C6890E0.png",
+        "timestamp" : 1798532179.288
+      }
+    ],
+    "testIdentifier" : "WallyTests/testGettingAround()",
+    "testIdentifierURL" : "test://com.apple.xcode/WallyWeather/WallyTests/WallyTests/testGettingAround"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "95CD96EE-68B0-4971-88A0-414F38900AD2",
+        "deviceName" : "Apple TV 4K (3rd generation)",
+        "exportedFileName" : "610A0439-B629-4CB7-A4B0-B5D491E32312.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Home screen, tomorrow, 18 MB_0_57420B35-E48C-4AC5-A93F-98EA35237425.png",
+        "timestamp" : 1798532213.547
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "95CD96EE-68B0-4971-88A0-414F38900AD2",
+        "deviceName" : "Apple TV 4K (3rd generation)",
+        "exportedFileName" : "C968F40D-0B56-4115-A335-172D4216BE02.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Home screen, picked_0_3101F8A1-01D6-4C74-8179-AF4A407D97EF.png",
+        "timestamp" : 1798532211.139
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "95CD96EE-68B0-4971-88A0-414F38900AD2",
+        "deviceName" : "Apple TV 4K (3rd generation)",
+        "exportedFileName" : "9CB81455-3374-4057-8764-35707332E947.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Home screen_0_6B0E338B-B5F4-46C3-AEBB-135186898DDF.png",
+        "timestamp" : 1798532208.172
+      }
+    ],
+    "testIdentifier" : "WallyTests/testHomeScreen()",
+    "testIdentifierURL" : "test://com.apple.xcode/WallyWeather/WallyTests/WallyTests/testHomeScreen"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "95CD96EE-68B0-4971-88A0-414F38900AD2",
+        "deviceName" : "Apple TV 4K (3rd generation)",
+        "exportedFileName" : "5F8A0BEE-68F9-41DA-8A6E-BD3DCEA3D0AC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Later_0_308E2034-85CA-408A-9755-AAE274F72C70.png",
+        "timestamp" : 1798532234.437
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "95CD96EE-68B0-4971-88A0-414F38900AD2",
+        "deviceName" : "Apple TV 4K (3rd generation)",
+        "exportedFileName" : "3A063CEB-1106-4096-97B2-ABDB370DF0B9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Noon_0_BEDA5390-4DCB-466C-BC7E-0ABBAF52C3FF.png",
+        "timestamp" : 1798532230.99
+      }
+    ],
+    "testIdentifier" : "WallyTests/testTimeAlongTheGraph()",
+    "testIdentifierURL" : "test://com.apple.xcode/WallyWeather/WallyTests/WallyTests/testTimeAlongTheGraph"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "95CD96EE-68B0-4971-88A0-414F38900AD2",
+        "deviceName" : "Apple TV 4K (3rd generation)",
+        "exportedFileName" : "A0431FB0-F71D-4263-A23C-495D5F43BF66.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Trial_0_5B69475A-C5E0-448F-84F7-F20F0FA39EA2.txt",
+        "timestamp" : 1798532533.239
+      }
+    ],
+    "testIdentifier" : "WallyTests/testTrial()",
+    "testIdentifierURL" : "test://com.apple.xcode/WallyWeather/WallyTests/WallyTests/testTrial"
+  }
+]

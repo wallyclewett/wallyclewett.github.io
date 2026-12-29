@@ -1,0 +1,595 @@
+OLD WAY: 0 of 14 wrong
+NEW WAY: 0 of 14 wrong
+
+  255.563  connected
+  255.566  coming to the front
+  255.637  where should it go? anywhere (wanted -, on nowhere, belongs on -)
+  255.652  active
+  255.863  where should it go? anywhere (wanted -, on nowhere, belongs on -)
+  255.863  moved from nowhere to , active
+  256.164  the brain says surf, the home screen -
+  256.164  send to surf, from 
+  256.164  where should it go? surf (wanted surf, on , belongs on surf)
+  256.165  moved from  to surf, active
+  256.166  sent to surf, now on surf
+  256.884  the brain says sail, the home screen -
+  256.885  send to sail, from surf
+  256.886  where should it go? sail (wanted sail, on surf, belongs on sail)
+  256.886  moved from surf to sail, active
+  256.888  sent to sail, now on sail
+  263.045  moved from sail to surf, active
+  263.749  moved from surf to swim, active
+  264.113  moved from swim to today, active
+  264.397  moved from today to tomorrow, active
+  265.822  the brain says sail, the home screen -
+  265.823  send to sail, from tomorrow
+  265.828  where should it go? sail (wanted sail, on tomorrow, belongs on sail)
+  265.828  moved from tomorrow to sail, active
+  265.833  sent to sail, now on sail
+  271.142  connected
+  271.144  coming to the front
+  271.206  where should it go? anywhere (wanted -, on nowhere, belongs on -)
+  271.214  active
+  271.430  the brain says surf, the home screen -
+  271.430  send to surf, from nowhere
+  271.431  where should it go? surf (wanted surf, on nowhere, belongs on surf)
+  271.431  sent to surf, now on nowhere
+  271.432  where should it go? surf (wanted surf, on nowhere, belongs on surf)
+  271.432  moved from nowhere to surf, active
+  272.059  the brain says sail, the home screen -
+  272.059  send to sail, from surf
+  272.060  where should it go? sail (wanted sail, on surf, belongs on sail)
+  272.060  moved from surf to sail, active
+  272.072  sent to sail, now on sail
+  272.969  no longer active
+  273.016  moved from sail to nowhere, not active
+  274.085  in the background
+  298.463  ASKED FOR tomorrow
+  298.466  coming to the front
+  298.501  active
+  298.501  belongs on sail
+  298.515  where should it go? sail (wanted -, on nowhere, belongs on sail)
+  298.523  so now on nowhere
+  298.793  where should it go? sail (wanted -, on nowhere, belongs on sail)
+  298.794  moved from nowhere to sail, active
+  298.854  the brain says sail, the home screen tomorrow
+  298.855  send to tomorrow, from sail
+  298.855  where should it go? tomorrow (wanted tomorrow, on sail, belongs on tomorrow)
+  298.855  moved from sail to tomorrow, active
+  298.856  sent to tomorrow, now on tomorrow
+  302.395  connected
+  302.397  coming to the front
+  302.453  where should it go? anywhere (wanted -, on nowhere, belongs on -)
+  302.459  active
+  302.688  where should it go? anywhere (wanted -, on nowhere, belongs on -)
+  302.689  moved from nowhere to , active
+  302.860  the brain says surf, the home screen -
+  302.861  send to surf, from 
+  302.861  where should it go? surf (wanted surf, on , belongs on surf)
+  302.862  moved from  to surf, active
+  302.863  sent to surf, now on surf
+  303.521  the brain says sail, the home screen -
+  303.521  send to sail, from surf
+  303.521  where should it go? sail (wanted sail, on surf, belongs on sail)
+  303.522  moved from surf to sail, active
+  303.524  sent to sail, now on sail
+  304.098  no longer active
+  304.138  moved from sail to nowhere, not active
+  305.304  in the background
+  307.644  coming to the front
+  307.682  active
+  307.682  belongs on sail
+  307.683  where should it go? sail (wanted -, on nowhere, belongs on sail)
+  307.685  so now on nowhere
+  307.991  where should it go? sail (wanted -, on nowhere, belongs on sail)
+  307.993  moved from nowhere to sail, active
+  308.001  the brain says sail, the home screen -
+  308.001  send to sail, from sail
+  311.395  connected
+  311.396  coming to the front
+  311.469  where should it go? anywhere (wanted -, on nowhere, belongs on -)
+  311.475  active
+  311.685  where should it go? anywhere (wanted -, on nowhere, belongs on -)
+  311.686  moved from nowhere to , active
+  311.911  the brain says surf, the home screen -
+  311.911  send to surf, from 
+  311.912  where should it go? surf (wanted surf, on , belongs on surf)
+  311.912  moved from  to surf, active
+  311.913  sent to surf, now on surf
+  312.631  the brain says sail, the home screen -
+  312.631  send to sail, from surf
+  312.632  where should it go? sail (wanted sail, on surf, belongs on sail)
+  312.633  moved from surf to sail, active
+  312.634  sent to sail, now on sail
+  312.912  moved from sail to wind, active
+  323.564  connected
+  323.566  coming to the front
+  323.614  where should it go? anywhere (wanted -, on nowhere, belongs on -)
+  323.621  active
+  323.902  the brain says surf, the home screen -
+  323.903  send to surf, from nowhere
+  323.903  where should it go? surf (wanted surf, on nowhere, belongs on surf)
+  323.904  sent to surf, now on nowhere
+  323.905  where should it go? surf (wanted surf, on nowhere, belongs on surf)
+  323.906  moved from nowhere to surf, active
+  324.452  the brain says sail, the home screen -
+  324.452  send to sail, from surf
+  324.453  where should it go? sail (wanted sail, on surf, belongs on sail)
+  324.454  moved from surf to sail, active
+  324.457  sent to sail, now on sail
+  325.168  ===== OLD WAY, round 1
+  325.546  no longer active
+  325.582  moved from sail to nowhere, not active
+  326.737  in the background
+  330.191  TEST: select, with the remote on tomorrow's picture
+  331.450  ASKED FOR tomorrow
+  331.452  coming to the front
+  331.482  active
+  331.588  the brain says sail, the home screen tomorrow
+  331.589  send to tomorrow, from nowhere
+  331.590  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  331.591  sent to tomorrow, now on nowhere
+  331.795  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  331.797  moved from nowhere to tomorrow, active
+  333.479  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  333.479  ===== OLD WAY, round 2
+  333.861  no longer active
+  333.893  moved from tomorrow to nowhere, not active
+  335.058  in the background
+  339.526  TEST: select, with the remote on tomorrow's picture
+  340.834  ASKED FOR tomorrow
+  340.835  coming to the front
+  340.852  active
+  341.041  the brain says sail, the home screen tomorrow
+  341.041  send to tomorrow, from nowhere
+  341.048  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  341.050  sent to tomorrow, now on nowhere
+  341.140  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  341.141  moved from nowhere to tomorrow, active
+  342.821  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  342.822  ===== OLD WAY, round 3
+  343.197  no longer active
+  343.231  moved from tomorrow to nowhere, not active
+  344.450  in the background
+  349.692  TEST: select, with the remote on tomorrow's picture
+  350.927  ASKED FOR tomorrow
+  350.928  coming to the front
+  350.957  active
+  351.204  the brain says sail, the home screen tomorrow
+  351.207  send to tomorrow, from nowhere
+  351.209  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  351.221  sent to tomorrow, now on nowhere
+  351.272  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  351.274  moved from nowhere to tomorrow, active
+  353.032  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  353.032  ===== OLD WAY, round 4
+  353.413  no longer active
+  353.438  moved from tomorrow to nowhere, not active
+  354.616  in the background
+  360.766  TEST: select, with the remote on tomorrow's picture
+  361.996  ASKED FOR tomorrow
+  361.998  coming to the front
+  362.043  active
+  362.249  the brain says sail, the home screen tomorrow
+  362.249  send to tomorrow, from nowhere
+  362.250  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  362.256  sent to tomorrow, now on nowhere
+  362.348  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  362.349  moved from nowhere to tomorrow, active
+  364.079  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  364.079  ===== OLD WAY, round 5
+  364.465  no longer active
+  364.505  moved from tomorrow to nowhere, not active
+  365.746  in the background
+  372.702  TEST: select, with the remote on tomorrow's picture
+  373.959  ASKED FOR tomorrow
+  373.961  coming to the front
+  373.982  active
+  374.123  the brain says sail, the home screen tomorrow
+  374.123  send to tomorrow, from nowhere
+  374.124  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  374.126  sent to tomorrow, now on nowhere
+  374.292  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  374.292  moved from nowhere to tomorrow, active
+  375.970  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  375.971  ===== OLD WAY, round 6
+  376.349  no longer active
+  376.386  moved from tomorrow to nowhere, not active
+  377.612  in the background
+  385.493  TEST: select, with the remote on tomorrow's picture
+  386.755  ASKED FOR tomorrow
+  386.756  coming to the front
+  386.778  active
+  386.917  the brain says sail, the home screen tomorrow
+  386.917  send to tomorrow, from nowhere
+  386.918  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  386.919  sent to tomorrow, now on nowhere
+  387.071  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  387.072  moved from nowhere to tomorrow, active
+  388.788  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  388.788  ===== OLD WAY, round 7
+  389.163  no longer active
+  389.191  moved from tomorrow to nowhere, not active
+  390.382  in the background
+  392.991  TEST: select, with the remote on tomorrow's picture
+  394.287  ASKED FOR tomorrow
+  394.288  coming to the front
+  394.319  active
+  394.519  the brain says sail, the home screen tomorrow
+  394.519  send to tomorrow, from nowhere
+  394.520  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  394.522  sent to tomorrow, now on nowhere
+  394.639  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  394.641  moved from nowhere to tomorrow, active
+  396.290  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  396.290  ===== OLD WAY, round 8
+  396.678  no longer active
+  396.711  moved from tomorrow to nowhere, not active
+  397.890  in the background
+  401.330  TEST: select, with the remote on tomorrow's picture
+  402.565  ASKED FOR tomorrow
+  402.565  coming to the front
+  402.585  active
+  402.727  the brain says sail, the home screen tomorrow
+  402.728  send to tomorrow, from nowhere
+  402.728  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  402.730  sent to tomorrow, now on nowhere
+  402.992  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  402.993  moved from nowhere to tomorrow, active
+  404.642  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  404.642  ===== OLD WAY, round 9
+  405.031  no longer active
+  405.067  moved from tomorrow to nowhere, not active
+  406.227  in the background
+  410.673  TEST: select, with the remote on tomorrow's picture
+  411.912  ASKED FOR tomorrow
+  411.913  coming to the front
+  411.932  active
+  412.092  the brain says sail, the home screen tomorrow
+  412.092  send to tomorrow, from nowhere
+  412.093  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  412.094  sent to tomorrow, now on nowhere
+  412.226  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  412.227  moved from nowhere to tomorrow, active
+  413.954  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  413.954  ===== OLD WAY, round 10
+  414.329  no longer active
+  414.365  moved from tomorrow to nowhere, not active
+  415.520  in the background
+  420.913  TEST: select, with the remote on tomorrow's picture
+  422.174  ASKED FOR tomorrow
+  422.176  coming to the front
+  422.210  active
+  422.511  where should it go? anywhere (wanted -, on nowhere, belongs on tomorrow)
+  422.512  moved from nowhere to tomorrow, active
+  422.563  the brain says sail, the home screen tomorrow
+  422.563  send to tomorrow, from tomorrow
+  424.187  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  424.187  ===== OLD WAY, round 11
+  424.564  no longer active
+  424.594  moved from tomorrow to nowhere, not active
+  425.750  in the background
+  432.829  TEST: select, with the remote on tomorrow's picture
+  434.105  ASKED FOR tomorrow
+  434.107  coming to the front
+  434.146  active
+  434.481  the brain says sail, the home screen tomorrow
+  434.482  send to tomorrow, from nowhere
+  434.482  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  434.483  sent to tomorrow, now on nowhere
+  434.488  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  434.489  moved from nowhere to tomorrow, active
+  436.133  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  436.133  ===== OLD WAY, round 12
+  436.521  no longer active
+  436.572  moved from tomorrow to nowhere, not active
+  437.849  in the background
+  444.838  TEST: select, with the remote on tomorrow's picture
+  446.149  ASKED FOR tomorrow
+  446.150  coming to the front
+  446.188  active
+  446.358  the brain says sail, the home screen tomorrow
+  446.358  send to tomorrow, from nowhere
+  446.359  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  446.360  sent to tomorrow, now on nowhere
+  446.487  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  446.488  moved from nowhere to tomorrow, active
+  448.158  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  448.158  ===== OLD WAY, round 13
+  448.553  no longer active
+  448.594  moved from tomorrow to nowhere, not active
+  449.810  in the background
+  457.690  TEST: select, with the remote on tomorrow's picture
+  458.931  ASKED FOR tomorrow
+  458.935  coming to the front
+  458.954  active
+  459.093  the brain says sail, the home screen tomorrow
+  459.094  send to tomorrow, from nowhere
+  459.095  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  459.097  sent to tomorrow, now on nowhere
+  459.245  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  459.245  moved from nowhere to tomorrow, active
+  461.007  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  461.007  ===== OLD WAY, round 14
+  461.383  no longer active
+  461.432  moved from tomorrow to nowhere, not active
+  462.584  in the background
+  465.136  TEST: select, with the remote on tomorrow's picture
+  466.363  ASKED FOR tomorrow
+  466.363  coming to the front
+  466.384  active
+  466.507  the brain says sail, the home screen tomorrow
+  466.507  send to tomorrow, from nowhere
+  466.508  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  466.512  sent to tomorrow, now on nowhere
+  466.672  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  466.673  moved from nowhere to tomorrow, active
+  468.435  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  471.844  connected
+  471.845  coming to the front
+  471.961  where should it go? anywhere (wanted -, on nowhere, belongs on -)
+  471.966  active
+  472.195  where should it go? anywhere (wanted -, on nowhere, belongs on -)
+  472.196  moved from nowhere to , active
+  472.261  the brain says surf, the home screen -
+  472.262  send to surf, from 
+  472.262  where should it go? surf (wanted surf, on , belongs on surf)
+  472.262  moved from  to surf, active
+  472.263  sent to surf, now on surf
+  472.797  the brain says sail, the home screen -
+  472.798  send to sail, from surf
+  472.798  where should it go? sail (wanted sail, on surf, belongs on sail)
+  472.799  moved from surf to sail, active
+  472.800  sent to sail, now on sail
+  473.364  ===== NEW WAY, round 1
+  473.750  no longer active
+  473.815  moved from sail to nowhere, not active
+  475.003  in the background
+  478.456  TEST: select, with the remote on tomorrow's picture
+  479.699  ASKED FOR tomorrow
+  479.701  coming to the front
+  479.729  active
+  479.729  belongs on sail
+  479.730  where should it go? sail (wanted -, on nowhere, belongs on sail)
+  479.734  so now on nowhere
+  479.812  the brain says sail, the home screen tomorrow
+  479.813  send to tomorrow, from nowhere
+  479.814  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  479.816  sent to tomorrow, now on nowhere
+  480.034  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  480.034  moved from nowhere to tomorrow, active
+  481.817  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  481.817  ===== NEW WAY, round 2
+  482.194  no longer active
+  482.229  moved from tomorrow to nowhere, not active
+  483.395  in the background
+  487.822  TEST: select, with the remote on tomorrow's picture
+  489.077  ASKED FOR tomorrow
+  489.078  coming to the front
+  489.099  active
+  489.099  belongs on tomorrow
+  489.100  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  489.100  so now on nowhere
+  489.254  the brain says sail, the home screen tomorrow
+  489.254  send to tomorrow, from nowhere
+  489.255  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  489.256  sent to tomorrow, now on nowhere
+  489.391  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  489.392  moved from nowhere to tomorrow, active
+  491.099  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  491.099  ===== NEW WAY, round 3
+  491.479  no longer active
+  491.514  moved from tomorrow to nowhere, not active
+  492.682  in the background
+  497.923  TEST: select, with the remote on tomorrow's picture
+  499.146  ASKED FOR tomorrow
+  499.147  coming to the front
+  499.160  active
+  499.161  belongs on tomorrow
+  499.161  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  499.161  so now on nowhere
+  499.269  the brain says sail, the home screen tomorrow
+  499.269  send to tomorrow, from nowhere
+  499.270  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  499.272  sent to tomorrow, now on nowhere
+  499.459  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  499.460  moved from nowhere to tomorrow, active
+  501.225  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  501.226  ===== NEW WAY, round 4
+  501.600  no longer active
+  501.633  moved from tomorrow to nowhere, not active
+  502.796  in the background
+  508.978  TEST: select, with the remote on tomorrow's picture
+  510.221  ASKED FOR tomorrow
+  510.223  coming to the front
+  510.253  active
+  510.254  belongs on tomorrow
+  510.257  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  510.262  so now on nowhere
+  510.497  the brain says sail, the home screen tomorrow
+  510.499  send to tomorrow, from nowhere
+  510.501  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  510.504  sent to tomorrow, now on nowhere
+  510.639  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  510.639  moved from nowhere to tomorrow, active
+  512.305  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  512.306  ===== NEW WAY, round 5
+  512.703  no longer active
+  512.775  moved from tomorrow to nowhere, not active
+  513.965  in the background
+  520.944  TEST: select, with the remote on tomorrow's picture
+  522.245  ASKED FOR tomorrow
+  522.246  coming to the front
+  522.289  active
+  522.289  belongs on tomorrow
+  522.290  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  522.293  so now on nowhere
+  522.474  the brain says sail, the home screen tomorrow
+  522.474  send to tomorrow, from nowhere
+  522.474  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  522.477  sent to tomorrow, now on nowhere
+  522.611  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  522.612  moved from nowhere to tomorrow, active
+  524.252  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  524.253  ===== NEW WAY, round 6
+  524.627  no longer active
+  524.663  moved from tomorrow to nowhere, not active
+  525.831  in the background
+  533.714  TEST: select, with the remote on tomorrow's picture
+  534.927  ASKED FOR tomorrow
+  534.928  coming to the front
+  534.951  active
+  534.952  belongs on tomorrow
+  534.952  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  534.957  so now on nowhere
+  535.058  the brain says sail, the home screen tomorrow
+  535.058  send to tomorrow, from nowhere
+  535.059  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  535.059  sent to tomorrow, now on nowhere
+  535.241  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  535.242  moved from nowhere to tomorrow, active
+  536.978  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  536.979  ===== NEW WAY, round 7
+  537.359  no longer active
+  537.391  moved from tomorrow to nowhere, not active
+  538.529  in the background
+  541.796  TEST: select, with the remote on tomorrow's picture
+  542.980  ASKED FOR tomorrow
+  542.980  coming to the front
+  542.996  active
+  542.997  belongs on tomorrow
+  542.997  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  542.999  so now on nowhere
+  543.092  the brain says sail, the home screen tomorrow
+  543.093  send to tomorrow, from nowhere
+  543.093  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  543.093  sent to tomorrow, now on nowhere
+  543.301  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  543.302  moved from nowhere to tomorrow, active
+  545.051  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  545.052  ===== NEW WAY, round 8
+  545.428  no longer active
+  545.451  moved from tomorrow to nowhere, not active
+  546.636  in the background
+  550.022  TEST: select, with the remote on tomorrow's picture
+  551.234  ASKED FOR tomorrow
+  551.235  coming to the front
+  551.259  active
+  551.260  belongs on tomorrow
+  551.260  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  551.263  so now on nowhere
+  551.367  the brain says sail, the home screen tomorrow
+  551.368  send to tomorrow, from nowhere
+  551.368  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  551.369  sent to tomorrow, now on nowhere
+  551.560  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  551.561  moved from nowhere to tomorrow, active
+  553.301  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  553.301  ===== NEW WAY, round 9
+  553.677  no longer active
+  553.702  moved from tomorrow to nowhere, not active
+  554.857  in the background
+  559.322  TEST: select, with the remote on tomorrow's picture
+  560.539  ASKED FOR tomorrow
+  560.540  coming to the front
+  560.563  active
+  560.564  belongs on tomorrow
+  560.564  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  560.566  so now on nowhere
+  560.666  the brain says sail, the home screen tomorrow
+  560.667  send to tomorrow, from nowhere
+  560.668  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  560.670  sent to tomorrow, now on nowhere
+  560.874  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  560.875  moved from nowhere to tomorrow, active
+  562.646  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  562.646  ===== NEW WAY, round 10
+  563.032  no longer active
+  563.070  moved from tomorrow to nowhere, not active
+  564.214  in the background
+  569.431  TEST: select, with the remote on tomorrow's picture
+  570.689  ASKED FOR tomorrow
+  570.690  coming to the front
+  570.713  active
+  570.713  belongs on tomorrow
+  570.714  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  570.719  so now on nowhere
+  570.903  the brain says sail, the home screen tomorrow
+  570.904  send to tomorrow, from nowhere
+  570.904  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  570.905  sent to tomorrow, now on nowhere
+  571.003  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  571.003  moved from nowhere to tomorrow, active
+  572.694  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  572.695  ===== NEW WAY, round 11
+  573.078  no longer active
+  573.104  moved from tomorrow to nowhere, not active
+  574.259  in the background
+  580.536  TEST: select, with the remote on tomorrow's picture
+  581.801  ASKED FOR tomorrow
+  581.802  coming to the front
+  581.817  active
+  581.818  belongs on tomorrow
+  581.818  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  581.819  so now on nowhere
+  582.156  the brain says sail, the home screen tomorrow
+  582.157  send to tomorrow, from nowhere
+  582.157  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  582.160  sent to tomorrow, now on nowhere
+  582.164  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  582.164  moved from nowhere to tomorrow, active
+  583.888  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  583.888  ===== NEW WAY, round 12
+  584.261  no longer active
+  584.296  moved from tomorrow to nowhere, not active
+  585.437  in the background
+  592.530  TEST: select, with the remote on tomorrow's picture
+  593.766  ASKED FOR tomorrow
+  593.768  coming to the front
+  593.789  active
+  593.789  belongs on tomorrow
+  593.790  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  593.791  so now on nowhere
+  593.930  the brain says sail, the home screen tomorrow
+  593.931  send to tomorrow, from nowhere
+  593.932  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  593.933  sent to tomorrow, now on nowhere
+  594.069  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  594.070  moved from nowhere to tomorrow, active
+  595.861  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  595.862  ===== NEW WAY, round 13
+  596.245  no longer active
+  596.276  moved from tomorrow to nowhere, not active
+  597.442  in the background
+  605.329  TEST: select, with the remote on tomorrow's picture
+  606.518  ASKED FOR tomorrow
+  606.519  coming to the front
+  606.535  active
+  606.535  belongs on tomorrow
+  606.536  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  606.537  so now on nowhere
+  606.638  the brain says sail, the home screen tomorrow
+  606.639  send to tomorrow, from nowhere
+  606.639  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  606.640  sent to tomorrow, now on nowhere
+  606.824  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  606.825  moved from nowhere to tomorrow, active
+  608.592  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”
+  608.592  ===== NEW WAY, round 14
+  608.961  no longer active
+  608.985  moved from tomorrow to nowhere, not active
+  610.144  in the background
+  613.526  TEST: select, with the remote on tomorrow's picture
+  614.770  ASKED FOR tomorrow
+  614.771  coming to the front
+  614.803  active
+  614.803  belongs on tomorrow
+  614.805  where should it go? tomorrow (wanted -, on nowhere, belongs on tomorrow)
+  614.808  so now on nowhere
+  614.914  the brain says sail, the home screen tomorrow
+  614.915  send to tomorrow, from nowhere
+  614.917  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  614.919  sent to tomorrow, now on nowhere
+  615.099  where should it go? tomorrow (wanted tomorrow, on nowhere, belongs on tomorrow)
+  615.099  moved from nowhere to tomorrow, active
+  616.823  TEST: right, it's on tomorrow, and the sail card says “Sail, Great, 11 am to 2 pm”

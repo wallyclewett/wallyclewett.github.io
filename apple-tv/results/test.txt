@@ -1,0 +1,43 @@
+2026-12-29 08:15:28.783 appintentsmetadataprocessor[3920:16015] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-29 08:15:47.217 appintentsmetadataprocessor[4477:17394] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-29 08:15:50.333 appintentsmetadataprocessor[4666:17832] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+Test Case '-[WallyTests.WallyTests testGettingAround]' started.
+2026-12-29 08:16:11.332872+0000 WallyTests-Runner[4922:19378] [Common] Snapshot request 0x600000c480f0 complete with error: <NSError: 0x600000c47270; domain: FBSSceneSnapshotErrorDomain; code: 4; "an unrelated condition or state was not satisfied"> {
+2026-12-29 08:16:11.356655+0000 WallyTests-Runner[4922:19378] [Common] Snapshot request 0x600000c47270 complete with error: <NSError: 0x600000c47240; domain: FBSSceneSnapshotErrorDomain; code: 4; "an unrelated condition or state was not satisfied"> {
+Test Case '-[WallyTests.WallyTests testGettingAround]' passed (14.618 seconds).
+Test Case '-[WallyTests.WallyTests testHomeScreen]' started.
+Test Case '-[WallyTests.WallyTests testHomeScreen]' passed (33.053 seconds).
+Test Case '-[WallyTests.WallyTests testLeavingAndComingBack]' started.
+Test Case '-[WallyTests.WallyTests testLeavingAndComingBack]' passed (8.934 seconds).
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' started.
+Test Case '-[WallyTests.WallyTests testTimeAlongTheGraph]' passed (10.206 seconds).
+Test Case '-[WallyTests.WallyTests testTrial]' started.
+Test Case '-[WallyTests.WallyTests testTrial]' passed (298.493 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 365.304 (365.311) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 365.304 (365.313) seconds
+...
+    t =   294.93s Find the "BannerTopShelfCell" Cell
+    t =   294.96s Find the "BannerTopShelfCell" Cell
+    t =   294.97s Pressing Select button
+    t =   298.23s Find the "today" Button
+    t =   298.25s Find the "tomorrow" Button
+    t =   298.26s Find the "sail" Any
+    t =   298.28s Added attachment named 'Trial'
+    t =   298.29s Tear Down
+Test Case '-[WallyTests.WallyTests testTrial]' passed (298.493 seconds).
+Test Suite 'WallyTests' passed at 2026-12-29 08:22:13.458.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 365.304 (365.311) seconds
+Test Suite 'WallyTests.xctest' passed at 2026-12-29 08:22:13.459.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 365.304 (365.313) seconds
+Test Suite 'All tests' passed at 2026-12-29 08:22:13.459.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 365.304 (365.313) seconds
+2026-12-29 08:22:14.587 xcodebuild[2514:12325] [MT] IDETestOperationsObserverDebug: 384.013 elapsed -- Testing started completed.
+2026-12-29 08:22:14.588 xcodebuild[2514:12325] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 08:22:14.588 xcodebuild[2514:12325] [MT] IDETestOperationsObserverDebug: 384.013 sec, +384.013 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/test.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
