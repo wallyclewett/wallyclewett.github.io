@@ -30,7 +30,7 @@
   --i-moon: #d9dfee; --i-cloud: #7f97a7; --i-cloud-2: #4d6474; --i-rain: #55b0ea; --i-sock: #fdf1ea; --i-well: #1c3342;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: var(--paper); color: var(--ink); font: 400 1rem/1.3 Barlow, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { background: var(--paper); color: var(--ink); font: 400 1rem/1.3 Barlow, system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 a { color: inherit; text-underline-offset: .15em; }
 ul, ol { list-style: none; }
 svg { display: block; overflow: hidden; }
@@ -72,7 +72,7 @@ svg { display: block; overflow: hidden; }
 .brand { display: flex; align-items: center; gap: .5rem; padding-top: calc(.9rem + var(--notch-t)); }
 .brand h1 { white-space: nowrap; font-size: 1.5rem; font-weight: 600; letter-spacing: -.005em; line-height: 1; }
 .brand img { width: 2.3rem; height: 2.3rem; margin-right: .1rem; border-radius: 21.9%; box-shadow: 0 0 0 max(1px, .06rem) rgb(255 255 255 / .22); }
-button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; } :is(button, summary, label, input) { -webkit-tap-highlight-color: transparent; } /* each shows its own press */
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; } :is(button, summary, label, input) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; } /* each shows its own press */
 /* Options open over the map, each in words. */
 .menu { position: relative; z-index: 3; margin-left: auto; transition: opacity .5s; }
 .menu summary { position: relative; display: grid; place-items: center; height: 2.4rem; padding: 0 1rem; border-radius: 1.2rem; font-size: 1.05rem; font-weight: 600; background: rgba(255, 255, 255, .16); cursor: pointer; list-style: none; user-select: none; -webkit-user-select: none; } .menu summary::-webkit-details-marker { display: none; }

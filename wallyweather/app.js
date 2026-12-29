@@ -266,7 +266,7 @@ function story(a) {
 // What the page says for an activity at one moment, 0 being now. It goes with someone's answer, so a change to the rules can be tried on it.
 function facts(a, t) {
   const r = reading(m, t || null), p = its(ratings(t || null).all, a), { wind, wave, h } = r;
-  return { at: Math.round(t || m.now), where: p && outing(p)[2], rate: p && !lost(p) ? p.rating : null, said: { wind: wind?.speed, gust: r.gust, dir: wind?.dir, wave: wave?.h, period: wave?.period, tide: r.tide, temp: r.temp, uv: h.uv, rain: h.rain * 100, shade: h.pool.share * 100 } };
+  return { at: Math.round(t || m.now), where: p && outing(p)[2], rate: p && !lost(p) ? p.rating : null, said: { wind: wind?.speed, gust: r.gust, dir: wind?.dir, wave: wave?.h, period: wave?.period, tide: r.tide, temp: r.temp, uv: h.uv, rain: h.rain == null ? null : h.rain * 100, shade: h.pool.share * 100 } };
 }
 function moments() { // now, by day, and each hour back to first light
   const { first, set } = m.days[0], list = m.now >= first && m.now <= set ? [[0, 'Right now']] : [];
@@ -280,7 +280,7 @@ function tell() { // again whenever something changes
 }
 function open(a) {
   look(null); shown = a;
-  const app = a === 'app', { what, where } = app ? { what: 'Send feedback' } : story(a), times = app ? [[0]] : moments();
+  const app = a === 'app', { what, where, rated } = app ? { what: 'Send feedback' } : story(a), times = app ? [[0]] : rated === 'none' ? [] : moments(); // with no rating there's nothing to ask about
   $('card').innerHTML = `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name">${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${app ? '' : '<ul id="card-rows"></ul>'}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
   tell(); if ($('ask')) ask($('ask'), a, times, t => facts(a, t));
   $('card').showModal();
