@@ -65,7 +65,7 @@ export function settle(raw, gauge) {
     return i < 0 || i + 1 >= points.length ? null : points[i].h + (points[i + 1].h - points[i].h) * (f - i);
   };
   const ends = turns(points);
-  return { level, turns: ends, lake: lake(level, ends), walk: walk(turns([...said].map(([t, h]) => ({ t, h })))) };
+  return { level, turns: ends, lake: lake(level, ends), bank: bank(level, ends), walk: walk(turns([...said].map(([t, h]) => ({ t, h })))) };
 }
 
 // Currimundi Lake fills once the sea can get over the sand at its mouth: from about when Golden Beach's tide passes .6 m on the way
@@ -94,12 +94,21 @@ function lake(level, ends) {
 // over seven lows from 25 to 28 December 2026 it was 15 minutes out on average. For two hours either side the tide stays in the bottom
 // quarter of its range.
 const EARLY = 1.25 * HOUR, STROLL = 2 * HOUR;
-function walk(predicted) {
-  const spells = predicted.filter(e => !e.high).map(({ t }) => {
-    const low = t - EARLY, { first, last } = sun(midnight(low));
-    return { low, from: Math.max(half(low - STROLL), Math.ceil(first / HALF) * HALF), to: Math.min(half(low + STROLL), Math.floor(last / HALF) * HALF) }; // in daylight
-  }).filter(s => s.to - s.from >= HOUR);
-  return { spells, at: t => { const s = spells.find(s => s.to >= t); return s ? { ...s, on: t >= s.from } : null; } }; // the one that's on, or the next
+const walk = predicted => byDay(predicted.filter(e => !e.high).map(({ t }) => ({ low: t - EARLY, from: t - EARLY - STROLL, to: t - EARLY + STROLL })), 'first', 'last');
+
+// The sandbank in the Passage is part of the flats at low tide. From about .7 m the rest of them go under and leave it an island, 25 to 45 m wide by
+// 1.2 to 1.4 m with clear water on both sides, and above about 1.5 m the waves wash over it. Worked out from 48 clear satellite passes in 2026. It has
+// only been there since the sea broke through Bribie Island in January 2022, and the sand still moves.
+const ISLAND = .7, STAY = 2.5 * HOUR;
+const bank = (level, ends) => byDay(ends.filter(e => e.high && e.h > ISLAND).map(({ t, h }) => {
+  const edge = way => { let s = t; while (Math.abs(s - t) < STAY && level(s + way) > ISLAND) s += way; return s; };
+  return { high: h, from: edge(-STEP), to: edge(STEP) };
+}), 'rise', 'set');
+
+// Spells in daylight, to the half hour. At any moment: the one that's on, or the next.
+function byDay(list, dawn, dusk) {
+  const spells = list.map(s => { const day = sun(midnight((s.from + s.to) / 2)); return { ...s, from: Math.max(half(s.from), Math.ceil(day[dawn] / HALF) * HALF), to: Math.min(half(s.to), Math.floor(day[dusk] / HALF) * HALF) }; }).filter(s => s.to - s.from >= HOUR);
+  return { spells, at: t => { const s = spells.find(s => s.to >= t); return s ? { ...s, on: t >= s.from } : null; } };
 }
 
 function solve(A) { // Gaussian elimination, 3 unknowns

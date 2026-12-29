@@ -55,18 +55,31 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
         ...n > 1 ? [0, -.85, .85].map(shift => choice(side, x - side * 1.6, y + shift + (say ? -.12 : .32), side < 0 ? 'start' : 'end', .4 + abs(shift) / 2, -side)) : [], // the name one way and the pins the other
       ]).sort((a, b) => a.cost - b.cost);
     }).sort((a, b) => b[0].cost - a[0].cost); // the hardest to place goes first
-    const clash = options.map((l, i) => l.map(o => options.slice(i + 1).map(m => m.map(p => 9 * sum(o.boxes, a => sum(p.boxes, b => hit(a, b)))))));
-    let best = { cost: Infinity };
-    (function seek(i, chosen, cost, left) { // `left` is what each choice would cost the names still to place, clashes and all
-      if (!left.length) { best = { chosen, cost }; return; }
-      const [here, ...later] = left;
-      for (const k of here.map((_, k) => k).sort((a, b) => here[a] - here[b])) { // tries the likely ones first, and gives up on any mix that can't win
-        const now = cost + here[k], next = later.map((l, j) => l.map((v, m) => v + clash[i][k][j][m]));
-        if (now + sum(next, l => min(...l)) < best.cost - 1e-6) seek(i + 1, [...chosen, options[i][k]], now, next);
-      }
-    })(0, [], 0, options.map(l => l.map(o => o.cost)));
-    kept = { key, spots: best.chosen };
-    return best.chosen;
+    const touch = (o, p) => 9 * sum(o.boxes, a => sum(p.boxes, b => hit(a, b))), clash = options.map((l, i) => options.map((m, j) => j <= i ? null : l.map(o => m.map(p => touch(o, p)))));
+    const cost = (i, a, j, b) => i < j ? clash[i][j][a][b] : clash[j][i][b][a], meet = (i, j) => clash[min(i, j)][max(i, j)].some(l => l.some(v => v));
+    // Only neighbours get in each other's way, so it finds the best mix for each cluster of names on its own.
+    const clusters = options.reduce((all, _, i) => { const by = all.filter(g => g.some(j => meet(i, j))); return [...all.filter(g => !by.includes(g)), [...by.flat(), i]]; }, []), mix = [];
+    for (const g of clusters) {
+      let best = { cost: Infinity }, tries = 4000; // the first few hundred nearly always have it
+      (function seek(n, chosen, sofar, left) { // `left` is what each choice would cost the names still to place, clashes and all
+        if (!left.length) { best = { chosen, cost: sofar }; return; }
+        const [here, ...later] = left;
+        for (const k of here.map((_, k) => k).sort((a, b) => here[a] - here[b])) { // tries the likely ones first, and gives up on any mix that can't win
+          if (tries-- < 0 && best.chosen) return;
+          const now = sofar + here[k], next = later.map((l, j) => l.map((v, m) => v + cost(g[n], k, g[n + 1 + j], m)));
+          if (now + sum(next, l => min(...l)) < best.cost - 1e-6) seek(n + 1, [...chosen, k], now, next);
+        }
+      })(0, [], 0, g.map(i => options[i].map(o => o.cost)));
+      best.chosen.forEach((k, n) => { mix[g[n]] = options[g[n]][k]; });
+    }
+    // Then it eases them apart: any name with a roomier spot takes it.
+    const close = (o, p) => { const [a, b, c, d] = o.boxes[0]; return .4 * hit([a, b - .5, c, d + .5], p.boxes[0]); };
+    for (let n = 0; n < 4; n++) options.forEach((l, i) => {
+      const price = o => o.cost + mix.reduce((s, p, j) => j === i ? s : s + touch(o, p) + close(o, p), 0);
+      mix[i] = l.map(o => [price(o), o]).reduce((a, b) => b[0] < a[0] - 1e-6 ? b : a, [price(mix[i]), mix[i]])[1];
+    });
+    kept = { key, spots: mix };
+    return mix;
   }
 
   function draw(next) {
@@ -83,9 +96,9 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
     if (w?.dir != null) { turn += ((w.dir - turn + 540) % 360 + 360) % 360 - 180; needle.style.transform = `rotate(${turn}deg)`; } // the short way round
 
     const busy = new Map();
-    for (const p of s.pins ?? []) busy.set(p.beach.name, [...(busy.get(p.beach.name) ?? []), p]);
-    const fill = s.lake && (s.lake.on ? `filling until ${at12(s.lake.to)}` : `fills from ${at12(s.lake.from)}`), dogs = s.walk && `dog walk ${s.walk.on ? `until ${at12(s.walk.to)}` : `from ${at12(s.walk.from)}`}`;
-    const shore = b => b.lake ? fill ?? '' : b.dogs && dogs ? dogs : still || w.dir == null ? '' : SHORE[relation(w.dir, b.faces)], spots = arrange(BEACHES.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) })));
+    for (const p of s.pins ?? []) if (p.beach.x != null) busy.set(p.beach.name, [...(busy.get(p.beach.name) ?? []), p]);
+    const fill = s.lake && (s.lake.on ? `filling until ${at12(s.lake.to)}` : `fills from ${at12(s.lake.from)}`), isle = s.bank && (s.bank.on ? `until ${at12(s.bank.to)}` : `from ${at12(s.bank.from)}`), dogs = s.walk && `dog walk ${s.walk.on ? `until ${at12(s.walk.to)}` : `from ${at12(s.walk.from)}`}`;
+    const shore = b => b.lake ? fill ?? '' : b.bank ? isle ?? '' : b.dogs && dogs ? dogs : still || w.dir == null ? '' : SHORE[relation(w.dir, b.faces)], spots = arrange(BEACHES.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) })));
     marks.querySelector('.names').innerHTML = spots.map(({ b, n, say, x, y, tx, ty, anchor }) => `${n ? '' : `<circle class="spot" cx="${x * rem}" cy="${y * rem}" r="${.4 * rem}"/>`}<text x="${tx * rem}" y="${ty * rem}" text-anchor="${anchor}">${b.name}<tspan class="say" x="${tx * rem}" dy="1.1em">${say}</tspan></text>`).join('');
     marks.setAttribute('aria-label', `Satellite photo of Caloundra${cloudy ? ', with the last 40 minutes of cloud moving over it' : ''}.${w ? ` Wind ${speed(w.speed)} ${unit()} ${compass(w.dir)}, ${breeze(w.speed).toLowerCase()}.` : ''} ${BEACHES.map(b => `${b.name} ${shore(b)}`.trim()).join(', ')}.`);
     const html = spots.flatMap(({ b, x, y, side }) => (busy.get(b.name) ?? []).map((p, i) => `<span class="disc ${p.rating.toLowerCase()}" style="left:${(x + side * i * 2.3) * rem}px;top:${y * rem}px">${activityIcon(p.activity)}</span>`)).join('');
@@ -129,7 +142,7 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
     const css = getComputedStyle(box), own = k => parseFloat(css.getPropertyValue(k)), notch = parseFloat(css.paddingLeft), brow = parseFloat(css.paddingTop) / rem, tall = H / rem, [first, last] = [-5750, 1780];
     over = own('--over') + brow; low = tall - own('--under') - .3; edge = W - parseFloat(css.paddingRight);
     k = rem / min(max((last - first) / max(low - over - 2.7, 8), 180), 7150 / (W / rem), 16300 / tall); // metres to one rem
-    left = max(min(notch + 12.4 * rem - (714 - PHOTO.west) * k, 0), W - (PHOTO.east - PHOTO.west) * k);
+    left = max(min(notch + 14.4 * rem - (714 - PHOTO.west) * k, 0), W - (PHOTO.east - PHOTO.west) * k);
     top = max(min((over + low) / 2 * rem - ((first + last) / 2 - PHOTO.north) * k, (brow + .36 * own('--over') + 1.2) * rem), H - (PHOTO.south - PHOTO.north) * k); // it can start a little way down, behind the words
     rose = [edge - (R + 1.25) * rem, (over + R + 1.2) * rem];
     const [x, y, w, h] = [left, top, (PHOTO.east - PHOTO.west) * k, (PHOTO.south - PHOTO.north) * k].map(v => `${v.toFixed(1)}px`);

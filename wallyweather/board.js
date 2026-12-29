@@ -213,7 +213,7 @@ export function board(box, look, turn) {
     /* ---------- Sessions: a beam of light through the sky, the wind and, for a surf or swim, the waves ---------- */
     const beams = [], discs = [];
     for (const p of m.plans.flat()) {
-      if (p.none || p.over) continue;
+      if (p.none || p.over || p.spare) continue;
       const a = f1(x(p.from)), w = f1(x(p.to) - x(p.from));
       const mid = Math.max(x((p.from + p.to) / 2), (discs.at(-1)?.at ?? -9 * r) + 2.35 * r); // discs sit side by side on a phone
       beams.push(`<rect x="${a}" y="${f1(top)}" width="${w}" height="${f1(skyH)}" class="beam"/><rect x="${a}" y="${f1(windT)}" width="${w}" height="${f1(windB - windT)}" class="beam-2"/>${/surf|swim/.test(p.activity) && !p.beach.lake ? `<rect x="${a}" y="${f1(waveT)}" width="${w}" height="${f1(waveB - waveT)}" class="beam-2"/>` : ''}`);

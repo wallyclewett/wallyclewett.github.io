@@ -1,5 +1,5 @@
 // The things to do, each drawn as it's done: a surfer on a wave, a swimmer doing freestyle, a paddler standing up to paddle, a boat with
-// the wind in its sails, and a dog out for a walk. Each is a function of time on a 48 by 48 grid, in one ink at a few strengths, so it suits a disc of any colour.
+// the wind in its sails, someone taking it easy on a sandbank, another in a pool, and a dog out for a walk. Each is a function of time on a 48 by 48 grid, in one ink at a few strengths, so it suits a disc of any colour.
 const { sin, cos, acos, atan2, hypot, sqrt, exp, min, max, floor, abs, PI } = Math, TAU = 2 * PI, DEG = PI / 180;
 
 /* ---------- Tools ---------- */
@@ -282,8 +282,56 @@ function walk(c, t) {
   behind(c, .22, below(edge));
 }
 
+/* ---------- The pool ---------- */
+// Lying back in a rubber ring with a hand behind the head and the feet in the water. The ring rocks and drifts, and each kick sends out a ripple.
+// It repeats every 6 seconds.
+function pool(c, t) {
+  const p = t / 6, rock = sin(TAU * 2 * p), drift = sin(TAU * p), X = 21.6 + drift, Y = 32.6 + .4 * sin(TAU * 2 * (p - .1)), tilt = (1.8 * rock + 1) * DEG, EDGE = 25;
+  const see = ([x, y], r = 1) => [X + x * cos(tilt) - y * sin(tilt), Y - y * cos(tilt) - x * sin(tilt), r]; // x to the feet, y up
+  const hip = [-1.4, 1.6], chest = [-8.4, 8.6 + .2 * rock], head = [-12.2 + .3 * drift, 15 + .3 * rock], knob = ([x, y]) => [x, y, 0], joint = (from, to, one, two, way) => bend(knob(from), knob(to), one, two, knob(way))[0];
+  const leg = s => { const up = max(0, sin(TAU * (3 * p + (s > 0 ? 0 : .5)))), foot = [18.2 - .8 * up + (s > 0 ? 0 : 1.7), -.4 + 3.6 * up], knee = joint(hip, foot, 12.2, 11.6, [-.1, 1]); return [see(hip, 3), see([knee[0], knee[1] + (s > 0 ? 0 : 1.3)], 2.3), see(foot, 1.5), see([foot[0] + 1.9, foot[1] + 1.5], 1.1)]; };
+  const arm = (() => { const from = [chest[0] - .6, chest[1] + 1.6], hand = [head[0] - 2, head[1] + .4]; return [see(from, 2), see(joint(from, hand, 7.4, 7.2, [-1, .15]), 1.7), see(hand, 1.4)]; })();
+  const torso = (c, g = 0) => { limb(c, [see(hip, 3.6), see(chest, 3.4)], g); limb(c, [see(chest, 2.1), see(head, 1.9)], g); ball(c, see(head), 3.9 + g); };
+  const ring = (c, from, to, g = 0) => { const at = (k, a) => see([.4 + (13.2 * k + (k > 1 ? g : -g)) * cos(a), -.4 - (5 * k + (k > 1 ? 1 + g : -g)) * sin(a)]); line(c, u => at(1.22, from + (to - from) * u), 30); line(c, u => at(.68, to + (from - to) * u), 30, 'lineTo'); c.closePath(); }; // seen from a little above: the near side runs from 0 to half way round
+  const stripes = half => erase(c, .5, c => { for (let i = 0; i < 5; i++) ring(c, half + PI * (i + .1) / 5, half + PI * (i + .58) / 5, .1); });
+  fill(c, .75, c => { for (const x of [33.4, 39.8]) limb(c, [[x, 31, .75], ...Array.from({ length: 13 }, (_, i) => [x + 1.7 - 1.7 * cos(i * PI / 12), 15.4 - 1.8 * sin(i * PI / 12), .75]), [x + 3.4, 17, .75]]); for (const y of [20.6, 28.4]) limb(c, [[33.4, y, .7], [39.8, y, .7]]); }); // the ladder
+  erase(c, .55, c => c.rect(0, EDGE, 48, 9)); erase(c, 1, c => c.rect(0, EDGE - 1.9, 48, 1.9)); fill(c, .62, c => c.rect(0, EDGE - 1.6, 48, 1.6)); // and the edge of the pool
+  erase(c, 1, c => ring(c, PI, TAU, .8)); fill(c, .7, c => ring(c, PI, TAU)); stripes(PI);
+  erase(c, 1, c => limb(c, arm, .8)); fill(c, 1, c => limb(c, arm));
+  erase(c, 1, c => torso(c, .8)); fill(c, 1, c => torso(c));
+  erase(c, 1, c => { const [x, y] = see([head[0] + 1.7, head[1] + 1.8]); c.ellipse(x, y, 1.75, 1.15, .75, 0, TAU); limb(c, [see([head[0] + 1, head[1] + 1.5], .35), see([head[0] - 1.9, head[1] + .3], .3)]); }); // sunglasses
+  erase(c, 1, c => ring(c, 0, PI, .8)); fill(c, 1, c => ring(c, 0, PI)); stripes(0);
+  erase(c, 1, c => limb(c, leg(-1), .8)); fill(c, .7, c => limb(c, leg(-1)));
+  erase(c, 1, c => limb(c, leg(1), .8)); fill(c, 1, c => { limb(c, leg(1)); limb(c, [see(hip, 3.6), see(chest, 3.4)]); });
+  const wave = x => .45 * sin(TAU * (x / 21 - 3 * p)) + .25 * sin(TAU * (x / 9 + 4 * p));
+  behind(c, .5, c => { for (let i = 0; i < 3; i++) { const u = (3 * p + i / 3) % 1, a = 17 + 15 * u, w = .8 * (1 - u); c.moveTo(X + a, Y + .8); c.ellipse(X, Y + .8, a, .4 * a, 0, 0, PI); c.ellipse(X, Y + .8, a - w * 1.5, .4 * a - w, 0, PI, 0, true); c.closePath(); } }); // ripples run out from the ring
+  fill(c, 1, c => [0, .5].forEach((late, i) => { const since = 3 * p + late - .5; splash(c, [see([19.6 + 1.6 * i, 0])[0], Y + 1.4], (since - floor(since)) / .42, .8, .3); })); // each foot lands with a splash
+  behind(c, .28, c => c.rect(0, EDGE, 48, 40)); behind(c, .16, below(x => 40.6 + wave(x)));
+}
+
+/* ---------- The sandbank ---------- */
+// Sitting back on a hump of sand with the sea all round it, a board stood up beside, watching baby waves run in. It repeats every 6 seconds.
+function bank(c, t) {
+  const p = t / 6, breath = sin(TAU * 2 * p), look = sin(TAU * p), hip = [17.8, 27.6], chest = [14.1, 20.5 - .15 * breath], head = [14.3 + .3 * look, 13.3 - .2 * breath];
+  const sand = x => 38.6 - 8.8 * max(0, 1 - ((x - 23) / 23) ** 2) ** .7 - 1.7 * exp(-(((x - 37.8) / 3.4) ** 2)); // heaped up round the foot of the board
+  const reach = (from, to, one, two, way, r) => { const [mid, end] = bend([...from, 0], [...to, 0], one, two, [...way, 0]); return [[...from, r[0]], [mid[0], mid[1], r[1]], [end[0], end[1], r[2]]]; };
+  const leg = (dx, sway) => [...reach(hip, [27.8 + dx, 28.7], 8.8, 8.3, [.2 + sway, -1], [2.9, 2.2, 1.5]), [30.2 + dx, 29.1, 1.1]], arm = reach([chest[0] - .3, chest[1] - 1.2], [8.2, sand(8.2) - 1.1], 6.8, 6.8, [-1, .1], [2, 1.7, 1.35]);
+  const torso = (c, g = 0) => { limb(c, [[...hip, 3.3], [...chest, 3.3]], g); limb(c, [[...chest, 2], [...head, 1.9]], g); ball(c, head, 3.7 + g); limb(c, [[head[0] + .8, head[1] - 1.5, 1.2], [head[0] + 5.4, head[1] - .9, .6]], g); };
+  const board = v => { const u = sin(abs(v - .5) * PI), w = 3.7 * sin(PI * (.2 + .8 * u)) ** .7, y = 34 - 27.6 * u; return [38 + (y - 34) * .1 + (v < .5 ? -w : w), y]; }; // down one side from the nose, and back up the other
+  fill(c, 1, c => { line(c, u => board(.5 * u), 24); line(c, u => board(.5 + .5 * u), 24, 'lineTo'); c.closePath(); }); erase(c, .5, c => limb(c, [[35.6, 9.4, .3], [37.7, 31, .45]]));
+  for (const pen of [erase, fill]) pen(c, pen === fill ? .6 : 1, below(sand));
+  erase(c, 1, c => limb(c, leg(2.6, .12), .8)); fill(c, .75, c => limb(c, leg(2.6, .12 + .05 * look)));
+  erase(c, 1, c => { torso(c, .8); limb(c, leg(0, .05 * look), .8); limb(c, arm, .8); }); fill(c, 1, c => { torso(c); limb(c, leg(0, .05 * look)); limb(c, arm); });
+  // Each baby wave comes in from the right, stands up, topples and runs up the sand, then slides back as the next one comes.
+  const u = 2 * p - floor(2 * p), W = 53 - 20 * ease(0, .86, u), high = 5 * ease(.05, .45, u) * (1 - ease(.56, .88, u)), run = u < .6 ? 1 - ease(0, .5, u) : ease(.62, 1, u);
+  const shore = x => 39.6 - 2.3 * run * (.45 + .55 * ease(8, 40, x)) + .5 * sin(TAU * (x / 23 + p)) + .3 * sin(TAU * (x / 9.7 - 2 * p)), crest = x => shore(x) - high * exp(-(((x - W) / (x < W ? 2.6 : 7)) ** 2));
+  erase(c, 1, below(crest));
+  fill(c, 1, c => { line(c, u => [50 * u - 1, crest(50 * u - 1) - .5 - .9 * lump(50 * u + 12 * p, 6) * (.35 + .65 * run)], 60); line(c, u => { const x = 49 - 50 * u; return [x, crest(x) + .35 + .3 * high * exp(-(((x - W) / 3) ** 2))]; }, 60, 'lineTo'); c.closePath(); splash(c, [W - 1.5, crest(W)], (u - .56) / .22, .6, -.5); });
+  behind(c, .3, below(crest)); behind(c, .24, below(x => 26.4 - .5 * sin(TAU * (x / 25 + 2 * p)) - .3 * sin(TAU * (x / 11 + 3 * p))));
+}
+
 /* ---------- On the page ---------- */
-const DO = { surf, swim, paddle, sail, walk }, STILL = { surf: 1.35, swim: 1.85, paddle: .25, sail: .95, walk: .3 }; // the moment to show people who prefer no movement
+const DO = { surf, swim, paddle, sail, bank, pool, walk }, STILL = { surf: 1.35, swim: 1.85, paddle: .25, sail: .95, bank: 1.6, pool: .5, walk: .3 }; // the moment to show people who prefer no movement
 export const activityIcon = name => `<canvas class="act" data-do="${name}" aria-hidden="true"></canvas>`;
 export function draw(c, name, t, ink) {
   c.save(); c.fillStyle = ink;
