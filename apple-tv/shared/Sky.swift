@@ -61,7 +61,8 @@ enum Sky {
         return lerp(lerp(hash(m, n), hash(m + 1, n), u), lerp(hash(m, n + 1), hash(m + 1, n + 1), u), v)
     }
     static func cloudy(_ x: Double, _ y: Double) -> Double {
-        let one = 0.5 * noise(x, y), two = 0.25 * noise(x * 2.1 + 9, y * 2.1), three = 0.15 * noise(x * 4.3 + 3, y * 4.3 + 5), four = 0.1 * noise(x * 8.7, y * 8.7 + 1)
+        let one = 0.5 * noise(x, y), two = 0.25 * noise(1.68 * x - 1.26 * y + 9, 1.26 * x + 1.68 * y)
+        let three = 0.15 * noise(1.89 * x - 3.86 * y + 3, 3.86 * x + 1.89 * y + 5), four = 0.1 * noise(7.82 * x + 3.81 * y, 7.82 * y - 3.81 * x + 1)
         return one + two + three + four
     }
     /// How much noise sits below each value, so 40% cover paints 40% of the band.
@@ -69,11 +70,12 @@ enum Sky {
     private static func cutoff(_ cover: Double) -> Double { ranked[min(ranked.count - 1, Int((1 - cover) * Double(ranked.count)))] }
 
     /// Each layer of cloud: where it sits (0 is the top, 1 the horizon), how thick, how stretched, and how solid.
+    /// A bank thins out towards its edges, billowing at the top and flatter underneath, so even a full one never looks cut off.
     private struct Layer { let list: KeyPath<SkyScene, [Double?]>, mid, deep, sx, sy, solid, soft: Double }
     private static let layers = [
-        Layer(list: \.high, mid: 0.2, deep: 0.24, sx: 0.3, sy: 7, solid: 0.5, soft: 0.3),
-        Layer(list: \.mid, mid: 0.4, deep: 0.26, sx: 0.55, sy: 5.5, solid: 0.85, soft: 0.17),
-        Layer(list: \.low, mid: 0.66, deep: 0.3, sx: 0.8, sy: 5, solid: 0.97, soft: 0.12),
+        Layer(list: \.high, mid: 0.2, deep: 0.288, sx: 0.3, sy: 7, solid: 0.5, soft: 0.3),
+        Layer(list: \.mid, mid: 0.4, deep: 0.312, sx: 0.55, sy: 5.5, solid: 0.85, soft: 0.17),
+        Layer(list: \.low, mid: 0.66, deep: 0.36, sx: 0.8, sy: 5, solid: 0.97, soft: 0.12),
     ]
     private struct Column { var hour: Double, day: Double, wet: Double, top: RGB, middle: RGB, low: RGB, lit: RGB, dark: RGB, cut: [Double] }
 
@@ -97,7 +99,8 @@ enum Sky {
                     for k in 0..<3 {
                         let l = layers[k], band = 1 - abs(v - l.mid) / l.deep
                         if band <= 0 || col.cut[k] > 1 { continue }
-                        let lift = 0.22 * (1 - min(1, band * 1.7)), x = col.hour * zoom * l.sx + Double(k * 71), y = v * l.sy + Double(k * 19), d = cloudy(x, y) - col.cut[k] - lift
+                        let thin = 1 - min(1, band * (v < l.mid ? 1.2 : 1.8)), lift = thin * (0.22 + thin * thin * thin * max(0, 0.68 - col.cut[k]))
+                        let x = col.hour * zoom * l.sx + Double(k * 71), y = v * l.sy + Double(k * 19), d = cloudy(x, y) - col.cut[k] - lift
                         if d <= 0 { continue }
                         // Light falls from the upper left.
                         let thick = ease(d, 0, l.soft), shade = clamp(0.62 + 3.4 * (d - (cloudy(x - 0.35, y - 0.05 * l.sy) - col.cut[k] - lift)) - 1.1 * d * (1 + col.wet))

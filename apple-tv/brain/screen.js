@@ -133,18 +133,18 @@ const windPart = (m, v, c) => {
   return group('wind', LEFT, 0, out);
 };
 const pinAt = ({ d, slot }, { x }) => Math.min(Math.max((x(Math.max(slot.from, d.start)) + x(slot.to)) / 2, 40), WIDE - 40);
-const pinBox = (v, c) => { if (!v.slot) return []; const at = pinAt(v, c), y = c.y(HIGH) + 38; return [[at - 41, y - 41, at + 41, y + 41]]; };
+const pinBox = (v, c) => { if (!v.slot) return []; const at = pinAt(v, c), y = c.y(HIGH) + 38, box = [at - 41, y - 41, at + 41, y + 41]; return [box, box, box]; }; // counted three times over: words may cross the line, but not a pin
 const windSay = (v, c) => { // the wind at that moment, in words beside its dot, and the places they could go
   const w = v.r.wind; if (!w || v.best) return null;
   const px = v.x(v.t), py = c.y(w.speed), g = v.r.gust, one = `${speed(w.speed)} knots`, two = g == null ? '' : `Gusts ${speed(g)}`, wd = Math.max(wide(one, 36, 600), wide(two, 28));
   const [disc] = pinBox(v, c), near = disc && disc[0] < px + 20 && disc[2] > px - 20 ? [disc[0] - 6, disc[2] + 6] : null; // the plan's pin is in the way
   const beside = (up, cost) => [spot(px - 20, py - up, wd, 36, 1, { cost }), spot(px + 20, py - up, wd, 36, 0, { cost: cost + 1.2 }), ...(near ? [spot(near[0], py - up, wd, 36, 1, { cost: cost + .6 }), spot(near[1], py - up, wd, 36, 0, { cost: cost + 1.8 })] : [])];
-  return { py, one, two, spots: [...[54, 74, 100, 130, 160, 200].flatMap((up, i) => beside(up, i * 1.5)), ...[-48, -70, -100].flatMap((up, i) => beside(up, 9 + i))].map(q => ({ ...q, box: [q.box[0], q.y - 30, q.box[2], q.y + (two ? 42 : 8)] })) };
+  return { py, one, two, spots: [...[54, 74, 100, 130, 160, 200, 45].flatMap((up, i) => beside(up, i * 1.5)), ...[-48, -70, -100, -125].flatMap((up, i) => beside(up, 9 + i))].map(q => ({ ...q, box: [q.box[0], q.y - 30, q.box[2], q.y + (two ? 42 : 8)] })) };
 };
 const GRAPH = [4, ROOF - 14, WIDE - 4, BASE - 6];
 // The words on the graph: what it shows, the plan, and at `now` where the reading goes.
 const windWords = (m, v, c) => {
-  const { d, slot } = v, { x, y } = c, today = d.start === m.t0, now = today && windSay({ ...v, t: m.now, r: m.live, best: false }, c), disc = pinBox(v, c), taken = [...c.walls, ...disc, ...disc, ...disc, ...(today ? [[x(m.now) - 14, ROOF - 26, x(m.now) + 14, BASE]] : [])];
+  const { d, slot } = v, { x, y } = c, today = d.start === m.t0, now = today && windSay({ ...v, t: m.now, r: m.live, best: false }, c), disc = pinBox(v, c), taken = [...c.walls, ...disc, ...(today ? [[x(m.now) - 14, ROOF - 26, x(m.now) + 14, BASE]] : [])];
   const name = 'Wind', long = wide(name, 29, 600), top = y(HIGH), items = [[spot(22, top + 40, long, 29, 0), spot(WIDE - 22, top + 40, long, 29, 1, { cost: 2 }), spot(22, BASE - 18, long, 29, 0, { cost: 4 }), spot(WIDE - 22, BASE - 18, long, 29, 1, { cost: 5 })]], plan = {};
   if (slot) {
     const gust = Math.max(0, ...slot.steps.map(q => q.gust ?? 0)), one = trip(slot), two = `${timeOf(slot, m.now)}${slot.activity === 'sail' ? gust ? `, gusts ${speed(gust)}` : '' : /surf|swim/.test(slot.activity) ? `, ${slot.beach.name}` : ''}`, w = Math.max(wide(one, 33, 600), wide(two, 28));

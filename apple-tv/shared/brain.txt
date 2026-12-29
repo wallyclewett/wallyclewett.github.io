@@ -1126,7 +1126,7 @@
     const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b);
     return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v);
   }
-  var cloudy = (x, y) => 0.5 * noise(x, y) + 0.25 * noise(x * 2.1 + 9, y * 2.1) + 0.15 * noise(x * 4.3 + 3, y * 4.3 + 5) + 0.1 * noise(x * 8.7, y * 8.7 + 1);
+  var cloudy = (x, y) => 0.5 * noise(x, y) + 0.25 * noise(1.68 * x - 1.26 * y + 9, 1.26 * x + 1.68 * y) + 0.15 * noise(1.89 * x - 3.86 * y + 3, 3.86 * x + 1.89 * y + 5) + 0.1 * noise(7.82 * x + 3.81 * y, 7.82 * y - 3.81 * x + 1);
   var RANKED = Array.from({ length: 4e3 }, (_, i) => cloudy(i * 0.37 + 0.11, i * 0.713 % 40)).sort((a, b) => a - b);
   function orbs(t0, t1) {
     const out = [];
@@ -1635,8 +1635,8 @@
   var pinAt = ({ d, slot }, { x }) => Math.min(Math.max((x(Math.max(slot.from, d.start)) + x(slot.to)) / 2, 40), WIDE3 - 40);
   var pinBox = (v, c) => {
     if (!v.slot) return [];
-    const at = pinAt(v, c), y = c.y(HIGH) + 38;
-    return [[at - 41, y - 41, at + 41, y + 41]];
+    const at = pinAt(v, c), y = c.y(HIGH) + 38, box2 = [at - 41, y - 41, at + 41, y + 41];
+    return [box2, box2, box2];
   };
   var windSay = (v, c) => {
     const w = v.r.wind;
@@ -1644,11 +1644,11 @@
     const px = v.x(v.t), py = c.y(w.speed), g = v.r.gust, one = `${speed(w.speed)} knots`, two = g == null ? "" : `Gusts ${speed(g)}`, wd = Math.max(wide(one, 36, 600), wide(two, 28));
     const [disc] = pinBox(v, c), near = disc && disc[0] < px + 20 && disc[2] > px - 20 ? [disc[0] - 6, disc[2] + 6] : null;
     const beside = (up, cost) => [spot(px - 20, py - up, wd, 36, 1, { cost }), spot(px + 20, py - up, wd, 36, 0, { cost: cost + 1.2 }), ...near ? [spot(near[0], py - up, wd, 36, 1, { cost: cost + 0.6 }), spot(near[1], py - up, wd, 36, 0, { cost: cost + 1.8 })] : []];
-    return { py, one, two, spots: [...[54, 74, 100, 130, 160, 200].flatMap((up, i) => beside(up, i * 1.5)), ...[-48, -70, -100].flatMap((up, i) => beside(up, 9 + i))].map((q) => ({ ...q, box: [q.box[0], q.y - 30, q.box[2], q.y + (two ? 42 : 8)] })) };
+    return { py, one, two, spots: [...[54, 74, 100, 130, 160, 200, 45].flatMap((up, i) => beside(up, i * 1.5)), ...[-48, -70, -100, -125].flatMap((up, i) => beside(up, 9 + i))].map((q) => ({ ...q, box: [q.box[0], q.y - 30, q.box[2], q.y + (two ? 42 : 8)] })) };
   };
   var GRAPH = [4, ROOF - 14, WIDE3 - 4, BASE - 6];
   var windWords = (m2, v, c) => {
-    const { d, slot } = v, { x, y } = c, today = d.start === m2.t0, now3 = today && windSay({ ...v, t: m2.now, r: m2.live, best: false }, c), disc = pinBox(v, c), taken = [...c.walls, ...disc, ...disc, ...disc, ...today ? [[x(m2.now) - 14, ROOF - 26, x(m2.now) + 14, BASE]] : []];
+    const { d, slot } = v, { x, y } = c, today = d.start === m2.t0, now3 = today && windSay({ ...v, t: m2.now, r: m2.live, best: false }, c), disc = pinBox(v, c), taken = [...c.walls, ...disc, ...today ? [[x(m2.now) - 14, ROOF - 26, x(m2.now) + 14, BASE]] : []];
     const name = "Wind", long2 = wide(name, 29, 600), top2 = y(HIGH), items = [[spot(22, top2 + 40, long2, 29, 0), spot(WIDE3 - 22, top2 + 40, long2, 29, 1, { cost: 2 }), spot(22, BASE - 18, long2, 29, 0, { cost: 4 }), spot(WIDE3 - 22, BASE - 18, long2, 29, 1, { cost: 5 })]], plan2 = {};
     if (slot) {
       const gust = Math.max(0, ...slot.steps.map((q) => q.gust ?? 0)), one = trip(slot), two = `${timeOf(slot, m2.now)}${slot.activity === "sail" ? gust ? `, gusts ${speed(gust)}` : "" : /surf|swim/.test(slot.activity) ? `, ${slot.beach.name}` : ""}`, w = Math.max(wide(one, 33, 600), wide(two, 28));
@@ -1877,24 +1877,22 @@
   function wholeDay(m2, i) {
     const d = m2.days[i], plan2 = m2.plans[i].filter((p) => !p.none && !p.over).sort((a, b) => a.from - b.from), best = plan2.find((p) => p.pick), w = d.words, name = ["Today", "Tomorrow"][i];
     if (!best || w.max == null || d.peak?.speed == null) return null;
-    const { x, k } = backdrop(m2, d.start + 5 * HOUR2), at = plan2.map((p) => x((p.from + p.to) / 2)), EDGES = [LEFT3 + 100, LEFT3 + 1640];
+    const { x, k } = backdrop(m2, d.start + 5 * HOUR2), at = plan2.map((p) => x((p.from + p.to) / 2)), when = plan2.map((p) => timeOf(p, m2.now)), long2 = when.map((s2) => wide(s2, 27, 600) + 28);
     for (let n = 0; n < 60; n++) for (let j = 0; j < at.length; j++) {
       if (j) {
-        const push = (164 - at[j] + at[j - 1]) / 2;
+        const push = (Math.max(164, (long2[j] + long2[j - 1]) / 2 + 12) - at[j] + at[j - 1]) / 2;
         if (push > 0) {
           at[j - 1] -= push;
           at[j] += push;
         }
       }
-      at[j] = Math.min(Math.max(at[j], EDGES[0]), EDGES[1]);
+      const edge = Math.max(100, long2[j] / 2);
+      at[j] = Math.min(Math.max(at[j], LEFT3 + edge), LEFT3 + 1740 - edge);
     }
     return { id: name.toLowerCase(), day: name.toLowerCase(), w: W, h: H, k: [group(name, 0, 0, [
       k,
       words("name", LEFT3 + 56, TOP + 90, name, 60, { w: 600, shade: ["#021a2ecc", 2, 22] }),
-      plan2.map((p, j) => {
-        const when = timeOf(p, m2.now), long2 = wide(when, 27, 600) + 28;
-        return group(p.activity, at[j], TOP + 166, [box("plate", -long2 / 2, 53, long2, 40, 20, "#03182c99"), words("when", 0, 82.5, when, 27, { w: 600, a: 0.5 }), dot2("ring", 0, 0, 45, "#ffffff", { shade: ["#000a1666", 8, 22] }), dot2("disc", 0, 0, 41, TONE[p.rating.toLowerCase()]), act("act", p.activity, 0, 0, 82)]);
-      }),
+      plan2.map((p, j) => group(p.activity, at[j], TOP + 166, [box("plate", -long2[j] / 2, 53, long2[j], 40, 20, "#03182c99"), words("when", 0, 82.5, when[j], 27, { w: 600, a: 0.5 }), dot2("ring", 0, 0, 45, "#ffffff", { shade: ["#000a1666", 8, 22] }), dot2("disc", 0, 0, 41, TONE[p.rating.toLowerCase()]), act("act", p.activity, 0, 0, 82)])),
       foot([{ activity: best.activity, tone: best.rating.toLowerCase() }, [trip(best), `${timeOf(best, m2.now)}, ${place3(best)}`]], { knots: d.peak.speed, dir: d.peak.dir, say: `Strongest around ${at12(d.peak.t)}` }, [`Top of ${num(w.max)}°`, `${w.sky.split(". ")[1].replace(/\.$/, "")}`])
     ])] };
   }

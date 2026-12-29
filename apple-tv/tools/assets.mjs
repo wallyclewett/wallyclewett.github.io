@@ -36,7 +36,7 @@ const bytes = text => Buffer.from(text, 'base64');
 
 /* ---------- The moving activities ---------- */
 // Each is a film strip, folded into rows, that plays round and round. `loop` is where the movement meets itself best, in frames, and the join is blended.
-const LOOPS = { surf: 156, swim: 72, paddle: 75, sail: 251, bank: 180, pool: 180 }, FPS = 30, GAP = 4, BLEND = 12;
+const LOOPS = { surf: 156, swim: 72, paddle: 75, sail: 251, bank: 180, pool: 180, walk: 162 }, FPS = 30, GAP = 4, BLEND = 12;
 if (want('activities')) {
   const about = { fps: FPS, gap: GAP, loops: {} };
   for (const [name, frames] of Object.entries(LOOPS)) {

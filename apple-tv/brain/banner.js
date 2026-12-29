@@ -57,14 +57,14 @@ function rightNow(m) {
 // A whole day, with everything worth doing at its best time.
 function wholeDay(m, i) {
   const d = m.days[i], plan = m.plans[i].filter(p => !p.none && !p.over).sort((a, b) => a.from - b.from), best = plan.find(p => p.pick), w = d.words, name = ['Today', 'Tomorrow'][i]; if (!best || w.max == null || d.peak?.speed == null) return null;
-  const { x, k } = backdrop(m, d.start + 5 * HOUR), at = plan.map(p => x((p.from + p.to) / 2)), EDGES = [LEFT + 100, LEFT + 1640];
+  const { x, k } = backdrop(m, d.start + 5 * HOUR), at = plan.map(p => x((p.from + p.to) / 2)), when = plan.map(p => timeOf(p, m.now)), long = when.map(s => wide(s, 27, 600) + 28);
   for (let n = 0; n < 60; n++) for (let j = 0; j < at.length; j++) { // eases them apart
-    if (j) { const push = (164 - at[j] + at[j - 1]) / 2; if (push > 0) { at[j - 1] -= push; at[j] += push; } }
-    at[j] = Math.min(Math.max(at[j], EDGES[0]), EDGES[1]);
+    if (j) { const push = (Math.max(164, (long[j] + long[j - 1]) / 2 + 12) - at[j] + at[j - 1]) / 2; if (push > 0) { at[j - 1] -= push; at[j] += push; } }
+    const edge = Math.max(100, long[j] / 2); at[j] = Math.min(Math.max(at[j], LEFT + edge), LEFT + 1740 - edge);
   }
   return { id: name.toLowerCase(), day: name.toLowerCase(), w: W, h: H, k: [group(name, 0, 0, [
     k, words('name', LEFT + 56, TOP + 90, name, 60, { w: 600, shade: ['#021a2ecc', 2, 22] }),
-    plan.map((p, j) => { const when = timeOf(p, m.now), long = wide(when, 27, 600) + 28; return group(p.activity, at[j], TOP + 166, [box('plate', -long / 2, 53, long, 40, 20, '#03182c99'), words('when', 0, 82.5, when, 27, { w: 600, a: .5 }), dot('ring', 0, 0, 45, '#ffffff', { shade: ['#000a1666', 8, 22] }), dot('disc', 0, 0, 41, TONE[p.rating.toLowerCase()]), act('act', p.activity, 0, 0, 82)]); }),
+    plan.map((p, j) => group(p.activity, at[j], TOP + 166, [box('plate', -long[j] / 2, 53, long[j], 40, 20, '#03182c99'), words('when', 0, 82.5, when[j], 27, { w: 600, a: .5 }), dot('ring', 0, 0, 45, '#ffffff', { shade: ['#000a1666', 8, 22] }), dot('disc', 0, 0, 41, TONE[p.rating.toLowerCase()]), act('act', p.activity, 0, 0, 82)])),
     foot([{ activity: best.activity, tone: best.rating.toLowerCase() }, [trip(best), `${timeOf(best, m.now)}, ${place(best)}`]], { knots: d.peak.speed, dir: d.peak.dir, say: `Strongest around ${at12(d.peak.t)}` }, [`Top of ${num(w.max)}°`, `${w.sky.split('. ')[1].replace(/\.$/, '')}`]),
   ])] };
 }
