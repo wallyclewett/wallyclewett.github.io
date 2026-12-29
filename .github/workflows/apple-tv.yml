@@ -1,0 +1,28 @@
+# Builds the Apple TV app on one of GitHub's Macs and runs it on a simulated Apple TV.
+# It only runs for the working branch, and never touches the live page.
+name: Apple TV app
+on:
+  push:
+    branches: [claude/friendly-volta-ied9fv]
+    paths: [apple-tv/**, .github/workflows/apple-tv.yml]
+permissions:
+  contents: write # to bring the pictures and the build log back to this branch
+concurrency:
+  group: apple-tv
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: See what this Mac has
+        run: |
+          mkdir -p apple-tv/results
+          { sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; echo; ls -d /Applications/Xcode*; xcodebuild -version; echo; xcodebuild -showsdks | grep -i tv; echo; xcrun simctl list runtimes; echo; xcrun simctl list devices | grep -i -A4 tvos; echo; xcrun simctl list devicetypes | grep -i tv; echo; which xcodegen swiftlint; df -h / | tail -1; } > apple-tv/results/mac.txt 2>&1 || true
+          cat apple-tv/results/mac.txt
+      - name: Bring the results back
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add apple-tv/results && git commit -m 'Apple TV build results' && git push origin HEAD:${{ github.ref_name }}
