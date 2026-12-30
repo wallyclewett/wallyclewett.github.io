@@ -19,7 +19,7 @@ export function timesOn(d, at) {
 
 // A name can go beside its beach, a little higher or lower, or right above or below: off the pins, the other names and whatever is in `taken`.
 // `list` has a beach (`b`) with where it is (`x`, `y`), how many pins it has (`n`), what goes under its name (`say`) and how wide its words are (`long`).
-// A long name can have a shorter one too, for when there's no room (`b.brief`, and `slim` is how wide it is with what goes under it).
+// A long name can have a shorter one too, for when there's no room (`b.brief`): give `slim`, how wide that is with what goes under it, and it's used.
 // `first`, `last` and `low` are where names can start, end and finish, `disc` is a pin: its reach, the step to the next one and the gap to a name,
 // and `shifts` how far up or down a name can go beside its beach.
 export function arrange(list, { taken, first, last, low, disc: { reach, step, gap }, shifts = [0, -.85, .85] }) {
@@ -31,7 +31,7 @@ export function arrange(list, { taken, first, last, low, disc: { reach, step, ga
   }));
   const options = list.map(o => {
     const { b, n, say, x, y } = o, more = step * max(0, n - 1), near = (n ? gap : .8) + more, r = n ? reach : .45, deep = say ? .2 : .75;
-    return [[b.name, o.long, 0], ...b.brief ? [[b.brief, o.slim, 1.5]] : []].flatMap(([words, long, extra]) => {
+    return [[b.name, o.long, 0], ...o.slim ? [[b.brief, o.slim, 1.5]] : []].flatMap(([words, long, extra]) => {
       const choice = (side, tx, ty, a, cost, named = side) => { // `side` is where the pins go, `named` the name, `ty` its first line's foot, and `a` where `tx` falls along it
         const from = tx - long * a, name = [from, ty - .85, from + long, ty + (say ? 1.3 : .25)], pin = [min(x, x + side * more) - r, y - r, max(x, x + side * more) + r, y + r];
         const off = max(0, first - from) + max(0, from + long - last) + max(0, name[3] - low);

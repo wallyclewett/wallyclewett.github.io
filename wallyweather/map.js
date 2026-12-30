@@ -39,7 +39,7 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
     const key = [buttons.offsetWidth, ...list.flatMap(({ n, say }) => [n, say])].join('|'), [cx, cy] = rose.map(v => v / rem);
     if (kept.key === key) return kept.spots; // nothing has changed
     room = buttons.offsetWidth; // they grow once the clouds are on
-    const taken = [[cx - R, cy - R - .7, cx + R + .9, cy + 3.4], [cx - 3.4, cy + 3.4, cx + 3.4, cy + R + 1], [cx - 4.3, cy + R + 1, cx + 4.3, cy + R + 3.6], [(edge - room) / rem - 1.8, low - buttons.offsetHeight / rem - .4, W / rem, low], [0, 0, W / rem, over]];
+    const taken = [[cx - R, cy - R - .7, cx + R + .9, cy + 3.4], [cx - 3.4, cy + 3.4, cx + 3.4, cy + R + 1], [cx - 4.75, cy + R + 1, cx + 4.75, cy + R + 3.6], [(edge - room) / rem - 1.8, low - buttons.offsetHeight / rem - .4, W / rem, low], [0, 0, W / rem, over]];
     kept = { key, spots: arrange(list.map(o => ({ ...o, x: X(o.b.x) / rem, y: Y(o.b.y) / rem, long: max(long(o.b.name, 1.05, 600), long(o.say, .95, 500)), slim: o.b.brief && max(long(o.b.brief, 1.05, 600), long(o.say, .95, 500)) })), { taken, first: .6, last: edge / rem - .6, low, disc: { reach: 1.36, step: 2.3, gap: 1.6 } }) };
     return kept.spots;
   }
