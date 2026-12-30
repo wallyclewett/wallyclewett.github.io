@@ -19,8 +19,7 @@ final class Page: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
     let view = UIView(), web: WKWebView
     /// Hears everything the page tells the app, shows another website over the top, and says when the cover's off.
     var said: ([String: Any]) -> Void = { _ in }, leave: (UIViewController) -> Void = { _ in }, opened: () -> Void = {}
-    private(set) var isOpen = false { didSet { edge() } }
-    private var still = false { didSet { web.scrollView.isScrollEnabled = !still; edge() } } // the map fills the screen, so there's nothing to scroll
+    private(set) var isOpen = false { didSet { web.isOpaque = isOpen } } // see-through until it shows: iOS matches the bar to the page, even behind the cover, and a blank white one turned it pale
     private let cover = UIView(), sky = UIView(), spinner = UIActivityIndicatorView(style: .medium), trouble = Trouble(), monitor = NWPathMonitor()
     private var home = URL(string: "https://wallyclewett.github.io/wallyweather/")!, up = false, heard = false, pulled = false, clean = false, waiting: [() -> Void] = []
     private let knock = UIImpactFeedbackGenerator(style: .medium)
@@ -40,12 +39,12 @@ final class Page: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
         web.isInspectable = true
         #endif
         how.userContentController.add(Ear { [weak self] in self?.hear($0) }, name: "wally")
-        web.navigationDelegate = self; web.allowsLinkPreview = false; web.backgroundColor = .deep; web.underPageBackgroundColor = .deep
+        web.navigationDelegate = self; web.allowsLinkPreview = false; web.isOpaque = false; web.backgroundColor = .deep; web.underPageBackgroundColor = .deep
         let scroll = web.scrollView
         scroll.contentInsetAdjustmentBehavior = .never // the page keeps clear of the notch and the bar by itself
         sky.backgroundColor = .deep; sky.frame = CGRect(x: 0, y: -1000, width: 0, height: 1000); sky.autoresizingMask = .flexibleWidth; scroll.addSubview(sky) // what shows above the page when it's pulled down
         spinner.color = .white; spinner.hidesWhenStopped = false; spinner.alpha = 0
-        scroll.delegate = self; edge()
+        scroll.delegate = self
         cover.backgroundColor = .deep; trouble.isHidden = true; trouble.again = { [weak self] in self?.load() }
         for part in [web, spinner, cover, trouble] as [UIView] { view.addSubview(part) }
         for part in [web, cover, trouble] as [UIView] { part.frame = view.bounds; part.autoresizingMask = [.flexibleWidth, .flexibleHeight] }
@@ -76,7 +75,7 @@ final class Page: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
     /// The page can do as it's asked now. The cover stays on a moment longer: the page is ready just before iOS has drawn it and told it about the notch, so taking it off at once would show a blank sheet, then a jump.
     private func start() {
         guard !up else { return }
-        up = true; waiting.forEach { $0() }; waiting = []; settle()
+        up = true; note("The page is ready"); waiting.forEach { $0() }; waiting = []; settle()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.uncover() } // whatever happens
     }
     private func settle(_ tries: Int = 20) {
@@ -84,21 +83,28 @@ final class Page: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
             guard let self else { return }
             let known = answer as? [Double] ?? [], real = web.safeAreaInsets
             if tries > 0, known.count == 2, abs(known[0] - real.top) > 1 || abs(known[1] - real.left) > 1 { return DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { self.settle(tries - 1) } }
+            note("It knows the notch")
             let dot = WKSnapshotConfiguration(); dot.rect = CGRect(x: 0, y: 0, width: 1, height: 1)
             web.takeSnapshot(with: dot) { [weak self] _, _ in self?.uncover() } // iOS answers once it has drawn what's there
         }
     }
     private func uncover() {
         guard up, !isOpen else { return }
-        isOpen = true; opened(); UIView.animate(withDuration: 0.25) { self.cover.alpha = 0 }
+        isOpen = true; note("It shows"); opened(); UIView.animate(withDuration: 0.25) { self.cover.alpha = 0 }
     }
+    #if DEBUG
+    /// How long it takes to open: xcrun simctl launch --console booted io.github.wallyclewett.wallyweather
+    private let began = Date()
+    private func note(_ what: String) { print(what, String(format: "after %.2f s", Date().timeIntervalSince(began))) }
+    #else
+    private func note(_ what: String) {}
+    #endif
     private func dress(_ look: [String: Any]) {
         if let top = look["top"] as? [Double], top.count == 3 { sky.backgroundColor = UIColor(red: top[0] / 255, green: top[1] / 255, blue: top[2] / 255, alpha: 1) }
         if let bottom = (look["bottom"] as? String).flatMap(UIColor.init(css:)) { web.underPageBackgroundColor = bottom }
-        still = look["still"] as? Bool == true
+        let still = look["still"] as? Bool == true; web.scrollView.isScrollEnabled = !still // the map fills the screen, so there's nothing to scroll
+        if #available(iOS 26, *) { web.scrollView.bottomEdgeEffect.isHidden = still } // or iOS fades the foot of the map to the colour of the page
     }
-    /// iOS fades the foot of a scrolling page to its colour, and matches the bar to it. Neither suits the map, or a page that's yet to show.
-    private func edge() { if #available(iOS 26, *) { web.scrollView.bottomEdgeEffect.isHidden = still || !isOpen } }
 
     /* ---------- Pulling down to refresh ---------- */
     func scrollViewDidScroll(_ scroll: UIScrollView) {
