@@ -54,6 +54,7 @@ export async function refresh(changed, which = isDue) {
 }
 export const retry = changed => refresh(changed, (s, k) => s.error || isDue(s, k)); // as soon as the internet is back
 export const essentials = () => refresh(() => {}, (s, k) => !/cape|radar/.test(k) && isDue(s, k)); // for the home screen, where there's little memory
+export const lookout = () => refresh(() => {}, (s, k) => k === 'cape' && isDue(s, k)); // Cape Moreton on its own
 
 // One short line when something is wrong, and nothing when all is well. A single failed try isn't news while there's still something to show.
 // The airport's month can go without for days, and nobody misses Cape Moreton or the radar until they look.

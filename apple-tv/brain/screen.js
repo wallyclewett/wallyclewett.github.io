@@ -8,6 +8,7 @@ import { weatherIcon, skyName, horizonIcon, moonFace } from '../../wallyweather/
 import { orbs } from '../../wallyweather/sky.js';
 import { HOUR, DAY, at12, clock, fullDate, span, compass, num, speed, midnight, weekday } from '../../wallyweather/format.js';
 import { group, box, dot, line, act, words, wide, fit, icon, curve, faint } from './scene.js';
+import { over, least, spot, settle, trace, across, walls } from './graph.js';
 import { look, onNow, timeOf, southerly, place, cap, saying } from './look.js';
 import { sea, rose, beaches, pin, TONE } from './map.js';
 import * as likes from './likes.js';
@@ -17,13 +18,6 @@ const INK = '#ffffff', SOFT = '#a9c3d2', PALE = '#cfe4ef', GO = '#35d3a0', DARK 
 const LEFT = 736, WIDE = 1104, TALL = 1080, HALO = [faint('#041e34', .82), 7];
 const [LOW, HIGH] = [SAIL_RANGE[0] - .5, SAIL_RANGE[1] + .5]; // the wind you like, as it rounds
 export const UV = { low: ['#2e8534', '#ffffff'], mid: ['#f5c400', '#2f2500'], high: ['#f7821b', '#331700'], very: ['#dc2f38', '#ffffff'], extreme: ['#8f45c9', '#ffffff'] };
-
-// Finds words the spot that hides the least. Boxes are [left, top, right, bottom].
-const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-const least = (list, taken, room = [0, -Infinity, WIDE, Infinity], touch = 0) => list.map((c, i) => { const [l, t, r, b] = c.box; return { ...c, cost: (c.cost ?? 0) + i * .01 + taken.reduce((s, q) => { const o = over(c.box, q); return o ? s + touch + o / 30 : s; }, 0) + 50 * (Math.max(0, room[0] - l) + Math.max(0, r - room[2]) + Math.max(0, room[1] - t) + Math.max(0, b - room[3])) }; }).reduce((a, b) => b.cost < a.cost ? b : a);
-const spot = (x, y, w, z, a, more) => ({ x, y, a, box: [x - w * a, y - .78 * z, x + w * (1 - a), y + .22 * z], ...more });
-// Finds several their spots: each takes its best in turn, three times over, so the first can make room for the last.
-const settle = (items, taken, room, touch) => { const at = []; for (let n = 0; n < 3; n++) items.forEach((spots, i) => { at[i] = least(spots, [...taken, ...at.filter((_, j) => j !== i).map(q => q.box)], room, touch); }); return at; };
 
 /* ---------- Top left: the time ---------- */
 const timePart = (m, v) => group('time', 80, 0, [
@@ -92,19 +86,11 @@ const cardsPart = (m, v) => group('cards', 0, 0, v.acts.map((k, i) => {
 const FLOOR = 804, MARKS = [3, 6, 9, 12, 15, 18, 21];
 let NUMBERS, ROOF, BASE, CREST; // the wind's numbers, the top and foot of its graph, and the top of the waves'. With fewer cards there's more room, and most of it goes to the wind
 const settleIn = cards => { NUMBERS = cards > 3 ? 462 : cards ? 350 : 250; ROOF = NUMBERS + 22; BASE = cards > 3 ? 678 : cards ? 650 : 624; CREST = BASE + 52; };
-// A day's line: measured by `list` up to now, then the forecast. `value` finds either, and `live` is right now's. If the last reading is older than `late` seconds, the forecast fills in.
-function trace(m, d, list, value, live, late) {
-  const a = d.start, today = a === m.t0, said = m.f.hours.filter(h => h.t >= a - HOUR && h.t <= a + DAY + HOUR).map(h => [h.t, value(h)]).filter(q => q[1] != null); if (!today) return { seen: [], next: said };
-  const seen = (list ?? []).filter(o => o.t >= a - 1800 && o.t <= m.now).map(o => [o.t, value(o)]), here = live == null ? [] : [[m.now, live]], last = seen.at(-1)?.[0] ?? -Infinity, fresh = m.now - last < late;
-  return { seen, here, fresh, next: [...(fresh ? [] : [...seen.slice(-1), ...said.filter(h => h[0] > last + 600 && h[0] < m.now - 600)]), ...here, ...said.filter(h => h[0] > m.now + 600)] };
-}
-function windLine(m, d) { const l = trace(m, d, m.airport, h => h.speed, m.live.wind?.speed, 1.6 * HOUR); return { ...l, seen: l.fresh ? [...l.seen, ...l.here] : l.seen }; }
-const across = p => px => { const i = p.findIndex(q => q[0] >= px), [a, b] = [p[i - 1], p[i]]; return !b ? p.at(-1)?.[1] ?? BASE : !a ? b[1] : a[1] + (b[1] - a[1]) * (px - a[0]) / (b[0] - a[0] || 1); }; // how high a line is at `px`
-const walls = (at, near = 6) => Array.from({ length: WIDE / 8 }, (_, i) => { const [p, q] = [at(i * 8), at(i * 8 + 8)]; return [i * 8, Math.min(p, q) - near, i * 8 + 8, Math.max(p, q) + near]; }); // where a line runs, for words to keep off
+function windLine(m, d) { const l = trace(m, [d.start, d.start + DAY], m.airport, h => h.speed, m.live.wind?.speed, 1.6 * HOUR); return { ...l, seen: l.fresh ? [...l.seen, ...l.here] : l.seen }; }
 export function windShape(m, d) {
   const l = windLine(m, d), out = d.start === m.t0 ? (m.cape ?? []).filter(o => o.t >= d.start - HOUR && o.t <= m.now) : [], most = Math.max(0, ...[...l.seen, ...l.next].map(q => q[1]), ...out.map(o => o.speed)), roof = Math.max(20, 5 * Math.ceil((most + .8) / 5));
   const x = t => (t - d.start) / DAY * WIDE, y = v => BASE - v / roof * (BASE - ROOF), P = list => list.filter(q => q[0] <= d.start + DAY + HOUR).map(([t, v]) => [x(t), y(v)]), seen = P(l.seen), next = P(l.next), all = !seen.length ? next : next.length ? [...seen, ...next.slice(1)] : seen;
-  const cape = out.map((o, i) => ({ ...o, x: x(o.t), y: y(o.speed), arrow: o.dir != null && (out.length - 1 - i) % 2 === 0 })), last = cape.at(-1)?.x; return { x, y, roof, seen, next, all, walls: walls(across(all)), cape, veil: cape.length > 1 ? [...walls(across(cape.map(o => [o.x, o.y])), 2).filter(q => q[0] < last), ...cape.filter(o => o.arrow).map(o => [o.x - 11, o.y - 11, o.x + 11, o.y + 11])] : [] };
+  const cape = out.map((o, i) => ({ ...o, x: x(o.t), y: y(o.speed), arrow: o.dir != null && (out.length - 1 - i) % 2 === 0 })), last = cape.at(-1)?.x; return { x, y, roof, seen, next, all, walls: walls(across(all, BASE), WIDE), cape, veil: cape.length > 1 ? [...walls(across(cape.map(o => [o.x, o.y]), BASE), WIDE, 2).filter(q => q[0] < last), ...cape.filter(o => o.arrow).map(o => [o.x - 11, o.y - 11, o.x + 11, o.y + 11])] : [] };
 }
 const windPart = (m, v, c) => {
   const { d, slot } = v, { x, y, roof, seen, next, all, cape } = c, stop = q => +(q / roof).toFixed(4), today = d.start === m.t0, out = [], inside = q => q >= LOW && q <= HIGH;
@@ -172,9 +158,9 @@ const labels = (id, y, list, boxes) => group(id, LEFT, y, list.map(l => group(l.
 
 /* ---------- The waves ---------- */
 export function waveShape(m, d) { // the usual height, measured by the buoy until its last reading
-  const l = trace(m, d, m.buoy, h => h.wave ?? h.h, m.live.wave?.h, 3 * HOUR), most = Math.max(0, ...[...l.seen, ...l.next].map(q => q[1])), tall = Math.max(1.1, most * 1.14);
+  const l = trace(m, [d.start, d.start + DAY], m.buoy, h => h.wave ?? h.h, m.live.wave?.h, 3 * HOUR), most = Math.max(0, ...[...l.seen, ...l.next].map(q => q[1])), tall = Math.max(1.1, most * 1.14);
   const x = t => (t - d.start) / DAY * WIDE, y = v => FLOOR - v / tall * (FLOOR - CREST), P = list => list.filter(q => q[0] <= d.start + DAY + HOUR).map(([t, v]) => [x(t), y(v)]), seen = P(l.seen), next = P(l.fresh ? [l.seen.at(-1), ...l.next] : l.next);
-  const all = seen.length ? [...seen, ...next.slice(1)] : next; return { x, y, seen, next, all, walls: all.length ? walls(across(all)) : [] };
+  const all = seen.length ? [...seen, ...next.slice(1)] : next; return { x, y, seen, next, all, walls: all.length ? walls(across(all, BASE), WIDE) : [] };
 }
 const wavePart = (m, v, c) => {
   const { d, slot } = v, { x, seen, next, all } = c, out = [];
@@ -216,7 +202,7 @@ const SKY = 848, DEEP = 172, HORIZON = 84, arcY = h => HORIZON - Math.sin(Math.m
 export function tideShape(m, d) {
   const x = t => (t - d.start) / DAY * WIDE; if (!m.tide) return { x, y: () => 100, shown: [], walls: [] };
   const turns = m.tide.turns.filter(e => e.t > d.start - 7 * HOUR && e.t < d.start + DAY + 7 * HOUR), hi = Math.max(1.5, ...turns.map(e => e.h)), lo = Math.min(0, ...turns.map(e => e.h)), y = t => 122 - (m.tide.level(t) - lo) / (hi - lo) * 62;
-  return { x, y, shown: turns.filter(e => e.t > d.start + HOUR && e.t < d.start + DAY - HOUR), walls: walls(px => y(d.start + px / WIDE * DAY)) };
+  return { x, y, shown: turns.filter(e => e.t > d.start + HOUR && e.t < d.start + DAY - HOUR), walls: walls(px => y(d.start + px / WIDE * DAY), WIDE) };
 }
 const moons = d => orbs(d.start, d.start + DAY).filter(o => o.kind === 'moon').map(o => ({ ...o, x: Math.min(Math.max((o.t - d.start) / DAY * WIDE, 30), WIDE - 30) }));
 const skyPart = (m, v, c) => {

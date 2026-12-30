@@ -20,7 +20,7 @@ export function wide(s, z, w = 500, face = '') { // how wide words are, in point
   return widths.get(key) * z;
 }
 // Shrinks words a little, or sets them narrower, to fit. 23 points is the smallest that reads from the couch.
-export const fit = (s, room, z, w = 500) => { const now = wide(s, z, w); if (now <= room) return { z }; const small = Math.max(23, z * room / now); return wide(s, small, w) <= room + .01 ? { z: small } : { z: small, face: 'semi', track: Math.min(0, (room - wide(s, small, w, 'semi')) / s.length / small) }; };
+export const fit = (s, room, z, w = 500, least = 23) => { const now = wide(s, z, w); if (now <= room) return { z }; const small = Math.max(Math.min(least, z), z * room / now); return wide(s, small, w) <= room + .01 ? { z: small } : { z: small, face: 'semi', track: Math.min(0, (room - wide(s, small, w, 'semi')) / s.length / small) }; };
 export const faint = (colour, o) => colour + Math.round(o * 255).toString(16).padStart(2, '0');
 
 /* ---------- Paths, as straight lines and curves from fixed points ---------- */
@@ -89,11 +89,11 @@ const MOVES = {
   'i-sunup': { d: 10, ease: 2, y: [[0, 21], [.32, 0], [1, 0]], o: [[0, 1], [.97, 1], [1, 0]] },
   'i-sundown': { d: 10, late: -5, ease: 1, y: [[0, -14], [.04, -14], [.45, 0], [.9, 0], [1, 11]], o: [[0, 0], [.04, 1], [1, 1]] },
 };
-const paint = v => !v || v === 'none' ? undefined : v.replace(/var\(--([\w-]+)\)/, (_, k) => INK[k] ?? '#ffffff');
+const paint = (v, dyes) => !v || v === 'none' ? undefined : v.replace(/var\(--([\w-]+)\)/, (_, k) => dyes[k] ?? '#ffffff');
 const middle = d => { const v = d.match(/-?[\d.]+/g).map(Number), [x, y] = [0, 1].map(k => v.filter((_, i) => i % 2 === k)); return [x, y].map(l => tidy((Math.min(...l) + Math.max(...l)) / 2)); };
 const long = c => /^#...$/.test(c ?? '') ? `#${[...c.slice(1)].map(v => v + v).join('')}` : c;
-// `size` is how big its 48 by 48 square should be, with the corner at x, y.
-export function icon(id, svg, x, y, size) {
+// `size` is how big its 48 by 48 square should be, with the corner at x, y. `dyes` has other colours for it.
+export function icon(id, svg, x, y, size, dyes = INK) {
   const top = { k: [], ink: {} }, stack = [top], clips = {}; let n = 0, clip = null;
   for (const [, end, tag, rest] of svg.matchAll(/<(\/?)(\w+)([^>]*?)\/?>/g)) {
     const self = /\/>$/.test(`<${tag}${rest}/>`) && svg.includes(`<${tag}${rest}/>`), a = Object.fromEntries([...rest.matchAll(/([\w-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]));
@@ -109,7 +109,7 @@ export function icon(id, svg, x, y, size) {
       continue;
     }
     const d = tag === 'path' ? a.d : tag === 'circle' ? (([cx, cy, r]) => `M${cx - r} ${cy}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0z`)([+(a.cx ?? 0), +(a.cy ?? 0), +a.r]) : null; if (!d) continue;
-    const [f, c] = [paint(ink.fill ?? (ink.stroke ? 'none' : '#000000')), paint(ink.stroke)].map(long), shape = line(name, d, { ...(f && { f }), ...(c && { c, w: +(ink['stroke-width'] ?? 1) }), ...(a.opacity && { o: +a.opacity }) });
+    const [f, c] = [ink.fill ?? (ink.stroke ? 'none' : '#000000'), ink.stroke].map(v => long(paint(v, dyes))), shape = line(name, d, { ...(f && { f }), ...(c && { c, w: +(ink['stroke-width'] ?? 1) }), ...(a.opacity && { o: +a.opacity }) });
     here.k.push(turn || grow || +dx || +dy || move ? group(`${name}g`, +dx, +dy, [shape], { ...more, ...(move && { move: { ...move, at: middle(shape.d) } }) }) : shape);
   }
   return group(id, x, y, top.k, { s: tidy(size / 48), clip: [0, 0, 48, 48, 0] });

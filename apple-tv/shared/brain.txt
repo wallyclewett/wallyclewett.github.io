@@ -922,10 +922,10 @@
     }
     return widths.get(key) * z;
   }
-  var fit2 = (s2, room, z, w = 500) => {
+  var fit2 = (s2, room, z, w = 500, least2 = 23) => {
     const now3 = wide(s2, z, w);
     if (now3 <= room) return { z };
-    const small2 = Math.max(23, z * room / now3);
+    const small2 = Math.max(Math.min(least2, z), z * room / now3);
     return wide(s2, small2, w) <= room + 0.01 ? { z: small2 } : { z: small2, face: "semi", track: Math.min(0, (room - wide(s2, small2, w, "semi")) / s2.length / small2) };
   };
   var faint = (colour, o) => colour + Math.round(o * 255).toString(16).padStart(2, "0");
@@ -1031,13 +1031,13 @@
     "i-sunup": { d: 10, ease: 2, y: [[0, 21], [0.32, 0], [1, 0]], o: [[0, 1], [0.97, 1], [1, 0]] },
     "i-sundown": { d: 10, late: -5, ease: 1, y: [[0, -14], [0.04, -14], [0.45, 0], [0.9, 0], [1, 11]], o: [[0, 0], [0.04, 1], [1, 1]] }
   };
-  var paint = (v) => !v || v === "none" ? void 0 : v.replace(/var\(--([\w-]+)\)/, (_, k) => INK[k] ?? "#ffffff");
+  var paint = (v, dyes) => !v || v === "none" ? void 0 : v.replace(/var\(--([\w-]+)\)/, (_, k) => dyes[k] ?? "#ffffff");
   var middle = (d) => {
     const v = d.match(/-?[\d.]+/g).map(Number), [x, y] = [0, 1].map((k) => v.filter((_, i) => i % 2 === k));
     return [x, y].map((l) => tidy2((Math.min(...l) + Math.max(...l)) / 2));
   };
   var long = (c) => /^#...$/.test(c ?? "") ? `#${[...c.slice(1)].map((v) => v + v).join("")}` : c;
-  function icon(id, svg, x, y, size) {
+  function icon(id, svg, x, y, size, dyes = INK) {
     const top2 = { k: [], ink: {} }, stack = [top2], clips = {};
     let n = 0, clip = null;
     for (const [, end, tag, rest] of svg.matchAll(/<(\/?)(\w+)([^>]*?)\/?>/g)) {
@@ -1065,7 +1065,7 @@
       }
       const d = tag === "path" ? a.d : tag === "circle" ? (([cx, cy, r]) => `M${cx - r} ${cy}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0z`)([+(a.cx ?? 0), +(a.cy ?? 0), +a.r]) : null;
       if (!d) continue;
-      const [f, c] = [paint(ink.fill ?? (ink.stroke ? "none" : "#000000")), paint(ink.stroke)].map(long), shape = line(name, d, { ...f && { f }, ...c && { c, w: +(ink["stroke-width"] ?? 1) }, ...a.opacity && { o: +a.opacity } });
+      const [f, c] = [ink.fill ?? (ink.stroke ? "none" : "#000000"), ink.stroke].map((v) => long(paint(v, dyes))), shape = line(name, d, { ...f && { f }, ...c && { c, w: +(ink["stroke-width"] ?? 1) }, ...a.opacity && { o: +a.opacity } });
       here.k.push(turn3 || grow || +dx || +dy || move ? group(`${name}g`, +dx, +dy, [shape], { ...more, ...move && { move: { ...move, at: middle(shape.d) } } }) : shape);
     }
     return group(id, x, y, top2.k, { s: tidy2(size / 48), clip: [0, 0, 48, 48, 0] });
@@ -2049,6 +2049,38 @@
     return out;
   }
 
+  // apple-tv/brain/graph.js
+  var over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  var spot = (x, y, w, z, a, more) => ({ x, y, a, box: [x - w * a, y - 0.78 * z, x + w * (1 - a), y + 0.22 * z], ...more });
+  var least = (list, taken, room, touch = 0) => list.map((c, i) => {
+    const [l, t2, r, b] = c.box;
+    return { ...c, cost: (c.cost ?? 0) + i * 0.01 + taken.reduce((s2, q) => {
+      const o = over(c.box, q);
+      return o ? s2 + touch + o / 30 : s2;
+    }, 0) + 50 * (Math.max(0, room[0] - l) + Math.max(0, r - room[2]) + Math.max(0, room[1] - t2) + Math.max(0, b - room[3])) };
+  }).reduce((a, b) => b.cost < a.cost ? b : a);
+  var settle2 = (items, taken, room, touch) => {
+    const at = [];
+    for (let n = 0; n < 3; n++) items.forEach((spots4, i) => {
+      at[i] = least(spots4, [...taken, ...at.filter((_, j) => j !== i).map((q) => q.box)], room, touch);
+    });
+    return at;
+  };
+  function trace(m2, [a, b], list, value, live, late) {
+    const said = m2.f.hours.filter((h) => h.t >= a - HOUR2 && h.t <= b + HOUR2).map((h) => [h.t, value(h)]).filter((q) => q[1] != null);
+    if (m2.now < a) return { seen: [], next: said };
+    const seen = (list ?? []).filter((o) => o.t >= a - 1800 && o.t <= m2.now).map((o) => [o.t, value(o)]), here = live == null ? [] : [[m2.now, live]], last3 = seen.at(-1)?.[0] ?? -Infinity, fresh2 = m2.now - last3 < late;
+    return { seen, here, fresh: fresh2, next: [...fresh2 ? [] : [...seen.slice(-1), ...said.filter((h) => h[0] > last3 + 600 && h[0] < m2.now - 600)], ...here, ...said.filter((h) => h[0] > m2.now + 600)] };
+  }
+  var across = (p, foot2) => (px) => {
+    const i = p.findIndex((q) => q[0] >= px), [a, b] = [p[i - 1], p[i]];
+    return !b ? p.at(-1)?.[1] ?? foot2 : !a ? b[1] : a[1] + (b[1] - a[1]) * (px - a[0]) / (b[0] - a[0] || 1);
+  };
+  var walls = (at, wide2, near = 6) => Array.from({ length: wide2 / 8 }, (_, i) => {
+    const [p, q] = [at(i * 8), at(i * 8 + 8)];
+    return [i * 8, Math.min(p, q) - near, i * 8 + 8, Math.max(p, q) + near];
+  });
+
   // apple-tv/brain/map.js
   var PHOTO = [-3600, -8700, 5e3, 5300];
   var WATER2 = [-2700, -9e3, 4500, 7400];
@@ -2227,22 +2259,6 @@
   var HALO2 = [faint("#041e34", 0.82), 7];
   var [LOW3, HIGH] = [SAIL_RANGE[0] - 0.5, SAIL_RANGE[1] + 0.5];
   var UV2 = { low: ["#2e8534", "#ffffff"], mid: ["#f5c400", "#2f2500"], high: ["#f7821b", "#331700"], very: ["#dc2f38", "#ffffff"], extreme: ["#8f45c9", "#ffffff"] };
-  var over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-  var least = (list, taken, room = [0, -Infinity, WIDE6, Infinity], touch = 0) => list.map((c, i) => {
-    const [l, t2, r, b] = c.box;
-    return { ...c, cost: (c.cost ?? 0) + i * 0.01 + taken.reduce((s2, q) => {
-      const o = over(c.box, q);
-      return o ? s2 + touch + o / 30 : s2;
-    }, 0) + 50 * (Math.max(0, room[0] - l) + Math.max(0, r - room[2]) + Math.max(0, room[1] - t2) + Math.max(0, b - room[3])) };
-  }).reduce((a, b) => b.cost < a.cost ? b : a);
-  var spot = (x, y, w, z, a, more) => ({ x, y, a, box: [x - w * a, y - 0.78 * z, x + w * (1 - a), y + 0.22 * z], ...more });
-  var settle2 = (items, taken, room, touch) => {
-    const at = [];
-    for (let n = 0; n < 3; n++) items.forEach((spots4, i) => {
-      at[i] = least(spots4, [...taken, ...at.filter((_, j) => j !== i).map((q) => q.box)], room, touch);
-    });
-    return at;
-  };
   var timePart = (m2, v) => group("time", 80, 0, [
     words("clock", 0, 144.4, v.live ? clock(v.t) : at12(v.t), 104, { w: 600, face: "semi", track: -0.02 }),
     words("date", 0, 194.4, v.live ? fullDate(v.t) : `${midnight(v.t) === m2.t0 ? "Today" : "Tomorrow"}, ${v.t < m2.now ? "earlier" : "forecast"}`, 32)
@@ -2343,29 +2359,15 @@
     BASE = cards > 3 ? 678 : cards ? 650 : 624;
     CREST = BASE + 52;
   };
-  function trace(m2, d, list, value, live, late) {
-    const a = d.start, today = a === m2.t0, said = m2.f.hours.filter((h) => h.t >= a - HOUR2 && h.t <= a + DAY2 + HOUR2).map((h) => [h.t, value(h)]).filter((q) => q[1] != null);
-    if (!today) return { seen: [], next: said };
-    const seen = (list ?? []).filter((o) => o.t >= a - 1800 && o.t <= m2.now).map((o) => [o.t, value(o)]), here = live == null ? [] : [[m2.now, live]], last3 = seen.at(-1)?.[0] ?? -Infinity, fresh2 = m2.now - last3 < late;
-    return { seen, here, fresh: fresh2, next: [...fresh2 ? [] : [...seen.slice(-1), ...said.filter((h) => h[0] > last3 + 600 && h[0] < m2.now - 600)], ...here, ...said.filter((h) => h[0] > m2.now + 600)] };
-  }
   function windLine(m2, d) {
-    const l = trace(m2, d, m2.airport, (h) => h.speed, m2.live.wind?.speed, 1.6 * HOUR2);
+    const l = trace(m2, [d.start, d.start + DAY2], m2.airport, (h) => h.speed, m2.live.wind?.speed, 1.6 * HOUR2);
     return { ...l, seen: l.fresh ? [...l.seen, ...l.here] : l.seen };
   }
-  var across = (p) => (px) => {
-    const i = p.findIndex((q) => q[0] >= px), [a, b] = [p[i - 1], p[i]];
-    return !b ? p.at(-1)?.[1] ?? BASE : !a ? b[1] : a[1] + (b[1] - a[1]) * (px - a[0]) / (b[0] - a[0] || 1);
-  };
-  var walls = (at, near = 6) => Array.from({ length: WIDE6 / 8 }, (_, i) => {
-    const [p, q] = [at(i * 8), at(i * 8 + 8)];
-    return [i * 8, Math.min(p, q) - near, i * 8 + 8, Math.max(p, q) + near];
-  });
   function windShape(m2, d) {
     const l = windLine(m2, d), out = d.start === m2.t0 ? (m2.cape ?? []).filter((o) => o.t >= d.start - HOUR2 && o.t <= m2.now) : [], most = Math.max(0, ...[...l.seen, ...l.next].map((q) => q[1]), ...out.map((o) => o.speed)), roof = Math.max(20, 5 * Math.ceil((most + 0.8) / 5));
     const x = (t2) => (t2 - d.start) / DAY2 * WIDE6, y = (v) => BASE - v / roof * (BASE - ROOF), P = (list) => list.filter((q) => q[0] <= d.start + DAY2 + HOUR2).map(([t2, v]) => [x(t2), y(v)]), seen = P(l.seen), next2 = P(l.next), all = !seen.length ? next2 : next2.length ? [...seen, ...next2.slice(1)] : seen;
     const cape = out.map((o, i) => ({ ...o, x: x(o.t), y: y(o.speed), arrow: o.dir != null && (out.length - 1 - i) % 2 === 0 })), last3 = cape.at(-1)?.x;
-    return { x, y, roof, seen, next: next2, all, walls: walls(across(all)), cape, veil: cape.length > 1 ? [...walls(across(cape.map((o) => [o.x, o.y])), 2).filter((q) => q[0] < last3), ...cape.filter((o) => o.arrow).map((o) => [o.x - 11, o.y - 11, o.x + 11, o.y + 11])] : [] };
+    return { x, y, roof, seen, next: next2, all, walls: walls(across(all, BASE), WIDE6), cape, veil: cape.length > 1 ? [...walls(across(cape.map((o) => [o.x, o.y]), BASE), WIDE6, 2).filter((q) => q[0] < last3), ...cape.filter((o) => o.arrow).map((o) => [o.x - 11, o.y - 11, o.x + 11, o.y + 11])] : [] };
   }
   var windPart = (m2, v, c) => {
     const { d, slot } = v, { x, y, roof, seen, next: next2, all, cape } = c, stop = (q) => +(q / roof).toFixed(4), today = d.start === m2.t0, out = [], inside = (q) => q >= LOW3 && q <= HIGH;
@@ -2456,10 +2458,10 @@
   };
   var labels = (id, y, list, boxes) => group(id, LEFT4, y, list.map((l) => group(l.id, 0, 0, l.k, { o: boxes.some((b) => over(l.box, b) > 2) ? 0 : 1 })));
   function waveShape(m2, d) {
-    const l = trace(m2, d, m2.buoy, (h) => h.wave ?? h.h, m2.live.wave?.h, 3 * HOUR2), most = Math.max(0, ...[...l.seen, ...l.next].map((q) => q[1])), tall = Math.max(1.1, most * 1.14);
+    const l = trace(m2, [d.start, d.start + DAY2], m2.buoy, (h) => h.wave ?? h.h, m2.live.wave?.h, 3 * HOUR2), most = Math.max(0, ...[...l.seen, ...l.next].map((q) => q[1])), tall = Math.max(1.1, most * 1.14);
     const x = (t2) => (t2 - d.start) / DAY2 * WIDE6, y = (v) => FLOOR - v / tall * (FLOOR - CREST), P = (list) => list.filter((q) => q[0] <= d.start + DAY2 + HOUR2).map(([t2, v]) => [x(t2), y(v)]), seen = P(l.seen), next2 = P(l.fresh ? [l.seen.at(-1), ...l.next] : l.next);
     const all = seen.length ? [...seen, ...next2.slice(1)] : next2;
-    return { x, y, seen, next: next2, all, walls: all.length ? walls(across(all)) : [] };
+    return { x, y, seen, next: next2, all, walls: all.length ? walls(across(all, BASE), WIDE6) : [] };
   }
   var wavePart = (m2, v, c) => {
     const { d, slot } = v, { x, seen, next: next2, all } = c, out = [];
@@ -2509,7 +2511,7 @@
     const x = (t2) => (t2 - d.start) / DAY2 * WIDE6;
     if (!m2.tide) return { x, y: () => 100, shown: [], walls: [] };
     const turns2 = m2.tide.turns.filter((e) => e.t > d.start - 7 * HOUR2 && e.t < d.start + DAY2 + 7 * HOUR2), hi = Math.max(1.5, ...turns2.map((e) => e.h)), lo = Math.min(0, ...turns2.map((e) => e.h)), y = (t2) => 122 - (m2.tide.level(t2) - lo) / (hi - lo) * 62;
-    return { x, y, shown: turns2.filter((e) => e.t > d.start + HOUR2 && e.t < d.start + DAY2 - HOUR2), walls: walls((px) => y(d.start + px / WIDE6 * DAY2)) };
+    return { x, y, shown: turns2.filter((e) => e.t > d.start + HOUR2 && e.t < d.start + DAY2 - HOUR2), walls: walls((px) => y(d.start + px / WIDE6 * DAY2), WIDE6) };
   }
   var moons = (d) => orbs(d.start, d.start + DAY2).filter((o) => o.kind === "moon").map((o) => ({ ...o, x: Math.min(Math.max((o.t - d.start) / DAY2 * WIDE6, 30), WIDE6 - 30) }));
   var skyPart = (m2, v, c) => {

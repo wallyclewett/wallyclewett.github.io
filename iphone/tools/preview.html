@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-AU">
+<meta charset="utf-8">
+<title>Wally Weather for iPhone: preview</title>
+<base href="../../wallyweather/">
+<!-- The iPhone's widgets in a browser, drawn from the same instructions as the app. Serve the repository's root and open /iphone/tools/preview.html
+     ?look=light, dark or glass (one colour) for the Home Screen. Add &at=2026-12-29T11:05 for another time, &off=["sail"] to start with something
+     switched off, &unit=kmh for kilometres an hour, or &later=3 for the picture each widget has ready for later on. -->
+<link rel="stylesheet" href="style.css">
+<style>
+  :root { font-size: 16px !important; }
+  body { display: flex !important; justify-content: center; gap: 60px; width: 1500px; height: auto !important; margin: 0; padding: 60px 0; box-sizing: border-box; background: linear-gradient(#eef4f6, #dde8ed); overflow: auto !important; }
+  .phone { position: relative; width: 417px; height: 876px; padding: 12px; box-sizing: border-box; border-radius: 68px; background: #0b0f13; box-shadow: inset 0 0 0 2px #5b6770, inset 0 0 0 4px #14191e, 0 30px 60px -18px rgba(8, 34, 51, .42), 0 6px 16px rgba(8, 34, 51, .16); }
+  .screen { position: relative; width: 393px; height: 852px; border-radius: 56px; overflow: hidden; background: #06304f; color: #fff; }
+  .screen > img.wall { position: absolute; width: 1500px; left: -900px; top: -1500px; filter: brightness(.72) saturate(1.15); } .screen.lock > img.wall { left: -980px; top: -2050px; } .dark .screen > img.wall { filter: brightness(.42) saturate(1.1); }
+  .screen::before { content: ""; position: absolute; inset: 0 0 auto; height: 260px; background: linear-gradient(rgba(3, 26, 45, .62), rgba(3, 26, 45, 0)); z-index: 1; }
+  .island { position: absolute; left: 134px; top: 11px; width: 125px; height: 36px; border-radius: 18px; background: #000; z-index: 5; }
+  .time { position: absolute; left: 51px; top: 22px; font: 600 17px/1 Barlow, sans-serif; z-index: 3; }
+  .at { position: absolute; z-index: 2; } .at > svg { display: block; border-radius: 26px; overflow: hidden; } .at::after { content: "Wally Weather"; position: absolute; left: 0; right: 0; top: 100%; margin-top: 5px; text-align: center; font: 500 12px/1.2 Barlow, sans-serif; color: #fff; }
+  .glass .screen:not(.lock) .at > svg { background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); backdrop-filter: blur(18px) brightness(.75); } .lock .at::after { content: none; } .lock .at > svg { border-radius: 0; overflow: visible; }
+  .inline, .hour { position: absolute; left: 0; right: 0; text-align: center; z-index: 2; } .inline { top: 80px; font: 600 18px/1 Barlow, sans-serif; } .hour { top: 100px; font: 600 98px/1 "Barlow Semi", sans-serif; letter-spacing: -.02em; }
+  svg text { white-space: pre; stroke-linejoin: round; }
+</style>
+<script type="module">
+  import { drawing } from '../iphone/tools/paint.js';
+  const ask = new URLSearchParams(location.search), look = ask.get('look') ?? 'light', later = +(ask.get('later') ?? 0);
+
+  // The three phones, each 393 by 852 points, with the sizes that phone gives its widgets.
+  const [L, R] = [27.5, 207.5], PHONES = [[['wind', L, 74, 338, 158], ['now', L, 262, 158, 158], ['tide', R, 262, 158, 158], ['golden', L, 450, 158, 158], ['sky', R, 450, 158, 158]], [['where', L, 74, 338, 354], ['now', L, 458, 158, 158], ['golden', R, 458, 158, 158]], [['dial', 36, 218, 72, 72], ['level', 120, 218, 72, 72], ['strip', 204, 218, 160, 72], ['best', 0, 0, 234, 26]]];
+  const brain = new Worker('../iphone/tools/preview-brain.js' + location.search, { type: 'module' }), waits = [];
+  brain.onerror = e => console.error('brain:', e.message, e.filename, e.lineno); document.documentElement.className = look; window.said = {};
+  brain.onmessage = ({ data: { kind, w, h, text } }) => { const all = JSON.parse(text), one = all.entries[Math.min(later, all.entries.length - 1)]; window.said[`${kind} ${w}x${h}`] = { ...one, looks: Object.fromEntries(Object.entries(one.looks).map(([k, v]) => [k, JSON.parse(v)])) }; waits.shift()(all, one); };
+  const widget = (kind, w, h) => new Promise(done => { waits.push((all, one) => done([all, one])); brain.postMessage([kind, w, h]); });
+  const at = Date.parse(ask.get('at') ? `${ask.get('at')}:00+10:00` : new Date()), clock = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Brisbane', hour: 'numeric', minute: '2-digit' });
+  for (const [i, list] of PHONES.entries()) {
+    const screen = document.createElement('div'), phone = document.createElement('div'); phone.className = 'phone'; screen.className = `screen ${i === 2 ? 'lock' : ''}`; screen.innerHTML = '<img class="wall" src="photo.webp" alt=""><div class="island"></div>'; phone.append(screen); document.body.append(phone);
+    for (const [kind, x, y, w, h] of list) {
+      const [, one] = await widget(kind, w, h), time = clock.format(at + (one.at - at / 1000) * 1000).slice(0, -3).trim();
+      if (kind === 'best') { screen.insertAdjacentHTML('beforeend', `<div class="inline">Tue 29&ensp;${one.say}</div><div class="hour">${time}</div>`); continue; }
+      const box = document.createElement('div'), svg = drawing(JSON.parse(one.looks[i === 2 ? 'lock' : look]), w, h, i === 2 ? 'lock' : look, one.say);
+      box.className = 'at'; box.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; box.append(svg); screen.append(box); if (i < 2 && !screen.querySelector('.time')) screen.insertAdjacentHTML('beforeend', `<div class="time">${time}</div>`);
+    }
+  }
+  await document.fonts.ready; setTimeout(() => { window.done = true; }, 400);
+</script>
+</html>
