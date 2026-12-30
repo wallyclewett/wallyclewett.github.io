@@ -25,6 +25,7 @@
   import { swell } from './swell.js';
   import { draw as pose } from './action.js';
   import { paintSky } from './sky.js';
+  import { paint } from './skyline.js';
   const NS = 'http://www.w3.org/2000/svg', stage = document.getElementById('stage'), defs = stage.firstChild, parts = {}, acts = new Set();
   const make = (tag, a = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) if (v != null) e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; };
   let names = 0, focus = '', spots = {}, home = true;
@@ -48,7 +49,7 @@
       if (n.halo) { e.setAttribute('stroke', n.halo[0]); e.setAttribute('stroke-width', n.halo[1]); e.style.paintOrder = 'stroke'; } if (n.shade) e.style.filter = `drop-shadow(0 ${n.shade[1]}px ${n.shade[2] / 2}px ${n.shade[0]})`; return e;
     },
     a: n => { const c = document.createElement('canvas'); c.width = c.height = n.w * 2; c.style.cssText = `width:${n.w}px;height:${n.w}px;border-radius:50%;display:block`; acts.add({ c, n }); return make('foreignObject', { width: n.w, height: n.w }, c); },
-    s: n => { const c = document.createElement('canvas'), q = n.sky, look = (l, t, gap) => { const f = Math.min(Math.max((t - q.from) / gap, 0), l.length - 1), i = Math.min(Math.floor(f), l.length - 2); return l[i] == null || l[i + 1] == null ? l[i] : l[i] + (l[i + 1] - l[i]) * (f - i); };
+    s: n => { const c = document.createElement('canvas'), q = n.sky; if (n.view) { c.style.cssText = `width:${n.w}px;height:${n.h}px;display:block`; paint(c, { ...n.view, key: n.view.moon ? 'moon' : 'sun', sky: n.view }, n.view.first, n.w, n.h, n.view.floor, n.view.rem, n.r); return make('foreignObject', { width: n.w, height: n.h }, c); } const look = (l, t, gap) => { const f = Math.min(Math.max((t - q.from) / gap, 0), l.length - 1), i = Math.min(Math.floor(f), l.length - 2); return l[i] == null || l[i + 1] == null ? l[i] : l[i] + (l[i + 1] - l[i]) * (f - i); };
       c.style.cssText = `width:${n.w}px;height:${n.h}px;border-radius:${n.r}px;display:block`; const e = make('foreignObject', { width: n.w, height: n.h }, c);
       requestAnimationFrame(() => paintSky(c, { t0: q.from, t1: q.to, horizon: q.horizon, rem: q.rem, scale: 2, sea: t => look(q.sea, t, 600), at: t => Object.fromEntries(['cloud', 'low', 'mid', 'high', 'rain', 'wave', 'period'].map(k => [k, look(q[k], t, 3600)])) })); return e; },
   };
@@ -107,7 +108,7 @@
   }
   addEventListener('keydown', e => {
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (way?.[0] && /wind|reel/.test(focus)) tell('step', way[0]); else if (way) towards(...way); else if (e.key === 'Enter') tell('press', focus); else if (e.key === 'Escape' && !home) tell('home');
+    if (way?.[0] && /^(wind|reel|sky)/.test(focus)) tell('step', way[0]); else if (way) towards(...way); else if (e.key === 'Enter') tell('press', focus); else if (e.key === 'Escape' && !home) tell('home');
   });
   let last = 0, beat = 0;
   (function drum(at = 0) {

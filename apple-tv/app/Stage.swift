@@ -159,13 +159,14 @@ private final class Piece {
             guard old?.w != n.w else { return }
             layer.bounds = CGRect(x: 0, y: 0, width: n.w ?? 0, height: n.w ?? 0); layer.cornerRadius = (n.w ?? 0) / 2; layer.masksToBounds = true
         case .sky:
-            guard let sky = n.sky, sky != old?.sky || n.rect.size != old?.rect.size else { return }
+            guard let painting = n.painting, painting != old?.painting || n.rect.size != old?.rect.size else { return }
             atOnce { layer.bounds = CGRect(origin: .zero, size: n.rect.size); layer.cornerRadius = n.corner; layer.masksToBounds = true }
-            look.skies.paint(sky, size: n.rect.size, scale: look.scale) { [weak self] picture, late in
-                guard let self, self.node.sky == sky else { return } // it changed again meanwhile
-                if late { self.layer.fade(0.4) }
+            look.skies.paint(painting, size: n.rect.size, scale: look.scale) { [weak self] picture, late in
+                guard let self, self.node.painting == painting else { return } // it changed again meanwhile
+                if late || n.view != nil { self.layer.fade(late ? 0.4 : 0.25) }
                 atOnce { self.layer.contents = picture }
             }
+            n.soon?.forEach { look.skies.paint(.view($0), size: n.rect.size, scale: look.scale) { _, _ in } }
         }
     }
     private func ink(_ s: CAShapeLayer, _ path: CGPath, fill: CGColor?, line: CGColor?) {
@@ -217,14 +218,20 @@ private final class Piece {
 /// Paints skies out of the way, and keeps the last few, so going back to one is quick.
 private final class Skies {
     private let queue = DispatchQueue(label: "sky", qos: .userInitiated)
-    private var kept: [(sky: SkyScene, picture: CGImage)] = []
+    private var kept: [(what: Painting, picture: CGImage)] = [], waiting: [(what: Painting, done: (CGImage, Bool) -> Void)] = []
 
     /// `done` hears whether the picture is `late`, or was ready at once.
-    func paint(_ sky: SkyScene, size: CGSize, scale: CGFloat, done: @escaping (CGImage, _ late: Bool) -> Void) {
-        if let ready = kept.first(where: { $0.sky == sky }) { return done(ready.picture, false) }
+    func paint(_ what: Painting, size: CGSize, scale: CGFloat, done: @escaping (CGImage, _ late: Bool) -> Void) {
+        if let ready = kept.first(where: { $0.what == what }) { return done(ready.picture, false) }
+        let coming = waiting.contains { $0.what == what }
+        waiting.append((what, done)); if coming { return }
         queue.async {
-            guard let picture = Sky.picture(sky, size: size, scale: scale) else { return }
-            DispatchQueue.main.async { self.kept = [(sky, picture)] + self.kept.prefix(3); done(picture, true) }
+            let picture = what.picture(size: size, scale: scale)
+            DispatchQueue.main.async {
+                let told = self.waiting.filter { $0.what == what }; self.waiting.removeAll { $0.what == what }
+                guard let picture else { return }
+                self.kept = [(what, picture)] + self.kept.prefix(5); told.forEach { $0.done(picture, true) }
+            }
         }
     }
 }

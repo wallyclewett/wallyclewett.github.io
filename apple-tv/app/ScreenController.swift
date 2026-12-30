@@ -54,7 +54,7 @@ final class ScreenController: UIViewController {
             for (id, spot) in spots { spot.accessibilityTraits = id == day ? [.button, .selected] : .button }
         }
         if let go = news.go { send(to: go) }
-        if let focused, let part = focused == "wind" ? "cursor" : focused == "reel" || focused.hasPrefix("like") ? "panel" : nil, UIAccessibility.isVoiceOverRunning, news.parts?.contains(where: { $0.id == part }) ?? false, words(on: focused) != said {
+        if let focused, UIAccessibility.isVoiceOverRunning, news.parts?.contains(where: { written(on: focused).contains($0.id) }) ?? false, words(on: focused) != said {
             said = words(on: focused); UIAccessibility.post(notification: .announcement, argument: said) // it has only changed under the remote, so VoiceOver wouldn't notice
         }
     }
@@ -73,7 +73,9 @@ final class ScreenController: UIViewController {
     /// Takes away anywhere the remote can no longer go. One that it's on stays until it has left, which the brain will see to.
     private func clear() { for (id, spot) in spots where !listed.contains(id) && !spot.isFocused { spot.removeFromSuperview(); spots[id] = nil } }
     /// What VoiceOver says for each part of the screen, which is what's written there.
-    private func words(on id: String) -> String { (id == "wind" ? ["Wind and tide"] + stage.words(in: "cursor") : stage.words(on: id)).joined(separator: ", ") }
+    private func words(on id: String) -> String { (id == "wind" ? ["Wind and tide"] + stage.words(in: "cursor") : (id == "sky" ? ["Sky"] : []) + stage.words(on: id)).joined(separator: ", ") }
+    /// The parts of the screen where the words can change while the remote stays put.
+    private func written(on id: String) -> [String] { id == "wind" ? ["cursor"] : id == "sky" ? ["cursor", "aim"] : id == "reel" || id.hasPrefix("like") || id.hasPrefix("sky ") ? ["panel"] : [] }
 
     /* ---------- The remote ---------- */
     private var focused: String? { (UIFocusSystem.focusSystem(for: view)?.focusedItem as? Spot)?.id }
@@ -112,9 +114,9 @@ final class ScreenController: UIViewController {
         let rest = presses.subtracting(held); held.subtract(presses)
         return rest
     }
-    /// Whether left and right go through time, as they do along the graph and the radar.
-    private var along: Bool { focused == "wind" || focused == "reel" }
-    /// Half an hour along the graph, or to the radar's next picture, then on and on while the button is held.
+    /// Whether left and right go through time, as they do along the graphs, the sky and the radar.
+    private var along: Bool { focused.map { ["wind", "sky", "reel"].contains($0) || $0.hasPrefix("sky ") } ?? false }
+    /// Half an hour along the graph, to the radar's next picture or to the sky's other day, then on and on while the button is held.
     private func walk(_ way: Int) {
         brain.step(way); repeating?.invalidate()
         let more = Timer(fire: Date().addingTimeInterval(0.4), interval: 0.09, repeats: true) { [weak self] _ in MainActor.assumeIsolated { if let self { self.brain.step(way) } } }

@@ -41,8 +41,8 @@ struct Node: Decodable, Equatable {
     var z: CGFloat?, a: CGFloat?, face: String?, track: CGFloat?, halo: Edge?
     /// Which activity or picture. One with a slash in it comes with the app, and the rest are the radar's: see `Stage.keep`.
     var n: String?
-    /// What to paint the sky from.
-    var sky: SkyScene?
+    /// What to paint the sky from: a day of it, or one evening's. `soon` is what may be wanted next.
+    var sky: SkyScene?, view: SkyView?, soon: [SkyView]?
 
     var at: CGPoint { CGPoint(x: x ?? 0, y: y ?? 0) }
     var scale: CGFloat { if case .size(let v) = s { return v } else { return 1 } }
@@ -51,11 +51,23 @@ struct Node: Decodable, Equatable {
     /// A box or a picture, with its corner in points.
     var rect: CGRect { CGRect(x: x ?? 0, y: y ?? 0, width: w ?? 0, height: h ?? 0) }
     var corner: CGFloat { min(r ?? 0, (w ?? 0) / 2, (h ?? 0) / 2) }
+    var painting: Painting? { sky.map(Painting.day) ?? view.map(Painting.view) }
 
     /// Everything it says, for VoiceOver. Words that only show while the remote is there are the same ones in another colour, so they're left out.
     var words: [String] { o == 0 ? [] : say.map { [$0] } ?? (t == .words ? [runs.map(\.text).joined()] : (k ?? []).flatMap(\.words)) }
     /// What it says on one part of the screen.
     func words(on id: String) -> [String] { on == id ? words : (k ?? []).flatMap { $0.words(on: id) } }
+}
+
+/// Something the app paints for itself, because the sums are too big for the brain.
+enum Painting: Equatable {
+    case day(SkyScene), view(SkyView)
+    func picture(size: CGSize, scale: CGFloat) -> CGImage? {
+        switch self {
+        case .day(let sky): return Sky.picture(sky, size: size, scale: scale)
+        case .view(let view): return Skyline.picture(view, size: size, scale: scale)
+        }
+    }
 }
 
 struct Lit: Decodable, Equatable { var s: CGFloat?, o: CGFloat? }

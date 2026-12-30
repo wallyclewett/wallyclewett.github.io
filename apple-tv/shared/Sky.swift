@@ -120,7 +120,7 @@ enum Sky {
         return out
     }
 
-    private static func ink(_ c: RGB, _ a: Double = 1) -> CGColor { CGColor(srgbRed: c.x / 255, green: c.y / 255, blue: c.z / 255, alpha: a) }
+    static func ink(_ c: RGB, _ a: Double = 1) -> CGColor { CGColor(srgbRed: c.x / 255, green: c.y / 255, blue: c.z / 255, alpha: a) }
 
     /// The whole picture, `size` in points.
     static func picture(_ s: SkyScene, size: CGSize, scale: CGFloat) -> CGImage? {

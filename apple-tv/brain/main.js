@@ -7,16 +7,16 @@ import { expect, HERE } from '../../wallyweather/rain.js';
 import { rainWords } from '../../wallyweather/words.js';
 import { HOUR, DAY } from '../../wallyweather/format.js';
 import { look } from './look.js';
-import { screen, spots } from './screen.js';
+import { screen, spots, tab, aim } from './screen.js';
 import * as likes from './likes.js';
 import * as radar from './radar.js';
 import { banner } from './banner.js';
 
-const now = () => Date.now() / 1000, HALF = HOUR / 2, QUIET = 60e3, WATCH = 5 * QUIET; // left alone this long, the screen goes back to right now. The radar gets longer, because it's for watching
+const now = () => Date.now() / 1000, HALF = HOUR / 2, QUIET = 60e3, WATCH = 5 * QUIET; // left alone this long, the screen goes back to right now. The radar and the sky get longer, because they're for watching
 
 /* ---------- Drawing ---------- */
 let m = null, count = 0, sent = {}, page = '', queued = null, next = null, minute = null, quiet = null, still = false;
-const s = { day: 0, t: null, view: null, on: '', rest: true }; // where the remote is: see look() in screen.js. `view` is what has the day's place on the right, if anything: 'radar' or 'likes'
+const s = { day: 0, t: null, view: null, on: '', rest: true }; // where the remote is: see look() in screen.js. `view` is what has the day's place on the right, if anything: 'radar', 'likes' or 'sky'
 function think() {
   const o = outlook(data, now(), likes.beaches(), likes.off), r = data.radar, e = r && expect(r, HERE, Math.max(o.now - r.t, 0) / 60);
   const says = rainWords(e, r?.t, o.now), long = says.long || (!status.radar?.error ? 'Loading' : net.onLine ? 'Not available right now' : 'No internet');
@@ -27,13 +27,13 @@ function think() {
 const news = (k, v) => { const j = JSON.stringify(v); if (sent[k] === j) return null; sent[k] = j; return j; };
 const told = list => Object.entries(list).map(([k, v]) => { const j = news(k, v); return j && `"${k}":${j}`; }).filter(Boolean);
 const send = out => { if (out.length) tv.show(`{${out}}`); };
-const tab = () => s.view ?? (s.day ? 'tomorrow' : 'today'), ways = () => told({ spots: spots(m, s), day: tab(), home: !s.day && s.t == null && !s.view }); // where the remote can go from here
+const ways = () => told({ spots: spots(m, s), day: tab(s), home: !s.day && s.t == null && !s.view }); // where the remote can go from here
 // `go` moves the remote's focus there, and `turn` says it's another day or view.
 function draw(go) {
   const { sea, on, parts } = screen(m, s, trouble()), fresh = parts.map(p => news(`part ${p.id}`, p)).filter(Boolean), out = [...(fresh.length ? [`"parts":[${fresh}]`] : []), ...told({ sea }), ...ways()], places = spots(m, s);
-  const to = s.rest ? on : places[s.on] ? s.on : s.on === 'like all' ? 'like walk' : tab(); // left alone, it rests on the best card. If where it was has gone, it goes to what's nearest
+  const to = s.rest ? on : places[s.on] ? s.on : s.on === 'like all' ? 'like walk' : s.view === 'sky' ? 'sky sunset' : tab(s); // left alone, it rests on the best card. If where it was has gone, it goes to what's nearest
   if (go || s.on !== to) { s.on = to; out.push(`"go":${JSON.stringify(to)}`); }
-  const was = page; page = `${s.view ?? m.days[s.day].start}`; if (page !== was) out.push('"turn":true');
+  const was = page; page = `${s.view ?? ''}${!s.view || s.view === 'sky' ? m.days[s.day].start : ''}`; if (page !== was) out.push('"turn":true');
   send(out);
 }
 const soon = k => { if (k === 'radar') radar.fresh(redraw); queued ??= setTimeout(() => { queued = null; think(); draw(); }, 60); }; // feeds land in a rush at the start, so draw once for each handful
@@ -48,7 +48,12 @@ function tick(go) { // on the minute, every minute
 const swap = view => { if (view === s.view) return; if (s.view === 'radar') radar.close(); s.view = view; if (view === 'radar') radar.open(still, redraw); };
 const settle = () => { clearTimeout(quiet); swap(null); Object.assign(s, { day: 0, t: null, rest: true }); };
 const home = () => { settle(); draw(true); };
-const stir = () => { s.rest = false; clearTimeout(quiet); quiet = setTimeout(home, s.view === 'radar' ? WATCH : QUIET); };
+let from = null; // where the time line was when the sky was opened
+const back = () => { // out of the sky, to where you were. From anywhere else, home to right now
+  if (s.view !== 'sky') return home();
+  swap(null); Object.assign(s, from, { on: 'sky' }); delete sent.home; stir(); draw(true); // the app takes Back to mean home until it's told again
+};
+const stir = () => { s.rest = false; clearTimeout(quiet); quiet = setTimeout(home, /radar|sky/.test(s.view) ? WATCH : QUIET); };
 const TABS = ['today', 'tomorrow', 'radar', 'likes'];
 function turn(id) { // to a day, or to what can take its place
   const day = id === 'tomorrow' ? 1 : 0, view = TABS.indexOf(id) > 1 ? id : null;
@@ -64,6 +69,8 @@ function press(id) {
   if (TABS.includes(id)) { turn(id); s.t = null; }
   else if (id === 'wind') s.t = null;
   else if (id === 'reel') radar.press();
+  else if (id === 'sky') { const e = aim(m, s); from = { day: s.day, t: s.t }; Object.assign(s, { view: 'sky', day: e.day, t: null, on: `sky ${e.key}` }); stir(); return draw(true); }
+  else if (id.startsWith('sky ')) return stir(); // there's nothing more to it
   else if (id.startsWith('like ')) { likes.flip(id.slice(5)); soon(); } // the switch goes over at once, and the map and the ratings follow
   else { // to its next good time, or back again
     const { slot } = look(m, s), at = slot && slot.activity === id && (slot.from > m.now ? slot.from : null);
@@ -71,8 +78,9 @@ function press(id) {
   }
   stir(); show();
 }
-function step(n) { // along the graph, half an hour at a time, from the start of today to the end of tomorrow. On the radar, a picture at a time
+function step(n) { // along the graph, half an hour at a time, from the start of today to the end of tomorrow. On the radar, a picture at a time, and in the sky, a day
   stir(); if (s.on === 'reel') { radar.step(n); return show(); }
+  if (s.view === 'sky') { s.day = +(n > 0); return show(); }
   const pick = m.plans[1].find(p => p.pick), from = s.t ?? (s.day ? null : m.now);
   const t = from == null ? pick?.from ?? m.days[1].start + 9 * HOUR : n > 0 ? (Math.floor(from / HALF) + n) * HALF : (Math.ceil(from / HALF) + n) * HALF;
   s.t = Math.min(Math.max(t, m.t0), m.t0 + 2 * DAY - HALF); s.day = +(s.t >= m.t0 + DAY);
@@ -86,7 +94,7 @@ function wake(day) { // the app is on the screen again, so draw it all: right no
 
 globalThis.wally = {
   start(day, quiet) { still = quiet; likes.recall(); recall(); wake(day); }, // `quiet` for people who prefer no movement
-  wake, focus, press, step, home, calm(quiet) { still = quiet; },
+  wake, focus, press, step, home: back, calm(quiet) { still = quiet; },
   online(yes) { const was = net.onLine; net.onLine = yes; if (yes && !was) retry(soon); },
   // For the home screen: the feeds, then its pictures. There's little memory there, so nothing else is worked out.
   gather() { likes.recall(); recall(); essentials().then(() => tv.gathered()); },

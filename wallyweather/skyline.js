@@ -38,9 +38,9 @@ function moonFace(size, { full, tilt, turn }, day) {
 }
 
 // Paints one moment, looking from bearing `first` to 59° further round. `e` is one of the day's four, from skies.js, and `floor` is where the horizon goes. Everything in it is forecast, apart from the exact shape of each cloud.
-function paint(canvas, e, first, W, H, floor, rem) {
+export function paint(canvas, e, first, W, H, floor, rem, round = ROUND * rem) {
   const s = e.sky, D = Math.min(devicePixelRatio || 1, 3), g = canvas.getContext('2d'), X = b => (b - first) / WIDE * W, px = W / WIDE * TALL, moon = e.key.startsWith('moon'), at = X(e.to);
-  canvas.width = Math.round(W * D); canvas.height = Math.round(H * D); g.scale(D, D); g.beginPath(); g.roundRect?.(0, 0, W, H, ROUND * rem); if (g.roundRect) g.clip(); // it rounds its own corners: left to the style sheet, Chrome can lose the card's when it scrolls
+  canvas.width = Math.round(W * D); canvas.height = Math.round(H * D); g.scale(D, D); g.beginPath(); g.roundRect?.(0, 0, W, H, round); if (g.roundRect) g.clip(); // it rounds its own corners: left to the style sheet, Chrome can lose the card's when it scrolls
   const low = s.low ?? 0, middle = s.mid ?? 0, high = s.high ?? 0, gap = s.gap ?? 1, wet = s.wet ? 1 : 0, cover = { low, mid: middle, high }, deck = 1 - (1 - high * .75) * (1 - middle) * (1 - low), day = ease(s.sun, -8, 10);
   const glow = (wet ? 0 : gap * (1 - low) ** .8) * (WORTH[e.rating] ?? .6) * (moon ? .16 * ease(s.sun, -9, -3) * (1 - ease(s.sun, 1, 6)) : 1), blank = s.low == null, dull = blank ? .6 : Math.max(e.rating === 'Poor' ? .8 : 0, (1 - glow) * .92 * deck ** 1.5); // how much of the sun's colour reaches the cloud, and how grey that leaves things. With no forecast it's plain
   const [top, mid, far, lit, dark, sea] = light(s.sun), flat = mix([44, 56, 74], [168, 184, 198], day), hills = e.over === 'hills', land = e.over === 'land', open = lerp(.8, .5, wet) * gap, seed = Math.floor((e.t ?? 0) / 21600) % 997;

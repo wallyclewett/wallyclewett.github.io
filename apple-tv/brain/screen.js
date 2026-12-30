@@ -6,6 +6,7 @@ import { atOnce, uvBand, outing, trip } from '../../wallyweather/words.js';
 import { timesOn } from '../../wallyweather/names.js';
 import { weatherIcon, skyName, horizonIcon, moonFace } from '../../wallyweather/icons.js';
 import { orbs } from '../../wallyweather/sky.js';
+import { skies, pill } from '../../wallyweather/skies.js';
 import { HOUR, DAY, at12, clock, fullDate, span, compass, num, speed, midnight, weekday } from '../../wallyweather/format.js';
 import { group, box, dot, line, act, words, wide, fit, icon, curve, faint } from './scene.js';
 import { over, least, spot, settle, trace, across, walls } from './graph.js';
@@ -13,6 +14,7 @@ import { look, onNow, timeOf, southerly, place, cap, saying } from './look.js';
 import { sea, rose, beaches, pin, TONE } from './map.js';
 import * as likes from './likes.js';
 import * as radar from './radar.js';
+import * as horizon from './horizon.js';
 
 const INK = '#ffffff', SOFT = '#a9c3d2', PALE = '#cfe4ef', GO = '#35d3a0', DARK = '#0a2233', WIND = '#ff8a4a', L_WIND = '#ff7f3c', L_GO = '#2fc796', WATER = '#4fb6f3', LAKE = '#5fe9d6', GOLD = '#ffcf6b';
 const LEFT = 736, WIDE = 1104, TALL = 1080, HALO = [faint('#041e34', .82), 7];
@@ -31,12 +33,13 @@ const GLYPH = { // for the last two: a radar's sweep, and a pair of switches
   likes: [['M-11-16.5H11a7 7 0 0 1 0 14H-11a7 7 0 0 1 0-14ZM-11 2.5H11a7 7 0 0 1 0 14H-11a7 7 0 0 1 0-14Z'], ['M8-9.5a3 3 0 1 1 6 0a3 3 0 1 1-6 0M-14 9.5a3 3 0 1 1 6 0a3 3 0 1 1-6 0', 1]],
 };
 const TABS = [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['radar', 'Rain radar'], ['likes', 'Activities and beaches']];
+export const tab = s => s.view && s.view !== 'sky' ? s.view : s.day ? 'tomorrow' : 'today'; // the one that's showing. The sky towards a sunset belongs to its day
 export function tabs() { let x = 0; return TABS.map(([id, name]) => { const w = GLYPH[id] ? 66 : wide(name, 38, 600) + 54, at = x; x += w + (id === 'tomorrow' ? 14 : 4); return { id, name, x: at, w }; }); }
 const glyph = (id, k, c, more) => group(k, 0, 0, GLYPH[id].map(([d, full], i) => line(`${i}`, d, full ? { f: c, c, w: 1 } : { c, w: 3.4 })), { s: .92, ...more });
 const headPart = (m, s, v) => {
   const w = v.d.words, wait = w.max == null, tomorrow = v.best, said = v.r.h.code, code = tomorrow ? w.code : v.live && m.wet.here && !(said >= 51) ? 61 : said, temp = tomorrow ? w.max : v.r.temp, rain = w.rain == null ? null : `${Math.round(w.rain * 20) * 5}%`; // rain on the radar comes before the forecast
   const one = code == null ? '' : skyName(code), two = wait ? '' : tomorrow ? `Low ${num(w.min)}°, rain ${rain}` : `Top ${num(w.max)}°, rain ${rain}`;
-  const right = WIDE - Math.max(wide(one, 31), wide(two, 31)), deg = temp == null ? '' : `${num(temp)}°`, big = wide(deg, 88, 600, 'semi') - .02 * 88 * deg.length, x = right - 16 - big, chosen = s.view ?? (s.day ? 'tomorrow' : 'today');
+  const right = WIDE - Math.max(wide(one, 31), wide(two, 31)), deg = temp == null ? '' : `${num(temp)}°`, big = wide(deg, 88, 600, 'semi') - .02 * 88 * deg.length, x = right - 16 - big, chosen = tab(s);
   return group('head', LEFT, 0, [
     tabs().map(({ id, name, x, w }) => { const dim = chosen === id ? INK : SOFT; return group(name, x + w / 2, 97, [
       box('plate', -w / 2, -33, w, 66, 33, '#ffffff26', { o: chosen === id ? 1 : 0 }), box('white', -w / 2, -33, w, 66, 33, '#f5f9fa', { o: 0, lit: { o: 1 }, on: id, shade: [faint('#000812', .45), 16, 34] }),
@@ -204,15 +207,15 @@ export function tideShape(m, d) {
   const turns = m.tide.turns.filter(e => e.t > d.start - 7 * HOUR && e.t < d.start + DAY + 7 * HOUR), hi = Math.max(1.5, ...turns.map(e => e.h)), lo = Math.min(0, ...turns.map(e => e.h)), y = t => 122 - (m.tide.level(t) - lo) / (hi - lo) * 62;
   return { x, y, shown: turns.filter(e => e.t > d.start + HOUR && e.t < d.start + DAY - HOUR), walls: walls(px => y(d.start + px / WIDE * DAY), WIDE) };
 }
-const moons = d => orbs(d.start, d.start + DAY).filter(o => o.kind === 'moon').map(o => ({ ...o, x: Math.min(Math.max((o.t - d.start) / DAY * WIDE, 30), WIDE - 30) }));
+const moons = (m, d) => orbs(d.start, d.start + DAY).filter(o => o.kind === 'moon').map(o => ({ ...o, x: Math.min(Math.max((o.t - d.start) / DAY * WIDE, 30), WIDE - 30) })).filter(o => d.start !== m.t0 || Math.abs(o.x - (m.now - d.start) / DAY * WIDE) > 30).map(o => ({ ...o, box: [o.x - 22, 12, o.x + 22, 56] })); // none where the sun is now
 const skyPart = (m, v, c) => {
-  const { d } = v, { x, y } = c, today = d.start === m.t0, out = [], nx = x(m.now), each = (a, b, step, f) => { const l = []; for (let t = a; t <= b; t += step) l.push(f(t)); return l; };
+  const { d } = v, { x, y } = c, out = [], each = (a, b, step, f) => { const l = []; for (let t = a; t <= b; t += step) l.push(f(t)); return l; };
   const hours = m.f.hours.filter(h => h.t >= d.start && h.t <= d.start + DAY), take = k => hours.map(h => h[k] ?? null);
   out.push({ t: 's', id: 'air', x: 0, y: 0, w: WIDE, h: DEEP, r: 22, sky: { from: d.start, to: d.start + DAY, horizon: HORIZON, rem: 25.5, cloud: take('cloud'), low: take('low'), mid: take('mid'), high: take('high'), rain: take('rain'), wave: take('wave'), period: take('period'), sun: each(d.start, d.start + DAY, 600, t => +sunHeight(t).toFixed(2)), sea: each(d.start, d.start + DAY, 600, t => +y(t).toFixed(2)) } });
   const arc = (a, b, n) => curve(Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return [x(t), arcY(sunHeight(t))]; }));
   out.push(line('path', arc(d.rise, d.set, 56), { c: '#ffffff99', w: 2.6, dash: [.1, 12] }));
   d.golden.forEach(([a, b], i) => out.push(line(`gold ${i}`, arc(a, b, 8), { c: GOLD, w: 6 })));
-  for (const o of moons(d)) if (!today || Math.abs(o.x - nx) > 30) out.push(group(`moon ${o.t < d.start + DAY / 2 ? 'am' : 'pm'}`, o.x, 34, [dot('dark', 0, 0, 17, '#25395a'), line('face', moonFace(17, o.age).match(/ d="([^"]+)"/)[1], { f: '#f4ecd2' })], { r: -18, o: .85 }));
+  for (const o of moons(m, d)) out.push(group(`moon ${o.t < d.start + DAY / 2 ? 'am' : 'pm'}`, o.x, 34, [dot('dark', 0, 0, 17, '#25395a'), line('face', moonFace(17, o.age).match(/ d="([^"]+)"/)[1], { f: '#f4ecd2' })], { r: -18, o: .85 }));
   for (const e of c.shown) out.push(dot(`turn ${e.high ? 'high' : 'low'} ${e.t < d.start + DAY / 2 ? 'am' : 'pm'}`, x(e.t), y(e.t), 6.5, INK));
   const fill = fills(m, d); if (fill) out.push(line('lake', curve(each(Math.max(fill.from, d.start), Math.min(fill.to, d.start + DAY), 600, t => [x(t), y(t)])), { c: LAKE, w: 7 }));
   return group('sky', LEFT, SKY, out);
@@ -224,7 +227,12 @@ const tideSay = (m, v, c, until) => { // the tide at that moment, and `until` wh
   const px = v.x(v.t), next = m.tide.turns.find(e => e.t > v.t), s = [[`${num(h, 1)} m`, 600], [next ? `  ${next.high ? 'rising' : 'falling'}${until ? ` until ${at12(next.t)}` : ''}` : '', 500]], w = wide(s, 27), py = c.y(v.t), after = c.shown.some(e => px - c.x(e.t) > 0 && px - c.x(e.t) < 180) ? 4 : 0; // just past a turn, whose own words want that side
   return { py, s, spots: [[36, 0], [-16, 1.5], [46, 1.2], [64, 2]].flatMap(([down, cost]) => [spot(px - 22, py + down, w, 27, 1, { cost: cost + after }), spot(px + 22, py + down, w, 27, 0, { cost: cost + .5 })]).map(roomy) };
 };
-const STRIP = [8, 0, WIDE - 8, DEEP - 2], WORTH = { lake: 16, gold: 12, name: 16 };
+const STRIP = [8, 0, WIDE - 8, DEEP - 2], WORTH = { lake: 16, gold: 12, dawn: 12, name: 16 };
+// What to call that day's golden hours while they're still to come: the evening's by its sunset or its big moonrise when that'll be a good one, and the morning's only when the sunrise will be.
+const glows = (m, d) => {
+  const i = m.days.indexOf(d), all = skies(m, i), fine = e => /Good|Great/.test(e?.rating), [[a, b], [c, z]] = d.golden, dawn = all.find(e => e.key === 'sunrise'), dusk = all.find(e => e.key === 'sunset'), g = pill(m, Math.max(m.now, c - 1)), moon = g.day === i && g.key === 'moonrise' ? g : null;
+  return [fine(dawn) && { id: 'dawn', at: [a, b], one: `${dawn.rating} sunrise`, two: span(a, b) }, moon ? { id: 'gold', at: [c, z], one: fine(moon) ? moon.line : moon.name, two: moon.when } : { id: 'gold', at: [c, z], one: fine(dusk) ? `${dusk.rating} sunset` : 'Golden hour', two: span(c, z) }].filter(g => g && (i || m.now < g.at[1]));
+};
 const lay = (list, taken) => { // finds every item its spot, then leaves out whatever costs more than it's worth, the worst first
   let on = list.filter(q => q.spots.length), cost = list.reduce((s, q) => s + (q.spots.length ? 0 : q.worth), 0);
   for (;;) {
@@ -245,10 +253,12 @@ const skyWords = (m, v, c) => {
     const on = today && fill.from <= m.now, s = on ? `Lake fills until ${at12(fill.to)}` : `Lake fills ${span(fill.from, fill.to)}`, w = wide(s, 28, 600), mid = edge((x(fill.from) + x(fill.to)) / 2, w);
     add('lake', [156, 130].flatMap((foot, n) => [...(on ? [spot(nx + 22, foot, w, 28, 0, { cost: n }), spot(nx - 22, foot, w, 28, 1, { cost: 1 + n })] : []), ...[0, 40, -40, 90, -90, 150, -150, 210, -210].map((q, i) => spot(edge(mid + q, w), foot, w, 28, .5, { cost: 1 + i + n }))]), at => [words('say', at.x, at.y, s, 28, { w: 600, a: at.a, f: '#a8f8ec', halo: HALO })]);
   }
-  const [a, b] = d.golden[1], one = 'Golden hour', two = span(a, b), gw = Math.max(wide(one, 27, 600), wide(two, 26));
-  if (!today || m.now < b) add('gold', [0, 1, -1, 1.6, -1.6].map((q, i) => { const px = edge(x((a + b) / 2) + q * (gw / 2 + 20), gw); return { x: px, box: [px - gw / 2, 12, px + gw / 2, 72], cost: i }; }), at => [words('one', at.x, 34, one, 27, { w: 600, a: .5, f: '#ffe3a3', halo: HALO }), words('two', at.x, 66, two, 26, { a: .5, halo: HALO })]);
+  for (const { id, at: [a, b], one, two } of glows(m, d)) {
+    const w = Math.max(wide(one, 27, 600), wide(two, 26));
+    add(id, [0, 1, -1, 1.6, -1.6].map((q, i) => { const px = edge(x((a + b) / 2) + q * (w / 2 + 20), w); return { x: px, box: [px - w / 2, 12, px + w / 2, 72], cost: i }; }), at => [words('one', at.x, 34, one, 27, { w: 600, a: .5, f: '#ffe3a3', halo: HALO }), words('two', at.x, 66, two, 26, { a: .5, halo: HALO })]);
+  }
   if (m.tide) add('name', [[22, 146, 0], [WIDE - 22, 146, 1], [22, 38, 0], [330, 146, 0], [WIDE - 330, 146, 1]].map(([px, py, a], i) => spot(px, py, wide('Tide', 29, 600), 29, a, { cost: 2 * i })), at => [words('say', at.x, at.y, 'Tide', 29, { w: 600, a: at.a, f: PALE, halo: HALO })]);
-  const taken = [...moons(d).filter(o => !today || Math.abs(o.x - nx) > 30).map(o => [o.x - 22, 12, o.x + 22, 56]), ...(today ? [[nx - 14, 0, nx + 14, DEEP], [nx - 24, arcY(sunHeight(m.now)) - 22, nx + 24, arcY(sunHeight(m.now)) + 22]] : [])];
+  const taken = [...moons(m, d).map(o => o.box), ...(today ? [[nx - 14, 0, nx + 14, DEEP], [nx - 24, arcY(sunHeight(m.now)) - 22, nx + 24, arcY(sunHeight(m.now)) + 22]] : [])];
   // `now` tries each of its spots, and the rest keep clear of it. Words with no room stay away and, if they were the next turn's, `now` says when it comes.
   const next = m.tide?.turns.find(e => e.t > m.now), tries = [false, true].flatMap(until => { const q = say(until); return q ? q.spots.map(at => ({ ...least([at], taken, STRIP, 2), s: q.s, until })).map(at => ({ ...at, cost: at.cost + c.walls.reduce((s, b) => s + over(at.box, b), 0) / 30 })).filter(at => at.cost < 40) : []; });
   const best = (tries.length ? tries : [null]).map(n => {
@@ -278,28 +288,44 @@ const cursorPart = (m, v, say, swell, tide) => {
     swell && words('high', swell.x, ROW(), swell.one, 36, { w: 600, halo: HALO }), swell?.two && words('beat', swell.more, ROW(), swell.two, 29, { f: PALE, halo: HALO }), swell?.most && words('most', swell.most.x, swell.most.y, swell.top, 28, { halo: HALO }),
     tide && words('tide', tide.x, SKY + tide.y, tide.s, 27, { a: tide.a, halo: HALO }),
     group('pill', hold, SKY - 24, [
-      group('ways', 0, 0, [line('back', 'M-90-9L-99 0L-90 9', { c: INK, w: 5 }), line('on', 'M90-9L99 0L90 9', { c: INK, w: 5 })], { o: 0, on: 'wind', lit: { o: 1 } }),
-      box('plate', -76, -21, 152, 42, 21, INK), words('say', 0, 10, v.live ? clock(v.t) : at12(v.t), 28, { w: 600, a: .5, f: DARK }),
+      group('grown', 0, 0, [ // it grows while the remote's on either of the two places that move the time
+        ['wind', 'sky'].map(on => group(`ways ${on}`, 0, 0, [line('back', 'M-90-9L-99 0L-90 9', { c: INK, w: 5 }), line('on', 'M90-9L99 0L90 9', { c: INK, w: 5 })], { o: 0, on, lit: { o: 1 } })),
+        box('plate', -76, -21, 152, 42, 21, INK), words('say', 0, 10, v.live ? clock(v.t) : at12(v.t), 28, { w: 600, a: .5, f: DARK }),
+      ], { on: 'sky', lit: { s: 1.18 } }),
     ], { on: 'wind', lit: { s: 1.18 } }),
   ], { say: aloud(m, v, say, swell, tide) });
 };
-const hoursPart = (s, v) => { const px = v.best ? null : Math.min(Math.max(v.x(v.t), 76), WIDE - 76); return group('hours', LEFT, 0, MARKS.map(h => { const x = v.x(v.d.start + h * HOUR); return words(`h ${h}`, x, FLOOR + 33, at12(v.d.start + h * HOUR), 26, { a: .5, f: SOFT, o: px != null && Math.abs(x - px) < (s.on === 'wind' ? 162 : 128) ? 0 : 1 }); })); };
+const hoursPart = (s, v) => { const px = v.best ? null : Math.min(Math.max(v.x(v.t), 76), WIDE - 76); return group('hours', LEFT, 0, MARKS.map(h => { const x = v.x(v.d.start + h * HOUR); return words(`h ${h}`, x, FLOOR + 33, at12(v.d.start + h * HOUR), 26, { a: .5, f: SOFT, o: px != null && Math.abs(x - px) < (/^(wind|sky)$/.test(s.on) ? 162 : 128) ? 0 : 1 }); })); };
+
+/* ---------- The sky, while the remote's on it ---------- */
+// A press opens the next golden hour from the time that's showing, or a big moonrise if that's the better of the two. From tomorrow's best times it's that evening's.
+export const aim = (m, s) => { const { key, day } = pill(m, s.t ?? (s.day ? m.days[1].start + 12 * HOUR : m.now)); return skies(m, day).map(e => ({ ...e, day })).find(e => e.key === key); };
+const aimAt = (m, s, v, c, list, level) => { // what it'll open, and where that goes: in place of its own words, over its own time if those had no room, or at the end of today if it's tomorrow
+  const e = aim(m, s), here = e.day === s.day, say = `${e.rating ? `${e.rating} ${e.key}` : e.name}${here ? '' : ' tomorrow'}`, w = wide(say, 28, 600) + 80, own = here ? list.find(l => l.id === (e.key === 'sunrise' ? 'dawn' : 'gold')) : null;
+  const edge = x => Math.min(Math.max(x, 14 + w / 2), WIDE - 14 - w / 2), to = edge(own ? (own.box[0] + own.box[2]) / 2 : here ? c.x(e.t) : WIDE), px = v.best ? null : v.x(v.t), line = px == null ? [] : [[px - 12, 0, px + 12, DEEP]];
+  const at = [to, ...Array.from({ length: WIDE / 16 }, (_, i) => i * 16), ...line.flatMap(([l, , r]) => [r + 12 + w / 2, l - 12 - w / 2])].map(edge).map(x => ({ x, box: [x - w / 2, 12, x + w / 2, 60], cost: Math.abs(x - to) / 40 }));
+  const best = least(at, [...line, ...(level ? [level.box] : []), ...moons(m, v.d).map(o => o.box)], STRIP, 6); return { e, say, w, x: best.x, hides: [best.box, ...(own ? [own.box] : [])] };
+};
+const aimPart = (v, { e, say, w, x }, tide) => group('aim', LEFT, SKY, [
+  box('frame', 0, 0, WIDE, DEEP, 22, '#ffffff00', { edge: [INK, 5], o: 0, on: 'sky', lit: { o: 1 } }),
+  group('goal', x, 36, [box('plate', -w / 2, -24, w, 48, 24, '#f5f9fa', { shade: [faint('#000812', .5), 8, 22] }), words('say', -w / 2 + 24, 10, say, 28, { w: 600, f: DARK }), line('on', `M${w / 2 - 30}-8L${w / 2 - 22} 0L${w / 2 - 30} 8`, { c: DARK, w: 4.4 })], { o: 0, on: 'sky', lit: { o: 1 } }),
+], { on: 'sky', say: [`${say} at ${at12(e.t)}`, tide && `Tide ${tide.s.map(([text]) => text.trim()).join(' ')}`].filter(Boolean).join(', ') });
 
 /* ---------- Where the remote can go ---------- */
-const VIEWS = { likes, radar }; // what can take the day's place on the right
+const VIEWS = { likes, radar, sky: horizon }; // what can take the day's place on the right
 export const spots = (m, s) => ({
   ...Object.fromEntries(tabs().map(({ id, x, w }) => [id, [LEFT + x, 64, w, 66]])),
-  ...(VIEWS[s.view]?.spots() ?? { ...Object.fromEntries(onNow(m).map((k, i, all) => { const { x, y, w, h } = cardAt(all.length, i); return [k, [x, y, w, h]]; })), wind: [LEFT, NUMBERS - 40, WIDE, SKY + DEEP - NUMBERS + 40] }),
+  ...(VIEWS[s.view]?.spots(m, s) ?? { ...Object.fromEntries(onNow(m).map((k, i, all) => { const { x, y, w, h } = cardAt(all.length, i); return [k, [x, y, w, h]]; })), wind: [LEFT, NUMBERS - 40, WIDE, FLOOR + 40 - NUMBERS + 40], sky: [LEFT, SKY, WIDE, DEEP] }),
 });
 
 /* ---------- The whole screen ---------- */
 // Each part remembers what it was made from, so a swipe along the graph only redraws what moves.
 let was = {}, board = []; // and the day's own parts as they last were
 const part = (name, key, make) => { if (was[name]?.key !== key) was[name] = { key, value: make() }; return was[name].value; };
-// `s` also has the `view` in the day's place, if there is one: the radar or the switches. The map stays, and shows right now.
+// `s` also has the `view` in the day's place, if there is one: the radar, the switches, or the sky towards a sunset. The map stays, and shows right now, or tomorrow for tomorrow's sky.
 export function screen(m, s, trouble) {
   m.live ??= reading(m); settleIn(onNow(m).length);
-  if (s.view) s = { ...s, day: 0, t: null, rest: true };
+  if (s.view) s = { ...s, day: s.view === 'sky' ? s.day : 0, t: null, rest: true };
   const v = { ...look(m, s), x: q => (q - v.d.start) / DAY * WIDE }, d = v.d, pins = v.rates.filter(p => !p.none && p.rating !== 'Poor'), times = v.best ? timesOn(d, m.f.at) : v.r.h, { lake, bank } = times, walk = m.acts.includes('walk') ? times.walk : null, change = v.live && v.d.start === m.t0 && m.change;
   const left = [
     group('map', 0, 0, [rose(v.r.wind, m.waiting, change), part('beaches', `${m.beaches.map(b => b.name)} ${pins.map(p => p.activity + p.beach.name + p.rating)} ${JSON.stringify([lake, bank, walk])}`, () => beaches(m.beaches, pins, { lake, bank, walk }))]),
@@ -307,16 +333,17 @@ export function screen(m, s, trouble) {
   ], all = { sea: sea(m.beaches, v.r.wind, v.r.wave, v.t), on: v.top?.activity ?? 'wind' };
   if (s.view) { // the day waits, unseen, for its turn
     const hidden = part('hidden', `${m.t0} ${s.view}`, () => board.map(p => ({ ...p, o: 0 })));
-    return { ...all, parts: [...left, ...hidden, group('panel', LEFT, 0, s.view === 'radar' ? radar.panel(m.wet.long) : likes.panel(m.acts))] };
+    return { ...all, parts: [...left, ...hidden, group('panel', LEFT, 0, s.view === 'radar' ? radar.panel(m.wet.long) : s.view === 'sky' ? horizon.panel(m, s) : likes.panel(m.acts))] };
   }
   const now = `${m.id} ${s.day}`, w = part('shape', now, () => windShape(m, d)), u = part('wave shape', now, () => waveShape(m, d)), q = part('tide shape', now, () => tideShape(m, d));
   const slot = `${now} ${v.slot && [v.slot.activity, v.slot.from, v.slot.to]}`, onWind = part('wind words', slot, () => windWords(m, v, w)), onWaves = part('wave words', now, () => waveWords(m, v, u)), onSky = part('sky words', now, () => skyWords(m, v, q));
   // What the time line says. For right now, the words on the graphs already keep clear of it.
   const px = v.x(v.t), find = (say, c, taken, room, touch) => say && { ...say, ...(v.live ? c.now : least(say.spots, taken, room, touch)) }, blow = find(windSay(v, w), w, [...w.walls, ...w.veil, ...pinBox(v, w)], graph(), TOUCH), swell = waveSay(v, u), level = find(tideSay(m, v, q), q, q.walls, STRIP);
   const line = v.best ? [] : [[px - 8, 0, px + 8, TALL]], off = (id, y, list, boxes) => { const hit = [...line, ...boxes], key = list.map(l => +hit.some(b => over(l.box, b) > 2)).join(''); return part(`${id} seen`, `${slot} ${key}`, () => labels(id, y, list, hit)); };
+  const goal = aimAt(m, s, v, q, onSky, level);
   board = [
     titlePart(m, v, trouble), cardsPart(m, v),
-    part('wind', slot, () => windPart(m, v, w)), part('waves', slot, () => wavePart(m, v, u)), part('sky', now, () => skyPart(m, v, q)), hoursPart(s, v), off('wind words', 0, onWind, blow ? [blow.box] : []), off('wave words', 0, onWaves, swell?.boxes ?? []), off('sky words', SKY, onSky, level ? [level.box] : []), cursorPart(m, v, blow, swell, level),
+    part('wind', slot, () => windPart(m, v, w)), part('waves', slot, () => wavePart(m, v, u)), part('sky', now, () => skyPart(m, v, q)), hoursPart(s, v), off('wind words', 0, onWind, blow ? [blow.box] : []), off('wave words', 0, onWaves, swell?.boxes ?? []), off('sky words', SKY, onSky, [...(level ? [level.box] : []), ...(s.on === 'sky' ? goal.hides : [])]), cursorPart(m, v, blow, swell, level), aimPart(v, goal, level),
   ];
   return { ...all, parts: [...left, ...board, group('panel', LEFT, 0, [])] };
 }

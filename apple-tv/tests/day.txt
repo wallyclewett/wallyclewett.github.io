@@ -32,9 +32,9 @@
     if (/wis2globalcache/.test(url)) { const all = past(HOUR, 48, 180), start = decodeURIComponent(url.split('prefix=')[1] ?? ''); return start ? all.map(file).filter(k => k.startsWith(start)).map(k => `<Key>${k}</Key>`).join('') : report(all.find(t => url.endsWith(file(t)))); }
     const ask = Object.fromEntries(url.split('?')[1].split('&').map(p => p.split('=').map(decodeURIComponent)));
     if (/open-meteo/.test(url)) {
-      const day = Math.floor((at / 1000 + (ask.timezone ? 10 * HOUR : 0)) / 86400) * 86400 - (ask.timezone ? 10 * HOUR : 0), time = Array.from({ length: (+ask.past_days + +ask.forecast_days) * 24 }, (_, i) => day + (i - ask.past_days * 24) * HOUR), hourly = { time };
+      const day = Math.floor((at / 1000 + (ask.timezone ? 10 * HOUR : 0)) / 86400) * 86400 - (ask.timezone ? 10 * HOUR : 0), back = +(ask.past_days ?? 0), time = Array.from({ length: (back + +ask.forecast_days) * 24 }, (_, i) => day + (i - back * 24) * HOUR), hourly = { time }, places = ask.latitude.split(',').length;
       for (const k of ask.hourly.split(',')) for (const m of ask.models?.split(',') ?? ['']) hourly[m ? `${k}_${m}` : k] = time.map(t => +FORECAST[k](hourOf(t)).toFixed(1));
-      return JSON.stringify({ hourly });
+      return JSON.stringify(places > 1 ? Array(places).fill({ hourly }) : { hourly }); // it's the same weather everywhere
     }
     if (/asos/.test(url)) { // the airport: station, time, then whatever was asked for
       const keys = [...url.matchAll(/&data=(\w+)/g)].map(m => m[1]), is = { sknt: h => Math.round(wind(h)), drct: () => 50, gust: () => '', tmpf: h => (FORECAST.temperature_2m(h) * 1.8 + 32).toFixed(1), relh: () => 70 };
