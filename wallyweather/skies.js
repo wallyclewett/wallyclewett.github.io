@@ -31,7 +31,7 @@ export function colour({ low, mid, high, wet, gap }) {
 export function moonup({ low, mid, wet, sea, full = 1, sun = -6 }) {
   const clear = (1 - (sea ?? low)) * (1 - .5 * low) * (1 - .7 * mid), sky = ramp(clear, [.2, 0], [.45, FAIR], [.65, GOOD], [.82, GREAT], [1, 1]), light = ramp(sun, [-1, 1], [3, .78], [8, .5]) * ramp(full, [.9, .4], [.96, .85], [.985, 1]);
   const score = wet ? Math.min(.3, clear) : Math.min(sky * light, sea == null ? GREAT - below : 1);
-  return { score, why: wet ? 'wet' : (sea ?? low) > .5 ? 'sea' : score >= GOOD ? 'clear' : sky >= .75 ? 'pale' : low > .6 ? 'low' : 'some' };
+  return { score, why: wet ? 'wet' : cloudCode(100 * mid) > 2 ? 'over' : (sea ?? low) > .5 ? 'sea' : score >= GOOD ? 'clear' : sky >= .75 ? 'pale' : low > .6 ? 'low' : 'some' };
 }
 
 /* ---------- Supermoons ---------- */
@@ -58,25 +58,25 @@ export function nextBig(t0) {
 // They hold afterwards too, since this morning's sunrise can still be opened at noon.
 const LONG = { N: 'north', E: 'east', S: 'south', W: 'west' }, NAMES = { sunrise: 'Sunrise', sunset: 'Sunset', moonrise: 'Moonrise', moonset: 'Moonset' };
 const lasts = min => [min >= 60 && `${Math.floor(min / 60)} h`, (min % 60 || !min) && `${min % 60} min`].filter(Boolean).join(' ');
-const UNKNOWN = 'No word on the cloud further out';
+const UNKNOWN = 'No word on the cloud further out', much = share => cloudCode(100 * share); // how cloudy, on the page's own scale: 0 clear, 1 mostly clear, 2 partly cloudy, 3 cloudy
 const rainy = ({ rain }, h, gone) => h.code >= 95 || h.storm ? 'Storms about then' : gone ? 'Rain about then' : rain >= .5 ? 'Rain due about then' : 'Might rain about then';
 function sunWords({ why, score, canvas, lit }, s, h, gone) {
-  const kind = s.high * (1 - s.mid) >= s.mid ? 'High cloud' : 'Cloud', thin = Math.min(canvas, 1 - s.low, s.gap ?? 1), more = {
+  const kind = s.high * (1 - s.mid) >= s.mid ? 'High cloud' : 'Cloud', some = `${much(1 - (1 - s.low) * (1 - canvas)) > 1 ? 'Patches of' : 'A little'} ${s.low < canvas ? kind.toLowerCase() : 'cloud'}`, thin = Math.min(canvas, 1 - s.low, s.gap ?? 1), more = {
     wet: gone || lit < .15 ? '' : `${kind === 'Cloud' ? 'The cloud' : kind} could glow if ${h.code >= 95 || h.storm ? 'they hold' : 'it holds'} off`,
     low: score < FAIR ? 'It hides most of the colour' : 'Any colour comes through the gaps', patchy: 'Any colour comes through the gaps', grey: 'Little light gets in underneath',
-    blocked: 'It stops most of the light getting here', clear: 'A soft glow, with no cloud to colour', some: 'Enough for a touch of colour',
+    blocked: 'It stops most of the light getting here', clear: `A soft glow, with ${canvas < .1 ? 'no' : 'little'} cloud to colour`, some: 'Enough for a touch of colour',
     lit: score >= GREAT ? s.gap >= .75 ? 'Clear further out, so plenty gets in' : 'Gaps further out let it in' : thin === canvas ? 'Enough for some colour' : thin === s.gap ? 'Cloud further out takes some of it' : 'Low cloud hides some of it',
   }[why];
-  const head = { wet: rainy(s, h, gone), low: score < FAIR ? 'Low cloud in the way' : 'Mostly low cloud', patchy: 'Patches of low cloud', grey: 'Cloud here and further out', blocked: 'Cloudy further out',
-    clear: s.low < .1 && canvas < .1 ? 'A clear sky' : 'Mostly clear', some: canvas > .5 ? `${kind} overhead` : `A little ${kind.toLowerCase()}`, lit: canvas < .5 ? `A little ${kind.toLowerCase()}` : `${kind} to catch the light` }[why];
+  const head = { wet: rainy(s, h, gone), low: score < FAIR ? 'Low cloud in the way' : 'Mostly low cloud', patchy: 'Patches of low cloud', grey: 'Cloudy here and further out', blocked: 'Cloudy further out',
+    clear: s.low < .1 && canvas < .1 ? 'A clear sky' : 'Mostly clear', some, lit: canvas < .5 ? some : `${kind} to catch the light` }[why];
   return [head, s.gap == null ? UNKNOWN : more];
 }
 // What the moon's coming up, or going down, looks like: in the light or the dark, and for a big one, how long before or after sunset.
 function moonWords(r, s, h, key, late, gone) {
   if (!r) return [s.wet ? rainy(s, h, gone) : h.code > 3 ? skyName(h.code) : ['A clear sky', 'Mostly clear', 'Partly cloudy', 'Cloudy'][cloudCode(h.cloud)], `It ${key === 'moonrise' ? 'comes up' : 'goes down'} ${s.sun > 0 ? 'by day, so it’s pale' : 'in the dark'}`];
-  const min = Math.round(Math.abs(late)), up = min < 3 ? 'Up just as the sun sets' : late < 0 ? `Up ${lasts(min)} before sunset, so it starts pale` : `Up ${lasts(min)} after sunset, ${s.sun > -4 ? 'while it’s still light' : s.sun > -12 ? 'in the last light' : 'in the dark'}`;
-  const head = { wet: rainy(s, h, gone), sea: s.gap == null ? 'Low cloud about' : 'Low cloud out to sea', low: 'Low cloud overhead', some: 'Some cloud about', pale: 'Up before dark, so it’s pale', clear: s.gap == null ? 'Clear here' : s.gap < .85 ? 'Mostly clear out to sea' : 'Clear out to sea' }[r.why];
-  return [head, s.gap == null ? 'No word on the cloud out to sea' : { sea: 'So it shows late, once it clears the cloud', low: 'It slips behind that as it climbs', pale: 'Clear out to sea, and better as it darkens' }[r.why] ?? up];
+  const view = 1 - (s.gap ?? 1 - s.low) * (1 - s.mid), over = Math.max(view, 1 - (1 - s.low) * (1 - s.mid)), min = Math.round(Math.abs(late)), up = min < 3 ? 'Up just as the sun sets' : late < 0 ? `Up ${lasts(min)} before sunset, so it starts pale` : `Up ${lasts(min)} after sunset, ${s.sun > -4 ? 'while it’s still light' : s.sun > -12 ? 'in the last light' : 'in the dark'}`;
+  const head = { wet: rainy(s, h, gone), sea: s.gap == null ? 'Low cloud overhead' : 'Low cloud out to sea', low: 'Low cloud overhead', over: 'Cloud right across', some: ['Some cloud about', 'Some cloud about', 'Partly cloudy', 'Cloudy'][much(over)], pale: 'Up before dark, so it’s pale', clear: much(view) > 1 ? 'Partly cloudy' : `${much(view) ? 'Mostly clear' : 'Clear'} ${s.gap == null ? 'here' : 'out to sea'}` }[r.why];
+  return [head, s.gap == null ? 'No word on the cloud out to sea' : { sea: 'So it shows late, once it clears the cloud', low: 'It slips behind that as it climbs', over: 'It may not show through', some: much(over) > 2 && 'It may not show through', pale: `${much(view) ? 'Mostly clear' : 'Clear out to sea'}, and better as it darkens`, clear: much(s.low) > 1 && 'Low cloud overhead, so catch it early' }[r.why] || up];
 }
 function moonSize(look, t) {
   const full = fullMoon(t), off = (full - t) / DAY, s = SUPER.find(q => Math.abs(q.noon - full) < DAY), at = Math.abs(off) < .52, wider = USUAL / (s?.km ?? look.far) - 1, by = v => `${Math.round(Math.abs(v) * 100)}%`;
@@ -93,10 +93,10 @@ const BEST = ['Dicky Beach', 'Shelly Beach', 'Moffat Beach', 'Kings Beach', 'Bal
 const VIEW = { sea: 'open sea', strip: 'Bribie’s low strip', hills: 'the hinterland' }, PEAKS = [234, 250]; // the Glass House Mountains, from Tibrogargan to Beerwah
 const names = l => { const all = l.length > 1 && l.every(n => n.endsWith(' Beach')), q = l.map((n, i) => all && i < l.length - 1 ? n.slice(0, -6) : n); return q.length > 1 ? `${q.slice(0, -1).join(', ')} or ${q.at(-1)}` : q[0]; };
 function where(to, beaches) {
-  const sees = BEST.map(n => beaches.find(b => b.name === n)).map(b => [b?.name, b?.sees?.find(([a, z]) => to >= a && to <= z)?.[2]]).filter(q => q[1]), over = sees[0]?.[1] ?? (to < 180 ? 'sea' : 'hills');
-  const l = sees.filter(q => q[1] === over).map(q => q[0]), view = over === 'hills' && to >= PEAKS[0] && to <= PEAKS[1] ? 'the Glass House Mountains' : VIEW[over];
-  const spot = [3, 2, 1].filter(n => n <= l.length).map(n => `${names(l.slice(0, n))}, over ${view}`).find(s => s.length <= 45) ?? `Over ${view}`;
-  return { spot, from: l[0] ?? null, over };
+  const all = BEST.map(n => beaches.find(b => b.name === n)).map(b => [b, b?.sees?.find(([a, z]) => to >= a && to <= z)?.[2]]).filter(q => q[1]), over = all[0]?.[1] ?? (to < 180 ? 'sea' : 'hills');
+  const l = all.filter(q => q[1] === over).map(q => q[0]), view = over === 'hills' && to >= PEAKS[0] && to <= PEAKS[1] ? 'the Glass House Mountains' : VIEW[over];
+  const spot = [3, 2, 1].filter(n => n <= l.length).map(n => `${names(l.slice(0, n).map(b => b.brief ?? b.name))}, over ${view}`).find(s => s.length <= 45);
+  return { spot: spot ?? `Over ${view}`, from: spot ? l[0].name : null, over };
 }
 
 /* ---------- A day's four ---------- */
