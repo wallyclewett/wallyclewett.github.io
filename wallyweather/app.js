@@ -200,7 +200,7 @@ const dayName = i => i ? 'Tomorrow' : 'Today', gust = d => `${speed(d.peak.speed
 function drawDay() {
   const d = m.days[day], w = d.words;
   fill('about', `${w.code == null ? '' : weatherIcon(w.code, !w.night)}
-      <h2 id="day-name">${dayName(day)}<span>${phone.said() || weekday(d.start + HOUR)}</span></h2>
+      <h2 id="day-name">${dayName(day)}<span>${phone.tabbed() && phone.said() || weekday(d.start + HOUR)}</span></h2>
       ${w.max == null ? '' : `<p class="temps"><b>${num(w.max)}°</b><span>${num(w.min)}°</span></p>`}
       <p class="words">${w.sky?.replace('. ', '. <br>') ?? (coming('weather') ? WAIT : 'Weather not available right now.')}</p>
       <ul class="facts">${w.rain == null ? '' : fact(dropIcon(), `${Math.round(w.rain * 20) * 5}%`, w.night ? 'Chance of rain tonight' : 'Chance of rain, daytime')}${d.peak ? fact(sockIcon(d.peak.speed), gust(d), `Strongest wind, ${d.peak.seen ? 'measured' : 'forecast'}`) : ''}${w.uv == null ? '' : fact(`<span class="uv uv-${uvBand(w.uv).key}">UV</span>`, `${num(w.uv)}`, `Highest UV, ${uvBand(w.uv).name.toLowerCase()}`)}${d.wave == null ? '' : fact(waveIcon(), `${num(d.wave, 1)} m`, 'Waves, on average by day')}</ul>`);

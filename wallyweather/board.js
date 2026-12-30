@@ -253,11 +253,11 @@ export function board(box, look, turn) {
     const taken = [[nx, 0, nx, H], ...all('.live').map(box4)];
     for (const n of all('.strongest')) {
       const q = n.getBBox(), half = q.width / 2, mid = q.x + half, rise = +n.getAttribute('y') - q.y, page = mid < wide ? 0 : wide, least = page + .3 * r + half, last = page + wide - .3 * r - half, from = Math.min(Math.max(mid, least), last);
-      // They go under their own line if there's room, else above it.
-      const [own, floor, roof, drop] = n.classList.contains('most') ? [tops, line, [[0, 0]], 1.25 * r] : n.classList.contains('rough') ? [chop, [[0, waveB]], line, 1.05 * r] : [blow, [[0, windB]], puffs.length ? puffs : [[0, 0]], 1.45 * r];
+      // They go under their own line if there's room, else above it, else squeezed in under it.
+      const [own, floor, roof, drop] = n.classList.contains('most') ? [tops, line, [[0, waveT - .3 * r]], 1.25 * r] : n.classList.contains('rough') ? [chop, [[0, waveB]], line, 1.05 * r] : [blow, [[0, windB]], puffs.length ? puffs : [[0, 0]], 1.45 * r];
       const sit = px => {
-        const [[up, down], [below], [, above]] = [own, floor, roof].map(l => reach(l, px - half, px + half));
-        return below - down > drop + .27 * r ? down + drop : up - above > 1.45 * r ? up - .42 * r : null;
+        const [[up, down], [below], [, above]] = [own, floor, roof].map(l => reach(l, px - half, px + half)), gap = below - down;
+        return gap > drop + .27 * r ? down + drop : up - above > 1.45 * r ? up - .42 * r : gap > 1.15 * r ? down + gap / 2 + .43 * r : null;
       };
       let to; // the nearest place that's free
       for (let by = 0; !to && by < half + 1.2 * r; by += .25 * r) for (const px of [from - by, from + by]) {

@@ -52,9 +52,9 @@ export function dress() {
   if (key !== worn) { worn = key; tell({ look }); }
 }
 
-// Pull the page down and it asks every feed again. The line under the name of the screen says so, then when it was done. At other times it says how old the readings are, if they're old.
+// Pull the page down and it asks every feed again. The line under the name of the screen says so, then when it was done: on an iPad, it's the date's. At other times a phone says there how old the readings are, if they're old.
 let word = '', old = '', hush;
-export const said = () => tabbed() ? word || old : '';
+export const said = () => word || (tabbed() ? old : '');
 const line = () => { root.toggleAttribute('data-old', !word && !!old); put(late, old); page.draw(); };
 export function note(text) { if (inApp && text !== old) { old = text; line(); } }
 async function refresh() {
