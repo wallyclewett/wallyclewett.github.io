@@ -48,6 +48,17 @@ final class WallyTests: XCTestCase {
         XCTAssertTrue(tab(app, "Today").isSelected); expect(app, "Today"); keep("Back again")
     }
 
+    /// Flip the switch on a card, and iOS says when it's good, ahead of time and with the app shut. Press what it says and that card opens.
+    @MainActor func testNudges() throws {
+        let app = try open(at: "2026-12-30T09:59:20+10:00")
+        expect(app, "Right now"); spot(app, "Sail", in: app.webViews.buttons).tap(); XCTAssertTrue(app.webViews.switches.firstMatch.waitForExistence(timeout: 5)); app.webViews.switches.firstMatch.tap(); allow()
+        expect(app, "Next at 10 am"); wait(1); keep("Nudge me"); XCUIDevice.shared.press(.home)
+        nudge("Great sail from 11 am").tap(); expect(app, "Nudge me when"); expect(app, "at Golden Beach"); keep("What it opened")
+    }
+
+    /// With no page to ask, the app's own copy of its sums finds what to say. A real iPhone picks when it looks, so here it's told to as soon as it opens, and the page is kept out of it.
+    @MainActor func testLookingAgain() throws { _ = try open("http://localhost:9/", at: "2026-12-29T19:20:00+10:00", more: ["-WallyLook", "YES"], asked: #"["surf","swim","sail"]"#); allow(); nudge("Tomorrow: swim and surf") }
+
     /// With nothing to open, it says so and tries again when asked.
     @MainActor func testNoInternet() throws {
         let app = try open("http://localhost:9/")
@@ -56,12 +67,22 @@ final class WallyTests: XCTestCase {
     }
 
     /* ---------- Helpers ---------- */
-    @MainActor private func open(_ page: String? = nil) throws -> XCUIApplication {
+    /// The made-up day starts at 11:05 am. `at` starts it at another time. The page and the app's own sums each get a copy, and `asked` is what the sums find you've asked to be told about.
+    @MainActor private func open(_ page: String? = nil, at time: String? = nil, more: [String] = [], asked: String = "[]") throws -> XCUIApplication {
         continueAfterFailure = false; XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication(), day = FileManager.default.temporaryDirectory.appendingPathComponent("day.js")
-        try ["page", "day"].map { try String(contentsOf: XCTUnwrap(Bundle(for: Self.self).url(forResource: $0, withExtension: "txt")), encoding: .utf8) }.joined(separator: "\n").write(to: day, atomically: true, encoding: .utf8)
-        app.launchArguments = ["-WallyPage", page ?? here, "-WallyPrelude", day.path, "-WallyFresh", "YES"]; app.launch()
+        func words(_ name: String) throws -> String { try String(contentsOf: XCTUnwrap(Bundle(for: Self.self).url(forResource: name, withExtension: "txt")), encoding: .utf8) }
+        func write(_ parts: String..., to name: String) throws -> String { let file = FileManager.default.temporaryDirectory.appendingPathComponent(name); try parts.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8); return file.path }
+        let app = XCUIApplication(), clock = time.map { "{ const was = Date.now, on = Date.parse('\($0)') - was(); Date.now = () => was() + on; }" } ?? "", kept = "tv.saved = name => name === 'nudge' ? '\(asked)' : null;"
+        app.launchArguments = ["-WallyPage", page ?? here, "-WallyPrelude", try write(words("page"), words("day"), clock, to: "page.js"), "-WallyDay", try write(words("day"), clock, kept, to: "day.js"), "-WallyFresh", "YES"] + more; app.launch()
         return app
+    }
+    @MainActor private var home: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
+    /// iOS only asks the first time.
+    @MainActor private func allow() { let yes = home.buttons["Allow"]; if yes.waitForExistence(timeout: 6) { yes.tap() } }
+    @discardableResult @MainActor private func nudge(_ words: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let found = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        if found.waitForExistence(timeout: 70) { keep("A nudge") } else { keep("No nudge"); XCTFail("iOS should have said “\(words)”", file: file, line: line) }
+        return found
     }
     @MainActor private func tab(_ app: XCUIApplication, _ name: String) -> XCUIElement { app.tabBars.buttons[name] }
     /// The first thing on the page that says something. (Some of its spaces keep words on one line, so any space will do.)

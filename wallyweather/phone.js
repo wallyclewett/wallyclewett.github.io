@@ -4,7 +4,8 @@
 import { R, rose, aim, calmAir } from './rose.js';
 import { streaks } from './streaks.js';
 import { calm } from './calm.js';
-import { HOUR, at12, breeze, clock, compass, speed, unit } from './format.js';
+import { nudges, coming } from './nudge.js';
+import { HOUR, at12, breeze, clock, compass, speed, unit, units } from './format.js';
 
 const app = window.webkit?.messageHandlers?.wally, root = document.documentElement, upright = matchMedia('(max-width: 659px)');
 const TABS = { now: ['Now', 'cloud.sun.fill'], map: ['Map', 'map.fill'], today: ['Today', 'chart.xyaxis.line'], tomorrow: ['Tomorrow', 'sunrise.fill'] }; // each one's name, and which of Apple's symbols goes with it
@@ -18,7 +19,8 @@ let page = {}, tab = 'now', far = {}, wind = null, away = 0, sheet = false;
 export function show(next) {
   if (!Object.hasOwn(TABS, next)) return;
   tab = next;
-  if (!tabbed() || root.dataset.tab === next) return;
+  if (!tabbed()) return page.go(+(next === 'tomorrow')); // with everything on show, only the graphs have somewhere to go
+  if (root.dataset.tab === next) return;
   far[root.dataset.tab] = scrollY; root.dataset.tab = next;
   page.look(null); page.turn(+(next === 'tomorrow')); scrollTo(0, far[next] ?? 0);
   tell({ tab }); dress();
@@ -76,9 +78,35 @@ export function now({ wind: w, gust, change, waiting, cape, cells }) {
 const put = (e, html) => { if (e.was !== html) e.innerHTML = e.was = html; };
 export function move(at, gone) { if (tab === 'now' && tabbed() && wind && !calm.matches && scrollY < hero.offsetTop + hero.offsetHeight) gusts.blow(gone / 1000, at, wind, '#fff'); }
 
+/* ---------- Nudges ---------- */
+// The page works out what to say and when (nudge.js). The app hands that to iOS, which says it on time even with the app shut, and it tells the page what's been said and whether it's allowed to.
+const want = new Set(); let may = 'ask', given = {}, list = [], world, sent, asked;
+try { JSON.parse(localStorage.getItem('nudge') ?? '[]').forEach(a => want.add(a)); } catch { /* unreadable */ }
+// After anything changes. `m` is everything worked out from the feeds, and `made` is when the forecast came. The app keeps the choices too, for when it looks again by itself.
+export function nudge(m, made) {
+  if (!inApp) return;
+  world = m; if (made) list = nudges(m, want, { said: given, made });
+  const news = { keep: { off: JSON.stringify([...m.off]), unit: units.knots ? 'kn' : 'kmh', nudge: JSON.stringify([...want]) }, ...(made && { nudges: { list, made, now: Date.now() / 1000 } }) }, key = JSON.stringify([news.keep, made && list, may]); // and again once it's allowed to
+  if (key !== sent) { sent = key; tell(news); }
+  ring();
+}
+export const bell = (a, name, icon = '') => `<label class="flick bell">${icon}<span><b>${name}</b><small></small></span><input type="checkbox" role="switch" name="${a}"${want.has(a) ? ' checked' : ''}></label>`;
+export const barred = '<p class="barred" hidden>Notifications are off for Wally Weather.<button type="button">Open Settings</button></p>';
+// Under each switch, when the next one comes.
+function ring() {
+  for (const i of document.querySelectorAll('.bell input')) { const e = i.parentElement.querySelector('small'); put(e, !i.checked ? e.closest('.bells.one') ? 'An hour ahead, or the evening before' : '' : may === 'no' ? '' : coming(world, i.name, list, given)); }
+  for (const e of document.querySelectorAll('.barred')) e.hidden = may !== 'no' || !want.size;
+}
+document.addEventListener('change', ({ target }) => {
+  if (!target.closest('.bell')) return;
+  want[target.checked ? 'add' : 'delete'](target.name); try { localStorage.setItem('nudge', JSON.stringify([...want])); } catch { /* full */ }
+  feel('tap'); if (target.checked && may === 'ask') { asked = true; tell({ nudge: 'ask' }); } page.nudge();
+});
+document.addEventListener('click', ({ target }) => { if (target.closest('.barred button')) tell({ nudge: 'settings' }); });
+
 /* ---------- Starting ---------- */
 export const ready = () => { if (inApp) Promise.race([document.fonts.ready, new Promise(ok => setTimeout(ok, 1500))]).then(() => requestAnimationFrame(() => tell({ ready: true }))); }; // drawn, letters and all, so the app can lift its cover
-// `turn` changes the day, `refresh` asks every feed again, and `rest` puts things back as they were when the app opened.
+// `turn` changes the day and `go` slides the graphs to it, `refresh` asks every feed again, and `rest` puts things back as they were when the app opened.
 export function start(with_) {
   page = with_;
   if (!inApp) return;
@@ -86,8 +114,10 @@ export function start(with_) {
   gusts = streaks(air, 60); document.querySelector('.now').append(hero); new ResizeObserver(size).observe(hero);
   const about = document.getElementById('about'); new ResizeObserver(() => { if (about.offsetHeight) root.style.setProperty('--head', `${about.offsetHeight}px`); }).observe(about); // the graphs take what the day's words leave
   document.querySelector('[name=viewport]').content += ', maximum-scale=1, user-scalable=no'; // an app doesn't zoom when you tap twice
-  root.classList.add('in-app'); upright.addEventListener('change', lay); lay(); dress();
-  window.wally = { show(next) { page.rest(); show(next); }, refresh, open: page.open, top: () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }) };
+  root.classList.add('in-app'); upright.addEventListener('change', lay); lay(); dress(); tell({ nudge: 'how' });
+  window.wally = { show(next) { page.rest(); show(next); }, refresh, open: page.open, nudged(text) { // on a new phone the switches come across, but not whether it's allowed to
+    ({ may, told: given } = JSON.parse(text)); if (may === 'ask' && want.size && !asked) { asked = true; tell({ nudge: 'ask' }); } page.nudge();
+  }, top: () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }) };
   // Back after a while: start again from now. After a few hours, take the newest version of the page too.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { away = Date.now(); return; }

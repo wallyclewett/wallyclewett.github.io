@@ -2,8 +2,8 @@
   // apple-tv/brain/host.js
   var last = 0;
   var waiting = /* @__PURE__ */ new Map();
-  var later = (ask) => new Promise((good, bad) => {
-    waiting.set(++last, { good, bad });
+  var later = (ask) => new Promise((good2, bad) => {
+    waiting.set(++last, { good: good2, bad });
     ask(last);
   });
   var answer = (status2, body, wait2 = "") => ({ status: status2, ok: status2 >= 200 && status2 < 300, headers: { get: (k) => k.toLowerCase() === "retry-after" ? wait2 : null }, body, text: async () => body, json: async () => JSON.parse(body), arrayBuffer: async () => body });
@@ -520,20 +520,20 @@
   var tried = /* @__PURE__ */ new Set();
   var LOW = { priority: "low" };
   async function loadCape(have) {
-    const now3 = Date.now() / 1e3, newest = Math.floor((now3 - 150) / HOUR2) * HOUR2, from2 = midnight(newest) - 4 * HOUR2, kept = (have ?? []).filter((r) => r.t >= from2), want = [];
-    for (let t = newest; t >= from2; t -= HOUR2) if (!tried.has(t) && !kept.some((r) => r.t === t)) want.push(t);
+    const now3 = Date.now() / 1e3, newest = Math.floor((now3 - 150) / HOUR2) * HOUR2, from2 = midnight(newest) - 4 * HOUR2, kept2 = (have ?? []).filter((r) => r.t >= from2), want = [];
+    for (let t = newest; t >= from2; t -= HOUR2) if (!tried.has(t) && !kept2.some((r) => r.t === t)) want.push(t);
     const name = (t) => {
       const d = new Date(t * 1e3), h = d.getUTCHours(), k = h % 6 ? h % 3 ? "N" : "I" : "M";
       return [`data/de-dwd-gts-to-wis2/data/core/I/S/${k}/K/09/AMMC/A_IS${k}K09AMMC`, `${two(d.getUTCDate())}${two(h)}00`];
     };
     const lists = new Map((want.length > 3 ? [...new Set(want.map((t) => name(t)[0]))] : want.map((t) => name(t).join(""))).map((start) => [start, get(`${STORE}?list-type=2&prefix=${encodeURIComponent(start)}`, (res) => res.text(), 3, LOW)]));
     const got = await Promise.allSettled(want.map(async (t) => {
-      const [folder, hour] = name(t), list = await (lists.get(folder) ?? lists.get(folder + hour)), key = [...list.matchAll(/<Key>([^<]+)</g)].map((m) => m[1]).findLast((k) => k.startsWith(folder + hour));
-      const r = key && await get(STORE + key, async (res) => wind(await res.arrayBuffer()), 1, LOW);
+      const [folder, hour] = name(t), list = await (lists.get(folder) ?? lists.get(folder + hour)), key2 = [...list.matchAll(/<Key>([^<]+)</g)].map((m) => m[1]).findLast((k) => k.startsWith(folder + hour));
+      const r = key2 && await get(STORE + key2, async (res) => wind(await res.arrayBuffer()), 1, LOW);
       if (!r && t < newest) tried.add(t);
       return r;
     }));
-    const all = [...kept, ...got.map((g) => g.value).filter(Boolean)].sort((a, b) => a.t - b.t);
+    const all = [...kept2, ...got.map((g) => g.value).filter(Boolean)].sort((a, b) => a.t - b.t);
     if (!all.length) throw got.find((g) => g.reason)?.reason ?? new Error("no reading from Cape Moreton");
     return all;
   }
@@ -738,11 +738,11 @@
       const s = list.map((d) => shrink(d, k));
       return s.slice(1).map((b, i) => [s[i], b]);
     };
-    const best2 = (all, x0, y0, reach2) => {
+    const best3 = (all, x0, y0, reach2) => {
       const at = /* @__PURE__ */ new Map(), score = (x3, y3) => {
-        const key = x3 * 1e3 + y3;
-        if (!at.has(key)) at.set(key, all.reduce((s2, [a, b]) => s2 + match(a, b, x3, y3), 0) / all.length);
-        return at.get(key);
+        const key2 = x3 * 1e3 + y3;
+        if (!at.has(key2)) at.set(key2, all.reduce((s2, [a, b]) => s2 + match(a, b, x3, y3), 0) / all.length);
+        return at.get(key2);
       };
       let top2 = [-1, x0, y0];
       for (let y3 = y0 - reach2; y3 <= y0 + reach2; y3++) for (let x3 = x0 - reach2; x3 <= x0 + reach2; x3++) {
@@ -756,7 +756,7 @@
       return [s, x2 + peak2(score(x2 - 1, y2), score(x2 + 1, y2)), y2 + peak2(score(x2, y2 - 1), score(x2, y2 + 1))];
     };
     if (list.length < 2) return null;
-    const [, x8, y8] = best2(pairs(8), 0, 0, 4), [, x4, y4] = best2(pairs(4), round2(x8 * 2), round2(y8 * 2), 2), [sure2, x, y] = best2(pairs(2), round2(x4 * 2), round2(y4 * 2), 2);
+    const [, x8, y8] = best3(pairs(8), 0, 0, 4), [, x4, y4] = best3(pairs(4), round2(x8 * 2), round2(y8 * 2), 2), [sure2, x, y] = best3(pairs(2), round2(x4 * 2), round2(y4 * 2), 2);
     return { x: x * 2, y: y * 2, sure: sure2 };
   }
   function track(list) {
@@ -845,12 +845,12 @@
   var widths = /* @__PURE__ */ new Map();
   function wide(s, z, w = 500, face = "") {
     if (Array.isArray(s)) return s.reduce((sum, [text, weight]) => sum + wide(text, z, weight ?? w, face), 0);
-    const key = `${w}${face}${s}`;
-    if (!widths.has(key)) {
+    const key2 = `${w}${face}${s}`;
+    if (!widths.has(key2)) {
       if (widths.size > 4e3) widths.clear();
-      widths.set(key, tv.measure(s, 100, w, face) / 100);
+      widths.set(key2, tv.measure(s, 100, w, face) / 100);
     }
-    return widths.get(key) * z;
+    return widths.get(key2) * z;
   }
   var fit2 = (s, room, z, w = 500, least2 = 23) => {
     const now3 = wide(s, z, w);
@@ -970,8 +970,8 @@
   function icon(id, svg, x, y, size, dyes = INK) {
     const top2 = { k: [], ink: {} }, stack = [top2], clips = {};
     let n = 0, clip = null;
-    for (const [, end, tag, rest] of svg.matchAll(/<(\/?)(\w+)([^>]*?)\/?>/g)) {
-      const self = /\/>$/.test(`<${tag}${rest}/>`) && svg.includes(`<${tag}${rest}/>`), a = Object.fromEntries([...rest.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+    for (const [, end, tag, rest2] of svg.matchAll(/<(\/?)(\w+)([^>]*?)\/?>/g)) {
+      const self = /\/>$/.test(`<${tag}${rest2}/>`) && svg.includes(`<${tag}${rest2}/>`), a = Object.fromEntries([...rest2.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
       if (tag === "svg" || tag === "defs") continue;
       if (tag === "clipPath") {
         clip = end ? null : a.id;
@@ -1070,8 +1070,8 @@
   var isDue = (s, k) => s.error ? now() >= s.next : now() - (s.at ?? 0) >= SOURCES[k][2] * 60 - 5;
   var airport2 = Promise.resolve();
   var inTurn = (job) => {
-    const go = airport2.then(job, job), rest = () => pause(2500);
-    airport2 = go.then(rest, rest);
+    const go = airport2.then(job, job), rest2 = () => pause(2500);
+    airport2 = go.then(rest2, rest2);
     return go;
   };
   async function refresh(changed, which = isDue) {
@@ -1277,19 +1277,19 @@
     return active(beaches2, off2).map((activity) => {
       const spots = spotsFor(activity, beaches2);
       if (!ready[activity](h)) return { activity, none: true, beach: only(spots) };
-      const [best2] = spots.map((beach) => {
+      const [best3] = spots.map((beach) => {
         const parts = PARTS[activity](h, beach);
         return { beach, score: Math.max(0, product(parts)), part: weakest(parts) };
       }).sort((a, b) => b.score - a.score);
       const dark = h.t < day[LIGHT[activity]] || h.t > day[activity === "walk" ? "last" : "set"];
-      return { activity, ...best2, ...dark && { score: 0, part: "dark" }, rating: word(activity, dark ? 0 : best2.score), steps: [h] };
+      return { activity, ...best3, ...dark && { score: 0, part: "dark" }, rating: word(activity, dark ? 0 : best3.score), steps: [h] };
     });
   }
   function lasting(p, now3, day, at, plan2) {
     let to = Math.floor(now3 / HALF2 + 1) * HALF2;
     if (!(p.score >= GOOD) || to > day.set) return null;
-    const good = (h) => ready[p.activity](h) && product(PARTS[p.activity](h, p.beach)) >= GOOD, steps = [at(to)];
-    while (to + HALF2 <= day.set && good(steps.at(-1)) && good(at(to + HALF2))) steps.push(at(to += HALF2));
+    const good2 = (h) => ready[p.activity](h) && product(PARTS[p.activity](h, p.beach)) >= GOOD, steps = [at(to)];
+    while (to + HALF2 <= day.set && good2(steps.at(-1)) && good2(at(to + HALF2))) steps.push(at(to += HALF2));
     const on = plan2.find((s) => s.activity === p.activity && s.beach === p.beach && s.from <= now3 && s.to > to && s.score >= GOOD);
     return { ...p, from: now3, to: on?.to ?? to, steps: on?.steps ?? steps };
   }
@@ -1299,12 +1299,12 @@
     steps.forEach((h, i) => SESSION[activity].forEach((length, n) => {
       const j = i + length * 2;
       if (steps[j]?.t !== h.t + length * HOUR4) return;
-      let best2 = null;
+      let best3 = null;
       spots.forEach((beach, k) => {
         const run = scores[k].slice(i, j + 1), low = Math.min(...run), score = 0.6 * run.reduce((a, b) => a + b, 0) / run.length + 0.4 * low;
-        if (score >= WORTH[activity] && low > 0.2 && !(best2?.score >= score)) best2 = { activity, beach, score, worth: score * (1 - 0.06 * n) * (EXTRA[activity] ?? 1), from: h.t, to: steps[j].t, steps: steps.slice(i, j + 1) };
+        if (score >= WORTH[activity] && low > 0.2 && !(best3?.score >= score)) best3 = { activity, beach, score, worth: score * (1 - 0.06 * n) * (EXTRA[activity] ?? 1), from: h.t, to: steps[j].t, steps: steps.slice(i, j + 1) };
       });
-      if (best2) out.push(best2);
+      if (best3) out.push(best3);
     }));
     return { out, steps, spots, scores };
   }
@@ -1399,9 +1399,9 @@
   var HOUR5 = 3600;
   var rad2 = Math.PI / 180;
   var nearest = (list, t, within = HOUR5) => {
-    let best2 = null;
-    for (const r of list ?? []) if (!best2 || Math.abs(r.t - t) < Math.abs(best2.t - t)) best2 = r;
-    return best2 && Math.abs(best2.t - t) <= within ? best2 : null;
+    let best3 = null;
+    for (const r of list ?? []) if (!best3 || Math.abs(r.t - t) < Math.abs(best3.t - t)) best3 = r;
+    return best3 && Math.abs(best3.t - t) <= within ? best3 : null;
   };
   var mix = (a, b, u) => a == null || b == null ? (u < 0.5 ? a : b) ?? null : a + (b - a) * u;
   function mixDir(a, b, u) {
@@ -1409,9 +1409,9 @@
     return (a + ((b - a + 540) % 360 - 180) * u + 360) % 360;
   }
   var last2 = {};
-  var once = (key, inputs, work) => {
-    if (!last2[key] || inputs.some((v, i) => v !== last2[key].inputs[i])) last2[key] = { inputs, value: work() };
-    return last2[key].value;
+  var once = (key2, inputs, work) => {
+    if (!last2[key2] || inputs.some((v, i) => v !== last2[key2].inputs[i])) last2[key2] = { inputs, value: work() };
+    return last2[key2].value;
   };
   function build(data2, tide3, now3, t0, t1) {
     const tune = data2.wind && once("wind", [data2.wind, data2.month], () => tuneWind(data2.wind, data2.month, now3));
@@ -1482,11 +1482,11 @@
     const real = within(seen).map((r) => ({ ...r, seen: true })), last3 = real.at(-1)?.t ?? 0;
     return [...real, ...within(hours).filter((h) => h.t > last3)].reduce((a, b) => !a || b.speed > a.speed ? b : a, null);
   }
-  var meanDir2 = (list, key = "dir") => {
+  var meanDir2 = (list, key2 = "dir") => {
     let u = 0, v = 0;
-    for (const r of list) if (r[key] != null) {
-      u += Math.sin(r[key] * rad2);
-      v += Math.cos(r[key] * rad2);
+    for (const r of list) if (r[key2] != null) {
+      u += Math.sin(r[key2] * rad2);
+      v += Math.cos(r[key2] * rad2);
     }
     return u || v ? (Math.atan2(u, v) / rad2 + 360) % 360 : null;
   };
@@ -1524,7 +1524,7 @@
   // wallyweather/words.js
   var mean2 = (list) => list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
   var cap = (s) => s[0].toUpperCase() + s.slice(1);
-  var top = (list, key) => list.reduce((a, b) => a == null || b[key] > a[key] ? b : a, null);
+  var top = (list, key2) => list.reduce((a, b) => a == null || b[key2] > a[key2] ? b : a, null);
   var cover = (c, night) => {
     const fine = night ? "clear" : "sunny";
     return [fine, `mostly ${fine}`, "partly cloudy", "cloudy"][cloudCode(c)];
@@ -1548,8 +1548,8 @@
   }
   var UV = [[3, "Low", "low"], [6, "Moderate", "mid"], [8, "High", "high"], [11, "Very high", "very"], [Infinity, "Extreme", "extreme"]];
   var uvBand = (v) => {
-    const [, name, key] = UV.find((u) => Math.round(v) < u[0]);
-    return { name, key };
+    const [, name, key2] = UV.find((u) => Math.round(v) < u[0]);
+    return { name, key: key2 };
   };
   function coverUp(t, at) {
     const strong = (s) => at(s).uv >= 2.5, on = strong(t);
@@ -1668,6 +1668,108 @@
     return { t0, now: now3, f, days: days3, plans: days3.map((d) => plan(d, f.at, beaches2, now3, off2)), tide, airport: data2.airport, cape: data2.cape, change: change(data2.cape, data2.airport, now3), buoy: data2.buoy, beaches: beaches2, off: off2, acts: active(beaches2, off2) };
   }
 
+  // wallyweather/icons.js
+  var rays = (n, a, b) => [...Array(n)].map((_, i) => `<path d="M0 ${-a}V${-b}" transform="rotate(${i * 360 / n})"/>`).join("");
+  var sunAt = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="i-rays" stroke="var(--i-sun)" stroke-width="2.6" stroke-linecap="round">${rays(8, 13.5, 17.5)}</g><circle r="9.5" fill="var(--i-sun)"/><circle r="9.5" fill="var(--i-sun-2)" class="i-glow"/></g>`;
+  var moonAt2 = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="i-moon" d="M5.5-11.5A12.5 12.5 0 1 0 11.5 6 10 10 0 0 1 5.5-11.5z" fill="var(--i-moon)"/></g>`;
+  var star = (x, y, r, late) => `<path class="i-star" style="animation-delay:${late}s" d="M${x} ${y - r}l${r * 0.28} ${r * 0.72} ${r * 0.72} ${r * 0.28}-${r * 0.72} ${r * 0.28}-${r * 0.28} ${r * 0.72}-${r * 0.28}-${r * 0.72}-${r * 0.72}-${r * 0.28} ${r * 0.72}-${r * 0.28}z" fill="var(--i-moon)"/>`;
+  var PUFF = "M13.5 34.5a7.5 7.5 0 0 1-.6-14.98 11 11 0 0 1 21.05-1.98A8.75 8.75 0 0 1 34.25 34.5z";
+  var cloud = (dx = 0, dy = 0, k = 1, back = false) => `<g transform="translate(${dx} ${dy}) scale(${k})"><path class="${back ? "i-drift-2" : "i-drift"}" d="${PUFF}" fill="var(--i-cloud${back ? "-2" : ""})"/></g>`;
+  var drops = (list, y = 37) => list.map(([x, late]) => `<path class="i-drop" style="animation-delay:${late}s" d="M${x} ${y}l-1.8 5.5" stroke="var(--i-rain)" stroke-width="2.8" stroke-linecap="round"/>`).join("");
+  var WEATHER = {
+    clear: (day) => day ? sunAt(24, 24, 1.15) : moonAt2(22, 25, 1.15) + star(37, 13, 4.5, 0) + star(42, 25, 2.8, -1.3),
+    part: (day) => (day ? sunAt(31, 17, 0.82) : moonAt2(32, 15, 0.72) + star(42, 8, 3, -0.7)) + cloud(-1, 3),
+    cloud: () => cloud(15, -1, 0.72, true) + cloud(-1, 4),
+    fog: () => cloud(0, -3) + '<path class="i-slide" d="M10 37h26" stroke="var(--i-cloud)" stroke-width="2.8" stroke-linecap="round"/><path class="i-slide i-back" d="M14 43h26" stroke="var(--i-cloud-2)" stroke-width="2.8" stroke-linecap="round"/>',
+    drizzle: () => cloud(0, -2) + drops([[19, 0], [30, -0.6]]),
+    rain: () => cloud(0, -2) + drops([[16, 0], [24, -0.7], [32, -0.35]]),
+    shower: (day) => (day ? sunAt(32, 14, 0.72) : moonAt2(33, 12, 0.66)) + cloud(-1, 0) + drops([[15, 0], [23, -0.7], [31, -0.35]], 38),
+    storm: () => cloud(0, -3) + drops([[13, 0], [35, -0.5]], 36) + '<path class="i-bolt" d="M25.5 29l-6.5 9h5l-2.5 8 9-11h-5.5l3-6z" fill="var(--i-sun)"/>'
+  };
+  var SKY = [
+    [0, "Clear", "clear"],
+    [1, "Mostly clear", "clear"],
+    [2, "Partly cloudy", "part"],
+    [3, "Cloudy", "cloud"],
+    [48, "Fog", "fog"],
+    [57, "Drizzle", "drizzle"],
+    [67, "Rain", "rain"],
+    [77, "Snow", "rain"],
+    [82, "Showers", "shower"],
+    [86, "Snow showers", "rain"],
+    [99, "Thunderstorms", "storm"]
+  ];
+  var skyName = (code) => (SKY.find((s) => code <= s[0]) ?? SKY[3])[1];
+  var weatherIcon = (code, day = true, cls = "") => {
+    const [, name, kind] = SKY.find((s) => code <= s[0]) ?? SKY[3];
+    return `<svg class="icon ${cls}" viewBox="0 0 48 48" role="img" aria-label="${name}">${WEATHER[kind](day)}</svg>`;
+  };
+  function moonFace(r, age) {
+    const k = Math.cos(age * 2 * Math.PI), grow = age < 0.5;
+    return `<path d="M0 ${-r}A${r} ${r} 0 0 ${grow ? 0 : 1} 0 ${r}A${Math.abs(k) * r} ${r} 0 0 ${k > 0 === grow ? 1 : 0} 0 ${-r}z" fill="#f4ecd2"/>`;
+  }
+
+  // wallyweather/nudge.js
+  var AHEAD = HOUR2;
+  var EARLY2 = 8;
+  var EVENING = 19;
+  var BED = 21;
+  var TOGETHER = HOUR2 / 2;
+  var SOON2 = HOUR2 / 4;
+  var OLD2 = 6 * HOUR2;
+  var CAN = ["surf", "swim", "paddle", "sail", "bank", "pool", "walk", "gold"];
+  var good = (s) => /Good|Great/.test(s?.rating);
+  var rest = new Set(CAN.filter((a) => a !== "walk"));
+  var TIMES = {
+    walk(m, d) {
+      for (let w = m.f.at(d.first).walk; w && w.from < d.last; w = m.f.at(w.to + 60).walk) {
+        const s = w.to > m.now && rate(m.f.at((w.from + w.to) / 2), d, m.beaches, rest)[0];
+        if (good(s)) return { ...s, from: w.from, to: w.to, name: "dog walk", title: `${s.rating} dog walk at ${s.beach.name}`, why: "Low tide, so there’s wide, firm sand" };
+      }
+      return null;
+    },
+    gold(m, d) {
+      const [from2, to] = d.golden[1], h = m.f.at((from2 + to) / 2), code = h.cloud == null ? null : cloudCode(h.cloud);
+      return code == null || code > 2 || h.code > 3 || h.rain > 0.45 ? null : { from: from2, to, rating: "Good", name: "golden hour", title: "Golden hour", why: `${skyName(code)} sky` };
+    }
+  };
+  function best(m, a, i) {
+    if (TIMES[a]) return TIMES[a](m, m.days[i]);
+    const p = m.plans[i].find((s2) => s2.activity === a), s = p?.over ? p.later : p;
+    if (!s || s.none || !good(s)) return null;
+    const [what, , where2] = outing(s), roams = /surf|swim/.test(a);
+    return { ...s, name: what.toLowerCase(), title: `${trip(s)}${roams ? ` at ${where2}` : ""}`, why: because(s, m.tide?.turns), fills: s.beach?.lake };
+  }
+  var key = (a, s) => `${a} ${new Date((s.from + 10 * HOUR2) * 1e3).toISOString().slice(0, 10)} ${hourOf2(s.from) < 12 ? "am" : "pm"}`;
+  var told = (said, a, s, now3) => said[key(a, s)] <= now3 && said[key(a, s)];
+  var early = (s) => hourOf2(s.from) < EARLY2;
+  var due = (s, d) => early(s) ? d.start - (24 - EVENING) * HOUR2 : s.from - AHEAD;
+  var active2 = (m, a) => a === "gold" || m.acts.includes(a);
+  function nudges(m, want, { said = {}, made = m.now, late } = {}) {
+    const list = m.days.flatMap((d, i) => CAN.filter((a) => want.has(a) && active2(m, a)).map((a) => [a, best(m, a, i)]).filter(([a, s]) => s && s.from > m.now && !told(said, a, s, m.now)).map(([a, s]) => {
+      let at = Math.round(due(s, d) / 60) * 60;
+      if (late && at <= m.now && s.from - m.now > SOON2 && hourOf2(m.now) < BED && (!early(s) || hourOf2(m.now) >= EVENING)) at = m.now + 5;
+      return { a, d, s, at };
+    })).filter((n) => n.at > m.now).sort((a, b) => a.at - b.at || a.s.from - b.s.from);
+    const groups = [];
+    for (const n of list) {
+      const g = groups.at(-1);
+      if (g && n.at - g[0].at <= TOGETHER && n.d === g[0].d) g.push(n);
+      else groups.push([n]);
+    }
+    return groups.map((g) => {
+      g.sort((a2, b) => a2.s.from - b.s.from);
+      const [{ a, d, s, at }] = [...g].sort((a2, b) => a2.at - b.at), next = at < d.start, first = g[0].s.from, noon = hourOf2(first), names = g.map((n) => n.s.name);
+      const age = at - made > OLD2 ? ` Forecast from ${at12(made)}${made < at - hourOf2(at) * HOUR2 ? " yesterday" : ""}.` : "";
+      return { at, about: g.map((n) => key(n.a, n.s)), ...g.length > 1 ? {
+        title: `${next ? "Tomorrow" : noon < 12 ? "This morning" : noon < 17 ? "This afternoon" : "This evening"}: ${names.slice(0, -1).join(", ")} and ${names.at(-1)}`,
+        body: g.map((n) => `${n.s.title}, ${span(n.s.from, n.s.to)}`).join("\n") + (age && `
+${age.trim()}`),
+        go: next ? "tomorrow" : "now"
+      } : { title: `${s.title} ${next ? "tomorrow" : `from ${at12(s.from)}`}`, body: `${next ? `${span(s.from, s.to)}. ` : s.fills ? "" : `Until ${at12(s.to)}. `}${s.why}.${age}`, go: /walk|gold/.test(a) ? next ? "tomorrow" : "now" : a } };
+    });
+  }
+
   // iphone/brain/moment.js
   var MINUTE = 60;
   function moment(data2, t, start, beaches2, off2) {
@@ -1680,8 +1782,8 @@
   // iphone/brain/looks.js
   var WHITE = "#ffffff";
   var glass = (o) => faint(WHITE, o);
-  var tones = (good, fair, poor, figure, dim = figure) => ({ great: [good, figure], good: [good, figure], fair: [fair, figure], poor: [poor, dim], none: [poor, dim] });
-  var pills = (great, on, good, by, edge) => ({ great: { f: great, ink: on }, good: { f: good, ink: by }, fair: { edge } });
+  var tones = (good2, fair, poor, figure, dim = figure) => ({ great: [good2, figure], good: [good2, figure], fair: [fair, figure], poor: [poor, dim], none: [poor, dim] });
+  var pills = (great, on, good2, by, edge) => ({ great: { f: great, ink: on }, good: { f: good2, ink: by }, fair: { edge } });
   var LOOKS = {
     light: {
       paper: "#f5f9fa",
@@ -1748,47 +1850,6 @@
   };
   LOOKS.lock = { ...LOOKS.glass, soft: glass(0.8), band: glass(0.2), axis: glass(0.5), under: [glass(0.16), glass(0.16), glass(0.16)] };
   var UV2 = { low: ["#2e8534", WHITE], mid: ["#f5c400", "#2f2500"], high: ["#f7821b", "#331700"], very: ["#dc2f38", WHITE], extreme: ["#8f45c9", WHITE] };
-
-  // wallyweather/icons.js
-  var rays = (n, a, b) => [...Array(n)].map((_, i) => `<path d="M0 ${-a}V${-b}" transform="rotate(${i * 360 / n})"/>`).join("");
-  var sunAt = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="i-rays" stroke="var(--i-sun)" stroke-width="2.6" stroke-linecap="round">${rays(8, 13.5, 17.5)}</g><circle r="9.5" fill="var(--i-sun)"/><circle r="9.5" fill="var(--i-sun-2)" class="i-glow"/></g>`;
-  var moonAt2 = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="i-moon" d="M5.5-11.5A12.5 12.5 0 1 0 11.5 6 10 10 0 0 1 5.5-11.5z" fill="var(--i-moon)"/></g>`;
-  var star = (x, y, r, late) => `<path class="i-star" style="animation-delay:${late}s" d="M${x} ${y - r}l${r * 0.28} ${r * 0.72} ${r * 0.72} ${r * 0.28}-${r * 0.72} ${r * 0.28}-${r * 0.28} ${r * 0.72}-${r * 0.28}-${r * 0.72}-${r * 0.72}-${r * 0.28} ${r * 0.72}-${r * 0.28}z" fill="var(--i-moon)"/>`;
-  var PUFF = "M13.5 34.5a7.5 7.5 0 0 1-.6-14.98 11 11 0 0 1 21.05-1.98A8.75 8.75 0 0 1 34.25 34.5z";
-  var cloud = (dx = 0, dy = 0, k = 1, back = false) => `<g transform="translate(${dx} ${dy}) scale(${k})"><path class="${back ? "i-drift-2" : "i-drift"}" d="${PUFF}" fill="var(--i-cloud${back ? "-2" : ""})"/></g>`;
-  var drops = (list, y = 37) => list.map(([x, late]) => `<path class="i-drop" style="animation-delay:${late}s" d="M${x} ${y}l-1.8 5.5" stroke="var(--i-rain)" stroke-width="2.8" stroke-linecap="round"/>`).join("");
-  var WEATHER = {
-    clear: (day) => day ? sunAt(24, 24, 1.15) : moonAt2(22, 25, 1.15) + star(37, 13, 4.5, 0) + star(42, 25, 2.8, -1.3),
-    part: (day) => (day ? sunAt(31, 17, 0.82) : moonAt2(32, 15, 0.72) + star(42, 8, 3, -0.7)) + cloud(-1, 3),
-    cloud: () => cloud(15, -1, 0.72, true) + cloud(-1, 4),
-    fog: () => cloud(0, -3) + '<path class="i-slide" d="M10 37h26" stroke="var(--i-cloud)" stroke-width="2.8" stroke-linecap="round"/><path class="i-slide i-back" d="M14 43h26" stroke="var(--i-cloud-2)" stroke-width="2.8" stroke-linecap="round"/>',
-    drizzle: () => cloud(0, -2) + drops([[19, 0], [30, -0.6]]),
-    rain: () => cloud(0, -2) + drops([[16, 0], [24, -0.7], [32, -0.35]]),
-    shower: (day) => (day ? sunAt(32, 14, 0.72) : moonAt2(33, 12, 0.66)) + cloud(-1, 0) + drops([[15, 0], [23, -0.7], [31, -0.35]], 38),
-    storm: () => cloud(0, -3) + drops([[13, 0], [35, -0.5]], 36) + '<path class="i-bolt" d="M25.5 29l-6.5 9h5l-2.5 8 9-11h-5.5l3-6z" fill="var(--i-sun)"/>'
-  };
-  var SKY = [
-    [0, "Clear", "clear"],
-    [1, "Mostly clear", "clear"],
-    [2, "Partly cloudy", "part"],
-    [3, "Cloudy", "cloud"],
-    [48, "Fog", "fog"],
-    [57, "Drizzle", "drizzle"],
-    [67, "Rain", "rain"],
-    [77, "Snow", "rain"],
-    [82, "Showers", "shower"],
-    [86, "Snow showers", "rain"],
-    [99, "Thunderstorms", "storm"]
-  ];
-  var skyName = (code) => (SKY.find((s) => code <= s[0]) ?? SKY[3])[1];
-  var weatherIcon = (code, day = true, cls = "") => {
-    const [, name, kind] = SKY.find((s) => code <= s[0]) ?? SKY[3];
-    return `<svg class="icon ${cls}" viewBox="0 0 48 48" role="img" aria-label="${name}">${WEATHER[kind](day)}</svg>`;
-  };
-  function moonFace(r, age) {
-    const k = Math.cos(age * 2 * Math.PI), grow = age < 0.5;
-    return `<path d="M0 ${-r}A${r} ${r} 0 0 ${grow ? 0 : 1} 0 ${r}A${Math.abs(k) * r} ${r} 0 0 ${k > 0 === grow ? 1 : 0} 0 ${-r}z" fill="#f4ecd2"/>`;
-  }
 
   // wallyweather/sky.js
   var lerp = (a, b, u) => a + (b - a) * u;
@@ -1859,14 +1920,14 @@
   var STARS = { Great: 3, Good: 2, Fair: 1 };
   var worth = (p) => 9 * Math.min(STARS[p?.rating] ?? 0, p?.activity === "pool" ? 2 : 3) + rank(p);
   function look(m, s) {
-    const d = m.days[s.day], live = s.t == null, dark = m.now < m.days[0].first ? m.days[0].rise : m.now > m.days[0].set ? m.days[1].rise : null, best2 = s.day === 1 && live;
+    const d = m.days[s.day], live = s.t == null, dark = m.now < m.days[0].first ? m.days[0].rise : m.now > m.days[0].set ? m.days[1].rise : null, best3 = s.day === 1 && live;
     const t = s.t ?? m.now, r = reading2(m, s.t), when = s.t ?? dark ?? m.now, on = m.days.findLast((q) => when >= q.start) ?? d;
-    const acts = onNow(m), rates2 = best2 ? m.plans[1] : rate(asHour(reading2(m, s.t ?? dark)), on, m.beaches, m.off), its2 = (k) => rates2.find((p) => p.activity === k), plan2 = m.plans[s.day].map((p) => p.over ? p.later : p).filter((p) => p && !p.none);
+    const acts = onNow(m), rates2 = best3 ? m.plans[1] : rate(asHour(reading2(m, s.t ?? dark)), on, m.beaches, m.off), its2 = (k) => rates2.find((p) => p.activity === k), plan2 = m.plans[s.day].map((p) => p.over ? p.later : p).filter((p) => p && !p.none);
     const today = live && !dark && !s.day, run = (k) => today && lasting(its2(k), m.now, d, m.f.at, m.plans[0]), gone = (p) => live && its2(s.on)?.rating === "Poor" && p.from <= m.now;
     const pick = plan2.find((p) => p.pick), begun = today && pick?.from <= m.now, first = acts.map(its2).reduce((a, b) => a && worth(a) >= worth(b) ? a : b, null);
     const own = today && first && (!pick || begun && pick.activity !== first.activity) && run(first.activity), top2 = begun && !own ? its2(pick.activity) : first;
     const slot = s.rest || !acts.includes(s.on) ? own || pick : run(s.on) || plan2.find((p) => p.activity === s.on && !gone(p));
-    return { d, live, dark, best: best2, t, r, when, on, acts, rates: rates2, top: top2, slot };
+    return { d, live, dark, best: best3, t, r, when, on, acts, rates: rates2, top: top2, slot };
   }
   var timeOf = (p, now3) => p.from <= now3 ? `Now to ${at12(p.to)}` : span(p.from, p.to);
   var place2 = (p) => {
@@ -1951,8 +2012,8 @@
     if (!n) return { back: paper(c, w, h), k: only2(c, w, h, "Every activity is off"), say: "Every activity is off" };
     const rows2 = n > 3 ? [v.acts.slice(0, Math.ceil(n / 2)), v.acts.slice(Math.ceil(n / 2))] : [v.acts], d = { 1: 62, 2: 52, 3: 42, 4: 40 }[n] ?? 37, named = rows2.length < 2, tall = d + (named ? 34 : 17.4), gap = (h - 33 - 7 - rows2.length * tall) / rows2.length;
     rows2.forEach((row, j) => row.forEach((k, i) => {
-      const p = its(v, k), t = tone(p), good = /great|good/.test(t), x = w / 2 + (i - (row.length - 1) / 2) * (n === 4 ? 60 : n === 2 ? 68 : 47.3), top2 = 33 + gap / 2 + j * (tall + gap), foot = top2 + d + (named ? 16 : 14.4);
-      out.push(disc(k, k, x, top2 + d / 2, d, c.tone[t], c), named && into("name " + k, x, foot, nameOf(p), n > 2 ? 46 : 74, 14.5, 600, c.ink, 0.5), say(`rate ${k}`, x, foot + (named ? 16.5 : 0), wait(p) ? "–" : p.rating, 14, good ? 600 : 500, good ? c.go : c.soft, 0.5));
+      const p = its(v, k), t = tone(p), good2 = /great|good/.test(t), x = w / 2 + (i - (row.length - 1) / 2) * (n === 4 ? 60 : n === 2 ? 68 : 47.3), top2 = 33 + gap / 2 + j * (tall + gap), foot = top2 + d + (named ? 16 : 14.4);
+      out.push(disc(k, k, x, top2 + d / 2, d, c.tone[t], c), named && into("name " + k, x, foot, nameOf(p), n > 2 ? 46 : 74, 14.5, 600, c.ink, 0.5), say(`rate ${k}`, x, foot + (named ? 16.5 : 0), wait(p) ? "–" : p.rating, 14, good2 ? 600 : 500, good2 ? c.go : c.soft, 0.5));
     }));
     return { back: paper(c, w, h), k: out, say: `${heading(v)}. ${v.acts.map((k) => {
       const p = its(v, k);
@@ -1999,16 +2060,16 @@
     const lake2 = m.beaches.some((b) => b.lake) && m.tide.lake.fills.find((e) => e.to > from2 && e.from < to && e.to > now3);
     if (lake2) out.push(line("lake", curve(each(Math.max(lake2.from, from2), Math.min(lake2.to, to), 600, (t) => [x(t), y(t)])), { c: c.one ? WHITE : LAKE2, w: 3 }));
     out.push(dot2("level", nx, ny, 4.6, c.one ? WHITE : "#0a2233", c.one ? {} : { edge: [WHITE, 2] }));
-    const next = m.tide.turns.find((e) => e.t > now3), good = tidal(m), foot = h - (good ? 15 : 14), lines = [good && [good, c.one ? WHITE : PALE, 600], next && [`${next.high ? "High" : "Low"} ${num(next.h, 1)} m, ${at12(next.t)}`, WHITE, 500]].filter(Boolean), n = num(m.live.tide, 1), big = wide(n, 33, 600, "semi") - 0.66 * n.length, at = foot - lines.length * 15.4 - 2;
+    const next = m.tide.turns.find((e) => e.t > now3), good2 = tidal(m), foot = h - (good2 ? 15 : 14), lines = [good2 && [good2, c.one ? WHITE : PALE, 600], next && [`${next.high ? "High" : "Low"} ${num(next.h, 1)} m, ${at12(next.t)}`, WHITE, 500]].filter(Boolean), n = num(m.live.tide, 1), big = wide(n, 33, 600, "semi") - 0.66 * n.length, at = foot - lines.length * 15.4 - 2;
     lines.forEach(([s, f, weight], j) => out.push(into(`line ${j}`, 14, foot - j * 15.4, s, w - 22, 13, weight, f)));
     out.push(say("level m", 14, at, n, 33, 600, WHITE, 0, { face: "semi", track: -0.02 }), say("m", 14 + big + 3, at, "m", 17, 500, WHITE), next && group("way", 14 + big + 32, at - 11, [line("arrow", next.high ? "M0 8V-7M-5.5-2L0-7.6 5.500-2" : "M0-8V7M-5.500 2L0 7.600 5.500 2", { c: WHITE, w: 2.6 })]));
-    return { back, k: out, say: `Tide. ${n} metres${next ? ` and ${next.high ? "rising" : "falling"}. ${next.high ? "High" : "Low"} tide ${num(next.h, 1)} metres at ${at12(next.t)}` : ""}. ${good ? `${good}.` : ""}` };
+    return { back, k: out, say: `Tide. ${n} metres${next ? ` and ${next.high ? "rising" : "falling"}. ${next.high ? "High" : "Low"} tide ${num(next.h, 1)} metres at ${at12(next.t)}` : ""}. ${good2 ? `${good2}.` : ""}` };
   }
   var PHOTO = [-2700, -7e3, 3140, 4600];
   function where(m, { w, h, c, v }) {
     const side = 141, n = v.acts.length, out = [], list = m.beaches, ys = list.map((b) => b.y), [first, last3] = ys.length ? [Math.min(...ys), Math.max(...ys)] : [-5750, 1780], k = Math.min((h - 50) / Math.max(last3 - first, 1), 0.062), west = Math.min(-787, ...list.map((b) => b.x)) - 21 / k;
     const left = Math.max(Math.min(west, PHOTO[2] - side / k), PHOTO[0]), top2 = Math.max(Math.min((first + last3) / 2 - h / 2 / k, PHOTO[3] - h / k), PHOTO[1]), X2 = (q) => (q - left) * k, Y2 = (q) => (q - top2) * k;
-    const walk2 = its(v, "walk"), good = [...v.acts, ...m.acts.includes("walk") && !v.dark ? ["walk"] : []].map((a) => its(v, a)).filter((p) => !wait(p) && p.rating !== "Poor" && p.beach && p.beach.x != null), pins = list.map((b) => ({ b, x: X2(b.x), y: Y2(b.y), on: good.filter((p) => p.beach === b) })).filter((q) => q.on.length).sort((a, b) => a.y - b.y);
+    const walk2 = its(v, "walk"), good2 = [...v.acts, ...m.acts.includes("walk") && !v.dark ? ["walk"] : []].map((a) => its(v, a)).filter((p) => !wait(p) && p.rating !== "Poor" && p.beach && p.beach.x != null), pins = list.map((b) => ({ b, x: X2(b.x), y: Y2(b.y), on: good2.filter((p) => p.beach === b) })).filter((q) => q.on.length).sort((a, b) => a.y - b.y);
     for (let j = 0; j < 40; j++) pins.forEach((q, i) => {
       const p = pins[i - 1];
       if (p) {
@@ -2028,16 +2089,16 @@
     const l = side + 12, right = w - 13, start = 34, row = Math.min((h - start - 8) / Math.max(n, 1), 78), gap = (h - start - 8 - row * n) / 2, more = row > 61;
     out.push(say("title", l, 25, heading(v), 14.5, 600, c.soft));
     if (!n) out.push(into("none", l, h / 2, "Every activity is off", right - l, 14.5, 500, c.soft));
-    v.acts.forEach((key, i) => {
-      const p = its(v, key), t = tone(p), y = start + gap + (i + 0.5) * row, pill = c.pill[t], rated = wait(p) ? "" : p.rating, long2 = wide(rated, 13.5, 600), text = l + 44, mid = more ? y - 12 : y - 2.5, name = nameOf(p), room = right - text - (rated ? long2 + (pill ? 14 : 4) + 6 : 0);
+    v.acts.forEach((key2, i) => {
+      const p = its(v, key2), t = tone(p), y = start + gap + (i + 0.5) * row, pill = c.pill[t], rated = wait(p) ? "" : p.rating, long2 = wide(rated, 13.5, 600), text = l + 44, mid = more ? y - 12 : y - 2.5, name = nameOf(p), room = right - text - (rated ? long2 + (pill ? 14 : 4) + 6 : 0);
       const few = wait(p) ? "Not available" : saying(m, v, p), why = more && !wait(p) && p.rating !== "Poor" ? atOnce(p, v.on, m.tide?.turns, true) : "";
       out.push(
-        disc(key, key, l + 18.5, y, 37, c.tone[t], c),
-        into(`name ${key}`, text, mid, name, room, 16.5, t === "poor" || t === "none" ? 500 : 600, t === "poor" || t === "none" ? c.soft : c.ink),
-        rated && pill && box(`pill ${key}`, right - long2 - 14, mid - 14, long2 + 14, 18.5, 9.25, pill.f ?? "#ffffff00", pill.edge ? { edge: [pill.edge, 1.2] } : {}),
-        rated && say(`rate ${key}`, right - (pill ? 7 : 2), mid - 0.4, rated, 13.5, 600, pill?.ink ?? c.soft, 1),
-        into(`few ${key}`, text, mid + 16.5, few, right - text, 13.5, 500, more ? c.ink : c.soft),
-        why && why !== few && into(`why ${key}`, text, mid + 32.5, why, right - text, 13.5, 500, c.soft)
+        disc(key2, key2, l + 18.5, y, 37, c.tone[t], c),
+        into(`name ${key2}`, text, mid, name, room, 16.5, t === "poor" || t === "none" ? 500 : 600, t === "poor" || t === "none" ? c.soft : c.ink),
+        rated && pill && box(`pill ${key2}`, right - long2 - 14, mid - 14, long2 + 14, 18.5, 9.25, pill.f ?? "#ffffff00", pill.edge ? { edge: [pill.edge, 1.2] } : {}),
+        rated && say(`rate ${key2}`, right - (pill ? 7 : 2), mid - 0.4, rated, 13.5, 600, pill?.ink ?? c.soft, 1),
+        into(`few ${key2}`, text, mid + 16.5, few, right - text, 13.5, 500, more ? c.ink : c.soft),
+        why && why !== few && into(`why ${key2}`, text, mid + 32.5, why, right - text, 13.5, 500, c.soft)
       );
     });
     return { back: paper(c, w, h), k: out, say: `${heading(v)}. ${v.acts.map((q) => {
@@ -2093,7 +2154,7 @@
       HOURS2.map((q) => say(`hour ${q}`, x(d.start + q * HOUR2), 69, at12(d.start + q * HOUR2).slice(0, -3), 12.5, 500, WHITE, 0.5))
     ], say: wind2(m, { w: 338, h: 158, c }).say };
   }
-  function best(m, { v }) {
+  function best2(m, { v }) {
     const p = v.top, r = m.live.wind, blow = r ? `${speed(r.speed)} ${unit()}${r.dir != null && r.speed >= 1 ? ` ${compass(r.dir)}` : ""}` : "";
     const text = m.change ? `Southerly by ${at12(m.change.t + 4 * HOUR2)}` : p && !wait(p) && !p.none && p.rating !== "Poor" && !v.dark ? /bank|pool/.test(p.activity) ? trip(p) : `${trip(p)}${p.activity === "paddle" ? " " : ", "}${place2(p)}` : blow ? `Wind ${blow}` : "Wally Weather";
     return { back: [], k: [], say: cap2(text) };
@@ -2110,7 +2171,7 @@
     dial: { h: 72, draw: dial, go: "board" },
     level: { h: 72, draw: level, go: "board" },
     strip: { h: 72, draw: strip, go: "board" },
-    best: { h: 26, draw: best, go: "day" }
+    best: { h: 26, draw: best2, go: "day" }
   };
   var draw = (kind, m, w, h, c) => {
     const k = KINDS[kind], s = k.h ? h / k.h : w / k.w, v = look(m, { day: 0, t: null, rest: true }), made = k.draw(m, { w: w / s, h: h / s, c, v }), all = (id, list) => {
@@ -2136,16 +2197,30 @@
   };
   var again = (t) => t + (hourOf2(t) >= 5 && hourOf2(t) < 20 ? 20 : 60) * MINUTE2;
   var LOCK = /dial|level|strip|best/;
+  var kept = (name, empty) => {
+    try {
+      return JSON.parse(tv.saved(name)) ?? empty;
+    } catch {
+      return empty;
+    }
+  };
   var settings = () => {
     recall2();
     units.knots = tv.saved("unit") !== "kmh";
   };
   globalThis.wally = {
-    // Whatever's due, then says so. Cape Moreton is slow the first time, and only warns of a southerly, so nothing waits long for it.
-    gather() {
+    // Whatever's due, then says so. Cape Moreton is slow the first time, and only warns of a southerly, so the widgets don't wait long for it and the nudges go without.
+    gather(widgets) {
       settings();
       recall();
-      Promise.all([essentials(), Promise.race([lookout(), pause2(5e3)])]).then(() => tv.gathered());
+      Promise.all([essentials(), widgets && Promise.race([lookout(), pause2(5e3)])]).then(() => tv.gathered());
+    },
+    // What to say and when, as the page would: { list, made, now }, or nothing without a forecast. The app keeps what the page said you've asked about, and what it has already told you.
+    nudges() {
+      const made = ["wind", "weather", "sea"].map((k) => status[k]?.at).filter(Boolean);
+      if (!made.length) return "";
+      const t = now2(), from2 = Math.min(...made);
+      return JSON.stringify({ list: nudges(outlook(data, t, beaches(), off), new Set(kept("nudge", [])), { said: kept("told", {}), made: from2, late: true }), made: from2, now: t });
     },
     // One widget, `w` by `h` points: { entries: [{ at, say, go, looks: { light: '{ back, k }', … } }], next }. Each look is a string, so the app only unpacks the one it's drawing.
     // `one` asks for just the picture for now.

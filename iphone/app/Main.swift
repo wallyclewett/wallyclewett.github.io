@@ -30,6 +30,7 @@ final class Main: UITabBarController, UITabBarControllerDelegate, UIViewControll
         tabBar.tintColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.18, green: 0.78, blue: 0.59, alpha: 1) : UIColor(red: 0.03, green: 0.47, blue: 0.36, alpha: 1) }
         if #available(iOS 26, *) { tabBarMinimizeBehavior = .never } else { let solid = UITabBarAppearance(); solid.configureWithDefaultBackground(); tabBar.scrollEdgeAppearance = solid }
         page.said = { [weak self] in self?.hear($0) }; page.leave = { [weak self] in self?.present($0, animated: true) }
+        Nudges.shared.tell = { [weak self] in self?.page.ask("nudged", $0) }
         fit(UIDevice.current.userInterfaceIdiom == .phone ? Tab.kept : [])
         page.load()
     }
@@ -75,6 +76,7 @@ final class Main: UITabBarController, UITabBarControllerDelegate, UIViewControll
 
     /* ---------- What the page says: see wallyweather/phone.js ---------- */
     private func hear(_ said: [String: Any]) {
+        Nudges.shared.hear(said)
         if let list = said["tabs"] as? [[String: Any]] {
             let next = list.compactMap(Tab.init); fit(next)
             if !next.isEmpty { Tab.kept = next }

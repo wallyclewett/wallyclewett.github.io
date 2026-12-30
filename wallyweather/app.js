@@ -259,6 +259,7 @@ function draw() {
   $('day').className = 'day'; // it only slides in when the day changes
   drawDay(); drawNow(); drawSources(); drawTable(); tell();
   if ($('hours').hidden) chart.draw(m);
+  nudge();
 }
 
 /* ---------- An activity's card ---------- */
@@ -299,6 +300,8 @@ function moments() { // now, by day, and each hour back to first light
 const flick = (k, name, icon = '') => `<label class="flick">${icon}<span><b>${name}</b><small></small></span><input type="checkbox" role="switch" name="${k}"${off.has(k) ? '' : ' checked'}></label>`;
 const switches = () => `<div class="flicks"><fieldset><legend>Activities</legend>${[...ACTIVITIES, 'walk'].map(a => flick(a, nameOf(a), `<span class="disc">${activityIcon(a)}</span>`)).join('')}</fieldset>
     <fieldset class="places"><legend>Beaches</legend>${BEACHES.filter(b => !b.bank).map(b => flick(b.name, b.name)).join('')}</fieldset></div><button id="all-on" class="big" type="button">Switch everything on</button>`;
+const pic = a => `<span class="disc">${a === 'gold' ? glowIcon('Golden') : activityIcon(a)}</span>`, bells = () => `<div class="flicks bells">${phone.barred}<div>${[...acts(), ...m.acts.includes('walk') ? ['walk'] : [], 'gold'].map(a => phone.bell(a, a === 'gold' ? 'Golden hour' : nameOf(a), pic(a))).join('')}</div></div>`;
+const nudge = () => { const made = ['wind', 'weather', 'sea'].map(k => status[k]?.at).filter(Boolean); if (m) phone.nudge(m, made.length && Math.min(...made)); }; // in the iPhone app, a word ahead of time
 function flip() { // after any change
   store.set('off', JSON.stringify([...off])); phone.feel('tap'); draw();
 }
@@ -315,13 +318,13 @@ function tell() { // again whenever something changes
   $('card').querySelector('.disc').className = disc(rated); fill('card-rows', rows);
 }
 const radarSays = () => m.wet.long || (coming('radar') ? 'Loading' : navigator.onLine ? 'Not available right now' : 'No internet'), rainy = radar($('card'));
-const PLAIN = { app: ['Send feedback'], radar: ['Rain radar', ' '], likes: ['Activities and beaches', 'Switch off what you don’t want to see'] }; // the cards that aren't about one activity
+const PLAIN = { app: ['Send feedback'], radar: ['Rain radar', ' '], likes: ['Activities and beaches', 'Switch off what you don’t want to see'], nudges: ['Nudges', 'An hour ahead, or the evening before'] }; // the cards that aren't about one activity
 function open(a) {
   look(null); shown = a;
   const app = a === 'app', plain = PLAIN[a], { what, where, rated } = plain ? { what: plain[0], where: plain[1] } : story(a), times = app ? [[0]] : plain || rated === 'none' ? [] : moments(); // with no rating there's nothing to ask about
   $('card').className = `card ${plain ? a : ''}`;
-  $('card').innerHTML = `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name">${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'likes' ? switches() : a === 'radar' ? view() : app ? '' : '<ul id="card-rows"></ul>'}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
-  tell(); if ($('ask')) ask($('ask'), a, times, t => facts(a, t));
+  $('card').innerHTML = `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name">${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'likes' ? switches() : a === 'nudges' ? bells() : a === 'radar' ? view() : app ? '' : '<ul id="card-rows"></ul>'}${phone.inApp && !plain ? `<div class="bells one">${phone.bell(a, 'Nudge me when it’s good')}${phone.barred}</div>` : ''}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
+  tell(); nudge(); if ($('ask')) ask($('ask'), a, times, t => facts(a, t));
   $('card').showModal(); phone.card(true); if (a === 'radar') rainy.open();
 }
 $('card').addEventListener('close', () => { if (shown === 'radar') rainy.close(); shown = null; phone.card(false); });
@@ -336,7 +339,7 @@ const SET = {
   show(v) { for (const id of ['board', 'hours']) $(id).hidden = v !== id; },
   move(v) { document.documentElement.dataset.move = v; },
 }, chosen = k => store.get(k, Object.keys(OPTIONS.find(o => o[0] === k)[2])[0]);
-$('options').innerHTML = OPTIONS.map(([k, name, list]) => `<div class="pick" role="radiogroup" aria-labelledby="pick-${k}"><b id="pick-${k}">${name}</b><span>${Object.entries(list).map(([v, word]) => `<label><input type="radio" name="${k}" value="${v}"${v === (k === 'show' ? 'board' : chosen(k)) ? ' checked' : ''}><span>${word}</span></label>`).join('')}</span></div>`).join('') + `<div class="last"><button id="likes" type="button">Activities and beaches${controlIcon('next')}</button></div>` + '<div class="last"><button id="full" type="button"></button><button id="say" type="button">Send feedback</button></div>';
+$('options').innerHTML = OPTIONS.map(([k, name, list]) => `<div class="pick" role="radiogroup" aria-labelledby="pick-${k}"><b id="pick-${k}">${name}</b><span>${Object.entries(list).map(([v, word]) => `<label><input type="radio" name="${k}" value="${v}"${v === (k === 'show' ? 'board' : chosen(k)) ? ' checked' : ''}><span>${word}</span></label>`).join('')}</span></div>`).join('') + `<div class="last"><button id="likes" type="button">Activities and beaches${controlIcon('next')}</button></div>${phone.inApp ? `<div class="last"><button id="nudges" type="button">Nudges${controlIcon('next')}</button></div>` : ''}` + '<div class="last"><button id="full" type="button"></button><button id="say" type="button">Send feedback</button></div>';
 SET.move(chosen('move'));
 $('options').addEventListener('change', ({ target: { name, value } }) => {
   if (name !== 'show') store.set(name, value); phone.feel('tap');
@@ -361,9 +364,9 @@ $('clouds').onclick = () => { setClouds(!cloudy); store.set('clouds', cloudy ? '
 $('clouds').hidden = !canCloud;
 face('radar', `${controlIcon('radar')}<b>Radar</b>`, 'Rain radar'); $('radar').onclick = () => { if (m) open('radar'); }; $('sky-now').onclick = () => { if (m?.wet.short) open('radar'); }; // or press the words about the rain
 $('full').onclick = () => { shut(); return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); };
-$('full').hidden = !document.fullscreenEnabled;
+$('full').hidden = phone.inApp || !document.fullscreenEnabled;
 $('say').onclick = () => { shut(); if (m) open('app'); };
-$('likes').onclick = () => { shut(); if (m) open('likes'); };
+$('likes').onclick = () => { shut(); if (m) open('likes'); }; if (phone.inApp) $('nudges').onclick = () => { shut(); if (m) open('nudges'); };
 $('say').hidden = !asking;
 document.addEventListener('fullscreenchange', fullName);
 // After a few quiet seconds the pointer and controls fade away. After two quiet minutes the page goes back to today.
@@ -411,8 +414,8 @@ setInterval(() => {
   if (minute !== t) { minute = t; if (cursor == null) draw(); }
 }, 1000);
 setClouds(canCloud && store.get('clouds') === 'on' && innerWidth >= 560);
-phone.start({ look, turn, draw: () => { drawDay(); drawNow(); }, refresh: () => refresh(() => true), open(a) { // from a link, or the menu under the app's icon
-  if (!m || !['radar', 'likes', ...acts()].includes(a)) return;
+phone.start({ look, turn, go, nudge, draw: () => { drawDay(); drawNow(); }, refresh: () => refresh(() => true), open(a) { // from a link, or the menu under the app's icon
+  if (!m || !['radar', 'likes', 'nudges', ...acts()].includes(a)) return;
   if (!shown) return open(a);
   $('card').addEventListener('close', () => open(a), { once: true }); $('card').close();
 }, rest() { look(null); shut(); if (shown && !typing(shown)) $('card').close(); } });

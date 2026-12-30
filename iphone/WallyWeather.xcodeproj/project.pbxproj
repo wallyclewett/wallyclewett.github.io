@@ -15,6 +15,10 @@
 		B10000000000000000000007 /* WallyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* WallyTests.swift */; };
 		B10000000000000000000008 /* page.txt in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000008 /* page.txt */; };
 		B10000000000000000000009 /* day.txt in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* day.txt */; };
+		B1000000000000000000000A /* Nudges.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000A /* Nudges.swift */; };
+		B1000000000000000000000B /* Brain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000B /* Brain.swift */; };
+		B1000000000000000000000C /* brain.txt in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000C /* brain.txt */; };
+		B1000000000000000000000D /* tides in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000D /* tides */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -37,6 +41,10 @@
 		F10000000000000000000007 /* WallyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallyTests.swift; sourceTree = "<group>"; };
 		F10000000000000000000008 /* page.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = page.txt; sourceTree = "<group>"; };
 		F10000000000000000000009 /* day.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = day.txt; path = "../../apple-tv/tests/day.txt"; sourceTree = "<group>"; };
+		F1000000000000000000000A /* Nudges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nudges.swift; sourceTree = "<group>"; };
+		F1000000000000000000000B /* Brain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brain.swift; sourceTree = "<group>"; };
+		F1000000000000000000000C /* brain.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = brain.txt; sourceTree = "<group>"; };
+		F1000000000000000000000D /* tides */ = {isa = PBXFileReference; lastKnownFileType = folder; name = tides; path = ../wallyweather/tides; sourceTree = "<group>"; };
 		F20000000000000000000001 /* WallyWeather.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WallyWeather.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F20000000000000000000002 /* WallyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WallyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -63,8 +71,10 @@
 			isa = PBXGroup;
 			children = (
 				C10000000000000000000002 /* app */,
+				C10000000000000000000005 /* shared */,
 				C10000000000000000000003 /* tests */,
 				C10000000000000000000004 /* config */,
+				F1000000000000000000000D /* tides */,
 				C10000000000000000000009 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -75,10 +85,20 @@
 				F10000000000000000000001 /* App.swift */,
 				F10000000000000000000002 /* Main.swift */,
 				F10000000000000000000003 /* Page.swift */,
+				F1000000000000000000000A /* Nudges.swift */,
+				F1000000000000000000000B /* Brain.swift */,
 				F10000000000000000000004 /* Assets.xcassets */,
 				F10000000000000000000005 /* PrivacyInfo.xcprivacy */,
 			);
 			path = app;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000005 /* shared */ = {
+			isa = PBXGroup;
+			children = (
+				F1000000000000000000000C /* brain.txt */,
+			);
+			path = shared;
 			sourceTree = "<group>";
 		};
 		C10000000000000000000003 /* tests */ = {
@@ -191,6 +211,8 @@
 			files = (
 				B10000000000000000000004 /* Assets.xcassets in Resources */,
 				B10000000000000000000005 /* PrivacyInfo.xcprivacy in Resources */,
+				B1000000000000000000000C /* brain.txt in Resources */,
+				B1000000000000000000000D /* tides in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -213,6 +235,8 @@
 				B10000000000000000000001 /* App.swift in Sources */,
 				B10000000000000000000002 /* Main.swift in Sources */,
 				B10000000000000000000003 /* Page.swift in Sources */,
+				B1000000000000000000000A /* Nudges.swift in Sources */,
+				B1000000000000000000000B /* Brain.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

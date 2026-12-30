@@ -84,7 +84,7 @@ final class Page: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
     func scrollViewDidScroll(_ scroll: UIScrollView) {
         guard scroll.isDragging, up else { return }
         let far = -scroll.contentOffset.y, share = min(max((far - 12) / 60, 0), 1)
-        spinner.center = CGPoint(x: web.bounds.midX, y: web.safeAreaInsets.top + (far + 16) / 2); spinner.alpha = share; // in the gap that opens above the page spinner.transform = CGAffineTransform(rotationAngle: share * .pi)
+        spinner.center = CGPoint(x: web.bounds.midX, y: web.safeAreaInsets.top + (far + 16) / 2); spinner.alpha = share; spinner.transform = CGAffineTransform(rotationAngle: share * .pi) // in the gap that opens above the page, turning as it opens
         if share == 1, !pulled { pulled = true; spinner.startAnimating(); knock.impactOccurred() }
     }
     func scrollViewDidEndDragging(_ scroll: UIScrollView, willDecelerate: Bool) {

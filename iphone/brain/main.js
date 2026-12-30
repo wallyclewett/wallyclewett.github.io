@@ -1,9 +1,11 @@
-// The iPhone and iPad widgets' brain. It gathers the same feeds as the page, works out the same answers and says what to draw.
-// The widgets call `wally`, at the foot of this file: `gather` first, then `widget` for each one (see Widgets.swift).
+// The brain the iPhone app runs when there's no page to ask: for its nudges, when it looks again by itself, and for the widgets. It gathers the same feeds as the page and works out the same answers.
+// The app calls `wally`, at the foot of this file: `gather` first, then `nudges`, or `widget` for each one.
 import { answered, failed, rang } from '../../apple-tv/brain/host.js'; // first, because it stands in for the browser
-import { data, recall, essentials, lookout } from '../../apple-tv/brain/feeds.js';
+import { data, status, recall, essentials, lookout } from '../../apple-tv/brain/feeds.js';
 import * as likes from '../../apple-tv/brain/likes.js';
 import { units, hourOf } from '../../wallyweather/format.js';
+import { outlook } from '../../wallyweather/outlook.js';
+import { nudges } from '../../wallyweather/nudge.js';
 import { moment } from './moment.js';
 import { LOOKS } from './looks.js';
 import { draw } from './widgets.js';
@@ -18,10 +20,17 @@ const times = (kind, start) => { const list = [start], quarter = 15 * MINUTE; fo
 const again = t => t + (hourOf(t) >= 5 && hourOf(t) < 20 ? 20 : 60) * MINUTE;
 const LOCK = /dial|level|strip|best/;
 
+const kept = (name, empty) => { try { return JSON.parse(tv.saved(name)) ?? empty; } catch { return empty; } };
 const settings = () => { likes.recall(); units.knots = tv.saved('unit') !== 'kmh'; };
 globalThis.wally = {
-  // Whatever's due, then says so. Cape Moreton is slow the first time, and only warns of a southerly, so nothing waits long for it.
-  gather() { settings(); recall(); Promise.all([essentials(), Promise.race([lookout(), pause(5000)])]).then(() => tv.gathered()); },
+  // Whatever's due, then says so. Cape Moreton is slow the first time, and only warns of a southerly, so the widgets don't wait long for it and the nudges go without.
+  gather(widgets) { settings(); recall(); Promise.all([essentials(), widgets && Promise.race([lookout(), pause(5000)])]).then(() => tv.gathered()); },
+  // What to say and when, as the page would: { list, made, now }, or nothing without a forecast. The app keeps what the page said you've asked about, and what it has already told you.
+  nudges() {
+    const made = ['wind', 'weather', 'sea'].map(k => status[k]?.at).filter(Boolean); if (!made.length) return '';
+    const t = now(), from = Math.min(...made);
+    return JSON.stringify({ list: nudges(outlook(data, t, likes.beaches(), likes.off), new Set(kept('nudge', [])), { said: kept('told', {}), made: from, late: true }), made: from, now: t });
+  },
   // One widget, `w` by `h` points: { entries: [{ at, say, go, looks: { light: '{ back, k }', … } }], next }. Each look is a string, so the app only unpacks the one it's drawing.
   // `one` asks for just the picture for now.
   widget(kind, w, h, one) {
