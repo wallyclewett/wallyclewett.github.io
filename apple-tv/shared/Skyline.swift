@@ -161,7 +161,7 @@ enum Skyline {
     /// Draws it all into a context whose y goes down.
     static func draw(_ s: SkyView, size: CGSize, scale: Double, in c: CGContext) {
         let W = Double(size.width), H = Double(size.height), floor = s.floor, rem = s.rem, m = Mood(s), hills = s.over == "hills", land = s.over == "land", px = W / across * tall, at = (s.to - s.first) / across * W
-        let w = Int(min(W * 1.2, 520).rounded()), h = Int((floor / W * Double(w)).rounded()), (air, cloud) = air(s, width: w, height: h), all = CGRect(x: 0, y: 0, width: W, height: floor)
+        let w = Int(min(W * 1.2, 520).rounded()), h = Int((floor / W * Double(w)).rounded()), (air, cloud) = Skyline.air(s, width: w, height: h), all = CGRect(x: 0, y: 0, width: W, height: floor)
         func put(_ dots: [UInt8], _ w: Int, _ h: Int, _ r: CGRect, solid: Double = 1) { // pictures are drawn from the bottom up
             guard let picture = image(dots, w, h) else { return }
             c.saveGState(); c.setAlpha(solid); c.interpolationQuality = .high; c.translateBy(x: 0, y: r.minY + r.maxY); c.scaleBy(x: 1, y: -1); c.draw(picture, in: r); c.restoreGState()

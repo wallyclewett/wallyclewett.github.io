@@ -81,7 +81,8 @@ export function board(box, look, turn) {
         const up = Math.abs(now - o.t) < 12 * HOUR && sunHeight(now) > 0, t = up ? now : o.t, a = shade(t);
         out.push(`<g transform="translate(${f1(x(t))} ${f1(arcY(sunHeight(t)))})"><circle r="${3.6 * r}" fill="url(#glow)" opacity="${f1(a * .9)}"/><circle r="${.95 * r}" fill="#ffe08a" opacity="${(.35 + .65 * a).toFixed(2)}"/><circle r="${.78 * r}" fill="#fff6d6" opacity="${(.2 + .8 * a).toFixed(2)}"/></g>`);
       } else {
-        const mx = within(x(o.t), o.t, 2), words = tides.find(e => e.up && Math.abs(e.at - mx) < 3.3 * r), my = Math.min(arcY(Math.min(o.height, 60)), words ? Math.max(words.y - 4 * r, top + 1.2 * r) : H); // clear of a tide's name
+        const mx = within(x(o.t), o.t, 2), words = tides.find(e => e.up && Math.abs(e.at - mx) < 3.3 * r), gold = !two && !squat && glows.find(g => Math.abs(g.at - mx) < 4.2 * r);
+        const my = Math.min(arcY(Math.min(o.height, 60)), words ? Math.max(words.y - 4 * r, top + 1.2 * r) : H, gold ? Math.max(gold.y - 4.3 * r, top + 1.1 * r) : H); // clear of a tide's name, and a golden hour's
         out.push(`<g transform="translate(${f1(mx)} ${f1(my)}) rotate(-18)" opacity="${(.3 + .7 * shade(o.t)).toFixed(2)}"><circle r="${.95 * r}" fill="#25395a"/>${moonFace(.95 * r, o.age)}</g>`);
       }
     }
