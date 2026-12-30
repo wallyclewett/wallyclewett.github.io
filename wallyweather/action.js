@@ -249,38 +249,69 @@ function surf(c, t) {
 }
 
 /* ---------- Walking the dog ---------- */
-// A walk has four beats: a back paw lands, then the front one on that side, then the other two. Each paw stays put on the sand for most of its
-// step, then folds up and swings through. Moment, then how far the foot leans ahead of its toes, in degrees, from one landing to the next.
-const PACE = 1.08, DOWN = .62, STRIDE = 16.5, FORE = [[0, -26], [.3, -8], [.5, 14], [.62, 42], [.7, 88], [.79, 92], [.89, 26], [.96, -20]], HIND = [[0, -30], [.3, 2], [.5, 26], [.62, 52], [.72, 66], [.82, 34], [.92, -12]];
+// Drawn from real dogs. The legs swing as they do in dogs that were filmed and measured (Catavitello, Ivanenko and Lacquaniti, PLoS One, 2015), the knee and
+// hock bend as they do in Beagles (J Vet Med Sci 83:116, 2021), and the outline comes from photos of dogs mid-walk. A back paw lands, then the front one on
+// that side a sixth of a step later, then the other two. Each stays put for three fifths of a step. Then the front paw folds right back and skims through,
+// low over the sand, while the back foot only hangs and swings.
+const PACE = 1.05, DOWN = .61, SPEED = 25;
+// Moment, how far the pastern slopes ahead in degrees, where the paw is from its shoulder or hip, how high, how far the toes hang, and then the shoulder blade.
+const FORE = [[0, 30, 7.6, 0, 0, 32], [.1, 32, 5.1, 0, 0, 26], [.25, 25, 1.35, 0, 0, 18], [.4, 13, -2.4, 0, 0, 11], [.5, 0, -4.9, 0, 0, 9], [.56, -20, -6.4, 0, 4, 7], [.61, -52, -7.65, 0, 22, 5], [.66, -82, -7.3, 1.05, 60, 7], [.71, -88, -4.2, 1.8, 85, 11], [.77, -65, -.2, 2, 80, 16], [.83, -22, 3.6, 1.8, 55, 22], [.89, 18, 6.9, 1.45, 24, 28], [.95, 30, 8.2, .7, 6, 33]];
+const HIND = [[0, 33, 7.2, 0, 0], [.1, 30, 4.7, 0, 0], [.2, 18, 2.2, 0, 0], [.3, 5, -.3, 0, 0], [.4, -7, -2.8, 0, 0], [.5, -22, -5.3, 0, 2], [.56, -32, -6.8, 0, 8], [.61, -33, -8.05, 0, 26], [.66, -25, -7.4, .8, 52], [.72, -5, -4.3, 1.25, 55], [.79, 17, 0, 1.3, 38], [.86, 32, 4.1, 1.1, 18], [.93, 36, 7.1, .6, 6]];
+// A smooth outline through a ring of points.
+function outline(c, p) {
+  const n = p.length, at = i => p[(i + n) % n];
+  c.moveTo(...p[0]);
+  for (let i = 0; i < n; i++) { const [a, b, d, e] = [at(i - 1), at(i), at(i + 1), at(i + 2)]; c.bezierCurveTo(b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6, d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6, ...d); }
+  c.closePath();
+}
+// The skin over a leg, from its bones. It starts from two points on the body, then each row is how far down the bones, and how far out the front and back are.
+function skin(c, bones, [front, back], rows, grow = 0) {
+  const way = i => { const [a, b] = [bones[max(0, i)], bones[min(bones.length - 1, i + 1)]], d = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+  const side = rows.map(([u, ahead, behind]) => {
+    const i = min(bones.length - 2, floor(u)), v = u - i, [a, b] = [bones[i], bones[i + 1]], w = way(i), k = v < .3 && i ? .5 - v / .6 : v > .7 && i < bones.length - 2 ? (v - .7) / .6 : 0, o = v < .5 ? way(i - 1) : way(i + 1);
+    const x = w[0] + k * (o[0] - w[0]), y = w[1] + k * (o[1] - w[1]), l = hypot(x, y) || 1, at = d => [a[0] + v * (b[0] - a[0]) + d * y / l, a[1] + v * (b[1] - a[1]) - d * x / l];
+    return [at(ahead + grow), behind && at(-behind - grow)];
+  });
+  outline(c, [front, ...side.map(s => s[0]), ...side.map(s => s[1]).filter(Boolean).reverse(), back]);
+}
+const ARM = [[2.15, 2.1, 1.9], [2.5, 1.5, 1.5], [2.86, 1.2, 1.15], [3.04, 1.2, 1.25], [3.5, 1.05, 1.05], [3.95, 1.2, 1.15], [4.5, 1.05, 1.05], [5, .55, .85]];
+const THIGH = [[.55, 3.4, 0], [.95, 2.2, 3.4], [1.25, 1.75, 2.5], [1.6, 1.4, 1.5], [1.88, 1.2, 1.15], [2.02, 1.15, 1.45], [2.45, 1, 1], [2.92, 1.15, 1.1], [3.5, 1.05, 1.05], [4, .55, .85]];
 function walk(c, t) {
-  const p = t / PACE, G = 40, up = (late, much) => -much * cos(TAU * 2 * (p - late)), S = [28.9, 24.2 + up(.06, .35)], hip = [16.2, 23.4 + up(.31, .4)], nod = up(.17, .7);
-  // How far a paw is from its shoulder or hip: carried back by the sand, then forward again with no jerk at either end. And how high.
-  const step = (q, reach) => {
-    const u = (q - DOWN) / (1 - DOWN), v = 1 - u, back = reach - STRIDE, pull = STRIDE * (1 - DOWN) / DOWN;
-    return u < 0 ? [reach - STRIDE * q / DOWN, 0] : [(1 + 2 * u) * v * v * back - u * v * v * pull + u * u * (3 - 2 * u) * reach + u * u * v * pull, (4 * u * v) ** 1.5];
+  const p = t / PACE, G = 38.3, X = 22.9, K = .94, LAG = .16, sway = (at, much) => -much * cos(TAU * 2 * (p - at)), at = (o, x, y) => [o[0] + x, o[1] + y];
+  c.save(); c.translate(X, G); c.scale(K, K); // the sand is at 0 from here on, and the middle of the dog too
+  const W = [6.4, -19.9 + sway(LAG + .3, .34)], H = [-9.7, -17.3 + sway(.3, .36)], nod = sway(LAG + .36, .5);
+  const leg = (rows, top, q, long) => {
+    const when = q - floor(q), down = when < DOWN, [lean, x, up, hang, blade] = pose(rows, when, true), a = lean * DEG, h = hang * DEG, pad = [top[0] + (down ? rows[0][2] - SPEED * when : x), -1.05 - (down ? 0 : max(0, up))];
+    return { blade: blade * DEG, joint: [pad[0] - long * sin(a), pad[1] - long * cos(a)], pad, toe: [pad[0] + 1.8 * cos(h), pad[1] + 1.8 * sin(h) + .12] };
   };
-  const prints = [], leg = (front, near) => {
-    const q = p - (front ? .25 : 0) - (near ? 0 : .5), at = q - floor(q), reach = front ? 8.8 : 7.4, top = front ? S : hip, [x, y] = step(at, reach), lean = pose(front ? FORE : HIND, at, true)[0] * DEG;
-    const roll = .4 * (lean + hypot(lean, .3)), toe = [top[0] + x + 1.4, G - 1.05 - y * (front ? 4.4 : 2.9)], paw = [toe[0] - 1.5 * cos(roll), toe[1] - .2 - 1.5 * sin(roll)], joint = [paw[0] + (front ? 3.7 : 5.4) * sin(lean), paw[1] - (front ? 3.7 : 5.4) * cos(lean)];
-    for (let i = at > DOWN ? 0 : 1; i < 3; i++) prints.push([top[0] + reach + .6 - STRIDE / DOWN * (at + i), near ? G + .5 : G - .6]);
-    return front ? [[...top, 3.2], [...bend(top, joint, 7.2, 7.2, [-1, .2])[0], 2.15], [...joint, 1.35], [...paw, 1.15], [...toe, 1.05]] : [[top[0] + .2, top[1] + .6, 4.4], [...bend(top, joint, 7.7, 7.9, [1, 0])[0], 2.9], [...joint, 1.3], [...paw, 1.15], [...toe, 1.05]];
+  const fore = near => { const f = leg(FORE, W, p - LAG - (near ? 0 : .5), 3.1), shoulder = [W[0] + 6.5 * sin(f.blade), W[1] + 6.5 * cos(f.blade)]; return [W, shoulder, bend(shoulder, f.joint, 4.9, 8.5, [-1, .1])[0], f.joint, f.pad, f.toe]; };
+  const hind = near => { const f = leg(HIND, H, p - (near ? 0 : .5), 4.7); return [H, bend(H, f.joint, 7.15, 7.3, [1, 0])[0], f.joint, f.pad, f.toe]; };
+  const arm = (bones, g) => c => skin(c, bones, [at(W, 5.2, 6), at(W, -1.6, 6.4)], ARM, g), thigh = (bones, g) => c => skin(c, bones, [at(H, 4.4, -.4), at(H, -4.3, .4)], THIGH, g);
+  const head = at(W, 9.7, -3.3 + nod), tilt = (8 + 3 * nod) * DEG, face = (x, y) => [head[0] + 1.1 * (x * cos(tilt) - y * sin(tilt)), head[1] + 1.1 * (x * sin(tilt) + y * cos(tilt))];
+  // From the root of the tail along the back and up the neck, then down the throat and chest and back under the belly.
+  const body = c => outline(c, [at(H, -3.9, -2.4), at(H, -1.4, -4.1), at(H, 3, -4.6), at(H, 8, -4.2), at(W, -3, -1.7), at(W, 1, -2.2), at(W, 3.4, -3.3 + .3 * nod), at(W, 5.4, -4.7 + .7 * nod), face(-2.6, -1.9), face(1.6, 0), face(.5, 3.2), at(W, 8.4, 2 + .4 * nod), at(W, 6.9, 5), at(W, 5.6, 7.8), at(W, 2, 9.9), at(W, -2.4, 9.4), at(W, -7, 7.8), at(H, 5, 3.4), at(H, 0, 4), at(H, -3.6, 2.6), at(H, -4.7, 0)]);
+  const pant = .5 + .5 * sin(TAU * t * 2.4);
+  const skull = c => {
+    outline(c, [face(-3.1, -.4), face(-2.4, -2.8), face(-.2, -3.5), face(1.9, -2.8), face(3, -1.4), face(5.4, -.9), face(6.9, -.5), face(7.3, .5), face(6.6, 1.5), face(3.4, 2.1), face(.8, 3.1), face(-2, 2.6)]);
+    outline(c, [face(0, 1), face(3, 1.6), face(5.4, 2.2 + .5 * pant), face(5.5, 3 + .6 * pant), face(3.4, 3.2 + .4 * pant), face(.4, 3.4)]);
   };
-  const head = [S[0] + 7.2, S[1] - 11.2 + nod], tilt = (7 + 2 * nod) * DEG, face = (x, y, r = 1) => [head[0] + x * cos(tilt) - y * sin(tilt), head[1] + x * sin(tilt) + y * cos(tilt), r];
-  const nape = [S[0] + 4.6, S[1] - 7.4 + .5 * nod, 3.1], pant = .5 + .5 * sin(TAU * t * 2.6);
-  const torso = (c, g = 0) => { limb(c, [[S[0], S[1] - .4, 5.6], [22.8, (S[1] + hip[1]) / 2 - .7, 4.4], [hip[0] + .2, hip[1] - .1, 4.5]], g); limb(c, [[S[0] + .6, S[1] - 2, 4.5], nape, face(-.4, .4, 3.3)], g); };
-  const skull = c => { ball(c, face(0, 0), 3.55); limb(c, [face(1, .6, 2.7), face(6.3, 1, 1.75)]); limb(c, [face(.6, 1.8, 2), face(4.6, 3.6 + .5 * pant, 1)]); };
-  const tail = c => { let a = (-122 + 9 * sin(TAU * p)) * DEG, [x, y] = [hip[0] - 2.6, hip[1] - 2.6]; const l = [[x, y, 1.8]]; for (let i = 0; i < 6; i++) { a += (7 + 6 * sin(TAU * (p - .09 * (i + 1)))) * DEG; x += 2 * cos(a); y += 2 * sin(a); l.push([x, y, 1.65 - .17 * i]); } limb(c, l); };
-  const ear = g => c => { const a = (102 + 10 * sin(TAU * 2 * (p - .3))) * DEG, [x, y] = face(-1.7, -1.5); limb(c, [[x, y, 1.2], [x + 2.5 * cos(a), y + 2.5 * sin(a), 1.8], [x + 5 * cos(a + .15), y + 5 * sin(a + .15), 1.1]], g); };
-  const [fore, hind, farFore, farHind] = [[1, 1], [0, 1], [1, 0], [0, 0]].map(l => leg(...l));
-  fill(c, .58, c => { limb(c, farFore); limb(c, farHind); });
-  erase(c, 1, c => { torso(c, .7); limb(c, fore, .7); limb(c, hind, .7); });
-  fill(c, 1, c => { tail(c); torso(c); skull(c); limb(c, fore); limb(c, hind); });
-  erase(c, 1, ear(.65)); fill(c, 1, ear(0));
-  erase(c, 1, c => ball(c, face(2, -.7), .62));
+  const flap = .45 * sin(TAU * 2 * (p - .42)), ear = g => c => outline(c, [face(-1.6 - .8 * g, -1.7 - g), face(-.3 + .5 * g, -1.9 - g), face(.6 + g, -.7 - .3 * g), face(.5 + g + .2 * flap, .9), face(-.3 + .7 * g + .6 * flap, 2.4 + .7 * g), face(-1.3 + flap, 3.1 + g), face(-2.2 - .9 * g + .7 * flap, 2 + .4 * g), face(-2.3 - g + .2 * flap, .1)]);
+  const tail = c => {
+    let a = (-160 + 5 * sin(TAU * p)) * DEG, [x, y] = at(H, -1.2, -1.3); const l = [], r = [];
+    for (let i = 0; i < 10; i++) { const w = 2.1 - .16 * i; l.push([x + w * sin(a), y - w * cos(a)]); r.unshift([x - w * sin(a), y + w * cos(a)]); a += ((i ? 11 : 0) + 5 * sin(TAU * (p - .08 * i))) * DEG; x += 1.5 * cos(a); y += 1.5 * sin(a); }
+    outline(c, [...l, [x - .7 * cos(a), y - .7 * sin(a)], ...r]);
+  };
+  const [a, b, d, e] = [fore(1), hind(1), fore(0), hind(0)];
+  fill(c, .56, c => { arm(d)(c); thigh(e)(c); });
+  erase(c, 1, body); erase(c, 1, arm(a, .7)); erase(c, 1, thigh(b, .7));
+  for (const part of [tail, body, skull, arm(a), thigh(b)]) fill(c, 1, part);
+  erase(c, 1, ear(.6)); fill(c, 1, ear(0)); erase(c, 1, c => ball(c, face(2.3, -1), .62));
+  c.restore();
   // Wet sand, with its prints, and the edge of a wave running up and back.
-  const gone = STRIDE / DOWN * p, edge = x => 44.6 - 1.5 * sin(TAU * t / 5.4) + .7 * sin(TAU * (x + gone) / 31) + .35 * sin(TAU * (x + gone) / 12.7);
+  const gone = K * SPEED * p, edge = x => 43.6 - 1.5 * sin(TAU * t / 5.4) + .7 * sin(TAU * (x + gone) / 31) + .35 * sin(TAU * (x + gone) / 12.7), prints = [];
+  for (const [top, reach, late, near] of [[W, 7.6, LAG, 1], [H, 7.2, 0, 1], [W, 7.6, LAG + .5, 0], [H, 7.2, .5, 0]]) { const q = p - late - floor(p - late); for (let i = q > DOWN ? 0 : 1; i < 3; i++) prints.push([X + K * (top[0] + reach + .7 - SPEED * (q + i)), near ? G + .6 : G - .25]); }
   fill(c, .85, c => { line(c, u => [50 * u - 1, edge(50 * u - 1) - .9 * lump(50 * u + gone, 6.1)], 60); line(c, u => [49 - 50 * u, edge(49 - 50 * u) + .5], 60, 'lineTo'); c.closePath(); });
-  behind(c, .3, c => { below(() => G - .9)(c); for (const [x, y] of prints) { c.moveTo(x + 1.7, y); c.ellipse(x, y, 1.7, .6, 0, 0, TAU, true); c.closePath(); } });
+  behind(c, .3, c => { below(() => G - .9)(c); for (const [x, y] of prints) { c.moveTo(x + 1.7, y); c.ellipse(x, y, 1.7, .55, 0, 0, TAU, true); c.closePath(); } });
   behind(c, .22, below(edge));
 }
 
@@ -334,7 +365,7 @@ function bank(c, t) {
 
 /* ---------- On the page ---------- */
 const DO = { surf, swim, paddle, sail, bank, pool, walk };
-export const STILL = { surf: 1.35, swim: 1.85, paddle: .25, sail: .95, bank: 1.6, pool: .5, walk: .3 }; // the moment to show people who prefer no movement
+export const STILL = { surf: 1.35, swim: 1.85, paddle: .25, sail: .95, bank: 1.6, pool: .5, walk: .13 }; // the moment to show people who prefer no movement
 export const activityIcon = name => `<canvas class="act" data-do="${name}" aria-hidden="true"></canvas>`;
 export function draw(c, name, t, ink) {
   c.save(); c.fillStyle = ink;
