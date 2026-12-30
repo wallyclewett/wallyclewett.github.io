@@ -3,6 +3,7 @@ import { rainDay, cloudCode } from './model.js';
 import { relation, inRange, SAIL_RANGE } from './rules.js';
 import { BANK } from './beaches.js';
 import { meanDir } from './local.js';
+import { bearing } from './rain.js';
 import { HOUR, at12, midnight, span as stretch, compass, num, speed, unit } from './format.js';
 
 const mean = list => list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
@@ -112,3 +113,21 @@ function reason(s, day, few) {
   return 'Not worth the trip';
 }
 
+/* ---------- The rain radar ---------- */
+// What the radar says is coming, from expect() in rain.js: a few words for beside the clock, only when there's rain, and a sentence for the card.
+// `t` is when its newest picture was taken.
+const OLD = 25 * 60; // too long ago to say what's happening now
+export function rainWords(e, t, now) {
+  if (!e || now - t > OLD) return { short: '', long: e ? `Last picture ${at12(t)}.` : '' };
+  const at = min => { const s = t + min * 60; return s < now + 300 ? null : at12(Math.round(s / 300) * 300); }, away = o => `${Math.round(o.km / 5) * 5 || 5} km ${compass(o.way)}`;
+  if (e.here) {
+    if (e.to == null) return { short: 'Raining', long: e.go ? 'Raining here now, and for a while yet.' : 'Raining here now.' };
+    return at(e.to) ? { short: `Rain until about ${at(e.to)}`, long: `Raining here now, until about ${at(e.to)}.` } : { short: 'Rain nearly over', long: 'Raining here now, but nearly over.' };
+  }
+  if (e.from != null) {
+    const when = at(e.from) ? `about ${at(e.from)}` : 'any minute', rain = e.sure ? 'Rain' : 'Might rain', until = e.sure && e.to != null && at(e.to);
+    return { short: `${rain} ${when}`, long: `${rain} here ${when}${until ? `, until about ${until}` : ''}.` };
+  }
+  const { x = 0, y = 0 } = e.go ?? {}, fast = Math.hypot(x, y) > 1.5; // dots each ten minutes: 5 km/h
+  return { short: '', long: !e.near ? 'No rain within 100 km.' : e.later ? `Rain ${away(e.later)}, coming this way.` : `Nearest rain ${away(e.near)}${!e.go ? '' : fast ? `, heading ${compass(bearing(x, y))}` : ', hardly moving'}.` };
+}

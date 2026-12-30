@@ -5,13 +5,15 @@ import { outlook } from './outlook.js';
 import { nearest, reading, asHour } from './local.js';
 import { sun, moonAt, sunHeight, cloudCode } from './model.js';
 import { rate, lasting } from './rules.js';
-import { because, atOnce, whyNot, uvBand, coverUp, outing, trip } from './words.js';
+import { because, atOnce, whyNot, uvBand, coverUp, outing, trip, rainWords } from './words.js';
 import { seaside } from './map.js';
 import { board } from './board.js';
 import { timesOn } from './names.js';
 import { weatherIcon, skyName, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, glowIcon, controlIcon } from './icons.js';
 import { activityIcon, play } from './action.js';
 import { canCloud } from './clouds.js';
+import { loadRadar, radar, view } from './radar.js';
+import { expect, HERE } from './rain.js';
 import { asking, ask, sendOn, typing } from './feedback.js';
 import { HOUR, DAY, at12, clock, fullDate, weekday, shortDay, hourOf, midnight, span, compass, num, units, speed, unit } from './format.js';
 
@@ -42,6 +44,7 @@ const SOURCES = { // name, how to load it, and minutes between checks
   sea: ['Wave forecast', loadSea, 60],
   month: ['Airport history', loadMonth, 24 * 60],
   tide: ['Tide predictions', loadTide, 12 * 60],
+  radar: ['Rain radar', loadRadar, 5],
 };
 // The last good copy of each feed stays in the browser, so a reload during an
 // outage still has something to show. Copies over a day old, or from a page that kept them differently, are ignored.
@@ -78,7 +81,7 @@ async function refresh(which = isDue) {
       await alone(k, async () => {
         if (KEEP.includes(k) && takeSaved(k)) return;
         data[k] = await load();
-        status[k] = { at: now() };
+        status[k] = { at: now() }; if (k === 'radar') rainy.fresh();
         if (KEEP.includes(k)) store.set(`wally-${k}`, JSON.stringify({ v: COPY, at: now(), value: data[k] }));
       });
     } catch (e) {
@@ -100,7 +103,8 @@ const glow = ({ first, last, golden: [[a, b], [c, d]] }) => [['Blue', first, a],
 let m = null, cursor = null, day = 0; // the day on show: 0 today, 1 tomorrow
 function think() {
   const o = outlook(data, now(), BEACHES.filter(isOn), off), glows = [0, 1, 2].flatMap(i => glow(sun(o.t0 + i * DAY)));
-  return { ...o, day, glows, cursor, rising: o.tide?.turns.find(e => e.t > o.now)?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
+  const r = data.radar, e = r && expect(r, HERE, Math.max(o.now - r.t, 0) / 60);
+  return { ...o, day, glows, cursor, wet: { here: e?.here, ...rainWords(e, r?.t, o.now) }, rising: o.tide?.turns.find(e => e.t > o.now)?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
 }
 // Leaves things be when nothing changed, so icons keep moving smoothly.
 const fill = (id, html) => { const e = $(id); if (e.was !== html) e.innerHTML = e.was = html; };
@@ -115,7 +119,8 @@ function drawNow() {
   const live = cursor == null, t = cursor ?? m.now, r = reading(m, cursor), { h, wind, wave, temp } = r;
   $('time').textContent = live ? clock(t) : at12(t);
   $('date').textContent = live ? fullDate(t) : `${midnight(t) === m.t0 ? 'Today' : t >= m.t0 + 2 * DAY ? weekday(t) : 'Tomorrow'}, ${t < now() ? 'earlier' : 'forecast'}`;
-  $('sky-now').innerHTML = h.code == null ? '' : weatherIcon(h.code, sunHeight(t) > -1) + `<span>${skyName(h.code)}</span>`;
+  const wet = live && m.wet.short, code = wet && m.wet.here && !(h.code >= 51) ? 61 : h.code; // what the radar sees comes before the forecast
+  $('sky-now').innerHTML = code == null ? '' : weatherIcon(code, sunHeight(t) > -1) + `<span${wet ? ' class="wet"' : ''}>${wet || skyName(code)}</span>`;
   const next = m.tide?.turns.find(e => e.t > t), near = (m.tide?.turns ?? []).filter(e => Math.abs(e.t - t) < 14 * HOUR).map(e => e.h), lo = Math.min(...near, r.tide ?? 9), hi = Math.max(...near, r.tide ?? 0);
   const sst = data.buoy?.findLast(o => o.sst != null)?.sst, uv = h.uv == null ? null : Math.max(0, Math.round(h.uv)), band = uv == null ? { key: 'none' } : uvBand(uv), none = (...ks) => coming(...ks) ? WAIT : 'Not available';
   $('stats').innerHTML = [
@@ -221,12 +226,12 @@ function drawTable() {
 }
 function drawSources() {
   // One failed try isn't news while there's still something to show: the next is minutes away. The airport's history only fine-tunes the wind, and an old copy will do.
-  const calm = (k, s) => s?.error && s.why !== 'no internet' && (k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1);
+  const calm = (k, s) => s?.error && s.why !== 'no internet' && (k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1), extra = s => s.k === 'month' || s.k === 'radar'; // nothing on show comes from an old copy of these
   const all = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k], quiet: calm(k, status[k]) }));
-  const failed = all.filter(s => s.error && !s.quiet), from = Math.min(...failed.filter(s => s.at && s.k !== 'month').map(s => s.at));
+  const failed = all.filter(s => s.error && !s.quiet), from = Math.min(...failed.filter(s => s.at && !extra(s)).map(s => s.at));
   put($('stale'), from < Infinity ? `Data from ${from < m.t0 ? 'yesterday, ' : ''}${clock(from)}` : ''); // on a phone these lines are a long way down, so the top says it too
   $('sources').innerHTML = failed.length ? [...new Set(failed.map(s => s.why))].map(why => {
-    const l = failed.filter(s => s.why === why), old = l.filter(s => s.k !== 'month').map(s => s.at).filter(Boolean);
+    const l = failed.filter(s => s.why === why), old = l.filter(s => !extra(s)).map(s => s.at).filter(Boolean);
     return `<span class="fail">${why === 'no internet' ? 'No internet' : `${l.map((s, i) => i ? s.name.replace(/^(Airport|Wind|Weather|Rain|Wave|Tide)/, c => c.toLowerCase()) : s.name).join(', ')}: ${why}`}${old.length ? `, showing data from ${clock(Math.min(...old))}` : ''}. Next try ${clock(Math.min(...l.map(s => s.next)))}.</span>`;
   }).join(' ') : all.some(s => !s.at && !s.quiet) ? 'Loading' : `Updated ${clock(Math.max(...all.map(s => s.at ?? 0)))}.${m.f.tuned ? ' Wind tuned to Sunshine Coast Airport.' : ''}`;
 }
@@ -293,20 +298,22 @@ function tell() { // again whenever something changes
     $('all-on').hidden = !off.size;
     for (const i of $('card').querySelectorAll('.flick:has(.disc) input')) put(i.parentElement.querySelector('small'), i.checked && !m.acts.includes(i.name) ? 'Its beaches are off' : '');
   }
+  if (shown === 'radar') put($('card-name').querySelector('span'), radarSays());
   if (!shown || PLAIN[shown]) return;
   const { rated, rows } = story(shown);
   $('card').querySelector('.disc').className = disc(rated); fill('card-rows', rows);
 }
-const PLAIN = { app: ['Send feedback'], likes: ['Activities and beaches', 'Switch off what you don’t want to see'] }; // the cards that aren't about one activity
+const radarSays = () => m.wet.long || (coming('radar') ? 'Loading' : navigator.onLine ? 'Not available right now' : 'No internet'), rainy = radar($('card'));
+const PLAIN = { app: ['Send feedback'], radar: ['Rain radar', ' '], likes: ['Activities and beaches', 'Switch off what you don’t want to see'] }; // the cards that aren't about one activity
 function open(a) {
   look(null); shown = a;
   const app = a === 'app', plain = PLAIN[a], { what, where, rated } = plain ? { what: plain[0], where: plain[1] } : story(a), times = app ? [[0]] : plain || rated === 'none' ? [] : moments(); // with no rating there's nothing to ask about
-  $('card').classList.toggle('likes', a === 'likes');
-  $('card').innerHTML = `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name">${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'likes' ? switches() : app ? '' : '<ul id="card-rows"></ul>'}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
+  $('card').className = `card ${plain ? a : ''}`;
+  $('card').innerHTML = `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name">${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'likes' ? switches() : a === 'radar' ? view() : app ? '' : '<ul id="card-rows"></ul>'}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
   tell(); if ($('ask')) ask($('ask'), a, times, t => facts(a, t));
-  $('card').showModal();
+  $('card').showModal(); if (a === 'radar') rainy.open();
 }
-$('card').addEventListener('close', () => { shown = null; });
+$('card').addEventListener('close', () => { if (shown === 'radar') rainy.close(); shown = null; });
 $('card').addEventListener('click', e => { if (e.target === $('card') || e.target.closest('.close')) $('card').close(); }); // or press anywhere round it
 for (const id of ['rates', 'glance']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && m) open(b.dataset.do); });
 
@@ -341,6 +348,7 @@ function setClouds(yes) {
 }
 $('clouds').onclick = () => { setClouds(!cloudy); store.set('clouds', cloudy ? 'on' : 'off'); };
 $('clouds').hidden = !canCloud;
+face('radar', `${controlIcon('radar')}<b>Radar</b>`, 'Rain radar'); $('radar').onclick = () => { if (m) open('radar'); }; $('sky-now').onclick = () => { if (m?.wet.short) open('radar'); }; // or press the words about the rain
 $('full').onclick = () => { shut(); return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); };
 $('full').hidden = !document.fullscreenEnabled;
 $('say').onclick = () => { shut(); if (m) open('app'); };
@@ -368,6 +376,7 @@ let beat = 0, last = 0, rested = 0;
   last = at; rested += gone;
   const full = beat++ % 2 === 0, front = shown && $('card'); // behind an open card everything holds still
   play(at, false, front); if (!front) map.move(at, gone, full);
+  if (shown === 'radar') rainy.move(gone);
   if (!full) return;
   // Read them all, then move them all. One at a time, the browser works the page out again for each.
   const icons = (document.getAnimations?.() ?? []).filter(a => a.animationName && !a.animationName.startsWith('enter')).map(a => [a, a.playState === 'running', a.currentTime]);

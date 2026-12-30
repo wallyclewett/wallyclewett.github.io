@@ -17,7 +17,7 @@ const long = (text, size, weight) => { pen.font = `${weight} ${size * 10}px Barl
 
 export function seaside(box, say) { // `say` gets the time of the clouds on show
   box.innerHTML = '<img src="photo.avif" alt="" decoding="async"><canvas class="swell"></canvas><canvas class="air"></canvas><canvas class="veil"></canvas><svg class="marks" role="img"></svg><div class="pins"></div>';
-  const [photo, sea, air, veil, marks, pins] = box.children, button = box.parentElement.querySelector('.clouds'), water = swell(sea, () => pose());
+  const [photo, sea, air, veil, marks, pins] = box.children, buttons = box.parentElement.querySelector('.layers'), water = swell(sea, () => pose());
   photo.onerror = () => { photo.onerror = null; photo.src = 'photo.webp'; }; // twice the size, for browsers too old for the first
   let s = { beaches: BEACHES }, W = 0, H = 0, rem = 16, k = 1, left = 0, top = 0, rose = [0, 0], over = 0, low = 0, edge = 0, room = 0, turn = 0, moved = false, later;
   let cloudy = false, sky = null, view = null, facts = {};
@@ -33,14 +33,14 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
       <text class="breeze" y="${(R + 2) * rem}"></text><text class="source" y="${(R + 3.25) * rem}"></text></g><g class="names"></g>`;
   }
 
-  // Where the names go: off the compass, the cloud button, and the words above and below the map.
+  // Where the names go: off the compass, the radar and cloud buttons, and the words above and below the map.
   let kept = {};
   function place(list) {
-    const key = [button.offsetWidth, ...list.flatMap(({ n, say }) => [n, say])].join('|'), [cx, cy] = rose.map(v => v / rem);
+    const key = [buttons.offsetWidth, ...list.flatMap(({ n, say }) => [n, say])].join('|'), [cx, cy] = rose.map(v => v / rem);
     if (kept.key === key) return kept.spots; // nothing has changed
-    room = button.offsetWidth; // the cloud button grows once it's on
-    const taken = [[cx - R, cy - R - .7, cx + R + .9, cy + 3.4], [cx - 3.4, cy + 3.4, cx + 3.4, cy + R + 1], [cx - 4.3, cy + R + 1, cx + 4.3, cy + R + 3.6], [(edge - room) / rem - 1.8, low - button.offsetHeight / rem - .4, W / rem, low], [0, 0, W / rem, over]];
-    kept = { key, spots: arrange(list.map(o => ({ ...o, x: X(o.b.x) / rem, y: Y(o.b.y) / rem, long: max(long(o.b.name, 1.05, 600), long(o.say, .95, 500)) })), { taken, first: .6, last: edge / rem - .6, low, disc: { reach: 1.36, step: 2.3, gap: 1.6 } }) };
+    room = buttons.offsetWidth; // they grow once the clouds are on
+    const taken = [[cx - R, cy - R - .7, cx + R + .9, cy + 3.4], [cx - 3.4, cy + 3.4, cx + 3.4, cy + R + 1], [cx - 4.3, cy + R + 1, cx + 4.3, cy + R + 3.6], [(edge - room) / rem - 1.8, low - buttons.offsetHeight / rem - .4, W / rem, low], [0, 0, W / rem, over]];
+    kept = { key, spots: arrange(list.map(o => ({ ...o, x: X(o.b.x) / rem, y: Y(o.b.y) / rem, long: max(long(o.b.name, 1.05, 600), long(o.say, .95, 500)), slim: o.b.brief && max(long(o.b.brief, 1.05, 600), long(o.say, .95, 500)) })), { taken, first: .6, last: edge / rem - .6, low, disc: { reach: 1.36, step: 2.3, gap: 1.6 } }) };
     return kept.spots;
   }
 
@@ -61,7 +61,7 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
     const busy = new Map();
     for (const p of s.pins ?? []) if (p.beach.x != null) busy.set(p.beach.name, [...(busy.get(p.beach.name) ?? []), p]);
     const shore = b => timed(b, s, s.beaches) || (b.lake || b.bank || still || w.dir == null ? '' : SHORE[relation(w.dir, b.faces)]), spots = place(s.beaches.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) })));
-    marks.querySelector('.names').innerHTML = spots.map(({ b, n, say, x, y, tx, ty, a }) => `${n ? '' : `<circle class="spot" cx="${x * rem}" cy="${y * rem}" r="${.4 * rem}"/>`}<text x="${tx * rem}" y="${ty * rem}" text-anchor="${['start', 'middle', 'end'][2 * a]}">${b.name}<tspan class="say" x="${tx * rem}" dy="1.1em">${say}</tspan></text>`).join('');
+    marks.querySelector('.names').innerHTML = spots.map(({ words, n, say, x, y, tx, ty, a }) => `${n ? '' : `<circle class="spot" cx="${x * rem}" cy="${y * rem}" r="${.4 * rem}"/>`}<text x="${tx * rem}" y="${ty * rem}" text-anchor="${['start', 'middle', 'end'][2 * a]}">${words}<tspan class="say" x="${tx * rem}" dy="1.1em">${say}</tspan></text>`).join('');
     marks.setAttribute('aria-label', `Satellite photo of Caloundra${cloudy ? ', with the last 40 minutes of cloud moving over it' : ''}.${w ? ` Wind ${speed(w.speed)} ${unit()} ${compass(w.dir)}, ${breeze(w.speed).toLowerCase()}.` : ''} ${s.beaches.map(b => `${b.name} ${shore(b)}`.trim()).join(', ')}.`);
     const html = spots.flatMap(({ b, x, y, side }) => (busy.get(b.name) ?? []).map((p, i) => `<span class="disc ${p.rating.toLowerCase()}" style="left:${(x + side * i * 2.3) * rem}px;top:${y * rem}px">${activityIcon(p.activity)}</span>`)).join('');
     if (pins.dataset.now !== html) { pins.innerHTML = html; pins.dataset.now = html; }
@@ -125,7 +125,7 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
   /* ---------- Clouds ---------- */
   function cloud(yes) {
     cloudy = yes; box.classList.toggle('cloudy', yes);
-    if (yes && !sky) { sky = clouds(veil, when => { say(when); if (abs(button.offsetWidth - room) > 3) draw({}); }); sky.know(facts); if (view) sky.fit(view); }
+    if (yes && !sky) { sky = clouds(veil, when => { say(when); if (abs(buttons.offsetWidth - room) > 3) draw({}); }); sky.know(facts); if (view) sky.fit(view); }
     sky?.turn(yes); draw({});
   }
   new ResizeObserver(resize).observe(box);

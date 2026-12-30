@@ -33,6 +33,8 @@
 <link rel="modulepreload" href="model.js">
 <link rel="modulepreload" href="names.js">
 <link rel="modulepreload" href="outlook.js">
+<link rel="modulepreload" href="radar.js">
+<link rel="modulepreload" href="rain.js">
 <link rel="modulepreload" href="rules.js">
 <link rel="modulepreload" href="shade.js">
 <link rel="modulepreload" href="sky.js">
@@ -53,7 +55,7 @@
     </header>
     <div class="clock"><div><time id="time"></time><p id="date"></p><p id="stale"></p></div><div id="sky-now"></div></div>
     <section class="glance"><h2 id="glance-when"></h2><ul id="glance"></ul></section>
-    <button id="clouds" class="clouds" type="button"></button>
+    <div class="layers"><button id="radar" class="layer" type="button"></button><button id="clouds" class="layer clouds" type="button"></button></div>
     <p class="photo-credit">Contains modified <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> data 2026<span>. Clouds: JMA, NOAA</span></p>
   </div>
   <div id="stats" class="stats" aria-live="off"></div>
@@ -72,7 +74,7 @@
   <footer>
     <p id="sources"></p>
     <p>Check <a href="https://www.bom.gov.au/qld/warnings/">BOM warnings</a> and <a href="https://beachsafe.org.au/">BeachSafe</a> before you go.</p>
-    <p>Data: <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://www.data.qld.gov.au/">Queensland Government</a> (CC BY 4.0, tides adapted), <a href="https://mesonet.agron.iastate.edu/">Iowa State University</a>, <a href="https://registry.opendata.aws/noaa-himawari/">Himawari-9</a> (JMA via NOAA, clouds adapted), © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
+    <p>Data: <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://www.data.qld.gov.au/">Queensland Government</a> (CC BY 4.0, tides adapted), <a href="https://mesonet.agron.iastate.edu/">Iowa State University</a>, <a href="https://registry.opendata.aws/noaa-himawari/">Himawari-9</a> (JMA via NOAA, clouds adapted), <a href="https://www.rainviewer.com/">RainViewer</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
   </footer>
 </main>
 <dialog id="card" class="card" aria-labelledby="card-name"></dialog>
