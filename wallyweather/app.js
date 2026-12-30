@@ -351,7 +351,7 @@ function drawSky() {
   const box = $('sky-ask'), over = asking && e.rating && e.t < m.now ? `${e.key} ${e.t}` : ''; // once it's been, there's something to ask about
   if ((box.dataset.of ?? '') !== over) { box.dataset.of = over; box.hidden = !over; if (over) ask(box, e.key, [[e.t]], () => ({ at: Math.round(e.t), where: e.from ?? '', rate: e.rating, said: Object.fromEntries(['low', 'mid', 'high', 'gap', 'rain'].map(k => [k, e.sky[k] == null ? null : Math.round(e.sky[k] * 100)])) })); }
   const a = /moon/.test(e.key) ? 'moon' : 'gold', bell = $('sky-bell'); if (!phone.inApp || bell.dataset.a === a) return;
-  bell.dataset.a = a; bell.innerHTML = `<div class="bells one">${a === 'moon' ? phone.bell(a, 'Nudge me before a big moonrise', '', 'The day before, and an hour ahead') : phone.bell(a, 'Nudge me before a good sunset', '', 'An hour ahead')}${phone.barred}</div>`; nudge();
+  bell.dataset.a = a; bell.innerHTML = `<div class="bells one">${a === 'moon' ? phone.bell(a, 'Nudge me before a big moonrise', '', 'The evening before, and an hour ahead') : phone.bell(a, 'Nudge me before a good sunset', '', 'An hour ahead')}${phone.barred}</div>`; nudge();
 }
 // Which one a link or a nudge means: the next of its kind, though a nudge about the moon is always about a big one.
 function aim(a) {

@@ -1849,7 +1849,7 @@
   }
   function moonWords(r, s, h, key2, late, gone) {
     if (!r) return [s.wet ? rainy(s, h, gone) : h.code > 3 ? skyName(h.code) : ["A clear sky", "Mostly clear", "Partly cloudy", "Cloudy"][cloudCode(h.cloud)], `It ${key2 === "moonrise" ? "comes up" : "goes down"} ${s.sun > 0 ? "by day, so it’s pale" : "in the dark"}`];
-    const view = 1 - (s.gap ?? 1 - s.low) * (1 - s.mid), over2 = Math.max(view, 1 - (1 - s.low) * (1 - s.mid)), min4 = Math.round(Math.abs(late)), up = min4 < 3 ? "Up just as the sun sets" : late < 0 ? `Up ${lasts(min4)} before sunset, so it starts pale` : `Up ${lasts(min4)} after sunset, ${s.sun > -4 ? "while it’s still light" : s.sun > -12 ? "in the last light" : "in the dark"}`;
+    const view = 1 - (s.gap ?? 1 - s.low) * (1 - s.mid), over2 = Math.max(view, 1 - (1 - s.low) * (1 - s.mid)), min4 = Math.round(Math.abs(late)), up = min4 < 3 ? "Up just as the sun sets" : late < 0 ? `Up ${lasts(min4)} before sunset, so it starts pale` : `Up ${lasts(min4)} after sunset, ${s.sun > -4 ? "in good light" : s.sun > -12 ? "in the last light" : "in the dark"}`;
     const head = { wet: rainy(s, h, gone), sea: s.gap == null ? "Low cloud overhead" : "Low cloud out to sea", low: "Low cloud overhead", over: "Cloud right across", some: ["Some cloud about", "Some cloud about", "Partly cloudy", "Cloudy"][much(over2)], pale: "Up before dark, so it’s pale", clear: much(view) > 1 ? "Partly cloudy" : `${much(view) ? "Mostly clear" : "Clear"} ${s.gap == null ? "here" : "out to sea"}` }[r.why];
     return [head, s.gap == null ? "No word on the cloud out to sea" : { sea: "So it shows late, once it clears the cloud", low: "It slips behind that as it climbs", over: "It may not show through", some: much(over2) > 2 && "It may not show through", pale: `${much(view) ? "Mostly clear" : "Clear out to sea"}, and better as it darkens`, clear: much(s.low) > 1 && "Low cloud overhead, so catch it early" }[r.why] || up];
   }
@@ -1880,7 +1880,7 @@
     const s = { low: part(h.low), mid: part(h.mid), high: part(h.high), gap: key2 === "sunrise" ? far.up : key2 === "sunset" ? far.down : near && far.sea != null ? 1 - far.sea : null, rain: h.rain, wet: h.code >= 51 || h.storm, sun: sunHeight(t) };
     if (look2) for (const k of ["full", "tilt", "turn", "wide"]) s[k] = look2[k];
     const known = s.low != null && s.mid != null && s.high != null, r = !known ? null : !moony ? colour(s) : near ? moonup({ ...s, sea: s.gap == null ? null : 1 - s.gap }) : null;
-    const [head, more] = !known ? ["No cloud forecast right now", ""] : moony ? moonWords(r, s, h, key2, late, gone) : sunWords(r, s, h, gone);
+    const [head, more] = !known ? ["No word on the cloud", ""] : moony ? moonWords(r, s, h, key2, late, gone) : sunWords(r, s, h, gone);
     const third = moony ? moonSize(look2, t) : { label: "Golden hour", head: span(...d.golden[key2 === "sunset" ? 1 : 0]), more: `The best colour comes just ${key2 === "sunset" ? "after it sets" : "before it rises"}` };
     return {
       key: key2,
@@ -1932,7 +1932,7 @@
   function show(m, a, i) {
     const e = skies(m, i).find((e2) => e2.key === SKIES[a]), rises2 = e?.key === "moonrise";
     if (!e?.rating || rises2 && !e.big) return null;
-    const name = rises2 ? named(e) : SKIES[a], spots = e.spot.split(", over ")[0], from2 = e.from ? ` from ${spots}` : "";
+    const name = rises2 ? named(e) : SKIES[a], spots = e.spot.split(", over ")[0], from2 = e.from ? ` from ${spots}` : "", sky2 = e.head + (/^(No word|Low cloud overhead)/.test(e.more) ? `, but ${low(e.more)}` : /^Enough/.test(e.more) ? `, ${low(e.more)}` : "");
     return {
       once: true,
       from: e.t,
@@ -1940,8 +1940,8 @@
       rating: e.rating,
       name,
       title: rises2 ? name[0].toUpperCase() + name.slice(1) : `${e.rating} ${name}`,
-      why: rises2 ? `${e.head}. Look ${e.way}${from2}` : `${e.head}${/^Enough/.test(e.more) ? `, ${low(e.more)}` : ""}. Best just ${e.key === "sunset" ? "after it sets" : "before it rises"}${e.from ? `, from ${e.from}` : ""}`,
-      early: `Forecast so far: ${low(e.head)}. Look ${e.way}${from2}`
+      why: rises2 ? `${sky2}. Look ${e.way}${from2}` : `${sky2}. Best just ${e.key === "sunset" ? "after it sets" : "before it rises"}${e.from ? `, from ${e.from}` : ""}`,
+      early: `Forecast so far: ${low(sky2)}. Look ${e.way}${from2}`
     };
   }
   function best(m, a, i) {
