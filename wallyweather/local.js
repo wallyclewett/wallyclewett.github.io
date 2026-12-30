@@ -71,7 +71,13 @@ export function build(data, tide, now, t0, t1) {
     r.tide = tide?.level(t) ?? null; r.lake = tide?.lake.at(t) ?? null; r.walk = tide?.walk.at(t) ?? null; r.bank = tide?.bank.at(t) ?? null; r.pool = pool(t);
     return r;
   };
-  return { hours, at, tuned: !!tune?.tuned };
+  // The cloud further out at any time, from 0 to 1: how clear it is on the light's way here at sunrise, `up`, and at sunset, `down`, and the low cloud out to `sea` under a big moon.
+  const out = by(data.far), far = t => {
+    const h = Math.floor(t / HOUR) * HOUR, a = out.get(h), b = out.get(h + HOUR), at = (p, q) => p == null || q == null ? null : mix(p, q, (t - h) / HOUR) / 100;
+    const clear = k => { const l = (a?.[k] ?? []).map(([low, mid], i) => (1 - at(low, b?.[k][i][0])) * (1 - at(mid, b?.[k][i][1]))); return l.length && b ? l.reduce((x, y) => x + y, 0) / l.length : null; };
+    return { up: clear('up'), down: clear('down'), sea: at(a?.sea, b?.sea) };
+  };
+  return { hours, at, far, tuned: !!tune?.tuned };
 }
 // A day's strongest wind between 5 am and 8 pm: measured so far, forecast from there.
 export function peak(day, hours, seen) {
