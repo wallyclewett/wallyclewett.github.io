@@ -74,7 +74,7 @@ function sunWords({ why, score, canvas, lit }, s, h, gone) {
 // What the moon's coming up, or going down, looks like: in the light or the dark, and for a big one, how long before or after sunset.
 function moonWords(r, s, h, key, late, gone) {
   if (!r) return [s.wet ? rainy(s, h, gone) : h.code > 3 ? skyName(h.code) : ['A clear sky', 'Mostly clear', 'Partly cloudy', 'Cloudy'][cloudCode(h.cloud)], `It ${key === 'moonrise' ? 'comes up' : 'goes down'} ${s.sun > 0 ? 'by day, so it’s pale' : 'in the dark'}`];
-  const view = 1 - (s.gap ?? 1 - s.low) * (1 - s.mid), over = Math.max(view, 1 - (1 - s.low) * (1 - s.mid)), min = Math.round(Math.abs(late)), up = min < 3 ? 'Up just as the sun sets' : late < 0 ? `Up ${lasts(min)} before sunset, so it starts pale` : `Up ${lasts(min)} after sunset, ${s.sun > -4 ? 'while it’s still light' : s.sun > -12 ? 'in the last light' : 'in the dark'}`;
+  const view = 1 - (s.gap ?? 1 - s.low) * (1 - s.mid), over = Math.max(view, 1 - (1 - s.low) * (1 - s.mid)), min = Math.round(Math.abs(late)), up = min < 3 ? 'Up just as the sun sets' : late < 0 ? `Up ${lasts(min)} before sunset, so it starts pale` : `Up ${lasts(min)} after sunset, ${s.sun > -4 ? 'in good light' : s.sun > -12 ? 'in the last light' : 'in the dark'}`;
   const head = { wet: rainy(s, h, gone), sea: s.gap == null ? 'Low cloud overhead' : 'Low cloud out to sea', low: 'Low cloud overhead', over: 'Cloud right across', some: ['Some cloud about', 'Some cloud about', 'Partly cloudy', 'Cloudy'][much(over)], pale: 'Up before dark, so it’s pale', clear: much(view) > 1 ? 'Partly cloudy' : `${much(view) ? 'Mostly clear' : 'Clear'} ${s.gap == null ? 'here' : 'out to sea'}` }[r.why];
   return [head, s.gap == null ? 'No word on the cloud out to sea' : { sea: 'So it shows late, once it clears the cloud', low: 'It slips behind that as it climbs', over: 'It may not show through', some: much(over) > 2 && 'It may not show through', pale: `${much(view) ? 'Mostly clear' : 'Clear out to sea'}, and better as it darkens`, clear: much(s.low) > 1 && 'Low cloud overhead, so catch it early' }[r.why] || up];
 }
@@ -106,7 +106,7 @@ function event(m, i, key, t) {
   const s = { low: part(h.low), mid: part(h.mid), high: part(h.high), gap: key === 'sunrise' ? far.up : key === 'sunset' ? far.down : near && far.sea != null ? 1 - far.sea : null, rain: h.rain, wet: h.code >= 51 || h.storm, sun: sunHeight(t) };
   if (look) for (const k of ['full', 'tilt', 'turn', 'wide']) s[k] = look[k];
   const known = s.low != null && s.mid != null && s.high != null, r = !known ? null : !moony ? colour(s) : near ? moonup({ ...s, sea: s.gap == null ? null : 1 - s.gap }) : null;
-  const [head, more] = !known ? ['No cloud forecast right now', ''] : moony ? moonWords(r, s, h, key, late, gone) : sunWords(r, s, h, gone);
+  const [head, more] = !known ? ['No word on the cloud', ''] : moony ? moonWords(r, s, h, key, late, gone) : sunWords(r, s, h, gone);
   const third = moony ? moonSize(look, t) : { label: 'Golden hour', head: span(...d.golden[key === 'sunset' ? 1 : 0]), more: `The best colour comes just ${key === 'sunset' ? 'after it sets' : 'before it rises'}` };
   return { key, name: NAMES[key], t, when: `${i ? 'Tomorrow' : hourOf(t) >= 17 ? 'Tonight' : 'Today'} at ${at12(t)}`, to, way: [...compass(to)].map(c => LONG[c]).join('-'), brief: compass(to),
     rating: r && word(r.score), label: t - m.now > NEAR ? 'Forecast so far' : 'The clouds', head, more, ...where(to, m.beaches), third, big, supermoon: third.label === 'Supermoon', sky: s };

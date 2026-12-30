@@ -24,9 +24,9 @@ const low = s => s[0].toLowerCase() + s.slice(1), named = e => e.supermoon ? 'su
 // A sunset, or a moonrise if it's a big one: `once`, because it's over in minutes, so it's told by when it is, not from when to when.
 function show(m, a, i) {
   const e = skies(m, i).find(e => e.key === SKIES[a]), rises = e?.key === 'moonrise'; if (!e?.rating || rises && !e.big) return null;
-  const name = rises ? named(e) : SKIES[a], spots = e.spot.split(', over ')[0], from = e.from ? ` from ${spots}` : '';
+  const name = rises ? named(e) : SKIES[a], spots = e.spot.split(', over ')[0], from = e.from ? ` from ${spots}` : '', sky = e.head + (/^(No word|Low cloud overhead)/.test(e.more) ? `, but ${low(e.more)}` : /^Enough/.test(e.more) ? `, ${low(e.more)}` : '');
   return { once: true, from: e.t, to: rises ? e.t + UP : m.days[i].golden[e.key === 'sunset' ? 1 : 0][1], rating: e.rating, name, title: rises ? name[0].toUpperCase() + name.slice(1) : `${e.rating} ${name}`,
-    why: rises ? `${e.head}. Look ${e.way}${from}` : `${e.head}${/^Enough/.test(e.more) ? `, ${low(e.more)}` : ''}. Best just ${e.key === 'sunset' ? 'after it sets' : 'before it rises'}${e.from ? `, from ${e.from}` : ''}`, early: `Forecast so far: ${low(e.head)}. Look ${e.way}${from}` };
+    why: rises ? `${sky}. Look ${e.way}${from}` : `${sky}. Best just ${e.key === 'sunset' ? 'after it sets' : 'before it rises'}${e.from ? `, from ${e.from}` : ''}`, early: `Forecast so far: ${low(sky)}. Look ${e.way}${from}` };
 }
 function best(m, a, i) {
   if (a === 'walk') return walk(m, m.days[i]);
