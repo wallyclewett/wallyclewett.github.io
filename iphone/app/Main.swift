@@ -22,14 +22,15 @@ struct Tab: Codable, Equatable {
 final class Main: UITabBarController, UITabBarControllerDelegate, UIViewControllerAnimatedTransitioning {
     private let page = Page()
     private var places: [Tab] = [], bare = true, covered = false, asking = 0 // the bar's tabs, whether the page wants no bar, or has one of its own cards open, and how many tabs it's yet to show
+    private var style = UIUserInterfaceStyle.dark { didSet { if page.isOpen { overrideUserInterfaceStyle = style } } } // it's dark until the page is up, to go with the cover
     private let tick = UISelectionFeedbackGenerator(), tap = UIImpactFeedbackGenerator(style: .light)
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        delegate = self; view.backgroundColor = .deep
+        delegate = self; view.backgroundColor = .deep; overrideUserInterfaceStyle = style
         tabBar.tintColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.18, green: 0.78, blue: 0.59, alpha: 1) : UIColor(red: 0.03, green: 0.47, blue: 0.36, alpha: 1) }
         if #available(iOS 26, *) { tabBarMinimizeBehavior = .never } else { let solid = UITabBarAppearance(); solid.configureWithDefaultBackground(); tabBar.scrollEdgeAppearance = solid }
-        page.said = { [weak self] in self?.hear($0) }; page.leave = { [weak self] in self?.present($0, animated: true) }
+        page.said = { [weak self] in self?.hear($0) }; page.leave = { [weak self] in self?.present($0, animated: true) }; page.opened = { [weak self] in if let self { overrideUserInterfaceStyle = style } }
         Nudges.shared.tell = { [weak self] in self?.page.ask("nudged", $0) }
         fit(UIDevice.current.userInterfaceIdiom == .phone ? Tab.kept : [])
         page.load()
@@ -50,7 +51,7 @@ final class Main: UITabBarController, UITabBarControllerDelegate, UIViewControll
         let was = places.indices.contains(selectedIndex) ? places[selectedIndex].id : nil
         places = next
         setViewControllers((bare ? [Tab(id: "", name: "Wally Weather", icon: "sun.max.fill")] : next).map { tab in
-            let frame = Frame(page.web)
+            let frame = Frame(page)
             frame.tabBarItem = UITabBarItem(title: tab.name, image: UIImage(systemName: tab.icon) ?? UIImage(systemName: "circle.fill"), selectedImage: nil)
             return frame
         }, animated: false)
@@ -83,23 +84,23 @@ final class Main: UITabBarController, UITabBarControllerDelegate, UIViewControll
         }
         if asking == 0, let id = said["tab"] as? String, let i = places.firstIndex(where: { $0.id == id }), i != selectedIndex { selectedIndex = i }
         if let open = said["sheet"] as? Bool, open != covered { covered = open; hide() }
-        if let look = said["look"] as? [String: Any] { overrideUserInterfaceStyle = look["dark"] as? Bool == true ? .dark : .light }
+        if let look = said["look"] as? [String: Any] { style = look["dark"] as? Bool == true ? .dark : .light }
         switch said["feel"] as? String { case "tick": tick.selectionChanged(); case "tap": tap.impactOccurred(); default: break }
     }
 }
 
 /// One tab. It has nothing of its own: the page moves in when it's about to show.
 final class Frame: UIViewController {
-    private let web: WKWebView
+    private let page: Page
 
-    init(_ web: WKWebView) { self.web = web; super.init(nibName: nil, bundle: nil) }
+    init(_ page: Page) { self.page = page; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError("Not from a storyboard") }
 
     override func viewDidLoad() { super.viewDidLoad(); view.backgroundColor = .deep }
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        guard web.superview !== view else { return }
-        web.frame = view.bounds; web.autoresizingMask = [.flexibleWidth, .flexibleHeight]; view.addSubview(web)
-        setContentScrollView(web.scrollView, for: .bottom)
+        guard page.view.superview !== view else { return }
+        page.view.frame = view.bounds; page.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]; view.addSubview(page.view)
+        setContentScrollView(page.web.scrollView, for: .bottom)
     }
 }

@@ -56,7 +56,7 @@ final class Brain {
     }
     private func fetch(_ id: Int, _ address: String) {
         guard let url = URL(string: address) else { call("failed", id, "a bad address"); return }
-        web.dataTask(with: url) { [queue] data, answer, error in queue.async { [weak self] in
+        web.dataTask(with: url) { [weak self, queue] data, answer, error in queue.async { [weak self] in
             guard let reply = answer as? HTTPURLResponse, let text = data.flatMap({ String(data: $0, encoding: .utf8) }) else { self?.call("failed", id, error?.localizedDescription ?? "no answer"); return }
             self?.call("answered", id, reply.statusCode, text, reply.value(forHTTPHeaderField: "Retry-After") ?? "")
         } }.resume()

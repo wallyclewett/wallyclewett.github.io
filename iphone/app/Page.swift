@@ -15,9 +15,11 @@ extension UIColor {
 /// The page, edge to edge. It's the same one the website has, so a new version of it needs no new app. It opens at once from a copy kept on the phone (see wallyweather/keep.js),
 /// and it fetches the weather itself. What's here is what a page can't do: a cover while it starts, pulling down to refresh, and what to say when there's no internet.
 final class Page: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
-    let web: WKWebView
-    /// Hears everything the page tells the app, and shows another website over the top.
-    var said: ([String: Any]) -> Void = { _ in }, leave: (UIViewController) -> Void = { _ in }
+    /// The page, with what goes over it. They sit side by side: iOS keeps anything inside a web view from VoiceOver, and moving something in there while you pull the page down sends it back to the top.
+    let view = UIView(), web: WKWebView
+    /// Hears everything the page tells the app, shows another website over the top, and says when the cover's off.
+    var said: ([String: Any]) -> Void = { _ in }, leave: (UIViewController) -> Void = { _ in }, opened: () -> Void = {}
+    private(set) var isOpen = false
     private let cover = UIView(), sky = UIView(), spinner = UIActivityIndicatorView(style: .medium), trouble = Trouble(), monitor = NWPathMonitor()
     private var home = URL(string: "https://wallyclewett.github.io/wallyweather/")!, up = false, heard = false, pulled = false, clean = false, waiting: [() -> Void] = []
     private let knock = UIImpactFeedbackGenerator(style: .medium)
@@ -44,14 +46,14 @@ final class Page: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
         spinner.color = .white; spinner.hidesWhenStopped = false; spinner.alpha = 0
         scroll.delegate = self
         cover.backgroundColor = .deep; trouble.isHidden = true; trouble.again = { [weak self] in self?.load() }
-        for part in [spinner, cover, trouble] as [UIView] { web.addSubview(part) }
-        for part in [cover, trouble] as [UIView] { part.frame = web.bounds; part.autoresizingMask = [.flexibleWidth, .flexibleHeight] }
+        for part in [web, spinner, cover, trouble] as [UIView] { view.addSubview(part) }
+        for part in [web, cover, trouble] as [UIView] { part.frame = view.bounds; part.autoresizingMask = [.flexibleWidth, .flexibleHeight] }
         monitor.pathUpdateHandler = { [weak self] path in if path.status == .satisfied { DispatchQueue.main.async { self?.back() } } }
         monitor.start(queue: .main)
     }
 
     func load() {
-        up = false; trouble.isHidden = true; cover.alpha = 1
+        shut(); trouble.isHidden = true
         if clean { clean = false; return web.configuration.websiteDataStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) { [weak self] in self?.load() } }
         web.load(URLRequest(url: home, timeoutInterval: 20))
     }
@@ -65,19 +67,35 @@ final class Page: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
     /* ---------- What the page says ---------- */
     private func hear(_ news: [String: Any]) {
         heard = true
-        if news["ready"] != nil { show() }
+        if news["ready"] != nil { start() }
         if let look = news["look"] as? [String: Any] { dress(look) }
         said(news)
     }
-    private func show() {
+    private func shut() { up = false; isOpen = false; cover.alpha = 1 }
+    /// The page can do as it's asked now. The cover stays on a moment longer: the page is ready just before iOS has drawn it and told it about the notch, so taking it off at once would show a blank sheet, then a jump.
+    private func start() {
         guard !up else { return }
-        up = true; waiting.forEach { $0() }; waiting = []
-        UIView.animate(withDuration: 0.25) { self.cover.alpha = 0 }
+        up = true; waiting.forEach { $0() }; waiting = []; settle()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.uncover() } // whatever happens
+    }
+    private func settle(_ tries: Int = 20) {
+        web.evaluateJavaScript("['t', 'l'].map(side => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--notch-' + side)) || 0)") { [weak self] answer, _ in
+            guard let self else { return }
+            let known = answer as? [Double] ?? [], real = web.safeAreaInsets
+            if tries > 0, known.count == 2, abs(known[0] - real.top) > 1 || abs(known[1] - real.left) > 1 { return DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { self.settle(tries - 1) } }
+            let dot = WKSnapshotConfiguration(); dot.rect = CGRect(x: 0, y: 0, width: 1, height: 1)
+            web.takeSnapshot(with: dot) { [weak self] _, _ in self?.uncover() } // iOS answers once it has drawn what's there
+        }
+    }
+    private func uncover() {
+        guard up, !isOpen else { return }
+        isOpen = true; opened(); UIView.animate(withDuration: 0.25) { self.cover.alpha = 0 }
     }
     private func dress(_ look: [String: Any]) {
         if let top = look["top"] as? [Double], top.count == 3 { sky.backgroundColor = UIColor(red: top[0] / 255, green: top[1] / 255, blue: top[2] / 255, alpha: 1) }
         if let bottom = (look["bottom"] as? String).flatMap(UIColor.init(css:)) { web.underPageBackgroundColor = bottom }
-        web.scrollView.isScrollEnabled = look["still"] as? Bool != true // the map fills the screen, so there's nothing to scroll
+        let still = look["still"] as? Bool == true; web.scrollView.isScrollEnabled = !still // the map fills the screen, so there's nothing to scroll
+        if #available(iOS 26, *) { web.scrollView.bottomEdgeEffect.isHidden = still } // or iOS fades the foot of the map to the colour of the page
     }
 
     /* ---------- Pulling down to refresh ---------- */
@@ -93,9 +111,9 @@ final class Page: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
     }
 
     /* ---------- Loading, and when it can't ---------- */
-    func webView(_ web: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { up = false; heard = false; cover.alpha = 1 } // the page starts itself again after a few hours away
+    func webView(_ web: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { shut(); heard = false } // the page starts itself again after a few hours away
     func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [self] in if !heard { said(["tabs": [[String: Any]]()]) }; show() } // one that hasn't said a word knows nothing of the app: it's shown whole, with no bar
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [self] in if !heard { said(["tabs": [[String: Any]]()]) }; start() } // one that hasn't said a word knows nothing of the app: it's shown whole, with no bar
     }
     func webView(_ web: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { fail(error) }
     func webView(_ web: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { fail(error) }
@@ -133,7 +151,7 @@ private final class Trouble: UIView {
 
     init() {
         super.init(frame: .zero)
-        backgroundColor = .deep
+        backgroundColor = .deep; accessibilityViewIsModal = true
         picture.tintColor = .white; picture.contentMode = .scaleAspectFit; picture.preferredSymbolConfiguration = .init(pointSize: 44, weight: .medium)
         title.font = .preferredFont(forTextStyle: .title2).bold; words.font = .preferredFont(forTextStyle: .body); words.numberOfLines = 0
         for label in [title, words] { label.textColor = .white; label.textAlignment = .center; label.adjustsFontForContentSizeCategory = true }

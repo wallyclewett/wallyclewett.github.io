@@ -14,7 +14,7 @@ final class WallyTests: XCTestCase {
         tab(app, "Map").tap(); XCTAssertTrue(app.webViews.buttons["Rain radar"].waitForExistence(timeout: 5)); wait(3); keep("Map")
         tab(app, "Today").tap(); expect(app, "Today"); wait(1); keep("Today")
         tab(app, "Tomorrow").tap(); expect(app, "Best times tomorrow"); wait(1); keep("Tomorrow")
-        tab(app, "Now").tap(); expect(app, "Right now"); spot(app, "Tomorrow", in: app.webViews.buttons).tap() // the card at the foot of it
+        tab(app, "Now").tap(); expect(app, "Right now"); app.swipeUp(); wait(1); spot(app, "Tomorrow", in: app.webViews.buttons).tap() // the card at the foot of it, up from behind the bar
         expect(app, "Best times tomorrow"); XCTAssertTrue(tab(app, "Tomorrow").isSelected, "The bar should follow the page")
     }
 
@@ -94,16 +94,18 @@ final class WallyTests: XCTestCase {
     /// iOS only asks the first time.
     @MainActor private func allow() { let yes = home.buttons["Allow"]; if yes.waitForExistence(timeout: 6) { yes.tap() } }
     @discardableResult @MainActor private func nudge(_ words: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        let found = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        let found = home.descendants(matching: .any).matching(says(words)).firstMatch
         if found.waitForExistence(timeout: 70) { keep("A nudge") } else { keep("No nudge"); XCTFail("iOS should have said “\(words)”", file: file, line: line) }
         return found
     }
     @MainActor private func tab(_ app: XCUIApplication, _ name: String) -> XCUIElement { app.tabBars.buttons[name] }
     /// Whether that tab is there to press.
     @MainActor private func reach(_ app: XCUIApplication, _ name: String) -> Bool { let it = tab(app, name); return it.exists && it.isHittable }
-    /// The first thing on the page that says something. (Some of its spaces keep words on one line, so any space will do.)
+    /// Some spaces keep words on one line ("11 am"), so any space will do.
+    private func says(_ words: String) -> NSPredicate { NSPredicate(format: "label LIKE %@", "*\(words.replacingOccurrences(of: " ", with: "?"))*") }
+    /// The first thing on the page that says something.
     @MainActor private func spot(_ app: XCUIApplication, _ words: String, in list: XCUIElementQuery? = nil) -> XCUIElement {
-        (list ?? app.webViews.descendants(matching: .any)).matching(NSPredicate(format: "label LIKE %@", "*\(words.replacingOccurrences(of: " ", with: "?"))*")).firstMatch
+        (list ?? app.webViews.descendants(matching: .any)).matching(says(words)).firstMatch
     }
     @MainActor private func expect(_ app: XCUIApplication, _ words: String, file: StaticString = #filePath, line: UInt = #line) {
         if !spot(app, words).waitForExistence(timeout: 20) { keep("Wrong on line \(line)"); XCTFail("The page should say “\(words)”", file: file, line: line) }
