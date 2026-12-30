@@ -300,11 +300,11 @@ const hoursPart = (s, v) => { const px = v.best ? null : Math.min(Math.max(v.x(v
 /* ---------- The sky, while the remote's on it ---------- */
 // A press opens the next golden hour from the time that's showing, or a big moonrise if that's the better of the two. From tomorrow's best times it's that evening's.
 export const aim = (m, s) => { const { key, day } = pill(m, s.t ?? (s.day ? m.days[1].start + 12 * HOUR : m.now)); return skies(m, day).map(e => ({ ...e, day })).find(e => e.key === key); };
-const aimAt = (m, s, v, c, list, level) => { // what it'll open, and where that goes: in place of its own words, over its own time if those had no room, or at the end of today if it's tomorrow
+const aimAt = (m, s, v, c, list, level, moon) => { // what it'll open, and where that goes: in place of its own words, over its own time if those had no room, or at the end of today if it's tomorrow
   const e = aim(m, s), here = e.day === s.day, say = `${e.rating ? `${e.rating} ${e.key}` : e.name}${here ? '' : ' tomorrow'}`, w = wide(say, 28, 600) + 80, own = here ? list.find(l => l.id === (e.key === 'sunrise' ? 'dawn' : 'gold')) : null;
   const edge = x => Math.min(Math.max(x, 14 + w / 2), WIDE - 14 - w / 2), to = edge(own ? (own.box[0] + own.box[2]) / 2 : here ? c.x(e.t) : WIDE), px = v.best ? null : v.x(v.t), line = px == null ? [] : [[px - 12, 0, px + 12, DEEP]];
-  const at = [to, ...Array.from({ length: WIDE / 16 }, (_, i) => i * 16), ...line.flatMap(([l, , r]) => [r + 12 + w / 2, l - 12 - w / 2])].map(edge).map(x => ({ x, box: [x - w / 2, 12, x + w / 2, 60], cost: Math.abs(x - to) / 40 }));
-  const best = least(at, [...line, ...(level ? [level.box] : []), ...moons(m, v.d).map(o => o.box)], STRIP, 6); return { e, say, w, x: best.x, hides: [best.box, ...(own ? [own.box] : [])] };
+  const at = x => ({ x, box: [x - w / 2, 12, x + w / 2, 60], cost: Math.abs(x - to) / 40 }), taken = [...line, ...(level ? [level.box] : []), ...moon], first = least([at(to)], taken, STRIP, 6);
+  const best = first.cost ? least([to, ...Array.from({ length: WIDE / 16 }, (_, i) => i * 16), ...line.flatMap(([l, , r]) => [r + 12 + w / 2, l - 12 - w / 2])].map(x => at(edge(x))), taken, STRIP, 6) : first; return { e, say, w, x: best.x, hides: [best.box, ...(own ? [own.box] : [])] };
 };
 const aimPart = (v, { e, say, w, x }, tide) => group('aim', LEFT, SKY, [
   box('frame', 0, 0, WIDE, DEEP, 22, '#ffffff00', { edge: [INK, 5], o: 0, on: 'sky', lit: { o: 1 } }),
@@ -340,7 +340,7 @@ export function screen(m, s, trouble) {
   // What the time line says. For right now, the words on the graphs already keep clear of it.
   const px = v.x(v.t), find = (say, c, taken, room, touch) => say && { ...say, ...(v.live ? c.now : least(say.spots, taken, room, touch)) }, blow = find(windSay(v, w), w, [...w.walls, ...w.veil, ...pinBox(v, w)], graph(), TOUCH), swell = waveSay(v, u), level = find(tideSay(m, v, q), q, q.walls, STRIP);
   const line = v.best ? [] : [[px - 8, 0, px + 8, TALL]], off = (id, y, list, boxes) => { const hit = [...line, ...boxes], key = list.map(l => +hit.some(b => over(l.box, b) > 2)).join(''); return part(`${id} seen`, `${slot} ${key}`, () => labels(id, y, list, hit)); };
-  const goal = aimAt(m, s, v, q, onSky, level);
+  const goal = aimAt(m, s, v, q, onSky, level, part('moons', now, () => moons(m, d).map(o => o.box)));
   board = [
     titlePart(m, v, trouble), cardsPart(m, v),
     part('wind', slot, () => windPart(m, v, w)), part('waves', slot, () => wavePart(m, v, u)), part('sky', now, () => skyPart(m, v, q)), hoursPart(s, v), off('wind words', 0, onWind, blow ? [blow.box] : []), off('wave words', 0, onWaves, swell?.boxes ?? []), off('sky words', SKY, onSky, [...(level ? [level.box] : []), ...(s.on === 'sky' ? goal.hides : [])]), cursorPart(m, v, blow, swell, level), aimPart(v, goal, level),

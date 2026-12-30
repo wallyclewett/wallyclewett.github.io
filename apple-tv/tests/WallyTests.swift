@@ -49,11 +49,11 @@ final class WallyTests: XCTestCase {
     /// The strip of sky opens on what's next worth watching, with the day's other three beside it.
     @MainActor func testSkies() throws {
         let app = try open()
-        expect(app, "sail"); find(app, "sky", .down); expect(app, "sky", "Good sunset at 6:44 pm"); wait(1); keep("Strip of sky")
+        expect(app, "sail"); find(app, "sky", .down); expect(app, "sky", "Good sunset at 6:44 pm"); remote.press(.right); remote.press(.right); expect(app, "sky", "12 pm"); wait(1); keep("Strip of sky")
         remote.press(.select); expect(app, "sky sunset", "Tonight at 6:44 pm. Good. A little high cloud"); wait(2); keep("Sunset")
         remote.press(.down); expect(app, "sky moonrise", "Tonight at 10:45 pm"); wait(1); keep("Moonrise")
         remote.press(.right); expect(app, "sky moonrise", "Tomorrow at 11:17 pm"); wait(1); keep("Moonrise, tomorrow")
-        remote.press(.menu); expect(app, "sky", "Good sunset at 6:44 pm"); remote.press(.menu); expect(app, "sail", "Sail, Great, Golden Beach") // Back goes to the strip it came from, then to right now
+        remote.press(.menu); expect(app, "sky", "12 pm"); remote.press(.menu); expect(app, "sail", "Sail, Great, Golden Beach") // Back goes to the strip as it was, then to right now
     }
 
     @MainActor func testLeavingAndComingBack() throws {

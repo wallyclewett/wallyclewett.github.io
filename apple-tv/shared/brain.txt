@@ -2941,11 +2941,11 @@
     const { key, day } = pill(m2, s2.t ?? (s2.day ? m2.days[1].start + 12 * HOUR2 : m2.now));
     return skies(m2, day).map((e) => ({ ...e, day })).find((e) => e.key === key);
   };
-  var aimAt = (m2, s2, v, c, list2, level) => {
+  var aimAt = (m2, s2, v, c, list2, level, moon2) => {
     const e = aim(m2, s2), here = e.day === s2.day, say = `${e.rating ? `${e.rating} ${e.key}` : e.name}${here ? "" : " tomorrow"}`, w = wide(say, 28, 600) + 80, own = here ? list2.find((l) => l.id === (e.key === "sunrise" ? "dawn" : "gold")) : null;
     const edge = (x) => Math.min(Math.max(x, 14 + w / 2), WIDE7 - 14 - w / 2), to = edge(own ? (own.box[0] + own.box[2]) / 2 : here ? c.x(e.t) : WIDE7), px = v.best ? null : v.x(v.t), line2 = px == null ? [] : [[px - 12, 0, px + 12, DEEP]];
-    const at = [to, ...Array.from({ length: WIDE7 / 16 }, (_, i) => i * 16), ...line2.flatMap(([l, , r]) => [r + 12 + w / 2, l - 12 - w / 2])].map(edge).map((x) => ({ x, box: [x - w / 2, 12, x + w / 2, 60], cost: Math.abs(x - to) / 40 }));
-    const best = least(at, [...line2, ...level ? [level.box] : [], ...moons(m2, v.d).map((o) => o.box)], STRIP, 6);
+    const at = (x) => ({ x, box: [x - w / 2, 12, x + w / 2, 60], cost: Math.abs(x - to) / 40 }), taken = [...line2, ...level ? [level.box] : [], ...moon2], first = least([at(to)], taken, STRIP, 6);
+    const best = first.cost ? least([to, ...Array.from({ length: WIDE7 / 16 }, (_, i) => i * 16), ...line2.flatMap(([l, , r]) => [r + 12 + w / 2, l - 12 - w / 2])].map((x) => at(edge(x))), taken, STRIP, 6) : first;
     return { e, say, w, x: best.x, hides: [best.box, ...own ? [own.box] : []] };
   };
   var aimPart = (v, { e, say, w, x }, tide2) => group("aim", LEFT5, SKY2, [
@@ -2987,7 +2987,7 @@
       const hit2 = [...line2, ...boxes], key = list2.map((l) => +hit2.some((b) => over(l.box, b) > 2)).join("");
       return part(`${id} seen`, `${slot} ${key}`, () => labels(id, y, list2, hit2));
     };
-    const goal = aimAt(m2, s2, v, q, onSky, level);
+    const goal = aimAt(m2, s2, v, q, onSky, level, part("moons", now3, () => moons(m2, d).map((o) => o.box)));
     board = [
       titlePart(m2, v, trouble2),
       cardsPart(m2, v),
