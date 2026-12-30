@@ -5,7 +5,7 @@ import XCTest
 /// The page comes from this Mac, so the tests see the version that's here and not the one on the website. Serve the repository's root first: python3 -m http.server 8124
 /// They run on an iPhone or an iPad. An iPad has a test of its own, and skips the ones about the bar.
 final class WallyTests: XCTestCase {
-    private let here = "http://localhost:8124/wallyweather/"
+    private let here = "http://localhost:8124/wallyweather/", nowhere = "http://localhost:8199/" // where nothing answers
 
     @MainActor func testFourScreens() throws {
         try only(.phone); let app = try open()
@@ -70,11 +70,11 @@ final class WallyTests: XCTestCase {
     }
 
     /// With no page to ask, the app's own copy of its sums finds what to say. A real iPhone picks when it looks, so here it's told to as soon as it opens, and the page is kept out of it.
-    @MainActor func testLookingAgain() throws { _ = try open("http://localhost:9/", at: "2026-12-29T19:20:00+10:00", more: ["-WallyLook", "YES"], asked: #"["surf","swim","sail"]"#); allow(); nudge("Tomorrow: swim and surf") }
+    @MainActor func testLookingAgain() throws { _ = try open(nowhere, at: "2026-12-29T19:20:00+10:00", more: ["-WallyLook", "YES"], asked: #"["surf","swim","sail"]"#); allow(); nudge("Tomorrow: swim and surf") }
 
     /// With nothing to open, it says so and tries again when asked.
     @MainActor func testNoInternet() throws {
-        let app = try open("http://localhost:9/")
+        let app = try open(nowhere)
         XCTAssertTrue(app.staticTexts["Can’t reach Wally Weather"].waitForExistence(timeout: 30)); keep("Can't open"); app.buttons["Try again"].tap()
         XCTAssertTrue(app.staticTexts["Can’t reach Wally Weather"].waitForExistence(timeout: 30))
     }

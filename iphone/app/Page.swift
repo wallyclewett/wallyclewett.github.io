@@ -19,7 +19,8 @@ final class Page: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
     let view = UIView(), web: WKWebView
     /// Hears everything the page tells the app, shows another website over the top, and says when the cover's off.
     var said: ([String: Any]) -> Void = { _ in }, leave: (UIViewController) -> Void = { _ in }, opened: () -> Void = {}
-    private(set) var isOpen = false
+    private(set) var isOpen = false { didSet { edge() } }
+    private var still = false { didSet { web.scrollView.isScrollEnabled = !still; edge() } } // the map fills the screen, so there's nothing to scroll
     private let cover = UIView(), sky = UIView(), spinner = UIActivityIndicatorView(style: .medium), trouble = Trouble(), monitor = NWPathMonitor()
     private var home = URL(string: "https://wallyclewett.github.io/wallyweather/")!, up = false, heard = false, pulled = false, clean = false, waiting: [() -> Void] = []
     private let knock = UIImpactFeedbackGenerator(style: .medium)
@@ -44,7 +45,7 @@ final class Page: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
         scroll.contentInsetAdjustmentBehavior = .never // the page keeps clear of the notch and the bar by itself
         sky.backgroundColor = .deep; sky.frame = CGRect(x: 0, y: -1000, width: 0, height: 1000); sky.autoresizingMask = .flexibleWidth; scroll.addSubview(sky) // what shows above the page when it's pulled down
         spinner.color = .white; spinner.hidesWhenStopped = false; spinner.alpha = 0
-        scroll.delegate = self
+        scroll.delegate = self; edge()
         cover.backgroundColor = .deep; trouble.isHidden = true; trouble.again = { [weak self] in self?.load() }
         for part in [web, spinner, cover, trouble] as [UIView] { view.addSubview(part) }
         for part in [web, cover, trouble] as [UIView] { part.frame = view.bounds; part.autoresizingMask = [.flexibleWidth, .flexibleHeight] }
@@ -94,9 +95,10 @@ final class Page: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
     private func dress(_ look: [String: Any]) {
         if let top = look["top"] as? [Double], top.count == 3 { sky.backgroundColor = UIColor(red: top[0] / 255, green: top[1] / 255, blue: top[2] / 255, alpha: 1) }
         if let bottom = (look["bottom"] as? String).flatMap(UIColor.init(css:)) { web.underPageBackgroundColor = bottom }
-        let still = look["still"] as? Bool == true; web.scrollView.isScrollEnabled = !still // the map fills the screen, so there's nothing to scroll
-        if #available(iOS 26, *) { web.scrollView.bottomEdgeEffect.isHidden = still } // or iOS fades the foot of the map to the colour of the page
+        still = look["still"] as? Bool == true
     }
+    /// iOS fades the foot of a scrolling page to its colour, and matches the bar to it. Neither suits the map, or a page that's yet to show.
+    private func edge() { if #available(iOS 26, *) { web.scrollView.bottomEdgeEffect.isHidden = still || !isOpen } }
 
     /* ---------- Pulling down to refresh ---------- */
     func scrollViewDidScroll(_ scroll: UIScrollView) {
