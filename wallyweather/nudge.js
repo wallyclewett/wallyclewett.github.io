@@ -26,7 +26,7 @@ function show(m, a, i) {
   const e = skies(m, i).find(e => e.key === SKIES[a]), rises = e?.key === 'moonrise'; if (!e?.rating || rises && !e.big) return null;
   const name = rises ? named(e) : SKIES[a], spots = e.spot.split(', over ')[0], from = e.from ? ` from ${spots}` : '';
   return { once: true, from: e.t, to: rises ? e.t + UP : m.days[i].golden[e.key === 'sunset' ? 1 : 0][1], rating: e.rating, name, title: rises ? name[0].toUpperCase() + name.slice(1) : `${e.rating} ${name}`,
-    why: rises ? `${e.head}. Look ${e.way}${from}` : `${e.head}. Best just ${e.key === 'sunset' ? 'after it sets' : 'before it rises'}${e.from ? `, from ${e.from}` : ''}`, early: `Forecast so far: ${low(e.head)}. Look ${e.way}${from}` };
+    why: rises ? `${e.head}. Look ${e.way}${from}` : `${e.head}${/^Enough/.test(e.more) ? `, ${low(e.more)}` : ''}. Best just ${e.key === 'sunset' ? 'after it sets' : 'before it rises'}${e.from ? `, from ${e.from}` : ''}`, early: `Forecast so far: ${low(e.head)}. Look ${e.way}${from}` };
 }
 function best(m, a, i) {
   if (a === 'walk') return walk(m, m.days[i]);
