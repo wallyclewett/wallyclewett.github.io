@@ -29,12 +29,13 @@ function reach(p, a, b) {
 export function board(box, look, turn) {
   box.innerHTML = '<div class="names" aria-hidden="true"></div><div class="scroll" tabindex="0" role="group" aria-label="Sky, tide, wind and waves through the day, then tomorrow. Use the left and right arrow keys to see any hour, and how each activity rates then."><div class="reel" aria-hidden="true"><canvas class="sky"></canvas><svg class="plot"></svg><div class="strip"></div><div class="labels"></div><i class="page"></i><i class="page"></i></div></div>';
   const [names, scroll] = box.children, reel = scroll.firstChild, [canvas, svg, strip, labels] = reel.children;
-  let scale = null, painted = null, last = null, page = 0;
+  let scale = null, painted = null, last = null, page = 0, goal = 0, laid = 0; // the day on show, the one it's sliding to, and how wide each is
 
   function draw(m) {
     last = m;
     const W = reel.clientWidth, H = reel.clientHeight;
     if (!W || !H) return;
+    laid ||= scroll.clientWidth;
     const r = parseFloat(getComputedStyle(document.documentElement).fontSize), { t0, now, f, tide, days, beaches } = m, t1 = t0 + 2 * DAY, [sails, surfs, swims] = ['sail', 'surf', 'swim'].map(a => m.acts.includes(a)); // what's off leaves no marks
     const live = reading(m), nx = (now - t0) / (t1 - t0) * W, x = t => (t - t0) / (t1 - t0) * W, wide = W / 2, hour = W / 48, inside = l => (l ?? []).filter(p => p.t >= t0 && p.t <= t1), hours = inside(f.hours);
     const out = [], put = (tx, ty, s, cls = '', anchor = 'middle') => out.push(`<text x="${f1(tx)}" y="${f1(ty)}" class="${cls}" text-anchor="${anchor}">${s}</text>`);
@@ -305,16 +306,18 @@ export function board(box, look, turn) {
     rule('.hours:not(.high)', lines.flatMap(px => [down(px, windT, windB), down(px, waveT, waveB + (surfs ? 1.65 : 0) * r)]));
     const row = (at, icon, name) => `<p class="row" style="top:${f1(at)}px">${icon}<b>${name}</b></p>`;
     names.innerHTML = row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(wordsT - (stack ? .1 : .9) * r, waveIcon(), 'Waves') + axis.join('');
-    if (page !== m.day) { page = m.day; settle(); } // changed while the table was showing
+    if (page !== m.day) jump(m.day); // changed while the table was showing
     mark(m.cursor);
   }
 
   /* ---------- Sliding between today and tomorrow ---------- */
-  const settle = () => { scroll.scrollLeft = page * scroll.clientWidth; };
-  const jump = n => { page = n; settle(); }, slide = n => scroll.scrollTo({ left: n * scroll.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
+  const settle = () => { laid = scroll.clientWidth; scroll.scrollLeft = page * laid; };
+  const jump = n => { page = goal = n; settle(); }, slide = n => { goal = n; scroll.scrollTo({ left: n * scroll.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' }); };
   scroll.addEventListener('scroll', () => {
-    const n = Math.round(scroll.scrollLeft / scroll.clientWidth);
-    if (n !== page && scroll.clientWidth) { page = n; turn(n); }
+    const w = scroll.clientWidth, n = Math.round(scroll.scrollLeft / w);
+    if (!w || n === page && w === laid) return;
+    if (w !== laid || tabbed() && n !== goal) return settle(); // someone turned the phone, so where it's got to means nothing: back to the day it was on
+    page = n; turn(n);
   }, { passive: true });
   // Any sideways swipe on a trackpad turns the page. Left to itself, the browser springs back unless it covers half the chart.
   let swept = 0, before = 0;
@@ -400,10 +403,10 @@ export function board(box, look, turn) {
   box.addEventListener('focusout', () => look(null));
   box.addEventListener('keydown', e => {
     const step = { ArrowLeft: -HOUR, ArrowRight: HOUR }[e.key];
-    if (e.key === 'Escape') { look(null); return slide(0); }
+    if (e.key === 'Escape') { look(null); return tabbed() || slide(0); }
     if (!step || !scale) return;
     e.preventDefault();
-    const t = Math.min(Math.max(Math.round(((last.cursor ?? Math.max(last.now, scale.t0 + page * DAY)) + step) / HOUR) * HOUR, scale.t0), scale.t1);
+    const [from, to] = tabbed() ? [scale.t0 + page * DAY, scale.t0 + (page + 1) * DAY - HOUR] : [scale.t0, scale.t1], t = Math.min(Math.max(Math.round(((last.cursor ?? Math.max(last.now, scale.t0 + page * DAY)) + step) / HOUR) * HOUR, from), to); // in the app each day's a screen of its own
     look(orNow(t)); if (page !== +(t >= scale.t0 + DAY)) slide(1 - page);
   });
   new ResizeObserver(() => { if (last) { settle(); draw(last); } }).observe(box);

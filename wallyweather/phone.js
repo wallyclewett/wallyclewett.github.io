@@ -35,11 +35,11 @@ function lay() {
 }
 // The day whose graphs are up. On its side, the two names in the corner change it.
 const flip = document.createElement('button'), late = document.createElement('p'); let on = 0; flip.type = 'button'; flip.className = 'flip'; late.className = 'late';
-function day(n) {
+function day(n, slide) {
   on = n; put(flip, `<span class="unseen">Show ${n ? 'today' : 'tomorrow'}</span>${['Today', 'Tomorrow'].map((name, i) => `<b aria-hidden="true"${i === n ? ' class="on"' : ''}>${name}</b>`).join('')}`);
-  page.look(null); page.turn(n);
+  page.look(null); slide ? page.slide(n) : page.jump(n);
 }
-flip.onclick = () => { feel('tap'); day(1 - on); if (tab.startsWith('to')) tab = ['today', 'tomorrow'][on]; }; // turned back upright, it's still on that day
+flip.onclick = () => { feel('tap'); day(1 - on, true); if (tab.startsWith('to')) tab = ['today', 'tomorrow'][on]; }; // turned back upright, it's still on that day
 // The app hides its bar while a card is open. The page behind the card keeps the room the bar had, so nothing jumps.
 const probe = document.createElement('i'); probe.className = 'probe';
 const room = () => { if (!sheet) root.style.setProperty('--bar', `${probe.offsetHeight}px`); };
@@ -126,6 +126,7 @@ export function start(with_) {
   document.querySelector('[name=viewport]').content += ', maximum-scale=1, user-scalable=no'; // an app doesn't zoom when you tap twice
   root.classList.add('in-app'); upright.addEventListener('change', lay); flat.addEventListener('change', lay); lay();
   addEventListener('scroll', () => { if (tabbed() && !flat.matches && root.dataset.tab !== 'side') far[root.dataset.tab] = scrollY; }, { passive: true }); // turning the phone moves the page before it says so, so its place is kept as it goes
+  for (const [what, keys] of [['keydown', true], ['pointerdown', false]]) addEventListener(what, () => root.toggleAttribute('data-keys', keys), true); // a finger needs no ring round what's chosen, but a keyboard does
   dress(); tell({ nudge: 'how' });
   window.wally = { show(next) { page.rest(); show(next); }, refresh, open: page.open, nudged(text) { // on a new phone the switches come across, but not whether it's allowed to
     ({ may, told: given } = JSON.parse(text)); if (may === 'ask' && want.size && !asked) { asked = true; tell({ nudge: 'ask' }); } page.nudge();

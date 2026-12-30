@@ -220,9 +220,9 @@ function turn(n) {
   if (n === day || !m) return;
   day = m.day = n;
   $('day').className = `day ${n ? 'from-right' : 'from-left'}`;
-  drawDay(); drawNow(); drawTable(); if (phone.tabbed()) chart.jump(n); // on the website the graphs slide there by themselves
+  drawDay(); drawNow(); drawTable();
 }
-const go = n => phone.tabbed() ? phone.show(n ? 'tomorrow' : 'today') : $('board').hidden ? turn(n) : chart.slide(n);
+const slide = n => $('board').hidden ? turn(n) : chart.slide(n), go = n => phone.tabbed() ? phone.show(n ? 'tomorrow' : 'today') : slide(n);
 
 /* ---------- Table, footer, theme ---------- */
 const blew = o => o ? `${speed(o.speed)} ${unit()} ${o.speed ? compass(o.dir) || 'shifting' : ''}` : '';
@@ -414,7 +414,7 @@ setInterval(() => {
   if (minute !== t) { minute = t; if (cursor == null) draw(); }
 }, 1000);
 setClouds(canCloud && store.get('clouds') === 'on' && innerWidth >= 560);
-phone.start({ look, turn, go, nudge, draw: () => { drawDay(); drawNow(); }, refresh: () => refresh(() => true), open(a) { // from a link, or the menu under the app's icon
+phone.start({ look, go, slide, jump(n) { turn(n); chart.jump(n); }, nudge, draw: () => { drawDay(); drawNow(); }, refresh: () => refresh(() => true), open(a) { // from a link, or the menu under the app's icon
   if (!m || !['radar', 'likes', 'nudges', ...acts()].includes(a)) return;
   if (!shown) return open(a);
   $('card').addEventListener('close', () => open(a), { once: true }); $('card').close();
