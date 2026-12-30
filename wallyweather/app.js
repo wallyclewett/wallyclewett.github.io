@@ -4,7 +4,9 @@ import { loadTide } from './tide.js';
 import { loadCape } from './cape.js';
 import { outlook } from './outlook.js';
 import { nearest, reading, asHour, SOON } from './local.js';
-import { sun, moonAt, sunHeight, cloudCode } from './model.js';
+import { moonAt, sunHeight } from './model.js';
+import { skies, pill } from './skies.js';
+import { VIEW, skyline } from './skyline.js';
 import { rate, lasting } from './rules.js';
 import { because, atOnce, whyNot, uvBand, coverUp, outing, trip, rainWords } from './words.js';
 import { seaside } from './map.js';
@@ -101,13 +103,11 @@ let queued;
 const soon = () => { queued ??= setTimeout(() => { queued = null; draw(); }, 60); };
 
 /* ---------- Everything worked out from the feeds ---------- */
-// A day's golden and blue hours, in order.
-const glow = ({ first, last, golden: [[a, b], [c, d]] }) => [['Blue', first, a], ['Golden', a, b], ['Golden', c, d], ['Blue', d, last]];
 let m = null, cursor = null, day = 0; // the day on show: 0 today, 1 tomorrow
 function think() {
-  const o = outlook(data, now(), BEACHES.filter(isOn), off), glows = [0, 1, 2].flatMap(i => glow(sun(o.t0 + i * DAY)));
+  const o = outlook(data, now(), BEACHES.filter(isOn), off);
   const r = data.radar, e = r && expect(r, HERE, Math.max(o.now - r.t, 0) / 60);
-  return { ...o, day, glows, cursor, wet: { here: e?.here, ...rainWords(e, r?.t, o.now) }, rising: o.tide?.turns.find(e => e.t > o.now)?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
+  return { ...o, day, cursor, skies: [0, 1].map(i => skies(o, i)), wet: { here: e?.here, ...rainWords(e, r?.t, o.now) }, rising: o.tide?.turns.find(e => e.t > o.now)?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
 }
 // Leaves things be when nothing changed, so icons keep moving smoothly.
 const fill = (id, html) => { const e = $(id); if (e.was !== html) e.innerHTML = e.was = html; };
@@ -132,13 +132,11 @@ function drawNow() {
     stat('Tide', tideIcon(r.tide == null ? .5 : (r.tide - lo) / (hi - lo || 1), next?.high), r.tide == null ? '–' : `${num(r.tide, 1)}<small>m</small>`, next ? `${next.high ? 'Rising' : 'Falling'} to ${num(next.h, 1)} m` : none('tide'), next ? `${next.high ? 'High' : 'Low'} at ${at12(next.t)}` : ''),
     stat('Waves', waveIcon(), wave ? `${num(wave.h, 1)}<small>m</small>` : '–', wave ? [wave.period != null && `${num(wave.period)} seconds`, compass(wave.dir)].filter(Boolean).join(', ') : none('sea', 'buoy'), wave ? [`Biggest ${num(wave.top, 1)} m`, live && sst != null && `water ${num(sst)}°`].filter(Boolean).join(', ') : ''),
   ].join('');
-  // Golden hour, as photographers' apps show it: the one that's on or the next one, with a countdown and the sky it should have.
-  const d = m.days.findLast(d => t >= d.start), lit = m.glows.find(([, a, b]) => t >= a && t < b), [name, from, to] = lit ?? m.glows.find(([n, a]) => n === 'Golden' && a > t), sky = m.f.at((from + to) / 2);
-  const wait = Math.ceil(((lit ? to : from) - t) / 60), away = [wait >= 60 && `${Math.floor(wait / 60)} h`, wait % 60 && `${wait % 60} min`].filter(Boolean).join(' ');
-  $('gold').className = `gold${lit ? ` lit ${name.toLowerCase()}` : ''}`;
-  fill('glow', glowIcon(name)); // on its own, so the countdown doesn't restart its shimmer every minute
-  fill('glow-when', `<b>${name} hour</b><span>${lit ? `Until ${at12(to)}` : span(from, to)}</span>`);
-  fill('glow-wait', `<b>${!live ? from < d.start + DAY ? '' : weekday(from) : lit ? `${away} left` : `In ${away}`}</b><span>${sky.code == null ? '' : skyName(sky.code > 3 ? sky.code : cloudCode(sky.cloud))}</span>`);
+  // Golden hour, as photographers' apps show it: the one that's on or the next one, with a countdown and how good it should be. A big moonrise gets a turn. Press it for the whole story.
+  const g = pill(m, t);
+  $('gold').className = `gold${g.lit ? ` lit ${g.lit}` : ''}${live && g.from - t < 2 * HOUR ? ' soon' : ''}${g.rating ? ' rated' : ''}`; Object.assign($('gold').dataset, { sky: g.key, day: g.day });
+  fill('glow', g.key === 'moonrise' ? horizonIcon(g.key, .5, '-gold') : glowIcon(g.name.split(' ')[0])); // on its own, so the countdown doesn't restart its shimmer every minute
+  fill('glow-when', `<b>${g.name}</b><span>${g.when}</span>`); fill('glow-wait', `<b>${g.wait}</b><span>${g.line}</span>`);
   const { lake, bank, walk } = day && live ? timesOn(m.days[1], m.f.at) : h; // tomorrow's pins go with tomorrow's tides
   drawGlance();
   phone.now({ wind, gust: r.gust, change: live && m.change, waiting: coming('wind', 'airport'), cape: data.cape, cells: [
@@ -204,8 +202,11 @@ function drawDay() {
       ${w.max == null ? '' : `<p class="temps"><b>${num(w.max)}°</b><span>${num(w.min)}°</span></p>`}
       <p class="words">${w.sky?.replace('. ', '. <br>') ?? (coming('weather') ? WAIT : 'Weather not available right now.')}</p>
       <ul class="facts">${w.rain == null ? '' : fact(dropIcon(), `${Math.round(w.rain * 20) * 5}%`, w.night ? 'Chance of rain tonight' : 'Chance of rain, daytime')}${d.peak ? fact(sockIcon(d.peak.speed), gust(d), `Strongest wind, ${d.peak.seen ? 'measured' : 'forecast'}`) : ''}${w.uv == null ? '' : fact(`<span class="uv uv-${uvBand(w.uv).key}">UV</span>`, `${num(w.uv)}`, `Highest UV, ${uvBand(w.uv).name.toLowerCase()}`)}${d.wave == null ? '' : fact(waveIcon(), `${num(d.wave, 1)} m`, 'Waves, on average by day')}</ul>`);
-  // Its sun and moon. Once a month or so the moon doesn't rise, or set, until the day after: then say which.
-  const rise = (name, at, age) => `<li>${horizonIcon(name.toLowerCase(), age)}<b>${at12(at)}</b><span>${name}${at < d.start + DAY ? '' : ` ${shortDay(at)}`}</span></li>`;
+  // Its sun and moon, and which way to look. Once a month or so the moon doesn't rise, or set, until the day after: then say which.
+  const rise = (name, at, age) => {
+    const key = name.toLowerCase(), i = at < d.start + DAY ? day : day + 1, e = m.skies[i]?.find(e => e.key === key);
+    return `<li>${horizonIcon(key, age)}<b>${at12(at)}</b><span>${name}${i === day ? '' : ` ${shortDay(at)}`}</span>${e ? `<span class="way">${e.to}° ${e.brief}</span><button class="open" type="button" data-sky="${key}" data-day="${i}"><span class="unseen">More about ${name.toLowerCase()}</span></button>` : ''}</li>`;
+  };
   fill('rises', rise('Sunrise', d.rise) + rise('Sunset', d.set) + rise('Moonrise', d.moon.rise, moonAt(d.moon.rise).age) + rise('Moonset', d.moon.set, moonAt(d.moon.set).age));
   // The other day, small: press it to swap.
   const i = 1 - day, o = m.days[i], v = o.words, best = m.plans[i].find(p => p.pick), done = m.plans[i].some(p => p.over), some = m.plans[i].some(p => p.steps.length);
@@ -300,7 +301,8 @@ function moments() { // now, by day, and each hour back to first light
 const flick = (k, name, icon = '') => `<label class="flick">${icon}<span><b>${name}</b><small></small></span><input type="checkbox" role="switch" name="${k}"${off.has(k) ? '' : ' checked'}></label>`;
 const switches = () => `<div class="flicks"><fieldset><legend>Activities</legend>${[...ACTIVITIES, 'walk'].map(a => flick(a, nameOf(a), `<span class="disc">${activityIcon(a)}</span>`)).join('')}</fieldset>
     <fieldset class="places"><legend>Beaches</legend>${BEACHES.filter(b => !b.bank).map(b => flick(b.name, b.name)).join('')}</fieldset></div><button id="all-on" class="big" type="button">Switch everything on</button>`;
-const pic = a => `<span class="disc">${a === 'gold' ? glowIcon('Golden') : activityIcon(a)}</span>`, bells = () => `<div class="flicks bells">${phone.barred}<div>${[...acts(), ...m.acts.includes('walk') ? ['walk'] : [], 'gold'].map(a => phone.bell(a, a === 'gold' ? 'Golden hour' : nameOf(a), pic(a))).join('')}</div></div>`;
+const RISES = { gold: ['Sunset', 'sunset'], moon: ['Big moonrise', 'moonrise'] }, pic = a => `<span class="disc">${RISES[a] ? horizonIcon(RISES[a][1], .5, '-card') : activityIcon(a)}</span>`;
+const bells = () => `<div class="flicks bells">${phone.barred}<div>${[...acts(), ...m.acts.includes('walk') ? ['walk'] : [], ...Object.keys(RISES)].map(a => phone.bell(a, RISES[a]?.[0] ?? nameOf(a), pic(a))).join('')}</div></div>`;
 const nudge = () => { const made = ['wind', 'weather', 'sea'].map(k => status[k]?.at).filter(Boolean); if (m) phone.nudge(m, made.length && Math.min(...made)); }; // in the iPhone app, a word ahead of time
 function flip() { // after any change
   store.set('off', JSON.stringify([...off])); phone.feel('tap'); draw();
@@ -313,6 +315,7 @@ function tell() { // again whenever something changes
     for (const i of $('card').querySelectorAll('.flick:has(.disc) input')) put(i.parentElement.querySelector('small'), i.checked && !m.acts.includes(i.name) ? 'Its beaches are off' : '');
   }
   if (shown === 'radar') put($('card-name').querySelector('span'), radarSays());
+  if (shown === 'sky') return drawSky();
   if (!shown || PLAIN[shown]) return;
   const { rated, rows } = story(shown);
   $('card').querySelector('.disc').className = disc(rated); fill('card-rows', rows);
@@ -327,6 +330,35 @@ function open(a) {
   tell(); nudge(); if ($('ask')) ask($('ask'), a, times, t => facts(a, t));
   $('card').showModal(); phone.card(true); if (a === 'radar') rainy.open();
 }
+
+/* ---------- The sun and moon's card ---------- */
+// One of a day's four: how it'll look, which way and where from. The other three are a press away.
+let sky = null; // the one it's on: { key, i }
+function openSky(key, i) {
+  look(null); shown = 'sky'; sky = { key, i };
+  $('card').className = 'card';
+  $('card').innerHTML = `<div class="sheet"><header><span id="sky-icon" class="disc"></span><h2 id="card-name"></h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${VIEW}<ul id="card-rows" class="told-3"></ul><ul id="suns" class="suns"></ul><div id="sky-bell"></div></div>`;
+  tell(); $('card').showModal(); phone.card(true); drawSky();
+}
+function drawSky() {
+  const all = m.skies[sky.i], e = all.find(e => e.key === sky.key) ?? all[0], icon = e => horizonIcon(e.key, moonAt(e.t).age, '-card'), tag = r => r ? `<b class="tag">${r}</b>` : '';
+  fill('sky-icon', icon(e)); fill('card-name', `${e.name}<span>${e.when}</span>`); skyline($('card').querySelector('.skyline'), e);
+  fill('card-rows', [[e.label, e.head, e.more, e.rating], ['Where to look', `${e.to}°, ${e.way}`, e.spot], [e.third.label, e.third.head, e.third.more]].map(([part, first, then, rating]) => `<li class="${rating?.toLowerCase() ?? 'none'}"><h3>${part}</h3><p><b>${first}</b>${then}</p>${tag(rating)}</li>`).join(''));
+  fill('suns', ['sunrise', 'sunset', 'moonrise', 'moonset'].map(key => all.find(e => e.key === key)).filter(Boolean).map(e => `<li><button type="button" data-sky="${e.key}">${icon(e)}<b>${at12(e.t)}</b><span>${e.name}</span><span class="way">${e.to}° ${e.brief}</span><em class="${e.rating?.toLowerCase() ?? ''}">${e.rating ?? ''}</em></button></li>`).join(''));
+  for (const b of $('suns').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.sky === e.key);
+  const a = /moon/.test(e.key) ? 'moon' : 'gold', bell = $('sky-bell'); if (!phone.inApp || bell.dataset.a === a) return;
+  bell.dataset.a = a; bell.innerHTML = `<div class="bells one">${a === 'moon' ? phone.bell(a, 'Nudge me before a big moonrise', '', 'The day before, and an hour ahead') : phone.bell(a, 'Nudge me before a good sunset', '', 'An hour ahead')}${phone.barred}</div>`; nudge();
+}
+// Which one a link or a nudge means: the next of its kind, though a nudge about the moon is always about a big one.
+function aim(a) {
+  const key = { gold: 'sunset', moon: 'moonrise' }[a] ?? a, list = m.skies.flatMap((l, i) => l.map(e => ({ ...e, i }))).filter(e => e.key === key), next = list.filter(e => e.t > m.now - HOUR);
+  const { i } = a === 'moon' && next.find(e => e.big) || next[0] || list[0] || { i: 0 }; return [key, i];
+}
+$('gold').lastElementChild.innerHTML = controlIcon('next');
+for (const id of ['gold', 'rises', 'board', 'card']) $(id).addEventListener('click', e => {
+  const { sky: key, day } = e.target.closest('[data-sky]')?.dataset ?? {}; if (!key || !m) return;
+  if (id === 'card') { sky.key = key; phone.feel('tap'); drawSky(); } else openSky(key, +day);
+});
 $('card').addEventListener('close', () => { if (shown === 'radar') rainy.close(); shown = null; phone.card(false); });
 $('card').addEventListener('click', e => { if (e.target === $('card') || e.target.closest('.close')) $('card').close(); }); // or press anywhere round it
 for (const id of ['rates', 'glance']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && m) open(b.dataset.do); });
@@ -415,9 +447,10 @@ setInterval(() => {
 }, 1000);
 setClouds(canCloud && store.get('clouds') === 'on' && innerWidth >= 560);
 phone.start({ look, go, slide, jump(n) { turn(n); chart.jump(n); }, nudge, draw: () => { drawDay(); drawNow(); }, refresh: () => refresh(() => true), open(a) { // from a link, or the menu under the app's icon
-  if (!m || !['radar', 'likes', 'nudges', ...acts()].includes(a)) return;
-  if (!shown) return open(a);
-  $('card').addEventListener('close', () => open(a), { once: true }); $('card').close();
+  const suns = ['gold', 'moon', 'sunrise', 'sunset', 'moonrise', 'moonset'].includes(a), then = () => suns ? openSky(...aim(a)) : open(a);
+  if (!m || !suns && !['radar', 'likes', 'nudges', ...acts()].includes(a)) return;
+  if (!shown) return then();
+  $('card').addEventListener('close', then, { once: true }); $('card').close();
 }, rest() { look(null); shut(); if (shown && !typing(shown)) $('card').close(); } });
 draw(); phone.ready(); refresh(saver ? isDue : () => true); // a screensaver can start many times a day, so it only asks for what's due
 document.fonts.ready.then(soon); // words change size when their font arrives

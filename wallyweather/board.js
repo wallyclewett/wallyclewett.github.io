@@ -38,7 +38,7 @@ export function board(box, look, turn) {
     laid ||= scroll.clientWidth;
     const r = parseFloat(getComputedStyle(document.documentElement).fontSize), { t0, now, f, tide, days, beaches } = m, t1 = t0 + 2 * DAY, [sails, surfs, swims] = ['sail', 'surf', 'swim'].map(a => m.acts.includes(a)); // what's off leaves no marks
     const live = reading(m), nx = (now - t0) / (t1 - t0) * W, x = t => (t - t0) / (t1 - t0) * W, wide = W / 2, hour = W / 48, inside = l => (l ?? []).filter(p => p.t >= t0 && p.t <= t1), hours = inside(f.hours);
-    const out = [], put = (tx, ty, s, cls = '', anchor = 'middle') => out.push(`<text x="${f1(tx)}" y="${f1(ty)}" class="${cls}" text-anchor="${anchor}">${s}</text>`);
+    const out = [], put = (tx, ty, s, cls = '', anchor = 'middle', more = '') => out.push(`<text x="${f1(tx)}" y="${f1(ty)}" class="${cls}" text-anchor="${anchor}"${more}>${s}</text>`);
     const within = (px, t, by) => { const left = t < t0 + DAY ? 0 : wide; return Math.min(Math.max(px, left + by * r), left + wide - by * r); }; // keeps words clear of the ends of their day
     const every = n => { const l = []; for (let t = t0; t < t1; t += n * HOUR) if (hourOf(t)) l.push(t); return l; }, gap = hour > 1.7 * r ? 2 : 3, ticks = every(gap);
 
@@ -65,10 +65,10 @@ export function board(box, look, turn) {
       out.push(`<path d="${curve(p)}" class="arc"/>`);
     }
     // Golden hours: the sun's path turns gold while the sun is low.
-    const glows = days.flatMap(d => d.golden).map(([a, b]) => {
+    const glows = days.flatMap((d, i) => d.golden.map((g, n) => [...g, i, m.skies[i].find(e => e.key === (n ? 'sunset' : 'sunrise'))])).map(([a, b, i, e]) => {
       const p = []; for (let i = 0; i <= 8; i++) { const t = a + (b - a) * i / 8; p.push([x(t), arcY(sunHeight(t))]); }
       out.push(`<path d="${curve(p)}" class="gilt"/>`);
-      return { a, b, at: within(x((a + b) / 2), a, 3.6), y: arcY(6) };
+      return { a, b, at: within(x((a + b) / 2), a, 3.6), y: arcY(6), name: /Good|Great/.test(e?.rating) ? `${e.rating} ${e.key}` : 'Golden hour', more: e ? ` data-sky="${e.key}" data-day="${i}"` : '' };
     });
     let prior = -Infinity;
     const tides = turns.filter(e => e.t >= t0 && e.t < t1).map(e => {
@@ -85,7 +85,7 @@ export function board(box, look, turn) {
         out.push(`<g transform="translate(${f1(mx)} ${f1(my)}) rotate(-18)" opacity="${(.3 + .7 * shade(o.t)).toFixed(2)}"><circle r="${.95 * r}" fill="#25395a"/>${moonFace(.95 * r, o.age)}</g>`);
       }
     }
-    if (!two && !squat) for (const { a, b, at, y } of glows) { put(at, y - 2.5 * r, 'Golden hour', 'glow big'); put(at, y - 1.45 * r, span(a, b), 'glow'); }
+    if (!two && !squat) for (const { a, b, at, y, name, more } of glows) { put(at, y - 2.5 * r, name, 'glow big', 'middle', more); put(at, y - 1.45 * r, span(a, b), 'glow', 'middle', more); } // press them for the card
     // The sea turns bright while it runs into Currimundi Lake by day, with the times beside the high tide's.
     if (!two && swims && beaches.some(b => b.lake)) for (const { from, to } of tide?.lake.fills ?? []) {
       const e = tides.find(q => q.high && q.t > from && q.t < to), d = days.find(q => to > q.rise && from < q.set);
