@@ -1,0 +1,13 @@
+// Gives the page the same made-up day as the Apple TV's tests: see apple-tv/tests/day.txt, which runs straight after this.
+// That one speaks to the TV's brain, so here are the few things it expects, and a `fetch` that asks it instead of the internet.
+{
+  const asked = new Map(), real = window.fetch.bind(window);
+  const list = { answered(id, status, body) { asked.get(id)(new Response(body, { status })); asked.delete(id); } };
+  Object.defineProperty(window, 'wally', { get: () => list, set: more => Object.assign(list, more) }); // the page gives the app a list of its own by that name, so they share one
+  window.tv = { show() {} };
+  window.fetch = (url, how) => {
+    if (!/^https:/.test(url)) return real(url, how); // the page's own files
+    if (/^https:\/\/radar/.test(url)) return Promise.reject(new TypeError('It has no radar pictures'));
+    return new Promise(good => { const id = asked.size + Math.random(); asked.set(id, good); tv.ask(id, String(url)); });
+  };
+}

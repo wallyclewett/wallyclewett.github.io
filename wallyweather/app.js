@@ -16,6 +16,7 @@ import { canCloud } from './clouds.js';
 import { loadRadar, radar, view } from './radar.js';
 import { expect, HERE } from './rain.js';
 import { asking, ask, sendOn, typing } from './feedback.js';
+import * as phone from './phone.js';
 import { HOUR, DAY, at12, clock, fullDate, weekday, shortDay, hourOf, midnight, span, compass, num, units, speed, unit } from './format.js';
 
 const $ = id => document.getElementById(id);
@@ -120,7 +121,7 @@ const stat = (name, icon, value, a, b) => `<div class="stat">${icon}<p class="va
 function drawNow() {
   const live = cursor == null, t = cursor ?? m.now, r = reading(m, cursor), { h, wind, wave, temp } = r;
   $('time').textContent = live ? clock(t) : at12(t);
-  $('date').textContent = live ? fullDate(t) : `${midnight(t) === m.t0 ? 'Today' : t >= m.t0 + 2 * DAY ? weekday(t) : 'Tomorrow'}, ${t < now() ? 'earlier' : 'forecast'}`;
+  $('date').textContent = phone.said() || (live ? fullDate(t) : `${midnight(t) === m.t0 ? 'Today' : t >= m.t0 + 2 * DAY ? weekday(t) : 'Tomorrow'}, ${t < now() ? 'earlier' : 'forecast'}`);
   const wet = live && m.wet.short, code = wet && m.wet.here && !(h.code >= 51) ? 61 : h.code; // what the radar sees comes before the forecast
   $('sky-now').innerHTML = code == null ? '' : weatherIcon(code, sunHeight(t) > -1) + `<span${wet ? ' class="wet"' : ''}>${wet || skyName(code)}</span>`;
   const next = m.tide?.turns.find(e => e.t > t), near = (m.tide?.turns ?? []).filter(e => Math.abs(e.t - t) < 14 * HOUR).map(e => e.h), lo = Math.min(...near, r.tide ?? 9), hi = Math.max(...near, r.tide ?? 0);
@@ -140,12 +141,19 @@ function drawNow() {
   fill('glow-wait', `<b>${!live ? from < d.start + DAY ? '' : weekday(from) : lit ? `${away} left` : `In ${away}`}</b><span>${sky.code == null ? '' : skyName(sky.code > 3 ? sky.code : cloudCode(sky.cloud))}</span>`);
   const { lake, bank, walk } = day && live ? timesOn(m.days[1], m.f.at) : h; // tomorrow's pins go with tomorrow's tides
   drawGlance();
+  phone.now({ wind, gust: r.gust, change: live && m.change, waiting: coming('wind', 'airport'), cape: data.cape, cells: [
+    [thermoIcon(temp), 'Temperature', temp == null ? '–' : `${num(temp)}°`, temp == null ? '' : `Feels ${num(r.feels ?? temp)}°`],
+    [uvIcon(band.key), 'UV', uv ?? '–', uv == null ? '' : `${band.name} UV`],
+    [tideIcon(r.tide == null ? .5 : (r.tide - lo) / (hi - lo || 1), next?.high), 'Tide', r.tide == null ? '–' : `${num(r.tide, 1)}<small>m</small>`, next ? `${next.high ? 'High' : 'Low'} ${at12(next.t)}` : ''],
+    [waveIcon(), 'Waves', wave ? `${num(wave.h, 1)}<small>m</small>` : '–', wave ? [wave.period != null && `${num(wave.period)} s`, compass(wave.dir)].filter(Boolean).join(' ') : ''],
+  ] });
   map.draw({ beaches: m.beaches, change: live && m.change, wind, waiting: coming('wind', 'airport'), waves: wave, lake, bank, walk: m.acts.includes('walk') ? walk : null, pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going
 }
 let looking;
 function look(t) {
   if (!m || t === cursor) return;
-  cursor = m.cursor = t;
+  cursor = m.cursor = t; if (t != null) phone.feel('tick');
+  document.documentElement.classList.toggle('aimed', t != null);
   looking ??= requestAnimationFrame(() => { looking = null; drawNow(); chart.mark(cursor); });
 }
 
@@ -163,7 +171,7 @@ const put = (e, text) => { if (e.textContent !== text) e.textContent = text; };
 const row = a => `<li><span class="disc">${activityIcon(a)}</span><b class="name"><span class="do"></span> <span class="at"><i></i> <span></span></span></b><span class="why"></span><span class="few"></span><b class="when"></b><b class="tag"></b><button class="open" type="button" data-do="${a}"><span class="unseen">More about ${nameOf(a)}</span></button></li>`;
 // Tomorrow shows each at its best until you point at an hour.
 function drawRates() {
-  const best = day && cursor == null, { on, all, title } = best ? { all: m.plans[1], title: 'Best times<span> tomorrow</span>' } : ratings(), list = acts(), rows = list.map(k => its(all, k)), wait = coming('wind');
+  const best = day && (cursor == null || phone.tabbed()), { on, all, title } = best ? { all: m.plans[1], title: 'Best times<span> tomorrow</span>' } : ratings(), list = acts(), rows = list.map(k => its(all, k)), wait = coming('wind');
   $('rates').className = best ? 'best' : '';
   fill('rates', list.map(row).join('') || '<li class="empty">Every activity is off.<button type="button" data-do="likes">Choose some</button></li>');
   fill('moment', list.length ? title : '');
@@ -192,9 +200,9 @@ const dayName = i => i ? 'Tomorrow' : 'Today', gust = d => `${speed(d.peak.speed
 function drawDay() {
   const d = m.days[day], w = d.words;
   fill('about', `${w.code == null ? '' : weatherIcon(w.code, !w.night)}
-      <h2 id="day-name">${dayName(day)}<span>${weekday(d.start + HOUR)}</span></h2>
+      <h2 id="day-name">${dayName(day)}<span>${phone.said() || weekday(d.start + HOUR)}</span></h2>
       ${w.max == null ? '' : `<p class="temps"><b>${num(w.max)}°</b><span>${num(w.min)}°</span></p>`}
-      <p class="words">${w.sky?.replace('. ', '.<br>') ?? (coming('weather') ? WAIT : 'Weather not available right now.')}</p>
+      <p class="words">${w.sky?.replace('. ', '. <br>') ?? (coming('weather') ? WAIT : 'Weather not available right now.')}</p>
       <ul class="facts">${w.rain == null ? '' : fact(dropIcon(), `${Math.round(w.rain * 20) * 5}%`, w.night ? 'Chance of rain tonight' : 'Chance of rain, daytime')}${d.peak ? fact(sockIcon(d.peak.speed), gust(d), `Strongest wind, ${d.peak.seen ? 'measured' : 'forecast'}`) : ''}${w.uv == null ? '' : fact(`<span class="uv uv-${uvBand(w.uv).key}">UV</span>`, `${num(w.uv)}`, `Highest UV, ${uvBand(w.uv).name.toLowerCase()}`)}${d.wave == null ? '' : fact(waveIcon(), `${num(d.wave, 1)} m`, 'Waves, on average by day')}</ul>`);
   // Its sun and moon. Once a month or so the moon doesn't rise, or set, until the day after: then say which.
   const rise = (name, at, age) => `<li>${horizonIcon(name.toLowerCase(), age)}<b>${at12(at)}</b><span>${name}${at < d.start + DAY ? '' : ` ${shortDay(at)}`}</span></li>`;
@@ -212,9 +220,9 @@ function turn(n) {
   if (n === day || !m) return;
   day = m.day = n;
   $('day').className = `day ${n ? 'from-right' : 'from-left'}`;
-  drawDay(); drawNow(); drawTable();
+  drawDay(); drawNow(); drawTable(); if (phone.tabbed()) chart.jump(n); // on the website the graphs slide there by themselves
 }
-const go = n => $('board').hidden ? turn(n) : chart.slide(n);
+const go = n => phone.tabbed() ? phone.show(n ? 'tomorrow' : 'today') : $('board').hidden ? turn(n) : chart.slide(n);
 
 /* ---------- Table, footer, theme ---------- */
 const blew = o => o ? `${speed(o.speed)} ${unit()} ${o.speed ? compass(o.dir) || 'shifting' : ''}` : '';
@@ -232,7 +240,7 @@ function drawSources() {
   const calm = (k, s) => s?.error && s.why !== 'no internet' && (k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1), extra = s => /month|radar|cape/.test(s.k); // the page is whole without these
   const all = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k], quiet: calm(k, status[k]) }));
   const failed = all.filter(s => s.error && !s.quiet), from = Math.min(...failed.filter(s => s.at && !extra(s)).map(s => s.at));
-  put($('stale'), from < Infinity ? `Data from ${from < m.t0 ? 'yesterday, ' : ''}${clock(from)}` : ''); // on a phone these lines are a long way down, so the top says it too
+  const old = from < Infinity ? `Data from ${from < m.t0 ? 'yesterday, ' : ''}${clock(from)}` : ''; put($('stale'), old); phone.note(old); // on a phone these lines are a long way down, so the top says it too
   $('sources').innerHTML = failed.length ? [...new Set(failed.map(s => s.why))].map(why => {
     const l = failed.filter(s => s.why === why), old = l.filter(s => !extra(s)).map(s => s.at).filter(Boolean);
     return `<span class="fail">${why === 'no internet' ? 'No internet' : `${l.map((s, i) => i ? s.name.replace(/^(Airport|Wind|Weather|Rain|Wave|Tide)/, c => c.toLowerCase()) : s.name).join(', ')}: ${why}`}${old.length ? `, showing data from ${clock(Math.min(...old))}` : ''}. Next try ${clock(Math.min(...l.map(s => s.next)))}.</span>`;
@@ -242,7 +250,7 @@ function drawTheme() {
   const pick = store.get('theme', 'auto'), night = sunHeight(now()) < -2;
   document.documentElement.dataset.theme = pick === 'auto' ? night ? 'dark' : 'light' : pick;
   document.querySelector('[name=theme-color]').content = `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--deep')})`; // the browser's own bars match the top of the page
-  map.tint();
+  map.tint(); phone.dress();
 }
 function draw() {
   drawTheme();
@@ -292,7 +300,7 @@ const flick = (k, name, icon = '') => `<label class="flick">${icon}<span><b>${na
 const switches = () => `<div class="flicks"><fieldset><legend>Activities</legend>${[...ACTIVITIES, 'walk'].map(a => flick(a, nameOf(a), `<span class="disc">${activityIcon(a)}</span>`)).join('')}</fieldset>
     <fieldset class="places"><legend>Beaches</legend>${BEACHES.filter(b => !b.bank).map(b => flick(b.name, b.name)).join('')}</fieldset></div><button id="all-on" class="big" type="button">Switch everything on</button>`;
 function flip() { // after any change
-  store.set('off', JSON.stringify([...off])); draw();
+  store.set('off', JSON.stringify([...off])); phone.feel('tap'); draw();
 }
 $('card').addEventListener('change', ({ target: { name, checked } }) => { if (shown === 'likes') { off[checked ? 'delete' : 'add'](name); flip(); } });
 $('card').addEventListener('click', ({ target }) => { if (target.id === 'all-on') { off.clear(); for (const i of $('card').querySelectorAll('input')) i.checked = true; flip(); $('card').querySelector('input').focus(); } });
@@ -314,9 +322,9 @@ function open(a) {
   $('card').className = `card ${plain ? a : ''}`;
   $('card').innerHTML = `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name">${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'likes' ? switches() : a === 'radar' ? view() : app ? '' : '<ul id="card-rows"></ul>'}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
   tell(); if ($('ask')) ask($('ask'), a, times, t => facts(a, t));
-  $('card').showModal(); if (a === 'radar') rainy.open();
+  $('card').showModal(); phone.card(true); if (a === 'radar') rainy.open();
 }
-$('card').addEventListener('close', () => { if (shown === 'radar') rainy.close(); shown = null; });
+$('card').addEventListener('close', () => { if (shown === 'radar') rainy.close(); shown = null; phone.card(false); });
 $('card').addEventListener('click', e => { if (e.target === $('card') || e.target.closest('.close')) $('card').close(); }); // or press anywhere round it
 for (const id of ['rates', 'glance']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && m) open(b.dataset.do); });
 
@@ -331,7 +339,7 @@ const SET = {
 $('options').innerHTML = OPTIONS.map(([k, name, list]) => `<div class="pick" role="radiogroup" aria-labelledby="pick-${k}"><b id="pick-${k}">${name}</b><span>${Object.entries(list).map(([v, word]) => `<label><input type="radio" name="${k}" value="${v}"${v === (k === 'show' ? 'board' : chosen(k)) ? ' checked' : ''}><span>${word}</span></label>`).join('')}</span></div>`).join('') + `<div class="last"><button id="likes" type="button">Activities and beaches${controlIcon('next')}</button></div>` + '<div class="last"><button id="full" type="button"></button><button id="say" type="button">Send feedback</button></div>';
 SET.move(chosen('move'));
 $('options').addEventListener('change', ({ target: { name, value } }) => {
-  if (name !== 'show') store.set(name, value);
+  if (name !== 'show') store.set(name, value); phone.feel('tap');
   SET[name](value); draw();
   if (value === 'hours') { const at = $('hours').querySelector('.at-now'); if (at) $('hours').scrollTop = at.offsetTop - 4 * at.offsetHeight; }
 });
@@ -363,7 +371,7 @@ let idle, home;
 const wake = () => {
   document.body.classList.remove('idle'); clearTimeout(idle); clearTimeout(home);
   idle = setTimeout(() => { document.body.classList.add('idle'); look(null); }, 6000);
-  home = setTimeout(() => { if (day) go(0); shut(); if (shown && !typing(shown)) $('card').close(); }, 120e3);
+  home = setTimeout(() => { if (phone.tabbed()) return; if (day) go(0); shut(); if (shown && !typing(shown)) $('card').close(); }, 120e3);
 };
 for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(e, wake, { passive: true });
 wake();
@@ -378,7 +386,7 @@ let beat = 0, last = 0, rested = 0;
   if (gone < 30) return play(last, true);
   last = at; rested += gone;
   const full = beat++ % 2 === 0, front = shown && $('card'); // behind an open card everything holds still
-  play(at, false, front); if (!front) map.move(at, gone, full);
+  play(at, false, front); if (!front) { if (phone.onShow('map')) map.move(at, gone, full); phone.move(at, gone); }
   if (shown === 'radar') rainy.move(gone);
   if (!full) return;
   // Read them all, then move them all. One at a time, the browser works the page out again for each.
@@ -390,7 +398,7 @@ let beat = 0, last = 0, rested = 0;
 /* ---------- Keeping it running ---------- */
 let lock;
 async function stayAwake() { // stops the display from sleeping, where supported
-  if (saver) return;
+  if (saver || phone.tabbed()) return; // a phone's battery matters more
   try { lock ??= await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } catch { /* not allowed */ }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); refresh(); map.refresh(); draw(); sendOn(); } });
@@ -403,14 +411,19 @@ setInterval(() => {
   if (minute !== t) { minute = t; if (cursor == null) draw(); }
 }, 1000);
 setClouds(canCloud && store.get('clouds') === 'on' && innerWidth >= 560);
-draw(); refresh(saver ? isDue : () => true); // a screensaver can start many times a day, so it only asks for what's due
+phone.start({ look, turn, draw: () => { drawDay(); drawNow(); }, refresh: () => refresh(() => true), open(a) { // from a link, or the menu under the app's icon
+  if (!m || !['radar', 'likes', ...acts()].includes(a)) return;
+  if (!shown) return open(a);
+  $('card').addEventListener('close', () => open(a), { once: true }); $('card').close();
+}, rest() { look(null); shut(); if (shown && !typing(shown)) $('card').close(); } });
+draw(); phone.ready(); refresh(saver ? isDue : () => true); // a screensaver can start many times a day, so it only asks for what's due
 document.fonts.ready.then(soon); // words change size when their font arrives
 setInterval(() => { refresh(); map.refresh(); }, 60 * 1000);
 stayAwake(); sendOn();
 // Once it has all loaded, keep a copy of the page for when there's no signal. See keep.js.
 if (navigator.serviceWorker && !saver) addEventListener('load', () => setTimeout(async () => {
   try {
-    const { active } = (await navigator.serviceWorker.register('keep.js'), await navigator.serviceWorker.ready), home = new URL('.', location).href;
+    const { active } = (await navigator.serviceWorker.register(phone.inApp ? 'keep.js?app' : 'keep.js'), await navigator.serviceWorker.ready), home = new URL('.', location).href;
     active.postMessage([...new Set([home, ...performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(home))])]);
   } catch { /* not in this browser */ }
 }, 8000));

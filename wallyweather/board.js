@@ -6,6 +6,7 @@ import { nearest, reading } from './local.js';
 import { weatherIcon, dropIcon, sockIcon, tideIcon, waveIcon, moonFace } from './icons.js';
 import { activityIcon } from './action.js';
 import { calm } from './calm.js';
+import { tabbed } from './phone.js';
 import { HOUR, DAY, at12, clock, hourOf, span, compass, num, speed, toUnit, unit, units } from './format.js';
 
 const f1 = v => v.toFixed(1);
@@ -41,7 +42,7 @@ export function board(box, look, turn) {
     const every = n => { const l = []; for (let t = t0; t < t1; t += n * HOUR) if (hourOf(t)) l.push(t); return l; }, gap = hour > 1.7 * r ? 2 : 3, ticks = every(gap);
 
     /* ---------- Heights ---------- */
-    const css = getComputedStyle(box), own = k => parseFloat(css.getPropertyValue(k)) * r, top = own('--lead') + own('--strip'), skyH = Math.max(9.5 * r, Math.min((H - top) * .28, 16 * r)), skyB = top + skyH;
+    const css = getComputedStyle(box), own = k => parseFloat(css.getPropertyValue(k)) * r, top = own('--lead') + own('--strip'), skyH = Math.max(own('--air'), Math.min((H - top) * .28, 16 * r)), skyB = top + skyH;
     const two = hour < 1.5 * r, stack = gap * hour < 5.4 * r, waveB = H - (surfs ? 1.7 : .3) * r, waveT = waveB - own('--waves'), wordsT = waveT - (stack ? 2.8 : 1.9) * r, windT = skyB + 3.8 * r, windB = wordsT - .6 * r; // the wave numbers stack when there's no room side by side
 
     /* ---------- Hours, weather, temperature and rain ---------- */
@@ -305,7 +306,7 @@ export function board(box, look, turn) {
 
   /* ---------- Sliding between today and tomorrow ---------- */
   const settle = () => { scroll.scrollLeft = page * scroll.clientWidth; };
-  const slide = n => scroll.scrollTo({ left: n * scroll.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
+  const jump = n => { page = n; settle(); }, slide = n => scroll.scrollTo({ left: n * scroll.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
   scroll.addEventListener('scroll', () => {
     const n = Math.round(scroll.scrollLeft / scroll.clientWidth);
     if (n !== page && scroll.clientWidth) { page = n; turn(n); }
@@ -374,12 +375,21 @@ export function board(box, look, turn) {
   }
   const orNow = t => t != null && Math.abs(t - last.now) <= HOUR / 4 ? null : t; // close enough
   // The half hour under the pointer, always in the day on show.
-  function under(e) {
-    const { left, right, width } = scroll.getBoundingClientRect();
-    if (!scale || e.clientX < left || e.clientX > right) return null;
-    return orNow(scale.t0 + page * DAY + Math.min(Math.round((e.clientX - left) / width * 48), 47) * 1800);
+  function under(e, near) { // `near` takes the closest hour when it's off either end
+    const { left, right, width } = scroll.getBoundingClientRect(), px = near ? Math.min(Math.max(e.clientX, left), right) : e.clientX;
+    if (!scale || px < left || px > right) return null;
+    return orNow(scale.t0 + page * DAY + Math.min(Math.round((px - left) / width * 48), 47) * 1800);
   }
-  box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') look(under(e)); });
+  // In the iPhone app a finger drags along the hours, since the bar changes the day. Up and down still scrolls the page.
+  let press = null;
+  box.addEventListener('pointerdown', e => { press = e.pointerType !== 'mouse' && tabbed() ? { x: e.clientX, y: e.clientY } : null; });
+  for (const end of ['pointerup', 'pointercancel']) box.addEventListener(end, () => { press = null; });
+  box.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse') return look(under(e));
+    if (!press) return;
+    const across = Math.abs(e.clientX - press.x); press.on ||= across > 6 && across > Math.abs(e.clientY - press.y);
+    if (press.on) look(under(e, true));
+  });
   box.addEventListener('click', e => look(under(e)));
   box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') look(null); });
   box.addEventListener('focusout', () => look(null));
@@ -392,5 +402,5 @@ export function board(box, look, turn) {
     look(orNow(t)); if (page !== +(t >= scale.t0 + DAY)) slide(1 - page);
   });
   new ResizeObserver(() => { if (last) { settle(); draw(last); } }).observe(box);
-  return { draw, mark, slide };
+  return { draw, mark, slide, jump };
 }
