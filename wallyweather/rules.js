@@ -30,7 +30,7 @@ const POOL = { name: 'Pool' };
 
 const HOUR = 3600, HALF = 1800;
 // Straight lines between [value, score] points, flat beyond the ends.
-const ramp = (v, ...pts) => {
+export const ramp = (v, ...pts) => {
   if (v <= pts[0][0]) return pts[0][1];
   for (let i = 1; i < pts.length; i++) if (v <= pts[i][0]) {
     const [a, p] = pts[i - 1], [b, q] = pts[i];

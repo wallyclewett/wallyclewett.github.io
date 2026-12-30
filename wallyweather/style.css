@@ -141,7 +141,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .facts .icon { width: 1.75rem; height: 1.75rem; }
 /* The day's sun and moon. */
 .rises { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); margin-top: .8rem; }
-.rises li { display: grid; justify-items: center; line-height: 1.15; white-space: nowrap; }
+.rises li { position: relative; display: grid; justify-items: center; line-height: 1.15; white-space: nowrap; } .rises .open { inset: -.45rem -.2rem; } .rises .way { color: var(--ink); }
 .rises .icon { width: 2.3rem; height: 2.3rem; margin-bottom: .1rem; }
 .rises b { font-size: 1.12rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .rises span { color: var(--ink-2); font-weight: 500; }
@@ -174,12 +174,12 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .rates li { position: relative; } .open { position: absolute; inset: -.3rem -.5rem; border-radius: 1.1rem; } .open:active { background: var(--press); }
 .rates .empty { display: block; font-size: 1.15rem; color: var(--ink-2); } .empty button { display: block; min-height: max(2.6rem, 40px); margin-top: .7rem; padding: 0 1.2rem; border-radius: 1.4rem; font-weight: 600; color: var(--ink); background: var(--card); } .empty button:hover { background: var(--card-2); }
 /* Golden hour: quiet until it's on, then it turns gold. Blue hour turns it blue. */
-.gold { grid-column: 1 / -1; display: grid; grid-template-columns: 2.4rem 1fr auto; align-items: center; gap: .8rem; padding: .35rem 1.1rem .35rem .45rem; border-radius: 2rem; line-height: 1.2; white-space: nowrap; background: var(--gold); }
+.gold { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: 2.4rem 1fr auto auto; align-items: center; gap: .8rem; padding: .35rem .7rem .35rem .45rem; border-radius: 2rem; line-height: 1.2; white-space: nowrap; text-align: left; background: var(--gold); } .gold::after { content: ""; position: absolute; inset: -.35rem 0; } .gold:active { scale: .985; } .gold i svg { width: 1.3rem; height: 1.3rem; margin-left: -.35rem; color: var(--gold-ink-2); transition: translate .2s; } .gold:hover i svg { translate: .15rem 0; }
 .gold.lit { --gold-ink: #331800; --gold-ink-2: #331800; background: linear-gradient(90deg, #ffc65f, #ff8d3f); }
 .gold.blue { --gold-ink: #07163a; --gold-ink-2: #07163a; background: linear-gradient(90deg, #8dbbff, #5f80e6); }
 .gold .icon { width: 2.4rem; height: 2.4rem; }
-.gold p :is(b, span) { display: block; } .gold b { font-size: 1.15rem; font-weight: 600; color: var(--gold-ink); } .gold b:empty { display: none; } .gold span { color: var(--gold-ink-2); font-weight: 500; }
-.gold p + p { text-align: right; }
+.gold span > :is(b, span) { display: block; } .gold b { font-size: 1.15rem; font-weight: 600; color: var(--gold-ink); } .gold b:empty { display: none; } .gold span { color: var(--gold-ink-2); font-weight: 500; }
+#glow-wait { text-align: right; }
 
 /* ---------- The board ---------- */
 .board { --lead: 1.9; --strip: 6.2; --air: 9.5; --waves: 7.4; display: grid; grid-template-columns: 4.9rem minmax(0, 1fr); height: 48rem; cursor: crosshair; }
@@ -208,7 +208,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .plot .on-sea.big { font-size: 1.2rem; }
 .plot .lake { fill: #a8f8ec; } .plot .fills { stroke: #5fe9d6; stroke-width: .3rem; stroke-linecap: round; fill: none; }
 .plot .gilt { stroke: #ffcf6b; stroke-width: .26rem; stroke-linecap: round; fill: none; }
-.plot .glow { fill: #fff; paint-order: stroke; stroke: rgba(44, 24, 20, .66); stroke-width: .32rem; stroke-linejoin: round; } .plot .glow.big { font-size: 1.1rem; fill: #ffe3a3; }
+.plot .glow { fill: #fff; paint-order: stroke; stroke: rgba(44, 24, 20, .66); stroke-width: .32rem; stroke-linejoin: round; } .plot .glow.big { font-size: 1.1rem; fill: #ffe3a3; } .plot [data-sky] { cursor: pointer; }
 .plot .over { paint-order: stroke; stroke: rgba(4, 30, 54, .8); stroke-width: .3rem; stroke-linejoin: round; }
 .plot .speed { font: 600 1.45rem "Barlow Semi", sans-serif; fill: var(--ink); }
 .plot .speed.in { fill: var(--go); }
@@ -274,6 +274,14 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .close { display: grid; place-items: center; align-self: start; width: max(2.6rem, 44px); height: max(2.6rem, 44px); margin: -.4rem -.5rem 0 0; border-radius: 50%; } .close svg { width: 1.5rem; height: 1.5rem; color: var(--ink-2); } .close:active { background: var(--press); }
 #card-rows { margin-top: 1rem; } #card-rows li { display: grid; grid-template: "part tag" auto "says tag" auto / minmax(0, 1fr) 4.6rem; column-gap: .8rem; align-items: center; padding: .75rem 0 .8rem; border-top: 1px solid var(--line); font-size: 1.15rem; line-height: 1.3; } #card-rows li:last-child { padding-bottom: 0; }
 #card-rows h3 { grid-area: part; font-size: 1.05rem; font-weight: 500; color: var(--ink-2); } #card-rows p { grid-area: says; text-wrap: pretty; } #card-rows p b { display: block; font-size: 1.25rem; font-weight: 600; }
+/* The sun and moon's card: the view that way, painted from the forecast, with the bearings along the bottom of it. Then the clouds, where to look and when, and the day's four to choose from. */
+.skyline { position: relative; height: clamp(7.8rem, 100dvh - var(--rest, 37.4rem) - var(--home), 12.4rem); /* a short screen gets a shorter picture before it has to scroll */ margin-top: 1.1rem; border-radius: 1.2rem; background: #16324a; } .skyline :is(canvas, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.skyline text { font: 600 .87rem Barlow, sans-serif; fill: #fff; text-anchor: middle; } .skyline .to { font-size: 1rem; fill: #0a2233; } .in-app .skyline { --rest: 41.7rem; }
+#sky-icon { background: none; } #sky-icon .icon { width: 114%; height: 114%; margin: -7%; }
+#card-rows.told-3 { margin-top: .4rem; } #card-rows.told-3 li { min-height: 5.35rem; padding: .6rem 0 .65rem; } #card-rows.told-3 li:first-child { border-top: 0; } #card-rows.told-3 li:not(:has(.tag)) p { grid-column: 1 / -1; }
+.suns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .3rem; margin: 0 -.5rem; padding-top: .7rem; position: relative; } .suns::before { content: ""; position: absolute; inset: 0 .5rem auto; border-top: 1px solid var(--line); }
+.suns button { display: grid; align-content: start; justify-items: center; width: 100%; height: 100%; padding: .55rem 0 .6rem; border-radius: 1.1rem; font-size: 1rem; font-weight: 500; line-height: 1.2; white-space: nowrap; color: var(--ink-2); } .suns .icon { width: 2.3rem; height: 2.3rem; margin-bottom: .15rem; } .suns b { font-size: 1.12rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; } .suns .way { color: var(--ink); }
+.suns em { min-height: 1.2em; font-style: normal; font-weight: 600; } .suns em:is(.great, .good) { color: var(--go); } .suns button:active { background: var(--press); } .suns [aria-pressed="true"] { background: var(--on, var(--card)); }
 /* Switches for what shows. */
 .flicks { display: grid; gap: 1.2rem 2.4rem; margin-top: 1.2rem; } .flicks fieldset { border: 0; min-width: 0; } .flicks legend { padding: 0 0 .3rem; font-size: 1.05rem; font-weight: 500; color: var(--ink-2); }
 .flick { display: flex; align-items: center; gap: .9rem; min-height: max(3.5rem, 44px); border-top: 1px solid var(--line); font-size: 1.2rem; line-height: 1.2; cursor: pointer; } .flick .disc { width: 2.6rem; height: 2.6rem; } .flick > span:not(.disc) { flex: 1; } .flick b { font-weight: 500; } .flick small { display: block; font-size: 1rem; color: var(--ink-2); } .flick small:empty { display: none; } .flick:not(:has(:checked)) { color: var(--ink-2); } .flick:not(:has(:checked)) .disc { background: var(--disc-none); }
@@ -301,14 +309,14 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; } .chip { min-height: max(2.6rem, 40px); padding: 0 1.1rem; border-radius: 1.4rem; font-weight: 500; box-shadow: inset 0 0 0 .1rem var(--axis); } .chip:active { background: var(--press); } .chip[aria-pressed="true"] { background: var(--go); color: var(--on-go); box-shadow: none; }
 .ask label { display: grid; gap: .3rem; font-weight: 500; color: var(--ink-2); } .ask :is(textarea, input, select) { width: 100%; padding: .55rem .8rem; border: .1rem solid var(--axis); border-radius: .9rem; font: 500 max(1.15rem, 16px)/1.3 Barlow, sans-serif; color: var(--ink); background: var(--paper); resize: none; } .ask :is(input, select) { min-height: max(2.6rem, 44px); padding-block: 0; } .ask select { width: auto; border-radius: 1.4rem; } /* an iPhone zooms in on anything under 16 */
 .sheet header img { width: 4rem; height: 4rem; border-radius: 21.9%; }
-[data-theme="dark"] .card { background: var(--card); --line: #21404f; --soon: #21404f; --press: rgba(160, 210, 240, .14); }
+[data-theme="dark"] .card { background: var(--card); --on: #1b3a4c; --line: #21404f; --soon: #21404f; --press: rgba(160, 210, 240, .14); }
 
 /* ---------- A phone: how it rates comes first ---------- */
 @media (max-width: 659px) {
   .now { --over: 29.6; --solid: 15.8; } .glance { display: block; padding-top: 1rem; } .now:has(.glance[hidden]) { --over: 20.5; --solid: 6.7; }
   #stale:not(:empty) { display: block; } #date:has(+ #stale:not(:empty)) { display: none; } /* old readings matter more than the date */
   .card { width: 100%; margin: auto 0 0; border-radius: 1.8rem 1.8rem 0 0; } .sheet { padding-bottom: calc(1.8rem + var(--home)); }
-  .rates { display: contents; } .rates h3 { order: -3; margin-bottom: -.4rem; } .rates ul { order: -2; margin-bottom: .8rem; } .gold { order: 1; } .other { order: 2; }
+  .rates { display: contents; } .rates h3 { order: -3; margin-bottom: -.4rem; } .rates ul { order: -2; margin-bottom: .8rem; } .gold { order: 1; } .gold:is(.lit, .soon) { order: -4; } .other { order: 2; } /* it goes on top when it's nearly time */
   .board { grid-template-columns: 3.4rem minmax(0, 1fr); margin: 0 -1rem 0 -.8rem; } .row { width: 3.4rem; }
   .tick span { font-size: .92rem; } .tick .icon { width: 2.1rem; height: 2.1rem; }
   footer { font-size: .9rem; }
@@ -317,9 +325,9 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 /* ---------- Anything bigger ---------- */
 @media (min-width: 660px) {
   .layers { display: flex; } /* stacked on a phone, so the beaches' names have room beside them */
-  .rises { display: flex; justify-content: space-between; margin-top: .7rem; }
+  .rises { display: flex; justify-content: space-between; margin-top: .6rem; }
   .rises li { grid-template-columns: auto auto; justify-items: start; column-gap: .35rem; align-items: center; line-height: 1.1; }
-  .rises .icon { grid-row: 1 / 3; width: 2.1rem; height: 2.1rem; margin: 0; } .rises b { font-size: 1.08rem; } .rises span { font-size: .97rem; }
+  .rises .icon { grid-row: 1 / 4; width: 2.1rem; height: 2.1rem; margin: 0; } .rises b { font-size: 1.08rem; } .rises :is(span, button) { font-size: .97rem; } .rises .way { grid-column: 2; } .rises .open { inset: -.3rem -.4rem; }
   @container day (max-width: 28.5rem) { .rises .icon { width: 1.85rem; height: 1.85rem; } .rises li { column-gap: .3rem; } }
   .rates { container: rates / inline-size; grid-template-rows: auto minmax(0, 1fr); gap: .15rem 1rem; } .rates h3 { font-size: 1.2rem; }
   /* Two columns of three: what, where, then why. Tomorrow shows its best time in place of the why. */
@@ -329,13 +337,15 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   .rates :is(.do, .at, .why, .few) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rates :is(.why, .few, .when) { font-size: 1rem; line-height: 1.18; }
   .rates .tag { font-size: 1rem; padding: .12rem .6rem; } .poor .tag { padding-right: 0; }
   ul:not(.best) .when { display: none; } .best .when { grid-area: why; } .best li:not(:has(.when:empty)) :is(.why, .few) { display: none; }
-  .gold { grid-column: auto; justify-self: end; grid-template-columns: auto auto auto; gap: .5rem; padding: .12rem .85rem .12rem .2rem; font-size: 1.02rem; } .gold .icon { width: 1.75rem; height: 1.75rem; }
-  .gold p :is(b, span) { display: inline; } .gold b { font-size: inherit; } #glow-when span { margin-left: .4rem; } #glow-wait span { display: none; } #glow-wait { margin-left: .3rem; }
+  .gold { z-index: 1; grid-column: auto; justify-self: end; grid-template-columns: repeat(4, auto); gap: .5rem; padding: .12rem .45rem .12rem .2rem; font-size: 1.02rem; } .gold .icon { width: 1.75rem; height: 1.75rem; } .gold i svg { width: 1.15rem; height: 1.15rem; margin-left: -.4rem; }
+  .gold::after { inset: -1rem -.5rem -.45rem; } /* it's slim here, so a thumb gets more to hit */
+  .gold span > :is(b, span) { display: inline; } .gold b { font-size: inherit; } #glow-when span { margin-left: .4rem; } #glow-wait { margin-left: .3rem; } #glow-wait span { margin-left: .8rem; font-weight: 600; color: var(--gold-ink); } .gold:not(.rated) #glow-wait span { display: none; }
   .board { --lead: 0; --strip: 7.1; } .strip .name { display: none; }
   .card.radar { width: min(62rem, 100% - 2rem); } .card.likes { width: min(60rem, 100% - 2rem); } .flicks { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } .flicks .places { display: grid; grid-auto-flow: column; grid-template: repeat(7, auto) / 1fr 1fr; column-gap: 2.4rem; } #all-on { width: auto; padding: 0 1.8rem; }
   .tick .icon { width: 2.8rem; height: 2.8rem; } .tick b { font-size: 1.4rem; }
 }
-@container rates (max-width: 34rem) { #glow-when span { display: none; } } /* the graph gives the times */
+@container rates (max-width: 40rem) { #glow-when span { display: none; } } /* the graph gives the times */
+@container rates (max-width: 30rem) { .rated:not(.lit) #glow-wait b, .rated.lit #glow-wait span { display: none; } .rated:not(.lit) #glow-wait span { margin-left: 0; } } /* and there's room for one more thing: how good it'll be, then how long is left */
 @container rates (max-width: 28rem) { #moment span { display: none; } }
 @container rates (max-width: 33rem) { /* narrow columns say why in a few words */
   .rates .why { display: none; } .rates .few { display: block; }
@@ -375,14 +385,14 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 @media (min-width: 1000px) and (min-aspect-ratio: 5/4) and (hover: hover) {
   .idle { cursor: none; }
   .idle .menu:not([open], :focus-within), .idle .layer:not(.on, :focus-visible) { opacity: 0; }
-  .open:hover, .close:hover { background: var(--press); }
+  :is(.open, .close, .suns button):hover { background: var(--press); }
 }
 /* Fingers need bigger buttons than a pointer does. */
 @media (pointer: coarse) {
   .pick label span { min-width: 44px; height: max(2.2rem, 44px); } .last button { height: max(2.6rem, 44px); } .layer { min-width: max(4rem, 44px); height: max(3.3rem, 44px); }
 }
 
-.saver { cursor: none; } .saver :is(.menu, .layer:not(.on)) { display: none; }
+.saver { cursor: none; } .saver :is(.menu, .layer:not(.on), .gold i) { display: none; }
 :is(.other, .layer):empty, .gold:has(#glow:empty) { visibility: hidden; } /* before the script fills them */
 
 /* ---------- The iPhone app: four screens out of the same parts (see phone.js) ---------- */

@@ -42,7 +42,9 @@
 <link rel="modulepreload" href="rules.js">
 <link rel="modulepreload" href="shade.js">
 <link rel="modulepreload" href="shots.js">
+<link rel="modulepreload" href="skies.js">
 <link rel="modulepreload" href="sky.js">
+<link rel="modulepreload" href="skyline.js">
 <link rel="modulepreload" href="streaks.js">
 <link rel="modulepreload" href="swell.js">
 <link rel="modulepreload" href="tide.js">
@@ -71,7 +73,7 @@
   <div class="top">
     <section id="day" class="day" aria-labelledby="day-name">
       <header><div id="about"></div><ul id="rises" class="rises" aria-label="Sun and moon"></ul></header>
-      <div class="rates"><h3 id="moment"></h3><div id="gold" class="gold"><span id="glow"></span><p id="glow-when"></p><p id="glow-wait"></p></div><ul id="rates"></ul></div>
+      <div class="rates"><h3 id="moment"></h3><button id="gold" class="gold" type="button"><span id="glow"></span><span id="glow-when"></span><span id="glow-wait"></span><i></i></button><ul id="rates"></ul></div>
     </section>
     <button id="other" class="other" type="button"></button>
   </div>
@@ -80,7 +82,7 @@
   <footer>
     <p id="sources"></p>
     <p>Check <a href="https://www.bom.gov.au/qld/warnings/">BOM warnings</a> and <a href="https://beachsafe.org.au/">BeachSafe</a> before you go.</p>
-    <p>Data: <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://www.data.qld.gov.au/">Queensland Government</a> (CC BY 4.0, tides adapted), <a href="https://mesonet.agron.iastate.edu/">Iowa State University</a>, <a href="https://registry.opendata.aws/wis2-global-cache/">Bureau of Meteorology</a> (via the WMO), <a href="https://registry.opendata.aws/noaa-himawari/">Himawari-9</a> (JMA via NOAA, clouds adapted), <a href="https://www.rainviewer.com/">RainViewer</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
+    <p>Data: <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://www.data.qld.gov.au/">Queensland Government</a> (CC BY 4.0, tides adapted), <a href="https://mesonet.agron.iastate.edu/">Iowa State University</a>, <a href="https://registry.opendata.aws/wis2-global-cache/">Bureau of Meteorology</a> (via the WMO), <a href="https://registry.opendata.aws/noaa-himawari/">Himawari-9</a> (JMA via NOAA, clouds adapted), <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>, <a href="https://www.rainviewer.com/">RainViewer</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
   </footer>
 </main>
 <dialog id="card" class="card" aria-labelledby="card-name"></dialog>

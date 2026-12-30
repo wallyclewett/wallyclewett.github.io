@@ -5,7 +5,7 @@ import { reading, asHour } from '../wallyweather/local.js';
 import { rate, rank } from '../wallyweather/rules.js';
 import { BEACHES } from '../wallyweather/beaches.js';
 import { uvBand } from '../wallyweather/words.js';
-import { look, saying, place } from '../apple-tv/brain/screen.js';
+import { look, saying, place } from '../apple-tv/brain/look.js';
 import { HOUR, DAY, compass } from '../wallyweather/format.js';
 
 export const DO = ['surf', 'swim', 'paddle', 'sail', 'bank', 'pool'], LETTER = { Poor: 'p', Fair: 'f', Good: 'g', Great: 'G' };

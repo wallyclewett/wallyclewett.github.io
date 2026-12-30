@@ -3,7 +3,7 @@
 const HELPER = ''; // the helper's address, ending in /feedback. While it's empty the page never asks
 export const asking = !!HELPER;
 
-const WAYS = { better: 'Better', worse: 'Worse', lighter: 'Lighter', windier: 'Windier', gusty: 'Gustier', rough: 'Rougher', flat: 'Flatter', small: 'Smaller waves', big: 'Bigger waves', shallow: 'Too shallow', deep: 'Too deep', shade: 'No shade yet', sun: 'Too hot', cold: 'Too cold', busy: 'Too crowded' };
+const WAYS = { better: 'Better', worse: 'Worse', lighter: 'Lighter', windier: 'Windier', gusty: 'Gustier', rough: 'Rougher', flat: 'Flatter', small: 'Smaller waves', big: 'Bigger waves', shallow: 'Too shallow', deep: 'Too deep', shade: 'No shade yet', sun: 'Too hot', cold: 'Too cold', busy: 'Too crowded', cloud: 'Cloud in the way', plain: 'Not much colour' };
 const CHOICES = {
   surf: ['better', 'worse', 'small', 'big', 'windier', 'busy'],
   swim: ['better', 'worse', 'rough', 'flat', 'windier', 'busy'],
@@ -11,6 +11,9 @@ const CHOICES = {
   sail: ['better', 'worse', 'lighter', 'windier', 'gusty', 'rough'],
   bank: ['better', 'worse', 'shallow', 'deep', 'windier', 'busy'],
   pool: ['shade', 'sun', 'cold', 'busy'],
+  sunrise: ['better', 'worse', 'cloud', 'plain'],
+  sunset: ['better', 'worse', 'cloud', 'plain'],
+  moonrise: ['better', 'worse', 'cloud'],
 };
 
 /* ---------- Sending ---------- */
@@ -33,14 +36,15 @@ async function send() {
 /* ---------- Asking ---------- */
 const drafts = {}; // what's been started, in case the card is closed halfway
 export const typing = about => !!drafts[about]?.words;
-// `about` is an activity, or 'app' for anything at all. `times` are the moments you can answer for, as [time, name], and `facts` gives what the page says for one.
+// `about` is an activity, or 'sunset' and the like, or 'app' for anything at all. `times` are the moments you can answer for, as [time, name], and `facts` gives what the page says for one. With only one to answer for, it needs no name.
 export function ask(box, about, times, facts) {
-  const app = about === 'app', part = c => box.querySelector(c), d = drafts[about] ??= { step: app ? 'how' : 'ask', at: times[0][0], how: new Set(), words: '', from: '' };
+  const app = about === 'app', part = c => box.querySelector(c), d = drafts[about] ??= { step: app ? 'how' : 'ask', at: times[0][0], how: new Set(), words: '', from: '' }, called = () => times.find(([t]) => t === d.at)?.[1];
+  if (!times.some(([t]) => t === d.at)) d.at = times[0][0]; // started on another day
   const ready = () => { part('.send').disabled = !d.how.size && !d.words.trim(); };
   const draw = focus => {
-    box.innerHTML = d.step === 'ask' ? `<p>Did we get it right?</p><select aria-label="When">${times.map(([t, name]) => `<option value="${t}"${t === d.at ? ' selected' : ''}>${name}</option>`).join('')}</select>
+    box.innerHTML = d.step === 'ask' ? `<p>Did we get it right?</p>${times[0][1] ? `<select aria-label="When">${times.map(([t, name]) => `<option value="${t}"${t === d.at ? ' selected' : ''}>${name}</option>`).join('')}</select>` : ''}
         <div class="pair"><button class="big" type="button" data-press="yes">Spot on</button><button class="big" type="button" data-press="no">Not quite</button></div>`
-      : `${app ? '' : `<p>What was it like${d.at ? ` at ${times.find(([t]) => t === d.at)?.[1]}` : ''}?</p><div class="chips">${CHOICES[about].map(k => `<button class="chip" type="button" aria-pressed="${d.how.has(k)}" data-way="${k}">${WAYS[k]}</button>`).join('')}</div>`}
+      : `${app ? '' : `<p>What was it like${d.at && called() ? ` at ${called()}` : ''}?</p><div class="chips">${CHOICES[about].map(k => `<button class="chip" type="button" aria-pressed="${d.how.has(k)}" data-way="${k}">${WAYS[k]}</button>`).join('')}</div>`}
         <label>${app ? 'What should we fix, change or add?' : 'Anything else? You don’t have to'}<textarea name="words" rows="${app ? 4 : 2}" maxlength="600"></textarea></label>
         <label>Email, only if you want a reply<input name="from" type="email" pattern="\\S+@\\S+\\.\\S+" title="Such as name@example.com" maxlength="120" autocomplete="email"></label>
         <div class="pair">${app ? '' : '<button class="big" type="button" data-press="back">Back</button>'}<button class="big send" type="button" data-press="send">Send</button></div>

@@ -102,11 +102,11 @@ export function nudge(m, made) {
   if (key !== sent) { sent = key; tell(news); }
   ring();
 }
-export const bell = (a, name, icon = '') => `<label class="flick bell">${icon}<span><b>${name}</b><small></small></span><input type="checkbox" role="switch" name="${a}"${want.has(a) ? ' checked' : ''}></label>`;
+export const bell = (a, name, icon = '', ahead = 'An hour ahead, or the evening before') => `<label class="flick bell">${icon}<span><b>${name}</b><small></small></span><input type="checkbox" role="switch" name="${a}" data-ahead="${ahead}"${want.has(a) ? ' checked' : ''}></label>`;
 export const barred = '<p class="barred" hidden>Notifications are off for Wally Weather.<button type="button">Open Settings</button></p>';
 // Under each switch, when the next one comes.
 function ring() {
-  for (const i of document.querySelectorAll('.bell input')) { const e = i.parentElement.querySelector('small'); put(e, !i.checked ? e.closest('.bells.one') ? 'An hour ahead, or the evening before' : '' : may === 'no' ? '' : coming(world, i.name, list, given)); }
+  for (const i of document.querySelectorAll('.bell input')) { const e = i.parentElement.querySelector('small'); put(e, !i.checked ? e.closest('.bells.one') ? i.dataset.ahead : '' : may === 'no' ? '' : coming(world, i.name, list, given)); }
   for (const e of document.querySelectorAll('.barred')) e.hidden = may !== 'no' || !want.size;
 }
 document.addEventListener('change', ({ target }) => {

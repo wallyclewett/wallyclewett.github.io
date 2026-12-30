@@ -3,10 +3,10 @@
 import { sunHeight, moonAt } from './model.js';
 
 const HOUR = 3600;
-const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b);
-const ease = (v, a, b) => { const u = clamp((v - a) / (b - a)); return u * u * (3 - 2 * u); };
-const mix = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
-const css = (c, a = 1) => `rgba(${c.map(v => Math.round(v))},${a})`;
+export const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b);
+export const ease = (v, a, b) => { const u = clamp((v - a) / (b - a)); return u * u * (3 - 2 * u); };
+export const mix = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+export const css = (c, a = 1) => `rgba(${c.map(v => Math.round(v))},${a})`;
 
 // Colours by the sun's height: the sky's top, middle and horizon, then a cloud's lit and shaded sides, then the sea.
 const LIGHT = [
@@ -26,13 +26,13 @@ export function light(h) {
 }
 
 /* Smooth noise, the same every time, so clouds don't jump when the page redraws. */
-const hash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-function noise(x, y) {
+export const hash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+export function noise(x, y) {
   const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b);
   return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v);
 }
 // Four sizes of it, each turned its own way so the grid it's made on doesn't show.
-const cloudy = (x, y) => .5 * noise(x, y) + .25 * noise(1.68 * x - 1.26 * y + 9, 1.26 * x + 1.68 * y) + .15 * noise(1.89 * x - 3.86 * y + 3, 3.86 * x + 1.89 * y + 5) + .1 * noise(7.82 * x + 3.81 * y, 7.82 * y - 3.81 * x + 1);
+export const cloudy = (x, y) => .5 * noise(x, y) + .25 * noise(1.68 * x - 1.26 * y + 9, 1.26 * x + 1.68 * y) + .15 * noise(1.89 * x - 3.86 * y + 3, 3.86 * x + 1.89 * y + 5) + .1 * noise(7.82 * x + 3.81 * y, 7.82 * y - 3.81 * x + 1);
 // How much noise sits below each value, so 40% cover paints 40% of the band.
 const RANKED = Array.from({ length: 4000 }, (_, i) => cloudy(i * .37 + .11, (i * .713) % 40)).sort((a, b) => a - b);
 const cutoff = cover => RANKED[Math.min(RANKED.length - 1, Math.floor((1 - cover) * RANKED.length))];

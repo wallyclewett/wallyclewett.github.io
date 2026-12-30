@@ -1,5 +1,6 @@
 // Fetches every feed and tidies it. All times are Unix seconds, speeds knots.
-import { waveAt, BIGGEST } from './model.js';
+import { waveAt, BIGGEST, sun, sunWay, moon, moonLook } from './model.js';
+import { midnight } from './format.js';
 
 const PLACE = 'latitude=-26.83&longitude=153.12';                        // Golden Beach
 const WATER = 'latitude=-26.83&longitude=153.13&cell_selection=sea';     // the water beside it
@@ -71,6 +72,21 @@ export async function loadRain() {
     const mm = RAIN_MODELS.map(m => j.hourly[`precipitation_${m}`]?.[i]).filter(v => v != null);
     return mm.length < 3 ? null : { t, share: round(mean(mm.map(v => +(v > .1)))), mm: round(mean(mm)) };
   }).filter(Boolean), 'rain forecast');
+}
+
+// The cloud that the light has to get past, for skies.js: low and middle, in percent, 200 and 300 km out towards where the sun comes `up` and goes `down`. When a moon near full
+// comes up around sunset in the next three days, there's also the low cloud out to `sea`, 60 km towards it. The sun moves so little from day to day that today's places do for all three.
+const EARTH = 6371, rad = Math.PI / 180;
+function away(km, [east, south]) { // that far from here, along the ground
+  const a = -26.83 * rad, x = km / EARTH, lat = Math.asin(Math.sin(a) * Math.cos(x) - Math.cos(a) * Math.sin(x) * south / Math.hypot(east, south));
+  return [lat / rad, 153.12 + Math.atan2(east / Math.hypot(east, south) * Math.sin(x) * Math.cos(a), Math.cos(x) - Math.sin(a) * Math.sin(lat)) / rad].map(v => v.toFixed(2));
+}
+export async function loadFar() {
+  const t0 = midnight(Date.now() / 1000), today = sun(t0), full = [0, 1, 2].map(i => t0 + i * 86400).find(d => { const { rise } = moon(d); return Math.abs(rise - sun(d).set) < 6000 && moonLook(rise).full > .95; });
+  const places = [...[today.rise, today.set].flatMap(t => [200, 300].map(km => away(km, sunWay(t)))), ...full ? [away(60, moonLook(moon(full).rise).way)] : []];
+  const j = await getJSON(`${FORECAST}?latitude=${places.map(p => p[0])}&longitude=${places.map(p => p[1])}&cell_selection=nearest&timeformat=unixtime&timezone=Australia%2FBrisbane&forecast_days=3&hourly=cloud_cover_low,cloud_cover_mid`);
+  const at = (p, i) => [j[p].hourly.cloud_cover_low[i], j[p].hourly.cloud_cover_mid[i]];
+  return enough(j[0].hourly.time.map((t, i) => ({ t, up: [at(0, i), at(1, i)], down: [at(2, i), at(3, i)], ...full && { sea: at(4, i)[0] } })).filter(r => ![...r.up, ...r.down].flat().includes(null)), 'cloud further out');
 }
 
 // Two wave models, turned into waves at the Caloundra buoy.

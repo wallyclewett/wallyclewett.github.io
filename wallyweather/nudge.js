@@ -2,63 +2,74 @@
 // The page works them out while the app is open, and the app's own copy of the brain does when it looks again by itself (iphone/brain/main.js), so they say what the screens say.
 import { rate } from './rules.js';
 import { because, outing, trip } from './words.js';
-import { cloudCode } from './model.js';
-import { skyName } from './icons.js';
-import { HOUR, at12, hourOf, span } from './format.js';
+import { skies, nextBig, UP } from './skies.js';
+import { HOUR, at12, hourOf, span, fullDate } from './format.js';
 
 const AHEAD = HOUR, EARLY = 8, EVENING = 19, BED = 21; // an hour's warning. Anything that starts before 8 am is told at 7 the evening before, and nothing is told after 9
 const TOGETHER = HOUR / 2, SOON = HOUR / 4, OLD = 6 * HOUR; // those within half an hour of each other go in one. With less than a quarter of an hour's warning there's no point
-export const CAN = ['surf', 'swim', 'paddle', 'sail', 'bank', 'pool', 'walk', 'gold']; // what there can be a nudge about
+export const SKIES = { gold: 'sunset', moon: 'moonrise' }; // adding `dawn: 'sunrise'` here, and a switch for it, is all it takes to be told about those too
+export const CAN = ['surf', 'swim', 'paddle', 'sail', 'bank', 'pool', 'walk', ...Object.keys(SKIES)]; // what there can be a nudge about
 const good = s => /Good|Great/.test(s?.rating);
 
 // The best time for something on one day: { from, to }, with what to call it and why. The plan has most of them.
 const rest = new Set(CAN.filter(a => a !== 'walk'));
-const TIMES = {
-  walk(m, d) { // the first low tide still to come that's a good one
-    for (let w = m.f.at(d.first).walk; w && w.from < d.last; w = m.f.at(w.to + 60).walk) {
-      const s = w.to > m.now && rate(m.f.at((w.from + w.to) / 2), d, m.beaches, rest)[0];
-      if (good(s)) return { ...s, from: w.from, to: w.to, name: 'dog walk', title: `${s.rating} dog walk at ${s.beach.name}`, why: 'Low tide, so there’s wide, firm sand' };
-    }
-    return null;
-  },
-  gold(m, d) { // the evening's, unless cloud or rain will hide it
-    const [from, to] = d.golden[1], h = m.f.at((from + to) / 2), code = h.cloud == null ? null : cloudCode(h.cloud);
-    return code == null || code > 2 || h.code > 3 || h.rain > .45 ? null : { from, to, rating: 'Good', name: 'golden hour', title: 'Golden hour', why: `${skyName(code)} sky` };
-  },
-};
+function walk(m, d) { // the first low tide still to come that's a good one
+  for (let w = m.f.at(d.first).walk; w && w.from < d.last; w = m.f.at(w.to + 60).walk) {
+    const s = w.to > m.now && rate(m.f.at((w.from + w.to) / 2), d, m.beaches, rest)[0];
+    if (good(s)) return { ...s, from: w.from, to: w.to, name: 'dog walk', title: `${s.rating} dog walk at ${s.beach.name}`, why: 'Low tide, so there’s wide, firm sand' };
+  }
+  return null;
+}
+const low = s => s[0].toLowerCase() + s.slice(1), named = e => e.supermoon ? 'supermoon' : 'big moonrise';
+// A sunset, or a moonrise if it's a big one: `once`, because it's over in minutes, so it's told by when it is, not from when to when.
+function show(m, a, i) {
+  const e = skies(m, i).find(e => e.key === SKIES[a]), rises = e?.key === 'moonrise'; if (!e?.rating || rises && !e.big) return null;
+  const name = rises ? named(e) : SKIES[a], spots = e.spot.split(', over ')[0], from = e.from ? ` from ${spots}` : '', sky = e.head + (/^(No word|Low cloud overhead)/.test(e.more) ? `, but ${low(e.more)}` : /^Enough/.test(e.more) ? `, ${low(e.more)}` : '');
+  return { once: true, from: e.t, to: rises ? e.t + UP : m.days[i].golden[e.key === 'sunset' ? 1 : 0][1], rating: e.rating, name, title: rises ? name[0].toUpperCase() + name.slice(1) : `${e.rating} ${name}`,
+    why: rises ? `${sky}. Look ${e.way}${from}` : `${sky}. Best just ${e.key === 'sunset' ? 'after it sets' : 'before it rises'}${e.from ? `, from ${e.from}` : ''}`, early: `Forecast so far: ${low(sky)}. Look ${e.way}${from}` };
+}
 function best(m, a, i) {
-  if (TIMES[a]) return TIMES[a](m, m.days[i]);
+  if (a === 'walk') return walk(m, m.days[i]);
+  if (a in SKIES) return show(m, a, i);
   const p = m.plans[i].find(s => s.activity === a), s = p?.over ? p.later : p;
   if (!s || s.none || !good(s)) return null;
   const [what, , where] = outing(s), roams = /surf|swim/.test(a);
   return { ...s, name: what.toLowerCase(), title: `${trip(s)}${roams ? ` at ${where}` : ''}`, why: because(s, m.tide?.turns), fills: s.beach?.lake };
 }
-// Each is told once a morning and once an afternoon, however the forecast shifts about. `said` is when each was told, or will be.
-const key = (a, s) => `${a} ${new Date((s.from + 10 * HOUR) * 1000).toISOString().slice(0, 10)} ${hourOf(s.from) < 12 ? 'am' : 'pm'}`, told = (said, a, s, now) => said[key(a, s)] <= now && said[key(a, s)];
-const early = s => hourOf(s.from) < EARLY, due = (s, d) => early(s) ? d.start - (24 - EVENING) * HOUR : s.from - AHEAD;
-const active = (m, a) => a === 'gold' || m.acts.includes(a);
+// Each is told once a morning and once an afternoon, however the forecast shifts about, and a big moonrise the evening before as well. `said` is when each was told, or will be.
+const early = s => hourOf(s.from) < EARLY, warnings = (a, s) => a === 'moon' ? [true, false] : [early(s)]; // true for the evening before, false for an hour ahead
+const key = ({ a, s, eve }) => `${a} ${new Date((s.from + 10 * HOUR) * 1000).toISOString().slice(0, 10)} ${eve && !early(s) ? 'eve' : hourOf(s.from) < 12 ? 'am' : 'pm'}`, told = (said, n, now) => said[key(n)] <= now && said[key(n)];
+const due = ({ d, s, eve }) => eve ? d.start - (24 - EVENING) * HOUR : s.from - AHEAD, worth = ({ a, s, eve }) => good(s) || a === 'moon' && eve && s.rating === 'Fair'; // the evening before there's time for a fair sky to clear
+const active = (m, a) => a in SKIES || m.acts.includes(a);
+const all = (m, a) => m.days.flatMap((d, i) => { const s = best(m, a, i); return s ? warnings(a, s).map(eve => ({ a, d, s, eve })).filter(worth) : []; });
 
 // Everything to tell, soonest first: { at, about, title, body, go }. `m` is the outlook, `want` a set of what you've asked about, `made` when the forecast was fetched.
 // With `late`, for when nobody's looking at the screen, it also tells now what it should have told a little while ago.
 export function nudges(m, want, { said = {}, made = m.now, late } = {}) {
-  const list = m.days.flatMap((d, i) => CAN.filter(a => want.has(a) && active(m, a)).map(a => [a, best(m, a, i)]).filter(([a, s]) => s && s.from > m.now && !told(said, a, s, m.now)).map(([a, s]) => {
-    let at = Math.round(due(s, d) / 60) * 60; if (late && at <= m.now && s.from - m.now > SOON && hourOf(m.now) < BED && (!early(s) || hourOf(m.now) >= EVENING)) at = m.now + 5;
-    return { a, d, s, at };
-  })).filter(n => n.at > m.now).sort((a, b) => a.at - b.at || a.s.from - b.s.from);
+  const list = CAN.filter(a => want.has(a) && active(m, a)).flatMap(a => all(m, a)).filter(n => n.s.from > m.now && !told(said, n, m.now)).map(n => {
+    let at = Math.round(due(n) / 60) * 60; if (late && at <= m.now && n.s.from - m.now > SOON && hourOf(m.now) < BED && (!n.eve || hourOf(m.now) >= EVENING && m.now < n.d.start)) at = m.now + 5;
+    return { ...n, at };
+  }).filter(n => n.at > m.now).sort((a, b) => a.at - b.at || a.s.from - b.s.from);
   const groups = []; for (const n of list) { const g = groups.at(-1); if (g && n.at - g[0].at <= TOGETHER && n.d === g[0].d) g.push(n); else groups.push([n]); }
   return groups.map(g => {
     g.sort((a, b) => a.s.from - b.s.from);
-    const [{ a, d, s, at }] = [...g].sort((a, b) => a.at - b.at), next = at < d.start, first = g[0].s.from, noon = hourOf(first), names = g.map(n => n.s.name);
+    const [{ a, d, s, eve, at }] = [...g].sort((a, b) => a.at - b.at), next = at < d.start, first = g[0].s.from, noon = hourOf(first), names = g.map(n => n.s.name);
     const age = at - made > OLD ? ` Forecast from ${at12(made)}${made < at - hourOf(at) * HOUR ? ' yesterday' : ''}.` : '';
-    return { at, about: g.map(n => key(n.a, n.s)), ...g.length > 1 ? {
+    return { at, about: g.map(key), ...g.length > 1 ? {
       title: `${next ? 'Tomorrow' : noon < 12 ? 'This morning' : noon < 17 ? 'This afternoon' : 'This evening'}: ${names.slice(0, -1).join(', ')} and ${names.at(-1)}`,
-      body: g.map(n => `${n.s.title}, ${span(n.s.from, n.s.to)}`).join('\n') + (age && `\n${age.trim()}`), go: next ? 'tomorrow' : 'now',
-    } : { title: `${s.title} ${next ? 'tomorrow' : `from ${at12(s.from)}`}`, body: `${next ? `${span(s.from, s.to)}. ` : s.fills ? '' : `Until ${at12(s.to)}. `}${s.why}.${age}`, go: /walk|gold/.test(a) ? next ? 'tomorrow' : 'now' : a } };
+      body: g.map(({ s }) => s.once ? `${s.title} at ${at12(s.from)}` : `${s.title}, ${span(s.from, s.to)}`).join('\n') + (age && `\n${age.trim()}`), go: next ? 'tomorrow' : 'now',
+    } : s.once ? { title: `${s.title}${next ? ' tomorrow' : ''} at ${at12(s.from)}`, body: `${eve && a === 'moon' ? s.early : s.why}.${age}`, go: a }
+      : { title: `${s.title} ${next ? 'tomorrow' : `from ${at12(s.from)}`}`, body: `${next ? `${span(s.from, s.to)}. ` : s.fills ? '' : `Until ${at12(s.to)}. `}${s.why}.${age}`, go: a === 'walk' ? next ? 'tomorrow' : 'now' : a } };
   });
 }
-// When the next word about something will come, or why there isn't one.
+// When the next word about something will come, or why there isn't one. For a big moonrise it's when that is, since they're weeks apart.
 export function coming(m, a, list, said) {
-  const [s, i] = m.days.map((_, i) => [best(m, a, i), i]).find(([s]) => s?.to > m.now) ?? [], n = list.find(n => n.about.some(k => k.startsWith(`${a} `))), how = a === 'gold' ? 'On' : s?.rating;
-  if (n && !(s?.from <= m.now)) return `Next at ${at12(n.at)}${n.at >= m.days[1].start ? ' tomorrow' : n.go === 'tomorrow' || i ? ', for tomorrow' : ''}`;
-  return !s ? m.days.some((d, i) => m.f.at(d.start + 12 * HOUR).speed != null) ? a === 'gold' ? 'Too cloudy today and tomorrow' : 'Nothing good today or tomorrow' : '' : s.from <= m.now ? `${how} now, until ${at12(s.to)}` : told(said, a, s, m.now) ? `Told you at ${at12(told(said, a, s, m.now))}` : `${how} from ${at12(s.from)}${i ? ' tomorrow' : ''}`;
+  if (a === 'moon') {
+    const [e, i] = m.days.map((_, i) => [skies(m, i).find(e => e.big), i]).find(([e]) => e?.t + UP > m.now) ?? [], name = e && (e.supermoon ? 'Supermoon' : 'Big moonrise');
+    return !e ? `The next one is ${fullDate(nextBig(m.t0))}` : e.t <= m.now ? `${name} up now` : e.rating !== 'Poor' ? `${name} ${low(e.when)}` : `${name} ${i ? 'tomorrow' : 'tonight'}, but ${e.sky.wet ? 'rain’s due' : 'it’s too cloudy'}`;
+  }
+  const mine = all(m, a), n = mine.find(n => n.s.to > m.now), s = n?.s, i = n?.d === m.days[1], next = list.find(n => n.about.some(k => k.startsWith(`${a} `)));
+  if (next && !(s?.from <= m.now)) return `Next at ${at12(next.at)}${next.at >= m.days[1].start ? ' tomorrow' : next.go === 'tomorrow' || i ? ', for tomorrow' : ''}`;
+  if (!s) return a in SKIES ? skies(m, 1).some(e => e.rating) ? `No good ${SKIES[a]} ${m.days[0].golden[SKIES[a] === 'sunset' ? 1 : 0][1] > m.now ? 'today or ' : ''}tomorrow` : '' : m.days.some(d => m.f.at(d.start + 12 * HOUR).speed != null) ? 'Nothing good today or tomorrow' : '';
+  return s.from <= m.now ? `${s.rating} now, until ${at12(s.to)}` : told(said, n, m.now) ? `Told you at ${at12(told(said, n, m.now))}` : `${s.rating} ${s.once ? 'at' : 'from'} ${at12(s.from)}${i ? ' tomorrow' : ''}`;
 }
