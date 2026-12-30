@@ -16,8 +16,8 @@ export const BEACHES = [
   { name: 'Happy Valley', x: 560, y: -150, faces: 116 },
   { name: 'Golden Beach', x: -787, y: 542, faces: 100 },
   { name: 'Bribie Island North', brief: 'Bribie North', x: 240, y: 1015, faces: 117 },
-  { name: 'Seth’s Bank', x: -577, y: 1275, faces: 100, bank: true }, // the sandbank in the Passage, named for the cyclone that split Bribie Island beside it. This is the middle of it at high tide, 300 m from Golden Beach, which says when the wind is against you on the way home
+  { name: 'Sandbank', x: -577, y: 1275, faces: 100, bank: true }, // in the Passage. This is the middle of it at high tide, 300 m from Golden Beach, which says when the wind is against you on the way home
   { name: 'Bribie Island South', brief: 'Bribie South', x: -200, y: 1780, faces: 96 },
   { name: 'Diamond Head', x: -1215, y: 3000, faces: 109 }, // the foreshore south of the canal, as far as the June Street boat ramp
 ];
-export const BANK = BEACHES.find(b => b.bank).name; // change its name above, and every screen follows
+export const BANK = BEACHES.find(b => b.bank).name; // change its name above, and every screen follows, but for "Great at the sandbank" in words.js

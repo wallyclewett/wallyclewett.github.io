@@ -29,7 +29,7 @@ Then choose the paid team in Xcode, in place of the free one. The app can go out
 ## The remote
 
 - **Up, down, left and right** go between the tabs along the top, the activities and the graph. The tabs are today, tomorrow, the rain radar, and the switches for your activities and beaches. Resting on an activity shows where it's good on the map, and how long it stays good on the graph. If it isn't good now, the graph shows its next chance.
-- **On the graph,** left and right move through the day, half an hour at a time. Hold the button, or slide a finger along the remote, to go faster. Press to come back to now.
+- **On the graphs** (wind, waves and tide, sharing one time line), left and right move through the day, half an hour at a time. Hold the button, or slide a finger along the remote, to go faster. Press to come back to now.
 - **On the radar,** left and right go through the last two hours, ten minutes at a time. Press to play or pause.
 - **On the switches,** press to turn an activity or a beach off, or on again. What's off goes from every screen, and the map moves in if it can. The Apple TV remembers.
 - **Back** returns to right now, and from there to the home screen. Left alone for a minute, the app returns to right now by itself: the cards say what's good now, and the graph marks the best thing on now or still to come.

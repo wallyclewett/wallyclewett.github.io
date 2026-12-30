@@ -17,7 +17,7 @@ final class WallyTests: XCTestCase {
 
     @MainActor func testTimeAlongTheGraph() throws {
         let app = try open()
-        expect(app, "sail"); remote.press(.down); expect(app, "wind", "12 knots, Gusts 16"); expect(app, "wind", "Cape Moreton 15 kn NE")
+        expect(app, "sail"); remote.press(.down); expect(app, "wind", "12 knots, Gusts 16"); expect(app, "wind", "Waves 1.0 m, 9 s E, Biggest 1.8 m"); expect(app, "wind", "Cape Moreton 15 kn NE")
         remote.press(.right); remote.press(.right); expect(app, "wind", "12 pm"); keep("Noon") // half an hour each
         remote.press(.right, forDuration: 1.5); wait(1); let later = says(app, "wind")
         XCTAssertFalse(later.contains("12 pm") || later.contains("12:30 pm"), "Holding the button goes on and on, but it got no further than “\(later)”"); keep("Later")

@@ -6,7 +6,8 @@ import { sun } from '../../wallyweather/model.js';
 import { expect, HERE } from '../../wallyweather/rain.js';
 import { rainWords } from '../../wallyweather/words.js';
 import { HOUR, DAY } from '../../wallyweather/format.js';
-import { screen, spots, look } from './screen.js';
+import { look } from './look.js';
+import { screen, spots } from './screen.js';
 import * as likes from './likes.js';
 import * as radar from './radar.js';
 import { banner } from './banner.js';
@@ -19,7 +20,8 @@ const s = { day: 0, t: null, view: null, on: '', rest: true }; // where the remo
 function think() {
   const o = outlook(data, now(), likes.beaches(), likes.off), r = data.radar, e = r && expect(r, HERE, Math.max(o.now - r.t, 0) / 60);
   const says = rainWords(e, r?.t, o.now), long = says.long || (!status.radar?.error ? 'Loading' : net.onLine ? 'Not available right now' : 'No internet');
-  m = { ...o, id: ++count, next: sun(o.t0 + 2 * DAY), waiting: !data.wind && !status.wind?.error, wet: { here: e?.here, short: says.short, long } };
+  const due = k => !data[k] && !status[k]?.error; // still on its way
+  m = { ...o, id: ++count, next: sun(o.t0 + 2 * DAY), waiting: due('wind'), surging: due('sea'), wet: { here: e?.here, short: says.short, long } };
 }
 // Sends the app whatever has changed since last time, as one line of JSON.
 const news = (k, v) => { const j = JSON.stringify(v); if (sent[k] === j) return null; sent[k] = j; return j; };

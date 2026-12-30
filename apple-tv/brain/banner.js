@@ -4,7 +4,7 @@ import { trip, whyNot } from '../../wallyweather/words.js';
 import { moonFace } from '../../wallyweather/icons.js';
 import { HOUR, at12, clock, compass, num, speed, breeze } from '../../wallyweather/format.js';
 import { group, box, dot, line, act, words, wide, curve } from './scene.js';
-import { look, saying, place, timeOf } from './screen.js';
+import { look, saying, place, timeOf } from './look.js';
 import { TONE } from './map.js';
 
 const W = 1740, H = 560;                            // what's laid out here. Some versions of tvOS ask for more round the edges, which gets only sky and sea
