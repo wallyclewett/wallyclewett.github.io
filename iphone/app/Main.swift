@@ -21,7 +21,7 @@ struct Tab: Codable, Equatable {
 /// On an iPad, or with a phone on its side, the page asks for no tabs, and the bar goes away.
 final class Main: UITabBarController, UITabBarControllerDelegate, UIViewControllerAnimatedTransitioning {
     private let page = Page()
-    private var tabs: [Tab] = [], bare = true, covered = false, asking = 0 // whether the page wants no bar, or has one of its own cards open, and how many tabs it's yet to show
+    private var places: [Tab] = [], bare = true, covered = false, asking = 0 // the bar's tabs, whether the page wants no bar, or has one of its own cards open, and how many tabs it's yet to show
     private let tick = UISelectionFeedbackGenerator(), tap = UIImpactFeedbackGenerator(style: .light)
 
     override func viewDidLoad() {
@@ -39,16 +39,16 @@ final class Main: UITabBarController, UITabBarControllerDelegate, UIViewControll
 
     /// Opens one of the tabs, or one of the page's cards ("radar", say), as soon as the page is up.
     func go(_ place: String) {
-        if let i = tabs.firstIndex(where: { $0.id == place }) { selectedIndex = i }
+        if let i = places.firstIndex(where: { $0.id == place }) { selectedIndex = i }
         page.ask("show", place); page.ask("open", place) // it only does the one it knows
     }
 
     /* ---------- The bar ---------- */
     private func fit(_ next: [Tab]) {
         bare = next.isEmpty; defer { hide(animated: false) }
-        guard viewControllers == nil || !bare && next != tabs else { return } // on its side a phone only hides them
-        let was = tabs.indices.contains(selectedIndex) ? tabs[selectedIndex].id : nil
-        tabs = next
+        guard viewControllers == nil || !bare && next != places else { return } // on its side a phone only hides them
+        let was = places.indices.contains(selectedIndex) ? places[selectedIndex].id : nil
+        places = next
         setViewControllers((bare ? [Tab(id: "", name: "Wally Weather", icon: "sun.max.fill")] : next).map { tab in
             let frame = Frame(page.web)
             frame.tabBarItem = UITabBarItem(title: tab.name, image: UIImage(systemName: tab.icon) ?? UIImage(systemName: "circle.fill"), selectedImage: nil)
@@ -63,8 +63,8 @@ final class Main: UITabBarController, UITabBarControllerDelegate, UIViewControll
     /// Press the tab you're on and it goes back to the top.
     func tabBarController(_ bar: UITabBarController, shouldSelect next: UIViewController) -> Bool { if next === selectedViewController { page.ask("top") }; return true }
     func tabBarController(_ bar: UITabBarController, didSelect next: UIViewController) {
-        guard tabs.indices.contains(selectedIndex) else { return }
-        asking += 1; page.ask("show", tabs[selectedIndex].id) { [weak self] in self?.asking -= 1 }
+        guard places.indices.contains(selectedIndex) else { return }
+        asking += 1; page.ask("show", places[selectedIndex].id) { [weak self] in self?.asking -= 1 }
     }
     // The page changes at once by itself. The bar's own fade would show the empty tab the page has just left.
     func tabBarController(_ bar: UITabBarController, animationControllerForTransitionFrom old: UIViewController, to next: UIViewController) -> UIViewControllerAnimatedTransitioning? { self }
@@ -81,7 +81,7 @@ final class Main: UITabBarController, UITabBarControllerDelegate, UIViewControll
             let next = list.compactMap(Tab.init); fit(next)
             if !next.isEmpty { Tab.kept = next }
         }
-        if asking == 0, let id = said["tab"] as? String, let i = tabs.firstIndex(where: { $0.id == id }), i != selectedIndex { selectedIndex = i }
+        if asking == 0, let id = said["tab"] as? String, let i = places.firstIndex(where: { $0.id == id }), i != selectedIndex { selectedIndex = i }
         if let open = said["sheet"] as? Bool, open != covered { covered = open; hide() }
         if let look = said["look"] as? [String: Any] { overrideUserInterfaceStyle = look["dark"] as? Bool == true ? .dark : .light }
         switch said["feel"] as? String { case "tick": tick.selectionChanged(); case "tap": tap.impactOccurred(); default: break }

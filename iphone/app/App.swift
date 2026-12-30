@@ -20,5 +20,5 @@ final class Scene: UIResponder, UIWindowSceneDelegate {
     /// wallyweather://map opens the map, and so on: see `go`.
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { if let place = contexts.first?.url.host { main?.go(place) } }
     /// The menu under the app's icon, on the home screen. It's in config/App-Info.plist.
-    func windowScene(_ windowScene: UIWindowScene, performActionFor item: UIApplicationShortcutItem) async -> Bool { main?.go(item.type); return true }
+    func windowScene(_ windowScene: UIWindowScene, performActionFor item: UIApplicationShortcutItem, completionHandler done: @escaping (Bool) -> Void) { main?.go(item.type); done(true) }
 }
