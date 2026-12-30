@@ -334,10 +334,11 @@ function open(a) {
 /* ---------- The sun and moon's card ---------- */
 // One of a day's four: how it'll look, which way and where from. The other three are a press away.
 let sky = null; // the one it's on: { key, i }
+const telling = () => typing(shown === 'sky' ? sky.key : shown); // halfway through telling us something
 function openSky(key, i) {
   look(null); shown = 'sky'; sky = { key, i };
   $('card').className = 'card';
-  $('card').innerHTML = `<div class="sheet"><header><span id="sky-icon" class="disc"></span><h2 id="card-name"></h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${VIEW}<ul id="card-rows" class="told-3"></ul><ul id="suns" class="suns"></ul><div id="sky-bell"></div></div>`;
+  $('card').innerHTML = `<div class="sheet"><header><span id="sky-icon" class="disc"></span><h2 id="card-name"></h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${VIEW}<ul id="card-rows" class="told-3"></ul><ul id="suns" class="suns"></ul><div id="sky-bell"></div><div id="sky-ask" class="ask" hidden></div></div>`;
   tell(); $('card').showModal(); phone.card(true); drawSky();
 }
 function drawSky() {
@@ -346,6 +347,8 @@ function drawSky() {
   fill('card-rows', [[e.label, e.head, e.more, e.rating], ['Where to look', `${e.to}°, ${e.way}`, e.spot], [e.third.label, e.third.head, e.third.more]].map(([part, first, then, rating]) => `<li class="${rating?.toLowerCase() ?? 'none'}"><h3>${part}</h3><p><b>${first}</b>${then}</p>${tag(rating)}</li>`).join(''));
   fill('suns', ['sunrise', 'sunset', 'moonrise', 'moonset'].map(key => all.find(e => e.key === key)).filter(Boolean).map(e => `<li><button type="button" data-sky="${e.key}">${icon(e)}<b>${at12(e.t)}</b><span>${e.name}</span><span class="way">${e.to}° ${e.brief}</span><em class="${e.rating?.toLowerCase() ?? ''}">${e.rating ?? ''}</em></button></li>`).join(''));
   for (const b of $('suns').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.sky === e.key);
+  const box = $('sky-ask'), over = asking && e.rating && e.t < m.now ? `${e.key} ${e.t}` : ''; // once it's been, there's something to ask about
+  if ((box.dataset.of ?? '') !== over) { box.dataset.of = over; box.hidden = !over; if (over) ask(box, e.key, [[e.t]], () => ({ at: Math.round(e.t), where: e.from ?? '', rate: e.rating, said: Object.fromEntries(['low', 'mid', 'high', 'gap', 'rain'].map(k => [k, e.sky[k] == null ? null : Math.round(e.sky[k] * 100)])) })); }
   const a = /moon/.test(e.key) ? 'moon' : 'gold', bell = $('sky-bell'); if (!phone.inApp || bell.dataset.a === a) return;
   bell.dataset.a = a; bell.innerHTML = `<div class="bells one">${a === 'moon' ? phone.bell(a, 'Nudge me before a big moonrise', '', 'The day before, and an hour ahead') : phone.bell(a, 'Nudge me before a good sunset', '', 'An hour ahead')}${phone.barred}</div>`; nudge();
 }
@@ -406,7 +409,7 @@ let idle, home;
 const wake = () => {
   document.body.classList.remove('idle'); clearTimeout(idle); clearTimeout(home);
   idle = setTimeout(() => { document.body.classList.add('idle'); look(null); }, 6000);
-  home = setTimeout(() => { if (phone.tabbed()) return; if (day) go(0); shut(); if (shown && !typing(shown)) $('card').close(); }, 120e3);
+  home = setTimeout(() => { if (phone.tabbed()) return; if (day) go(0); shut(); if (shown && !telling()) $('card').close(); }, 120e3);
 };
 for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(e, wake, { passive: true });
 wake();
@@ -451,7 +454,7 @@ phone.start({ look, go, slide, jump(n) { turn(n); chart.jump(n); }, nudge, draw:
   if (!m || !suns && !['radar', 'likes', 'nudges', ...acts()].includes(a)) return;
   if (!shown) return then();
   $('card').addEventListener('close', then, { once: true }); $('card').close();
-}, rest() { look(null); shut(); if (shown && !typing(shown)) $('card').close(); } });
+}, rest() { look(null); shut(); if (shown && !telling()) $('card').close(); } });
 draw(); phone.ready(); refresh(saver ? isDue : () => true); // a screensaver can start many times a day, so it only asks for what's due
 document.fonts.ready.then(soon); // words change size when their font arrives
 setInterval(() => { refresh(); map.refresh(); }, 60 * 1000);

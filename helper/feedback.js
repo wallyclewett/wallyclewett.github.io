@@ -1,9 +1,9 @@
 // Takes one piece of feedback, checks it, and files it in a private place. It keeps nothing about who or where the sender is, unless they choose to leave an address.
 import { BANK } from '../wallyweather/beaches.js';
 
-const DO = { surf: 'Surf', swim: 'Swim', paddle: 'Paddle', sail: 'Sail', bank: BANK, pool: 'Pool', app: 'The app' };
-const HOW = { lighter: 'lighter than we said', windier: 'windier than we said', gusty: 'gustier than we said', rough: 'rougher than we said', flat: 'flatter than we said', small: 'smaller waves than we said', big: 'bigger waves than we said', shallow: 'too shallow', deep: 'too deep', shade: 'no shade yet', sun: 'too hot in the sun', cold: 'colder than we said', busy: 'too crowded', better: 'better than we said', worse: 'worse than we said', broken: 'something is broken', idea: 'an idea', other: 'something else' };
-const NUMBERS = ['wind', 'gust', 'dir', 'wave', 'period', 'tide', 'temp', 'uv', 'rain', 'shade'], ON = ['web', 'iphone', 'ipad', 'mac', 'tv', 'watch'];
+const DO = { surf: 'Surf', swim: 'Swim', paddle: 'Paddle', sail: 'Sail', bank: BANK, pool: 'Pool', sunrise: 'Sunrise', sunset: 'Sunset', moonrise: 'Moonrise', app: 'The app' };
+const HOW = { lighter: 'lighter than we said', windier: 'windier than we said', gusty: 'gustier than we said', rough: 'rougher than we said', flat: 'flatter than we said', small: 'smaller waves than we said', big: 'bigger waves than we said', shallow: 'too shallow', deep: 'too deep', shade: 'no shade yet', sun: 'too hot in the sun', cold: 'colder than we said', busy: 'too crowded', cloud: 'cloud in the way', plain: 'not much colour', better: 'better than we said', worse: 'worse than we said', broken: 'something is broken', idea: 'an idea', other: 'something else' };
+const NUMBERS = ['wind', 'gust', 'dir', 'wave', 'period', 'tide', 'temp', 'uv', 'rain', 'shade', 'low', 'mid', 'high', 'gap'], ON = ['web', 'iphone', 'ipad', 'mac', 'tv', 'watch'];
 const plain = (s, most) => typeof s === 'string' ? s.normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, most) : '';
 const fence = s => s.replace(/[\\`*_{}[\]()#+!|<>@~-]/g, c => `\\${c}`).replace(/https?:/gi, 'link:'); // shows as typed: no links, pictures, or names that ping people
 
@@ -21,6 +21,6 @@ export function letter(f) { // as an issue: a line to read, then the numbers to 
   return {
     title: `${what}${f.where && !['bank', 'pool'].includes(f.about) ? ` at ${f.where}` : ''}: ${f.was === 'yes' ? 'spot on' : how || f.words.slice(0, 60)}`.slice(0, 120),
     labels: [f.about, { yes: 'spot on', no: 'not quite', note: 'note' }[f.was], f.on],
-    body: [when && `**When:** ${when}`, f.rate && `**We said:** ${f.rate}${f.said.wind != null ? `, ${f.said.wind} knots` : ''}${f.said.tide != null ? `, tide ${f.said.tide} m` : ''}`, `**They said:** ${f.was === 'yes' ? 'spot on' : how || 'see below'}`, f.words && `> ${fence(f.words)}`, f.from && `**Reply to:** ${fence(f.from)}`, '', '```json', JSON.stringify({ ...f, words: undefined, from: undefined }), '```'].filter(s => s != null && s !== '' && s !== false).join('\n\n'),
+    body: [when && `**When:** ${when}`, f.rate && `**We said:** ${f.rate}${f.said.wind != null ? `, ${f.said.wind} knots` : ''}${f.said.tide != null ? `, tide ${f.said.tide} m` : ''}${f.said.low != null ? `, cloud ${f.said.low}% low, ${f.said.mid}% middle and ${f.said.high}% high, the way out ${f.said.gap == null ? 'not known' : `${f.said.gap}% clear`}` : ''}`, `**They said:** ${f.was === 'yes' ? 'spot on' : how || 'see below'}`, f.words && `> ${fence(f.words)}`, f.from && `**Reply to:** ${fence(f.from)}`, '', '```json', JSON.stringify({ ...f, words: undefined, from: undefined }), '```'].filter(s => s != null && s !== '' && s !== false).join('\n\n'),
   };
 }

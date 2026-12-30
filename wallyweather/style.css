@@ -174,7 +174,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .rates li { position: relative; } .open { position: absolute; inset: -.3rem -.5rem; border-radius: 1.1rem; } .open:active { background: var(--press); }
 .rates .empty { display: block; font-size: 1.15rem; color: var(--ink-2); } .empty button { display: block; min-height: max(2.6rem, 40px); margin-top: .7rem; padding: 0 1.2rem; border-radius: 1.4rem; font-weight: 600; color: var(--ink); background: var(--card); } .empty button:hover { background: var(--card-2); }
 /* Golden hour: quiet until it's on, then it turns gold. Blue hour turns it blue. */
-.gold { grid-column: 1 / -1; display: grid; grid-template-columns: 2.4rem 1fr auto auto; align-items: center; gap: .8rem; padding: .35rem .7rem .35rem .45rem; border-radius: 2rem; line-height: 1.2; white-space: nowrap; text-align: left; background: var(--gold); } .gold:active { scale: .985; } .gold i svg { width: 1.3rem; height: 1.3rem; margin-left: -.35rem; color: var(--gold-ink-2); transition: translate .2s; } .gold:hover i svg { translate: .15rem 0; }
+.gold { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: 2.4rem 1fr auto auto; align-items: center; gap: .8rem; padding: .35rem .7rem .35rem .45rem; border-radius: 2rem; line-height: 1.2; white-space: nowrap; text-align: left; background: var(--gold); } .gold::after { content: ""; position: absolute; inset: -.35rem 0; } .gold:active { scale: .985; } .gold i svg { width: 1.3rem; height: 1.3rem; margin-left: -.35rem; color: var(--gold-ink-2); transition: translate .2s; } .gold:hover i svg { translate: .15rem 0; }
 .gold.lit { --gold-ink: #331800; --gold-ink-2: #331800; background: linear-gradient(90deg, #ffc65f, #ff8d3f); }
 .gold.blue { --gold-ink: #07163a; --gold-ink-2: #07163a; background: linear-gradient(90deg, #8dbbff, #5f80e6); }
 .gold .icon { width: 2.4rem; height: 2.4rem; }
@@ -337,7 +337,8 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   .rates :is(.do, .at, .why, .few) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rates :is(.why, .few, .when) { font-size: 1rem; line-height: 1.18; }
   .rates .tag { font-size: 1rem; padding: .12rem .6rem; } .poor .tag { padding-right: 0; }
   ul:not(.best) .when { display: none; } .best .when { grid-area: why; } .best li:not(:has(.when:empty)) :is(.why, .few) { display: none; }
-  .gold { grid-column: auto; justify-self: end; grid-template-columns: repeat(4, auto); gap: .5rem; padding: .12rem .45rem .12rem .2rem; font-size: 1.02rem; } .gold .icon { width: 1.75rem; height: 1.75rem; } .gold i svg { width: 1.15rem; height: 1.15rem; margin-left: -.4rem; }
+  .gold { z-index: 1; grid-column: auto; justify-self: end; grid-template-columns: repeat(4, auto); gap: .5rem; padding: .12rem .45rem .12rem .2rem; font-size: 1.02rem; } .gold .icon { width: 1.75rem; height: 1.75rem; } .gold i svg { width: 1.15rem; height: 1.15rem; margin-left: -.4rem; }
+  .gold::after { inset: -1rem -.5rem -.45rem; } /* it's slim here, so a thumb gets more to hit */
   .gold span > :is(b, span) { display: inline; } .gold b { font-size: inherit; } #glow-when span { margin-left: .4rem; } #glow-wait { margin-left: .3rem; } #glow-wait span { margin-left: .8rem; font-weight: 600; color: var(--gold-ink); } .gold:not(.rated) #glow-wait span { display: none; }
   .board { --lead: 0; --strip: 7.1; } .strip .name { display: none; }
   .card.radar { width: min(62rem, 100% - 2rem); } .card.likes { width: min(60rem, 100% - 2rem); } .flicks { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } .flicks .places { display: grid; grid-auto-flow: column; grid-template: repeat(7, auto) / 1fr 1fr; column-gap: 2.4rem; } #all-on { width: auto; padding: 0 1.8rem; }
@@ -391,7 +392,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   .pick label span { min-width: 44px; height: max(2.2rem, 44px); } .last button { height: max(2.6rem, 44px); } .layer { min-width: max(4rem, 44px); height: max(3.3rem, 44px); }
 }
 
-.saver { cursor: none; } .saver :is(.menu, .layer:not(.on)) { display: none; }
+.saver { cursor: none; } .saver :is(.menu, .layer:not(.on), .gold i) { display: none; }
 :is(.other, .layer):empty, .gold:has(#glow:empty) { visibility: hidden; } /* before the script fills them */
 
 /* ---------- The iPhone app: four screens out of the same parts (see phone.js) ---------- */

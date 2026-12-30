@@ -1,6 +1,7 @@
 // The small painted sky on a sunrise, sunset, moonrise or moonset card: what the forecast says you'd see, looking that way from the place it names.
 // The sun or moon is at its true bearing, and so is every hill. Hills, sun and moon are drawn a few times bigger than life, as the eye remembers them.
 import { light, lerp, clamp, ease, mix, css, hash, noise, cloudy, cutoff } from './sky.js';
+import { calm } from './calm.js';
 
 const WIDE = 59, TALL = 3.5, ROUND = 1.2, rad = Math.PI / 180; // degrees across, how much taller hills are drawn, and how round the corners are
 // The hills from Bulcock Beach: a letter for each fifth of a degree from 217° to 323°, and a fiftieth of a degree up for each step. From NASA's 30 m heights (SRTM).
@@ -11,7 +12,7 @@ const trees = (b, up) => up * (.7 + .3 * noise(b * .7, 7) + .25 * noise(b * 2.3,
 
 // Cloud at three heights: kilometres up, how big and how drawn out each cloud is, how solid, and how soft its edge.
 const LAYERS = [['high', 8, 7, 3.4, .72, .3], ['mid', 4, 4.4, 1.8, .85, .2], ['low', 1.1, 1.9, 1.4, .95, .13]];
-const ROSE = [244, 116, 134], AMBER = [255, 152, 88];
+const ROSE = [244, 116, 134], AMBER = [255, 152, 88], WORTH = { Great: 1, Good: .8, Fair: .5, Poor: .08 }; // how much of its colour a sky with that rating gets, so the picture never says more than the word
 
 // The full moon's face: its seas and brightest craters, [latitude, longitude, width in km], where they really are.
 const SEAS = [[33, -16, 1130], [18, -57, 900], [20, -40, 560], [12, -47, 760], [5, -52, 760], [30, -62, 600], [40, -42, 420], [-3, -44, 640], [46, -56, 420], [7, -30, 560], [4, -17, 330], [-10, -23, 440], [-21, -17, 660], [-15, -9, 340], [-24, -39, 410],
@@ -41,7 +42,7 @@ function paint(canvas, e, first, W, H, floor, rem) {
   const s = e.sky, D = Math.min(devicePixelRatio || 1, 3), g = canvas.getContext('2d'), X = b => (b - first) / WIDE * W, px = W / WIDE * TALL, moon = e.key.startsWith('moon'), at = X(e.to);
   canvas.width = Math.round(W * D); canvas.height = Math.round(H * D); g.scale(D, D); g.beginPath(); g.roundRect?.(0, 0, W, H, ROUND * rem); if (g.roundRect) g.clip(); // it rounds its own corners: left to the style sheet, Chrome can lose the card's when it scrolls
   const low = s.low ?? 0, middle = s.mid ?? 0, high = s.high ?? 0, gap = s.gap ?? 1, wet = s.wet ? 1 : 0, cover = { low, mid: middle, high }, deck = 1 - (1 - high * .75) * (1 - middle) * (1 - low), day = ease(s.sun, -8, 10);
-  const glow = (wet ? 0 : gap * (1 - low) ** .8) * (moon ? .16 * ease(s.sun, -9, -3) * (1 - ease(s.sun, 1, 6)) : 1), blank = s.low == null, dull = blank ? .6 : (1 - glow) * .92 * deck ** 1.5; // how much of the sun's colour reaches the cloud, and how grey that leaves things. With no forecast it's plain
+  const glow = (wet ? 0 : gap * (1 - low) ** .8) * (WORTH[e.rating] ?? .6) * (moon ? .16 * ease(s.sun, -9, -3) * (1 - ease(s.sun, 1, 6)) : 1), blank = s.low == null, dull = blank ? .6 : Math.max(e.rating === 'Poor' ? .66 : 0, (1 - glow) * .92 * deck ** 1.5); // how much of the sun's colour reaches the cloud, and how grey that leaves things. With no forecast it's plain
   const [top, mid, far, lit, dark, sea] = light(s.sun), flat = mix([44, 56, 74], [168, 184, 198], day), hills = e.over === 'hills', land = e.over === 'land', open = lerp(.8, .5, wet) * gap, seed = Math.floor((e.t ?? 0) / 21600) % 997;
 
   // The sky, then cloud on a layer of its own so the sun or moon can go behind it. Small, then stretched: soft by nature and quick to paint.
@@ -104,17 +105,18 @@ const NAMES = { 0: 'North', 45: 'North-east', 90: 'East', 135: 'South-east', 180
 const sized = new ResizeObserver(all => all.forEach(({ target }) => target.isConnected ? draw(target) : sized.unobserve(target)));
 function draw(box) {
   const W = box.clientWidth, H = box.clientHeight, e = box.shows; if (!W || !e || box.drawn === `${W} ${H} ${box.key}`) return;
-  box.drawn = `${W} ${H} ${box.key}`;
+  const again = box.drawn?.startsWith(`${W} ${H} `) && !calm.matches; let canvas = box.querySelector('canvas:last-of-type'); box.drawn = `${W} ${H} ${box.key}`;
+  if (again) { const old = canvas, gone = () => old.remove(); canvas = old.cloneNode(); old.after(canvas); canvas.animate({ opacity: [0, 1] }, { duration: 280, easing: 'ease-out' }).finished.then(gone, gone); } // a different one fades in over the last
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), first = 45 * Math.floor(e.to / 45) - 7, x = b => (b - first) / WIDE * W, floor = Math.round(H * .66), base = H - 1.85 * rem, half = 1.5 * rem, round = ROUND * rem, at = clamp(x(e.to), half + .3 * rem, W - half - .3 * rem);
   const marks = Array.from({ length: WIDE }, (_, i) => first + i + 1).filter(b => b % 5 === 0), wide = name => name.length * .24 * rem;
   box.lastChild.setAttribute('viewBox', `0 0 ${W} ${H}`);
   box.lastChild.innerHTML = `<path d="M0 ${base}h${W}V${H - round}a${round} ${round} 0 0 1 ${-round} ${round}H${round}a${round} ${round} 0 0 1 ${-round} ${-round}z" fill="#04182b" fill-opacity=".36"/><path d="${marks.map(b => `M${x(b).toFixed(1)} ${base}v${b % 45 ? .32 * rem : .58 * rem}`).join('')}" stroke="#fff" stroke-opacity=".62" stroke-width="${.07 * rem}"/>${
     marks.filter(b => b % 45 === 0).map(b => { const n = NAMES[b % 360], to = clamp(x(b), wide(n) + .5 * rem, W - wide(n) - .5 * rem); return Math.abs(to - at) < half + wide(n) + .2 * rem ? '' : `<text x="${to}" y="${base + 1.42 * rem}">${n}</text>`; }).join('')
   }<path d="M${x(e.to)} ${floor + .2 * rem}V${base + .3 * rem}" stroke="#fff" stroke-width="${.115 * rem}"/><rect x="${at - half}" y="${base + .2 * rem}" width="${2 * half}" height="${1.4 * rem}" rx="${.7 * rem}" fill="#fff"/><text class="to" x="${at}" y="${base + 1.25 * rem}">${e.to}°</text>`;
-  paint(box.firstChild, e, first, W, H, floor, rem);
+  paint(canvas, e, first, W, H, floor, rem);
 }
 export const VIEW = '<div class="skyline" aria-hidden="true"><canvas></canvas><svg></svg></div>'; // the words beside it say the same
 export function skyline(box, e) {
-  const key = JSON.stringify([e.key, e.to, e.over, e.sky]); if (box.key === key) return;
+  const key = JSON.stringify([e.key, e.to, e.over, e.rating, e.sky]); if (box.key === key && box.drawn) return;
   box.key = key; box.shows = e; sized.observe(box); draw(box);
 }
