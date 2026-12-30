@@ -7,6 +7,8 @@ const NUMBERS = ['wind', 'gust', 'dir', 'wave', 'period', 'tide', 'temp', 'uv', 
 const plain = (s, most) => typeof s === 'string' ? s.normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, most) : '';
 const fence = s => s.replace(/[\\`*_{}[\]()#+!|<>@~-]/g, c => `\\${c}`).replace(/https?:/gi, 'link:'); // shows as typed: no links, pictures, or names that ping people
 
+const clock = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Brisbane', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); // slow to make, so it's made as the helper loads and not for each report
+
 export function tidy(raw) { // only what's expected gets through
   if (!raw || typeof raw !== 'object' || !(raw.about in DO) || !['yes', 'no', 'note'].includes(raw.was)) return null;
   const said = {}; for (const k of NUMBERS) { const v = raw.said?.[k]; if (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 2000) said[k] = Math.round(v * 100) / 100; }
@@ -15,7 +17,7 @@ export function tidy(raw) { // only what's expected gets through
   return { about: raw.about, was: raw.was, how, words, from: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(from) ? from : '', at, where: plain(raw.where, 40), rate: ['Poor', 'Fair', 'Good', 'Great'].includes(raw.rate) ? raw.rate : null, said, on: ON.includes(raw.on) ? raw.on : 'web', app: plain(raw.app, 24) };
 }
 export function letter(f) { // as an issue: a line to read, then the numbers to run again
-  const what = DO[f.about], when = f.at ? new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Brisbane', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(f.at * 1000) : '', how = f.how.map(k => HOW[k]).join(', ');
+  const what = DO[f.about], when = f.at ? clock.format(f.at * 1000) : '', how = f.how.map(k => HOW[k]).join(', ');
   return {
     title: `${what}${f.where && !['bank', 'pool'].includes(f.about) ? ` at ${f.where}` : ''}: ${f.was === 'yes' ? 'spot on' : how || f.words.slice(0, 60)}`.slice(0, 120),
     labels: [f.about, { yes: 'spot on', no: 'not quite', note: 'note' }[f.was], f.on],

@@ -1,0 +1,9 @@
+// How Cloudflare runs the feedback helper in helper/. The website doesn't use this. Nothing here is secret, and the key never goes here: see helper/README.md.
+{
+  "name": "wally-helper",
+  "main": "helper/cloudflare.js",
+  "compatibility_date": "2026-12-17",
+  "vars": { "INBOX": "wallyclewett/wally-feedback" }, // the private list it files into
+  "observability": { "enabled": false }, // Cloudflare's logs would keep each sender's internet address
+  "preview_urls": false // one address, and no spares
+}
