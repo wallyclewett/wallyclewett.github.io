@@ -128,24 +128,38 @@ const turned = (d, ra) => (280.46 + 360.9856474 * d + LON) * rad - ra; // how fa
 // Degrees above the horizon.
 export const sunHeight = t => { const d = days(t), [ra, dec] = place(sunLon(d)); return sinH(dec, turned(d, ra)); };
 // Which way it is from here: how far east, south and up, along an arrow of length 1.
-export function sunWay(t) {
-  const d = days(t), [ra, dec] = place(sunLon(d)), h = turned(d, ra), a = LAT * rad;
+function arrow(dec, h) {
+  const a = LAT * rad;
   return [-Math.cos(dec) * Math.sin(h), Math.sin(a) * Math.cos(dec) * Math.cos(h) - Math.cos(a) * Math.sin(dec), Math.sin(a) * Math.sin(dec) + Math.cos(a) * Math.cos(dec) * Math.cos(h)];
 }
+export function sunWay(t) { const d = days(t), [ra, dec] = place(sunLon(d)); return arrow(dec, turned(d, ra)); }
 // The moon's main wobbles, from Meeus, "Astronomical Algorithms": degrees, then how much of each angle below goes in.
 const MOON_LON = [[6.2888, 0, 0, 1, 0], [1.274, 2, 0, -1, 0], [.6583, 2, 0, 0, 0], [.2136, 0, 0, 2, 0], [-.1851, 0, 1, 0, 0], [-.1143, 0, 0, 0, 2], [.0588, 2, 0, -2, 0],
   [.0571, 2, -1, -1, 0], [.0533, 2, 0, 1, 0], [.0458, 2, -1, 0, 0], [-.0409, 0, 1, -1, 0], [-.0347, 1, 0, 0, 0], [-.0304, 0, 1, 1, 0], [.0153, 2, 0, 0, -2]];
 const MOON_LAT = [[5.1281, 0, 0, 0, 1], [.2806, 0, 0, 1, 1], [.2777, 0, 0, 1, -1], [.1732, 2, 0, 0, -1], [.0554, 2, 0, -1, 1], [.0463, 2, 0, -1, -1], [.0326, 2, 0, 0, 1], [.0172, 0, 0, 2, 1]];
 const MOON_NEAR = [[.0518, 0, 0, 1, 0], [.0095, 2, 0, -1, 0], [.0078, 2, 0, 0, 0], [.0028, 0, 0, 2, 0]];
-export function moonAt(t) {
-  const d = days(t), angles = [297.8502 + 12.19074912 * d, 357.5291 + .98560028 * d, 134.9634 + 13.06499295 * d, 93.2721 + 13.22935024 * d];
+function moonPlace(d) { // `near` is how wide the Earth looks from there, edge to middle: the closer, the wider
+  const angles = [297.8502 + 12.19074912 * d, 357.5291 + .98560028 * d, 134.9634 + 13.06499295 * d, 93.2721 + 13.22935024 * d];
   const add = (list, f) => list.reduce((sum, [k, ...n]) => sum + k * f(n.reduce((a, c, i) => a + c * angles[i], 0) * rad), 0);
   const lon = (218.3164 + 13.17639648 * d + add(MOON_LON, Math.sin)) * rad, [ra, dec] = place(lon, add(MOON_LAT, Math.sin) * rad);
+  return { lon, ra, dec, near: .9508 + add(MOON_NEAR, Math.cos) };
+}
+export function moonAt(t) {
+  const d = days(t), { lon, ra, dec, near } = moonPlace(d);
   const age = (((lon - sunLon(d)) / (2 * Math.PI)) % 1 + 1) % 1; // 0 new, .5 full
   // `clear` is the top edge's height above the sea, allowing for how close the moon is and how air bends its light.
-  const height = sinH(dec, turned(d, ra)), clear = height - .7275 * (.9508 + add(MOON_NEAR, Math.cos)) + .567;
+  const height = sinH(dec, turned(d, ra)), clear = height - .7275 * near + .567;
   return { height, clear, age };
 }
+// How the moon looks: `way`, the arrow to it, as for the sun, `far`, how far off it is in km, `wide`, how wide it looks in degrees, and `full`, how much of it is lit, from 0 to 1.
+// Then, in degrees clockwise from the top as you face it, `tilt`, the way its lit edge leans, and `turn`, the way its own north points.
+export function moonLook(t) {
+  const d = days(t), { ra, dec, near } = moonPlace(d), way = arrow(dec, turned(d, ra)), [e, s, up] = way, sun = sunWay(t), far = 6378.14 / Math.sin(near * rad), dot3 = a => dot(a, way);
+  const lean = a => Math.atan2(e * a[1] - s * a[0], a[2] - up * dot3(a)) / rad;
+  return { way, far, wide: 2 * Math.asin(1737.4 / far) / rad, full: (1 - dot3(sun)) / 2, tilt: lean(sun), turn: lean(arrow(Math.PI / 2 - TILT, turned(d, -Math.PI / 2))) }; // its north stays within two degrees of the north of the Earth's path round the sun
+}
+// The full moon nearest to a time, to within a few minutes.
+export function fullMoon(t) { for (let i = 0; i < 9; i++) t += (.5 - moonAt(t).age) * 29.53 * DAY; return t; }
 // The first moonrise and moonset from `start` on. About once a month there's no rise, or no set, until the next day.
 export function moon(start) {
   const out = {};
