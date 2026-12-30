@@ -61,6 +61,7 @@ svg { display: block; overflow: hidden; }
 #map .rose .point { font-size: .95rem; fill: rgba(255, 255, 255, .85); transition: opacity .4s; }
 #map .rose .knots { font: 600 4.9rem "Barlow Semi", sans-serif; letter-spacing: -.02em; }
 #map .rose .from { font-size: 1.1rem; font-weight: 500; }
+#map .rose .breeze.news { fill: #ffd98a; }
 #map .rose .breeze { font-size: 1.2rem; paint-order: stroke; stroke: rgba(2, 22, 38, .5); }
 #map .rose .source { font-size: 1rem; font-weight: 500; fill: #d5ecf7; paint-order: stroke; stroke: rgba(2, 22, 38, .5); }
 #map.cloudy text { stroke: rgba(2, 22, 38, .8); } #map.cloudy :is(.say, .source) { fill: #fff; } #map.cloudy .rose :is(.breeze, .source) { stroke: rgba(2, 22, 38, .72); } #map.cloudy .dial { fill: rgba(var(--deep), .6); } /* to stand out on white */
@@ -222,6 +223,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .plot .said { fill: none; stroke: var(--l-wind); stroke-width: .14rem; stroke-dasharray: .1rem .38rem; stroke-linecap: round; opacity: .8; }
 .plot .wind { fill: none; stroke-width: .26rem; stroke-linecap: round; stroke-linejoin: round; }
 .plot .seen { fill: none; stroke: var(--ink); stroke-width: .18rem; stroke-linejoin: round; stroke-linecap: round; }
+.plot .cape { fill: none; stroke: var(--ink); stroke-width: .1rem; opacity: .4; } .plot .cape-way { fill: var(--ink-2); stroke: var(--paper); stroke-width: 1.6; paint-order: stroke; stroke-linejoin: round; }
+.plot .cape-name .big { font-size: 1.05rem; fill: var(--ink); }
 .plot .dot { fill: var(--ink); stroke: var(--paper); stroke-width: .16rem; }
 .plot .pulse { fill: var(--ink); opacity: .35; }
 .plot .peak { fill: var(--l-wind); stroke: var(--paper); stroke-width: .16rem; }

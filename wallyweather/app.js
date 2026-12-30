@@ -1,8 +1,9 @@
 import { loadWeather, loadWind, loadRain, loadAirport, loadMonth, loadSea, loadBuoy, loadGauge } from './data.js';
 import { BEACHES, BANK } from './beaches.js';
 import { loadTide } from './tide.js';
+import { loadCape } from './cape.js';
 import { outlook } from './outlook.js';
-import { nearest, reading, asHour } from './local.js';
+import { nearest, reading, asHour, SOON } from './local.js';
 import { sun, moonAt, sunHeight, cloudCode } from './model.js';
 import { rate, lasting } from './rules.js';
 import { because, atOnce, whyNot, uvBand, coverUp, outing, trip, rainWords } from './words.js';
@@ -36,6 +37,7 @@ const isOn = b => !off.has(b.bank ? 'bank' : b.name);
 const data = {}, status = {};
 const SOURCES = { // name, how to load it, and minutes between checks
   airport: ['Airport weather', loadAirport, 10],
+  cape: ['Cape Moreton wind', loadCape, 4], // it only asks once an hour's reading is due
   buoy: ['Caloundra wave buoy', loadBuoy, 10],
   gauge: ['Golden Beach tide gauge', loadGauge, 10],
   wind: ['Wind forecast', loadWind, 30],
@@ -48,7 +50,7 @@ const SOURCES = { // name, how to load it, and minutes between checks
 };
 // The last good copy of each feed stays in the browser, so a reload during an
 // outage still has something to show. Copies over a day old, or from a page that kept them differently, are ignored.
-const KEEP = ['airport', 'buoy', 'gauge', 'wind', 'weather', 'rain', 'sea', 'month'], COPY = 2;
+const KEEP = ['airport', 'cape', 'buoy', 'gauge', 'wind', 'weather', 'rain', 'sea', 'month'], COPY = 2;
 const LASTS = { month: 7 * DAY }; // the airport's history hardly ages
 // Takes the saved copy if it's newer than what's here.
 function takeSaved(k) {
@@ -80,7 +82,7 @@ async function refresh(which = isDue) {
     try {
       await alone(k, async () => {
         if (KEEP.includes(k) && takeSaved(k)) return;
-        data[k] = await load();
+        data[k] = await load(data[k]);
         status[k] = { at: now() }; if (k === 'radar') rainy.fresh();
         if (KEEP.includes(k)) store.set(`wally-${k}`, JSON.stringify({ v: COPY, at: now(), value: data[k] }));
       });
@@ -138,7 +140,7 @@ function drawNow() {
   fill('glow-wait', `<b>${!live ? from < d.start + DAY ? '' : weekday(from) : lit ? `${away} left` : `In ${away}`}</b><span>${sky.code == null ? '' : skyName(sky.code > 3 ? sky.code : cloudCode(sky.cloud))}</span>`);
   const { lake, bank, walk } = day && live ? timesOn(m.days[1], m.f.at) : h; // tomorrow's pins go with tomorrow's tides
   drawGlance();
-  map.draw({ beaches: m.beaches, wind, waiting: coming('wind', 'airport'), waves: wave, lake, bank, walk: m.acts.includes('walk') ? walk : null, pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going
+  map.draw({ beaches: m.beaches, change: live && m.change, wind, waiting: coming('wind', 'airport'), waves: wave, lake, bank, walk: m.acts.includes('walk') ? walk : null, pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going
 }
 let looking;
 function look(t) {
@@ -215,18 +217,19 @@ function turn(n) {
 const go = n => $('board').hidden ? turn(n) : chart.slide(n);
 
 /* ---------- Table, footer, theme ---------- */
+const blew = o => o ? `${speed(o.speed)} ${unit()} ${o.speed ? compass(o.dir) || 'shifting' : ''}` : '';
 function drawTable() {
   if ($('hours').hidden) return;
   const tidal = [['lake', 'Lake fills', m.acts.includes('swim') && m.beaches.some(b => b.lake)], ['bank', BANK, m.acts.includes('bank')], ['walk', 'Dog walk', m.acts.includes('walk')]].filter(([, , on]) => on);
-  $('hours').innerHTML = `<table><thead><tr>${['Time', 'Sky', 'Temp', 'UV', 'Rain', 'Wind forecast', 'Gusts', 'Wind measured', 'Tide', ...tidal.length ? ['At this tide'] : [], 'Wave forecast', 'Biggest', 'Chop', 'Waves measured'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${
+  $('hours').innerHTML = `<table><thead><tr>${['Time', 'Sky', 'Temp', 'UV', 'Rain', 'Wind forecast', 'Gusts', 'Wind measured', 'Cape Moreton', 'Tide', ...tidal.length ? ['At this tide'] : [], 'Wave forecast', 'Biggest', 'Chop', 'Waves measured'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${
     m.f.hours.filter(h => h.t >= m.days[day].start && h.t < m.days[day].start + DAY).map(h => {
       const o = h.t <= m.now && nearest(data.airport, h.t, 1200), b = h.t <= m.now && nearest(data.buoy, h.t, HOUR / 2), v = m.tide?.level(h.t), suits = tidal.filter(([k]) => m.tide?.[k].at(h.t)?.on).map(([, name]) => name).join(', ');
-      return `<tr${h.t === Math.floor(m.now / HOUR) * HOUR ? ' class="at-now"' : ''}><th scope="row">${shortDay(h.t)} ${at12(h.t)}</th><td>${h.code == null ? '–' : skyName(h.code)}</td><td>${h.temp == null ? '–' : `${num(h.temp)}°`}</td><td>${h.uv == null ? '–' : num(h.uv)}</td><td>${h.rain == null ? '–' : `${Math.round(h.rain * 20) * 5}%`}</td><td>${h.speed == null ? '–' : `${speed(h.speed)} ${unit()} ${compass(h.dir)}`}</td><td>${h.gust == null ? '–' : speed(h.gust)}</td><td>${o ? `${speed(o.speed)} ${unit()} ${o.speed ? compass(o.dir) || 'shifting' : ''}` : ''}</td><td>${v == null ? '–' : `${num(v, 1)} m`}</td>${tidal.length ? `<td>${suits}</td>` : ''}<td>${h.wave == null ? '–' : `${num(h.wave, 1)} m, ${num(h.period)} s ${compass(h.waveDir)}`}</td><td>${h.top == null ? '–' : `${num(h.top, 1)} m`}</td><td>${h.chop == null ? '–' : `${num(h.chop, 1)} m`}</td><td>${b ? `${num(b.h, 1)} m, ${num(b.period)} s ${compass(b.dir)}` : ''}</td></tr>`;
+      return `<tr${h.t === Math.floor(m.now / HOUR) * HOUR ? ' class="at-now"' : ''}><th scope="row">${shortDay(h.t)} ${at12(h.t)}</th><td>${h.code == null ? '–' : skyName(h.code)}</td><td>${h.temp == null ? '–' : `${num(h.temp)}°`}</td><td>${h.uv == null ? '–' : num(h.uv)}</td><td>${h.rain == null ? '–' : `${Math.round(h.rain * 20) * 5}%`}</td><td>${h.speed == null ? '–' : `${speed(h.speed)} ${unit()} ${compass(h.dir)}`}</td><td>${h.gust == null ? '–' : speed(h.gust)}</td><td>${blew(o)}</td><td>${blew(h.t <= m.now && nearest(data.cape, h.t, 600))}</td><td>${v == null ? '–' : `${num(v, 1)} m`}</td>${tidal.length ? `<td>${suits}</td>` : ''}<td>${h.wave == null ? '–' : `${num(h.wave, 1)} m, ${num(h.period)} s ${compass(h.waveDir)}`}</td><td>${h.top == null ? '–' : `${num(h.top, 1)} m`}</td><td>${h.chop == null ? '–' : `${num(h.chop, 1)} m`}</td><td>${b ? `${num(b.h, 1)} m, ${num(b.period)} s ${compass(b.dir)}` : ''}</td></tr>`;
     }).join('')}</tbody></table>`;
 }
 function drawSources() {
   // One failed try isn't news while there's still something to show: the next is minutes away. The airport's history only fine-tunes the wind, and an old copy will do.
-  const calm = (k, s) => s?.error && s.why !== 'no internet' && (k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1), extra = s => s.k === 'month' || s.k === 'radar'; // nothing on show comes from an old copy of these
+  const calm = (k, s) => s?.error && s.why !== 'no internet' && (k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1), extra = s => /month|radar|cape/.test(s.k); // the page is whole without these
   const all = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k], quiet: calm(k, status[k]) }));
   const failed = all.filter(s => s.error && !s.quiet), from = Math.min(...failed.filter(s => s.at && !extra(s)).map(s => s.at));
   put($('stale'), from < Infinity ? `Data from ${from < m.t0 ? 'yesterday, ' : ''}${clock(from)}` : ''); // on a phone these lines are a long way down, so the top says it too
@@ -271,7 +274,7 @@ function story(a) {
     }
     return !s ? ['', '', 'No more good times today'] : s.none ? [lost(s) ? '' : 'Poor', '', whyNot(s)] : [s.rating, `${when(s)}${roams ? ` at ${s.beach.name}` : ''}`, because(s, turns)];
   };
-  const rows = [[title, lost(p) ? '' : p.rating, roams && p.beach ? p.beach.name : '', lost(p) ? 'No forecast right now' : atOnce(p, on, turns)], ...m.now < m.days[0].set ? [['Best today', ...best(0)]] : [], ['Best tomorrow', ...best(1)]];
+  const c = a !== 'pool' && m.change, rows = [...c ? [['Southerly coming', '', '', `It reached Cape Moreton at ${at12(c.t)}, ${speed(c.speed)} ${unit()}. Usually here by ${at12(c.t + SOON)}.`]] : [], [title, lost(p) ? '' : p.rating, roams && p.beach ? p.beach.name : '', lost(p) ? 'No forecast right now' : atOnce(p, on, turns)], ...m.now < m.days[0].set ? [['Best today', ...best(0)]] : [], ['Best tomorrow', ...best(1)]];
   return { what, where: roams ? '' : `${link} ${where}`.trim(), rated: lost(p) ? 'none' : p.rating.toLowerCase(), rows: rows.map(([when, rating, first, then]) => `<li class="${rating.toLowerCase() || 'none'}"><h3>${when}</h3><p>${wait ? WAIT : `${first ? `<b>${first}</b>` : ''}${then}`}</p><b class="tag">${rating}</b></li>`).join('') };
 }
 // What the page says for an activity at one moment, 0 being now. It goes with someone's answer, so a change to the rules can be tried on it.

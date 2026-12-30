@@ -106,8 +106,8 @@ export function board(box, look, turn) {
     const arrows = [], arrow = (cx, cy, dir, cls) => { if (dir != null) arrows.push({ x: cx - .6 * r, y: cy - .6 * r, width: 1.2 * r, height: 1.2 * r }) && out.push(`<path transform="translate(${f1(cx)} ${f1(cy)}) rotate(${Math.round(dir + 180)}) scale(${.066 * r})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="way${cls}"/>`); };
 
     /* ---------- Wind ---------- */
-    const seen = inside(m.airport), wind = hours.filter(h => h.speed != null), ahead = wind.filter(h => h.t > now), stop = seen.at(-1)?.t ?? now;
-    const most = Math.max(...wind.map(h => h.speed + (h.t > now ? h.margin * .7 : 0)), ...ahead.map(h => (h.gust ?? 0) + .5), ...seen.map(o => o.speed), (live.gust ?? 0) / (1 - 1.5 * r / (windB - windT)), SAIL_RANGE[1] + 3); // with room for the words on the gusts right now
+    const seen = inside(m.airport), cape = inside(m.cape).filter(o => o.t <= now), wind = hours.filter(h => h.speed != null), ahead = wind.filter(h => h.t > now), stop = seen.at(-1)?.t ?? now;
+    const most = Math.max(...wind.map(h => h.speed + (h.t > now ? h.margin * .7 : 0)), ...ahead.map(h => (h.gust ?? 0) + .5), ...seen.map(o => o.speed), ...cape.map(o => o.speed + 1), (live.gust ?? 0) / (1 - 1.5 * r / (windB - windT)), SAIL_RANGE[1] + 3); // with room for the words on the gusts right now
     const each = units.knots ? 10 : 20 / 1.852, max = Math.ceil(most / 2) * 2, y = v => windB - v / max * (windB - windT), axis = [];
     const [lo, hi] = SAIL_RANGE.map(y);
     let blow = [], puffs = [];
@@ -127,6 +127,11 @@ export function board(box, look, turn) {
       if (before.length > 1) out.push(`<path d="${curve(before.map(at))}" class="said"/>`);
       if (to.length > 1) out.push(`<path d="${curve(to)}" class="wind" stroke="url(#line)"/>`);
       if (done.length > 1) out.push(`<path d="${curve([...done, ...carry])}" class="seen"/>`); // without a forecast, the last reading carries on to now
+      // Cape Moreton's wind, out to sea: a fine line, with an arrow an hour, or every second one on a phone, pointing where it's going.
+      if (cape.length) {
+        out.push(`<path d="${curve(cape.map(at))}" class="cape"/>`, ...cape.filter((o, i) => !two || (cape.length - 1 - i) % 2 === 0).map(o => o.dir == null ? '' : `<path transform="translate(${at(o).map(f1)}) rotate(${Math.round(o.dir + 180)}) scale(${(.05 * r).toFixed(2)})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="cape-way"/>`));
+        const o = cape.at(-1); put(0, 0, `Cape Moreton <tspan class="big">${speed(o.speed)} ${unit()} ${compass(o.dir)}</tspan>${now - o.t > 1.5 * HOUR ? ` at ${at12(o.t)}` : ''}`, 'halo cape-name', 'end');
+      }
       // Name each day's strongest wind, unless it's now.
       for (const { peak: top } of days) {
         if (!top || top.speed < 5 || Math.abs(top.t - now) < .75 * HOUR) continue;
@@ -253,6 +258,25 @@ export function board(box, look, turn) {
         if (b && !hits(taken, b)) { to = [px, at]; taken.push(b); }
       }
       if (to) { n.setAttribute('x', f1(to[0])); n.setAttribute('y', f1(to[1])); } else n.remove();
+    }
+    // Cape Moreton's name goes by the end of its line, wherever it covers the least, on two lines if there isn't room for one. Before dawn there's no room at all, so the line goes too.
+    const named = svg.querySelector('.cape-name');
+    if (named) {
+      const line = cape.map(o => [x(o.t), y(o.speed)]), said = wind.map(h => [x(h.t), y(h.speed)]), [, tip] = line.at(-1), value = named.querySelector('tspan'), dots = all(':scope > .dot, :scope > .peak').map(box4); let best = null;
+      for (const drop of [0, 1.15 * r]) {
+        if (best) break;
+        if (drop) { value.setAttribute('x', 0); value.setAttribute('dy', f1(drop)); }
+        const { width: w, height: h, y: up } = named.getBBox();
+        for (let end = nx - .6 * r; end - w > .4 * r; end -= .5 * r) {
+          const [a, b] = [end - w, end], [own, over, guess] = [line, blow, said].map(l => l.length ? reach(l, a, b) : [Infinity, -Infinity]);
+          for (const base of [own[0] - .75 * r - drop, own[1] + 1.4 * r, tip - .75 * r - drop, tip + .3 * r - drop / 2, tip + 1.4 * r]) {
+            const top = base + up, foot = top + h, meets = ([p, q]) => q > top + .2 * r && p < foot - .2 * r;
+            if (top < windT || foot > windB + .1 * r || hits(taken, [a, top, b, foot], .2 * r)) continue;
+            const cost = 3 * (meets(own) + meets(over) + hits(dots, [a, top, b, foot], .1 * r)) + meets(guess) + .12 * (nx - end) / r + .15 * Math.abs(base - .3 * r - tip) / r; if (!best || cost < best.cost) best = { cost, end, base };
+          }
+        }
+      }
+      if (best) { for (const n of value.hasAttribute('x') ? [named, value] : [named]) n.setAttribute('x', f1(best.end)); named.setAttribute('y', f1(best.base)); taken.push(box4(named)); } else for (const n of all('[class*=cape]')) n.remove();
     }
     for (const n of all('.puff, .note')) if (hits(taken, box4(n))) n.remove();
     // If words are in the way of the tide's value, it tries a little higher, under the line, then the other side.

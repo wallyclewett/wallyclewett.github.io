@@ -12,9 +12,9 @@ const QLD = 'https://www.data.qld.gov.au/api/3/action/datastore_search';
 const WAVES = '2bbef99e-9974-49b9-a316-57402b00609c';
 const STORM_TIDE = '7afe7233-fae0-4024-bc98-3a72f05675bd';
 
-async function get(url, read, tries = 3) {
+export async function get(url, read, tries = 3, more = {}) { // `more` goes to the browser's fetch
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(20000), cache: 'no-cache' });
+    const res = await fetch(url, { signal: AbortSignal.timeout(20000), cache: 'no-cache', ...more });
     if (res.status === 429) { // too many requests: asking again at once only makes it worse
       const daily = /daily/i.test(await res.text());
       throw Object.assign(new Error('HTTP 429'), { why: daily ? 'daily limit reached' : 'too many requests', wait: +res.headers.get('retry-after') || (url.startsWith(AIRPORT) ? 60 : 300) });
@@ -24,7 +24,7 @@ async function get(url, read, tries = 3) {
   } catch (e) {
     if (tries <= 1 || e.wait || !navigator.onLine) throw e;
     await new Promise(done => setTimeout(done, 2000));
-    return get(url, read, tries - 1);
+    return get(url, read, tries - 1, more);
   }
 }
 export const getJSON = url => get(url, res => res.json());
