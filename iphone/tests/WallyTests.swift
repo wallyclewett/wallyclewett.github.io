@@ -1,12 +1,14 @@
+import UIKit
 import XCTest
 
 /// Uses the app as you would, with a pretend finger, on a made-up day (see page.txt), and keeps a picture of each screen.
 /// The page comes from this Mac, so the tests see the version that's here and not the one on the website. Serve the repository's root first: python3 -m http.server 8124
+/// They run on an iPhone or an iPad. An iPad has a test of its own, and skips the ones about the bar.
 final class WallyTests: XCTestCase {
     private let here = "http://localhost:8124/wallyweather/"
 
     @MainActor func testFourScreens() throws {
-        let app = try open()
+        try only(.phone); let app = try open()
         expect(app, "Right now"); expect(app, "Golden Beach"); XCTAssertEqual(app.tabBars.buttons.allElementsBoundByIndex.map { $0.label }, ["Now", "Map", "Today", "Tomorrow"]); keep("Now")
         app.swipeUp(); wait(1); keep("Now, further down"); tab(app, "Now").tap(); wait(1); XCTAssertTrue(spot(app, "Options").isHittable, "Press the tab you're on and it goes back to the top")
         tab(app, "Map").tap(); XCTAssertTrue(app.webViews.buttons["Rain radar"].waitForExistence(timeout: 5)); wait(3); keep("Map")
@@ -23,21 +25,21 @@ final class WallyTests: XCTestCase {
 
     /// A finger along the graph says how everything rates at that time.
     @MainActor func testTimeAlongTheGraph() throws {
-        let app = try open()
+        try only(.phone); let app = try open()
         expect(app, "Right now"); tab(app, "Today").tap(); expect(app, "Today"); wait(1)
         drag(app, from: CGVector(dx: 0.4, dy: 0.5), to: CGVector(dx: 0.8, dy: 0.5), hold: 1); expect(app, "At "); keep("Along the graph")
     }
 
     /// A card has the whole screen, so the bar goes away until it's closed.
     @MainActor func testCards() throws {
-        let app = try open()
+        try only(.phone); let app = try open()
         expect(app, "Right now"); spot(app, "Swim", in: app.webViews.buttons).tap(); XCTAssertTrue(app.webViews.buttons["Close"].waitForExistence(timeout: 5)); wait(1); keep("A card")
         XCTAssertFalse(reach(app, "Map"), "The bar is still there, over the card"); app.webViews.buttons["Close"].tap(); wait(1); XCTAssertTrue(reach(app, "Map"), "The bar should come back")
     }
 
     /// Turn it on its side and the day's graphs fill the screen, with a button in the corner for the other day.
     @MainActor func testOnItsSide() throws {
-        let app = try open()
+        try only(.phone); let app = try open()
         expect(app, "Right now"); XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(app.webViews.buttons["Show tomorrow"].waitForExistence(timeout: 5)); wait(1); keep("On its side"); XCTAssertFalse(reach(app, "Map"), "The graphs have the whole screen, so there's no bar")
         app.webViews.buttons["Show tomorrow"].tap(); XCTAssertTrue(app.webViews.buttons["Show today"].waitForExistence(timeout: 5)); wait(1); keep("On its side, tomorrow")
@@ -45,8 +47,16 @@ final class WallyTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait; wait(2); XCTAssertTrue(reach(app, "Map"), "The bar should come back"); XCTAssertTrue(tab(app, "Now").isSelected, "And it's on the screen you left"); expect(app, "Right now")
     }
 
+    /// An iPad has room for everything at once, so there's no bar, upright or on its side. The strip behind its clock and battery stays dark, whatever's below it.
+    @MainActor func testOnAnIPad() throws {
+        try only(.pad); let app = try open()
+        expect(app, "Right now"); expect(app, "Golden Beach"); wait(2); keep("iPad"); XCTAssertFalse(reach(app, "Map"), "Everything's on show, so there's no bar"); app.swipeUp(); wait(1); keep("iPad, further down")
+        XCUIDevice.shared.orientation = .landscapeLeft; wait(2); expect(app, "Right now"); keep("iPad, on its side"); XCTAssertFalse(reach(app, "Map"), "There's no bar on its side either")
+        spot(app, "Swim", in: app.webViews.buttons).tap(); XCTAssertTrue(app.webViews.buttons["Close"].waitForExistence(timeout: 5)); wait(1); keep("iPad, a card"); app.webViews.buttons["Close"].tap(); XCUIDevice.shared.orientation = .portrait
+    }
+
     @MainActor func testLeavingAndComingBack() throws {
-        let app = try open()
+        try only(.phone); let app = try open()
         expect(app, "Right now"); tab(app, "Today").tap(); wait(1); XCUIDevice.shared.press(.home); wait(2); app.activate(); wait(1)
         XCTAssertTrue(tab(app, "Today").isSelected); expect(app, "Today"); keep("Back again")
     }
@@ -70,6 +80,7 @@ final class WallyTests: XCTestCase {
     }
 
     /* ---------- Helpers ---------- */
+    @MainActor private func only(_ kind: UIUserInterfaceIdiom) throws { try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == kind, "For the other kind of device") }
     /// The made-up day starts at 11:05 am. `at` starts it at another time. The page and the app's own sums each get a copy, and `asked` is what the sums find you've asked to be told about.
     @MainActor private func open(_ page: String? = nil, at time: String? = nil, more: [String] = [], asked: String = "[]") throws -> XCUIApplication {
         continueAfterFailure = false; XCUIDevice.shared.orientation = .portrait

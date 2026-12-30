@@ -29,7 +29,7 @@ With a free account the app stops opening after 7 days, until you press Run agai
 | `widgets` | Home Screen and Lock Screen widgets, drawn but not in the app yet |
 | `tools` | Makes `shared/brain.txt`, and shows the widgets in a browser: serve the repository's root and open `/iphone/tools/preview.html` |
 
-To run the tests, serve the repository's root (`python3 -m http.server 8124`), choose an iPhone simulator, then Product > Test. They look at the page on your Mac, not the one on the website.
+To run the tests, serve the repository's root (`python3 -m http.server 8124`), choose an iPhone or iPad simulator, then Product > Test. They look at the page on your Mac, not the one on the website.
 
 ## How the nudges work
 

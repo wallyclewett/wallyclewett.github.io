@@ -393,7 +393,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .hero { display: none; } [data-tab] .day > *, [data-tab] .day > .rates > * { animation: none; } /* a new screen doesn't slide in */
 .in-app { -webkit-touch-callout: none; } .in-app body :not(input, textarea) { -webkit-user-select: none; user-select: none; }
 [data-tab], [data-tab] body { background: rgb(var(--deep)); }
-[data-tab] body::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 4; height: var(--notch-t); background: rgb(var(--deep)); } [data-tab="map"] body::before { display: none; } /* the time and battery stay readable, whatever scrolls past */
+.in-app body::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 4; height: var(--notch-t); background: rgb(var(--deep)); } [data-tab="map"] body::before { display: none; } /* the time and battery stay readable, whatever scrolls past */
 /* The map fills the screen, right behind the bar. */
 [data-tab] .now { --over: .4; --under: 1.1; --solid: -1.2; z-index: 1; display: block; height: auto; overflow: visible; background: none; }
 [data-tab] #map { position: fixed; padding-bottom: var(--bar); } [data-tab] #map::before { height: calc(var(--notch-t) + 3rem); background: linear-gradient(rgba(var(--deep), .82) 40%, rgba(var(--deep), 0)); } [data-tab] #map::after { height: calc(var(--bar) + 3.4rem); background: linear-gradient(rgba(var(--deep), 0), rgba(var(--deep), .72)); }
