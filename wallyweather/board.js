@@ -42,7 +42,7 @@ export function board(box, look, turn) {
     const every = n => { const l = []; for (let t = t0; t < t1; t += n * HOUR) if (hourOf(t)) l.push(t); return l; }, gap = hour > 1.7 * r ? 2 : 3, ticks = every(gap);
 
     /* ---------- Heights ---------- */
-    const css = getComputedStyle(box), own = k => parseFloat(css.getPropertyValue(k)) * r, top = own('--lead') + own('--strip'), skyH = Math.max(own('--air'), Math.min((H - top) * .28, 16 * r)), skyB = top + skyH;
+    const css = getComputedStyle(box), own = k => parseFloat(css.getPropertyValue(k)) * r, top = own('--lead') + own('--strip'), skyH = Math.max(own('--air'), Math.min((H - top) * (parseFloat(css.getPropertyValue('--share')) || .28), 16 * r)), skyB = top + skyH, squat = skyH < 8 * r; // a phone on its side has a low sky, so its words and pictures have to share
     const two = hour < 1.5 * r, stack = gap * hour < 5.4 * r, waveB = H - (surfs ? 1.7 : .3) * r, waveT = waveB - own('--waves'), wordsT = waveT - (stack ? 2.8 : 1.9) * r, windT = skyB + 3.8 * r, windB = wordsT - .6 * r; // the wave numbers stack when there's no room side by side
 
     /* ---------- Hours, weather, temperature and rain ---------- */
@@ -84,7 +84,7 @@ export function board(box, look, turn) {
         out.push(`<g transform="translate(${f1(mx)} ${f1(my)}) rotate(-18)" opacity="${(.3 + .7 * shade(o.t)).toFixed(2)}"><circle r="${.95 * r}" fill="#25395a"/>${moonFace(.95 * r, o.age)}</g>`);
       }
     }
-    if (!two) for (const { a, b, at, y } of glows) { put(at, y - 2.5 * r, 'Golden hour', 'glow big'); put(at, y - 1.45 * r, span(a, b), 'glow'); }
+    if (!two && !squat) for (const { a, b, at, y } of glows) { put(at, y - 2.5 * r, 'Golden hour', 'glow big'); put(at, y - 1.45 * r, span(a, b), 'glow'); }
     // The sea turns bright while it runs into Currimundi Lake by day, with the times beside the high tide's.
     if (!two && swims && beaches.some(b => b.lake)) for (const { from, to } of tide?.lake.fills ?? []) {
       const e = tides.find(q => q.high && q.t > from && q.t < to), d = days.find(q => to > q.rise && from < q.set);
@@ -223,7 +223,7 @@ export function board(box, look, turn) {
       const a = f1(x(p.from)), w = f1(x(p.to) - x(p.from));
       const mid = Math.max(x((p.from + p.to) / 2), (discs.at(-1)?.at ?? -9 * r) + 2.35 * r); // discs sit side by side on a phone
       beams.push(`<rect x="${a}" y="${f1(top)}" width="${w}" height="${f1(skyH)}" class="beam"/><rect x="${a}" y="${f1(windT)}" width="${w}" height="${f1(windB - windT)}" class="beam-2"/>${/surf|swim/.test(p.activity) && !p.beach.lake ? `<rect x="${a}" y="${f1(waveT)}" width="${w}" height="${f1(waveB - waveT)}" class="beam-2"/>` : ''}`);
-      discs.push({ at: mid, html: `<span class="disc ${p.rating.toLowerCase()}" style="left:${f1(mid)}px;top:${f1(top + 1.35 * r)}px">${activityIcon(p.activity)}</span>` });
+      discs.push({ at: mid, y: top + 1.35 * r, ...p });
     }
 
     /* ---------- Put it together ---------- */
@@ -231,8 +231,8 @@ export function board(box, look, turn) {
     const zones = (...o) => (sails ? [[0, 'wind', o[0]], [a, 'wind', o[1]], [a, 'go', o[2]], [b, 'go', o[2]], [b, 'strong', o[2]], [1, 'strong', o[2]]] : [[0, 'wind', o[0]], [1, 'wind', o[2]]]).map(([at, c, k]) => `<stop offset="${at.toFixed(3)}" stop-color="var(--l-${c})" stop-opacity="${k}"/>`).join('');
     const across = `gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f1(windB)}" y2="${f1(windT)}"`;
     // The value on each line right now, named like those under the pointer.
-    scale = { t0, t1, x, r, nx, within, lines: { wind: blow, gust: puffs, wave: line, most: tops }, y: { tide: v => top + seaY(v), wind: y, gust: y, wave: waveY, most: waveY }, waveT, waveB, windT, windB };
-    const [side, turned] = beside(nx, now), here = values(live, nx, side).map(({ k, at, words, base }) =>
+    scale = { t0, t1, x, r, nx, within, lines: { wind: blow, gust: puffs, wave: line, most: tops }, y: { tide: v => top + seaY(v), wind: y, gust: y, wave: waveY, most: waveY }, waveT, waveB, windT, windB, squat };
+    const [side, turned] = beside(nx, now), marks = values(live, nx, side), here = marks.map(({ k, at, words, base }) =>
       `${/^w/.test(k) ? `<circle cx="${f1(nx)}" cy="${f1(at)}" r="${.36 * r}" class="pulse"/>` : ''}<circle cx="${f1(nx)}" cy="${f1(at)}" r="${.36 * r}" class="dot"/>${words && `<text x="${f1(nx + side)}" y="${f1(base)}" class="halo live ${k}" text-anchor="${turned}">${words}</text>`}`).join('');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset=".35" stop-color="#ffe9a8" stop-opacity=".4"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
@@ -240,10 +240,15 @@ export function board(box, look, turn) {
       <path class="hours high"/><path class="hours"/>${beams.join('')}${out.join('')}
       <path class="now-line"/>${here}
       <g class="cursor" visibility="hidden"><path d="M0 ${f1(top)}V${f1(skyB + .2 * r)}m0 ${f1(3.1 * r)}V${H}"/>${['tide', 'wind', 'gust', 'wave', 'most'].map(k => `<circle r="${.36 * r}" class="${k}"/><text class="big ${k}"></text>`).join('')}<g class="hour"><rect x="${-2.6 * r}" y="${skyB + .15 * r}" width="${5.2 * r}" height="${1.45 * r}" rx="${.72 * r}"/><text y="${skyB + 1.22 * r}" text-anchor="middle"></text></g></g>`;
-    labels.innerHTML = `${discs.map(d => d.html).join('')}<span class="flag" style="left:${f1(within(nx, now, 2.6))}px;top:${f1(skyB + .15 * r)}px">${clock(now)}</span>`;
     // Every other name keeps clear of the line for now and its values. If one can't stay close to what it names, it goes.
     const all = c => [...svg.querySelectorAll(c)], box4 = n => { const q = n.getBBox(); return [q.x, q.y, q.x + q.width, q.y + q.height]; };
     const hits = (list, b, by = .3 * r) => list.some(q => q[0] < b[2] + by && q[2] > b[0] - by && q[1] < b[3] && q[3] > b[1]);
+    const half = (squat ? 1.1 : 1.2) * r, round = d => [d.at - half, d.y - half, d.at + half, d.y + half], sky = all('.on-sea, .glow').map(box4);
+    if (squat) discs.forEach((d, i) => { // each in the nearest spot that's clear of the tide's names: a little to one side, or down in the sea
+      const { at, y } = d, taken = [...sky, ...discs.slice(0, i).map(round)], spots = [0, .5, -.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5, 3, -3].flatMap(k => [[Math.abs(k), at + k * r, y], [Math.abs(k) + 1.2, at + k * r, skyB - 1.2 * r]]).sort((a, b) => a[0] - b[0]);
+      const free = spots.find(([, at, y]) => !hits(taken, round({ at, y }), 0)); if (free) [, d.at, d.y] = free;
+    });
+    labels.innerHTML = `${discs.map(d => `<span class="disc ${d.rating.toLowerCase()}" style="left:${f1(d.at)}px;top:${f1(d.y)}px">${activityIcon(d.activity)}</span>`).join('')}<span class="flag" style="left:${f1(within(nx, now, 2.6))}px;top:${f1(skyB + .15 * r)}px">${clock(now)}</span>`;
     const taken = [[nx, 0, nx, H], ...all('.live').map(box4)];
     for (const n of all('.strongest')) {
       const q = n.getBBox(), half = q.width / 2, mid = q.x + half, rise = +n.getAttribute('y') - q.y, page = mid < wide ? 0 : wide, least = page + .3 * r + half, last = page + wide - .3 * r - half, from = Math.min(Math.max(mid, least), last);
@@ -281,10 +286,10 @@ export function board(box, look, turn) {
     }
     for (const n of all('.puff, .note')) if (hits(taken, box4(n))) n.remove();
     // If words are in the way of the tide's value, it tries a little higher, under the line, then the other side.
-    const level = svg.querySelector('.live.tide'), sky = all('.on-sea, .glow').map(box4);
+    const level = svg.querySelector('.live.tide'); sky.push(...discs.map(round));
     if (level) {
-      const base = +level.getAttribute('y'), tries = [[side, turned], [-side, side > 0 ? 'end' : 'start']].flatMap(([dx, to]) => [0, -.5, -1, 1.85].map(by => [dx, to, by]));
-      if (!tries.some(([dx, to, by]) => { level.setAttribute('x', f1(nx + dx)); level.setAttribute('text-anchor', to); level.setAttribute('y', f1(base + by * r)); const b = box4(level); return !hits(sky, b) && b[0] > 0 && b[2] < wide; })) level.remove();
+      const { base, above } = marks.find(q => q.k === 'tide'), tries = [[side, turned], [-side, side > 0 ? 'end' : 'start']].flatMap(([dx, to]) => (squat ? [base, above] : [0, -.5, -1, 1.85].map(by => base + by * r)).map(y => [dx, to, y]));
+      if (!tries.some(([dx, to, y]) => { level.setAttribute('x', f1(nx + dx)); level.setAttribute('text-anchor', to); level.setAttribute('y', f1(y)); const b = box4(level); return !hits(sky, b) && b[0] > 0 && b[2] < wide && b[1] > top - .2 * r; })) level.remove();
     }
     // Lines down the page for now and for each hour named at the top. They skip the numbers, and step around any words and arrows in their way.
     const words = [...svg.querySelectorAll(':scope > text')].map(n => n.getBBox()).concat(arrows).sort((p, q) => p.y - q.y);
@@ -326,7 +331,7 @@ export function board(box, look, turn) {
 
   // The values where one moment crosses the lines: which line, how high, the words, and how high they go.
   function values(now, px, side) {
-    const { r, y, lines, windT, windB, waveT, waveB } = scale, { wind, wave } = now, out = {};
+    const { r, y, lines, windT, windB, waveT, waveB, squat } = scale, { wind, wave } = now, out = {};
     const add = (k, v, words) => { if (v != null) out[k] = { k, at: y[k](v), words: words.trim() }; };
     add('tide', now.tide, `${num(now.tide ?? 0, 1)} m`);
     add('wind', wind?.speed, wind && `${speed(wind.speed)} ${unit()} ${wind.speed < 1 ? '' : compass(wind.dir)}`);
@@ -340,7 +345,7 @@ export function board(box, look, turn) {
     }
     // The wind and the usual waves are named under their lines if there's room, and the gusts above theirs. In light air the wind's words need that spot, so the gusts go.
     const { tide, wind: a, gust: b, wave: c, most: d } = out;
-    if (tide) tide.base = tide.above;
+    if (tide) tide.base = squat ? tide.below : tide.above; // a low sky has its pictures up there
     for (const [q, floor] of [[a, windB], [c, waveB]]) if (q) q.base = q.below < floor - .25 * r ? q.below : q.above;
     if (b) { b.base = Math.max(b.above, windT + .2 * r); if (a.base === a.above) delete out.gust; }
     // The biggest waves go between the two lines, else on top, clear of the numbers there. If neither fits, the dot stands alone.

@@ -1,6 +1,6 @@
 # Wally Weather for iPhone and iPad
 
-[The page](https://wallyclewett.github.io/wallyweather/), full screen, in an app of its own. On an iPhone it's four screens with a bar along the bottom: Now, Map, Today and Tomorrow. On an iPad, or with the phone on its side, the whole page shows at once. It opens at once, with or without internet. It needs iOS 17 or later.
+[The page](https://wallyclewett.github.io/wallyweather/), full screen, in an app of its own. On an iPhone it's four screens with a bar along the bottom: Now, Map, Today and Tomorrow. Turn the phone on its side and the day's graphs fill the screen. On an iPad the whole page shows. It opens at once, with or without internet. It needs iOS 17 or later.
 
 The app is a thin shell round the page, so a new version of the page shows up in the app by itself, the second time you open it. Only a change to the shell needs a new app.
 
@@ -45,7 +45,7 @@ The page's side is [`phone.js`](../wallyweather/phone.js). It does nothing on th
 | --- | --- |
 | `tabs` | Puts them in the bar, or hides it if there are none |
 | `tab` | Picks that one, because the page moved there by itself |
-| `look` | Wears the colours past the page's ends, light or dark, and stops scrolling while the map's up |
+| `look` | Wears the colours past the page's ends, light or dark, and stops scrolling where a screen fits whole |
 | `sheet` | Hides the bar while a card is open |
 | `feel` | Taps your finger |
 | `ready` | Lifts the cover |

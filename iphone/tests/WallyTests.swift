@@ -32,14 +32,17 @@ final class WallyTests: XCTestCase {
     @MainActor func testCards() throws {
         let app = try open()
         expect(app, "Right now"); spot(app, "Swim", in: app.webViews.buttons).tap(); XCTAssertTrue(app.webViews.buttons["Close"].waitForExistence(timeout: 5)); wait(1); keep("A card")
-        XCTAssertFalse(tab(app, "Map").isHittable, "The bar is still there, over the card"); app.webViews.buttons["Close"].tap(); wait(1); XCTAssertTrue(tab(app, "Map").isHittable, "The bar should come back")
+        XCTAssertFalse(reach(app, "Map"), "The bar is still there, over the card"); app.webViews.buttons["Close"].tap(); wait(1); XCTAssertTrue(reach(app, "Map"), "The bar should come back")
     }
 
+    /// Turn it on its side and the day's graphs fill the screen, with a button in the corner for the other day.
     @MainActor func testOnItsSide() throws {
         let app = try open()
-        expect(app, "Right now"); XCUIDevice.shared.orientation = .landscapeLeft; wait(2); keep("On its side")
-        XCTAssertFalse(tab(app, "Map").isHittable, "There's no bar on its side: the page shows whole")
-        XCUIDevice.shared.orientation = .portrait; wait(2); XCTAssertTrue(tab(app, "Map").isHittable, "The bar should come back")
+        expect(app, "Right now"); XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.webViews.buttons["Show tomorrow"].waitForExistence(timeout: 5)); wait(1); keep("On its side"); XCTAssertFalse(reach(app, "Map"), "The graphs have the whole screen, so there's no bar")
+        app.webViews.buttons["Show tomorrow"].tap(); XCTAssertTrue(app.webViews.buttons["Show today"].waitForExistence(timeout: 5)); wait(1); keep("On its side, tomorrow")
+        drag(app, from: CGVector(dx: 0.4, dy: 0.6), to: CGVector(dx: 0.7, dy: 0.6), hold: 1); expect(app, "At "); keep("On its side, along the graph")
+        XCUIDevice.shared.orientation = .portrait; wait(2); XCTAssertTrue(reach(app, "Map"), "The bar should come back"); XCTAssertTrue(tab(app, "Now").isSelected, "And it's on the screen you left"); expect(app, "Right now")
     }
 
     @MainActor func testLeavingAndComingBack() throws {
@@ -85,6 +88,8 @@ final class WallyTests: XCTestCase {
         return found
     }
     @MainActor private func tab(_ app: XCUIApplication, _ name: String) -> XCUIElement { app.tabBars.buttons[name] }
+    /// Whether that tab is there to press.
+    @MainActor private func reach(_ app: XCUIApplication, _ name: String) -> Bool { let it = tab(app, name); return it.exists && it.isHittable }
     /// The first thing on the page that says something. (Some of its spaces keep words on one line, so any space will do.)
     @MainActor private func spot(_ app: XCUIApplication, _ words: String, in list: XCUIElementQuery? = nil) -> XCUIElement {
         (list ?? app.webViews.descendants(matching: .any)).matching(NSPredicate(format: "label LIKE %@", "*\(words.replacingOccurrences(of: " ", with: "?"))*")).firstMatch
