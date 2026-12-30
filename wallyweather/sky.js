@@ -35,7 +35,7 @@ export function noise(x, y) {
 export const cloudy = (x, y) => .5 * noise(x, y) + .25 * noise(1.68 * x - 1.26 * y + 9, 1.26 * x + 1.68 * y) + .15 * noise(1.89 * x - 3.86 * y + 3, 3.86 * x + 1.89 * y + 5) + .1 * noise(7.82 * x + 3.81 * y, 7.82 * y - 3.81 * x + 1);
 // How much noise sits below each value, so 40% cover paints 40% of the band.
 const RANKED = Array.from({ length: 4000 }, (_, i) => cloudy(i * .37 + .11, (i * .713) % 40)).sort((a, b) => a - b);
-export const cutoff = cover => RANKED[Math.min(RANKED.length - 1, Math.floor((1 - cover) * RANKED.length))];
+const cutoff = cover => RANKED[Math.min(RANKED.length - 1, Math.floor((1 - cover) * RANKED.length))];
 
 // Each layer: where it sits (0 top, 1 horizon), how thick, how stretched, how solid. A bank thins out towards its
 // edges, billowing at the top and flatter underneath, so even a full one never looks cut off.
