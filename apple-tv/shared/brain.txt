@@ -89,10 +89,10 @@
     const both = models.filter((h) => h.t <= now3 && seen.has(h.t));
     if (both.length < 240) return USUAL;
     const obs = both.map((h) => seen.get(h.t).s), speed2 = fit(both.map(forSpeed), obs);
-    const way = both.filter((h) => seen.get(h.t).d != null), rad3 = Math.PI / 180;
+    const way = both.filter((h) => seen.get(h.t).d != null), rad4 = Math.PI / 180;
     const X3 = way.map(forWay), part2 = (f) => way.map((h) => {
       const o = seen.get(h.t);
-      return o.s * f(o.d * rad3);
+      return o.s * f(o.d * rad4);
     });
     const miss = both.map((h, i) => obs[i] - dot(forSpeed(h), speed2)), avg = miss.reduce((a, b) => a + b, 0) / miss.length;
     return { speed: speed2, u: fit(X3, part2(Math.sin)), v: fit(X3, part2(Math.cos)), sd: Math.sqrt(miss.reduce((a, b) => a + (b - avg) ** 2, 0) / miss.length), tuned: true };
@@ -164,9 +164,13 @@
     const d = days(t2), [ra, dec] = place(sunLon(d));
     return sinH(dec, turned(d, ra));
   };
-  function sunWay(t2) {
-    const d = days(t2), [ra, dec] = place(sunLon(d)), h = turned(d, ra), a = LAT * rad;
+  function arrow(dec, h) {
+    const a = LAT * rad;
     return [-Math.cos(dec) * Math.sin(h), Math.sin(a) * Math.cos(dec) * Math.cos(h) - Math.cos(a) * Math.sin(dec), Math.sin(a) * Math.sin(dec) + Math.cos(a) * Math.cos(dec) * Math.cos(h)];
+  }
+  function sunWay(t2) {
+    const d = days(t2), [ra, dec] = place(sunLon(d));
+    return arrow(dec, turned(d, ra));
   }
   var MOON_LON = [
     [6.2888, 0, 0, 1, 0],
@@ -186,13 +190,22 @@
   ];
   var MOON_LAT = [[5.1281, 0, 0, 0, 1], [0.2806, 0, 0, 1, 1], [0.2777, 0, 0, 1, -1], [0.1732, 2, 0, 0, -1], [0.0554, 2, 0, -1, 1], [0.0463, 2, 0, -1, -1], [0.0326, 2, 0, 0, 1], [0.0172, 0, 0, 2, 1]];
   var MOON_NEAR = [[0.0518, 0, 0, 1, 0], [95e-4, 2, 0, -1, 0], [78e-4, 2, 0, 0, 0], [28e-4, 0, 0, 2, 0]];
-  function moonAt(t2) {
-    const d = days(t2), angles = [297.8502 + 12.19074912 * d, 357.5291 + 0.98560028 * d, 134.9634 + 13.06499295 * d, 93.2721 + 13.22935024 * d];
+  function moonPlace(d) {
+    const angles = [297.8502 + 12.19074912 * d, 357.5291 + 0.98560028 * d, 134.9634 + 13.06499295 * d, 93.2721 + 13.22935024 * d];
     const add = (list, f) => list.reduce((sum2, [k, ...n]) => sum2 + k * f(n.reduce((a, c, i) => a + c * angles[i], 0) * rad), 0);
     const lon = (218.3164 + 13.17639648 * d + add(MOON_LON, Math.sin)) * rad, [ra, dec] = place(lon, add(MOON_LAT, Math.sin) * rad);
+    return { lon, ra, dec, near: 0.9508 + add(MOON_NEAR, Math.cos) };
+  }
+  function moonAt(t2) {
+    const d = days(t2), { lon, ra, dec, near } = moonPlace(d);
     const age = ((lon - sunLon(d)) / (2 * Math.PI) % 1 + 1) % 1;
-    const height = sinH(dec, turned(d, ra)), clear = height - 0.7275 * (0.9508 + add(MOON_NEAR, Math.cos)) + 0.567;
+    const height = sinH(dec, turned(d, ra)), clear = height - 0.7275 * near + 0.567;
     return { height, clear, age };
+  }
+  function moonLook(t2) {
+    const d = days(t2), { ra, dec, near } = moonPlace(d), way = arrow(dec, turned(d, ra)), [e, s2, up] = way, sun2 = sunWay(t2), far = 6378.14 / Math.sin(near * rad), dot3 = (a) => dot(a, way);
+    const lean = (a) => Math.atan2(e * a[1] - s2 * a[0], a[2] - up * dot3(a)) / rad;
+    return { way, far, wide: 2 * Math.asin(1737.4 / far) / rad, full: (1 - dot3(sun2)) / 2, tilt: lean(sun2), turn: lean(arrow(Math.PI / 2 - TILT, turned(d, -Math.PI / 2))) };
   }
   function moon(start) {
     const out = {};
@@ -212,6 +225,37 @@
     };
     return { first: at(6, -1), rise: at(0.833, -1), set: at(0.833, 1), last: at(6, 1), golden: [[at(4, -1), at(-6, -1)], [at(-6, 1), at(4, 1)]] };
   }
+
+  // wallyweather/format.js
+  var HOUR2 = 3600;
+  var DAY2 = 86400;
+  var fmt = (opts) => {
+    const f = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Brisbane", ...opts });
+    return (t2) => f.format(t2 * 1e3).replace(/\s/g, " ");
+  };
+  var clock = fmt({ hour: "numeric", minute: "2-digit" });
+  var bare = fmt({ hour: "numeric" });
+  var at12 = (t2) => {
+    const s2 = Math.round(t2 / 60) * 60;
+    return (s2 % HOUR2 ? clock(s2) : bare(s2)).replace(" ", " ");
+  };
+  var weekday = fmt({ weekday: "long" });
+  var shortDay = fmt({ weekday: "short" });
+  var fullDate = fmt({ weekday: "long", day: "numeric", month: "long" });
+  var midnight = (t2) => t2 - (t2 + 10 * HOUR2) % DAY2;
+  var span = (a, b) => {
+    const [x, y] = [at12(a), at12(b)];
+    return x.slice(-2) === y.slice(-2) ? `${x.slice(0, -3)} to ${y}` : `${x} to ${y}`;
+  };
+  var NAMES = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+  var compass = (d) => d == null ? "" : NAMES[Math.round(d / 22.5) % 16];
+  var num = (v, dp = 0) => v == null || Number.isNaN(v) ? "–" : v.toFixed(dp).replace(/^-(0(\.0+)?)$/, "$1");
+  var units = { knots: true };
+  var toUnit = (kn) => units.knots ? kn : kn * 1.852;
+  var speed = (kn) => kn == null ? "–" : String(Math.round(toUnit(kn)));
+  var unit = () => units.knots ? "kn" : "km/h";
+  var BEAUFORT = [[1, "Calm"], [4, "Light air"], [7, "Light breeze"], [11, "Gentle breeze"], [17, "Moderate breeze"], [22, "Fresh breeze"], [28, "Strong breeze"], [34, "Near gale"], [Infinity, "Gale"]];
+  var breeze = (kn) => BEAUFORT.find((b) => kn < b[0])[1];
 
   // wallyweather/data.js
   var PLACE = "latitude=-26.83&longitude=153.12";
@@ -265,10 +309,10 @@
   ];
   async function loadWind() {
     const j = await getJSON(`${FORECAST}?${WATER}&timeformat=unixtime&wind_speed_unit=kn&past_days=31&forecast_days=3&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=${WIND_MODELS}`);
-    const h = j.hourly, rad3 = Math.PI / 180;
+    const h = j.hourly, rad4 = Math.PI / 180;
     const part2 = (m2, i) => {
       const s2 = h[`wind_speed_10m_${m2}`]?.[i], d = h[`wind_direction_10m_${m2}`]?.[i];
-      return s2 == null || d == null ? null : [s2, s2 * Math.sin(d * rad3), s2 * Math.cos(d * rad3)];
+      return s2 == null || d == null ? null : [s2, s2 * Math.sin(d * rad4), s2 * Math.cos(d * rad4)];
     };
     return enough(h.time.map((t2, i) => {
       const all = WIND_MODELS.map((m2) => part2(m2, i)).filter(Boolean), lead = part2("ecmwf_ifs", i) ?? all[0];
@@ -285,6 +329,22 @@
       const mm = RAIN_MODELS.map((m2) => j.hourly[`precipitation_${m2}`]?.[i]).filter((v) => v != null);
       return mm.length < 3 ? null : { t: t2, share: round(mean(mm.map((v) => +(v > 0.1)))), mm: round(mean(mm)) };
     }).filter(Boolean), "rain forecast");
+  }
+  var EARTH = 6371;
+  var rad2 = Math.PI / 180;
+  function away(km, [east, south2]) {
+    const a = -26.83 * rad2, x = km / EARTH, lat = Math.asin(Math.sin(a) * Math.cos(x) - Math.cos(a) * Math.sin(x) * south2 / Math.hypot(east, south2));
+    return [lat / rad2, 153.12 + Math.atan2(east / Math.hypot(east, south2) * Math.sin(x) * Math.cos(a), Math.cos(x) - Math.sin(a) * Math.sin(lat)) / rad2].map((v) => v.toFixed(2));
+  }
+  async function loadFar() {
+    const t0 = midnight(Date.now() / 1e3), today = sun(t0), full = [0, 1, 2].map((i) => t0 + i * 86400).find((d) => {
+      const { rise } = moon(d);
+      return Math.abs(rise - sun(d).set) < 6e3 && moonLook(rise).full > 0.95;
+    });
+    const places = [...[today.rise, today.set].flatMap((t2) => [200, 300].map((km) => away(km, sunWay(t2)))), ...full ? [away(60, moonLook(moon(full).rise).way)] : []];
+    const j = await getJSON(`${FORECAST}?latitude=${places.map((p) => p[0])}&longitude=${places.map((p) => p[1])}&cell_selection=nearest&timeformat=unixtime&timezone=Australia%2FBrisbane&forecast_days=3&hourly=cloud_cover_low,cloud_cover_mid`);
+    const at = (p, i) => [j[p].hourly.cloud_cover_low[i], j[p].hourly.cloud_cover_mid[i]];
+    return enough(j[0].hourly.time.map((t2, i) => ({ t: t2, up: [at(0, i), at(1, i)], down: [at(2, i), at(3, i)], ...full && { sea: at(4, i)[0] } })).filter((r) => ![...r.up, ...r.down].flat().includes(null)), "cloud further out");
   }
   async function loadSea() {
     const j = await getJSON(`${MARINE}?${BUOY}&timeformat=unixtime&past_days=8&forecast_days=3&models=ecmwf_wam,meteofrance_wave&hourly=wave_height,wave_direction,wave_period,wave_peak_period,wind_wave_height,swell_wave_height,secondary_swell_wave_height`);
@@ -347,37 +407,6 @@
       pred: reading(r.Prediction)
     }));
   }
-
-  // wallyweather/format.js
-  var HOUR2 = 3600;
-  var DAY2 = 86400;
-  var fmt = (opts) => {
-    const f = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Brisbane", ...opts });
-    return (t2) => f.format(t2 * 1e3).replace(/\s/g, " ");
-  };
-  var clock = fmt({ hour: "numeric", minute: "2-digit" });
-  var bare = fmt({ hour: "numeric" });
-  var at12 = (t2) => {
-    const s2 = Math.round(t2 / 60) * 60;
-    return (s2 % HOUR2 ? clock(s2) : bare(s2)).replace(" ", " ");
-  };
-  var weekday = fmt({ weekday: "long" });
-  var shortDay = fmt({ weekday: "short" });
-  var fullDate = fmt({ weekday: "long", day: "numeric", month: "long" });
-  var midnight = (t2) => t2 - (t2 + 10 * HOUR2) % DAY2;
-  var span = (a, b) => {
-    const [x, y] = [at12(a), at12(b)];
-    return x.slice(-2) === y.slice(-2) ? `${x.slice(0, -3)} to ${y}` : `${x} to ${y}`;
-  };
-  var NAMES = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
-  var compass = (d) => d == null ? "" : NAMES[Math.round(d / 22.5) % 16];
-  var num = (v, dp = 0) => v == null || Number.isNaN(v) ? "–" : v.toFixed(dp).replace(/^-(0(\.0+)?)$/, "$1");
-  var units = { knots: true };
-  var toUnit = (kn) => units.knots ? kn : kn * 1.852;
-  var speed = (kn) => kn == null ? "–" : String(Math.round(toUnit(kn)));
-  var unit = () => units.knots ? "kn" : "km/h";
-  var BEAUFORT = [[1, "Calm"], [4, "Light air"], [7, "Light breeze"], [11, "Gentle breeze"], [17, "Moderate breeze"], [22, "Fresh breeze"], [28, "Strong breeze"], [34, "Near gale"], [Infinity, "Gale"]];
-  var breeze = (kn) => BEAUFORT.find((b) => kn < b[0])[1];
 
   // wallyweather/cape.js
   var BITS = Object.fromEntries("1001:7 1002:10 1015:160 2001:2 4001:12 4002:4 4003:6 4004:5 4005:6 5001:25 6001:26 7030:17 7031:17 10004:14 10051:14 10061:10 10063:4 10062:11 7004:14 10009:17 7032:16 12101:16 12103:16 13003:7 20001:13 13023:14 20010:7 8002:6 20011:4 20013:11 20012:6 20014:11 20017:4 20054:9 5021:16 7021:15 20062:5 13013:16 12113:16 20003:9 4024:12 20004:5 20005:5 14031:11 13011:14 12111:16 12112:16 2002:4 8021:5 4025:12 11001:9 11002:12 11043:9 11041:12 2004:4 13033:10 14002:17 14004:17 14016:15 14028:20 14029:20 14030:20 12049:6".split(" ").map((p) => p.split(":").map(Number)));
@@ -1245,6 +1274,8 @@
     wind: ["Wind forecast", loadWind, 30],
     weather: ["Weather forecast", loadWeather, 30],
     rain: ["Rain forecast", loadRain, 30],
+    far: ["Cloud further out", loadFar, 60],
+    // for sunrises, sunsets and big moonrises
     sea: ["Wave forecast", loadSea, 60],
     month: ["Airport history", loadMonth, 24 * 60],
     tide: ["Tide tables", loadTide, 12 * 60],
@@ -1252,7 +1283,7 @@
   };
   var COPY = 1;
   var FRESH = /tide|radar/;
-  var EXTRA = /month|cape|radar/;
+  var EXTRA = /month|cape|far|radar/;
   var LASTS = { month: 7 * DAY2 };
   function recall() {
     for (const k of Object.keys(SOURCES)) if (!FRESH.test(k)) try {
@@ -1291,9 +1322,9 @@
   }
   var retry = (changed) => refresh(changed, (s2, k) => s2.error || isDue(s2, k));
   var essentials = () => refresh(() => {
-  }, (s2, k) => !/cape|radar/.test(k) && isDue(s2, k));
+  }, (s2, k) => !/cape|far|radar/.test(k) && isDue(s2, k));
   function trouble() {
-    const quiet2 = (s2) => /cape|radar/.test(s2.k) || (s2.k === "month" ? s2.at || s2.fails === 1 : s2.at && s2.fails === 1);
+    const quiet2 = (s2) => /cape|far|radar/.test(s2.k) || (s2.k === "month" ? s2.at || s2.fails === 1 : s2.at && s2.fails === 1);
     const bad = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k] })).filter((s2) => s2.error && (s2.why === "no internet" || !quiet2(s2)));
     if (!bad.length) return "";
     const old = bad.filter((s2) => !EXTRA.test(s2.k)).map((s2) => s2.at).filter(Boolean), since2 = old.length ? `, showing ${clock(Math.min(...old))}` : "";
@@ -1303,26 +1334,26 @@
 
   // wallyweather/beaches.js
   var BEACHES = [
-    { name: "Wurtulla Beach", x: 745, y: -5750, faces: 88, dogs: true },
+    { name: "Wurtulla Beach", x: 745, y: -5750, faces: 88, dogs: true, sees: [[56, 125, "sea"]] },
     // off the lead all day from Moondara Drive to Currimundi Creek
-    { name: "Currimundi Lake", x: 470, y: -5030, lake: true },
+    { name: "Currimundi Lake", x: 470, y: -5030, lake: true, sees: [[259, 289, "hills"]] },
     // the lagoon inside its mouth, where the sea runs in
-    { name: "Currimundi Beach", x: 725, y: -4400, faces: 86 },
-    { name: "Ballinger Beach", x: 845, y: -3540, faces: 75, dogs: true },
+    { name: "Currimundi Beach", x: 725, y: -4400, faces: 86, sees: [[56, 125, "sea"]] },
+    { name: "Ballinger Beach", x: 845, y: -3540, faces: 75, dogs: true, sees: [[56, 125, "sea"]] },
     // dogs can go off the lead north of Ann Street
-    { name: "Dicky Beach", x: 905, y: -3190, faces: 75 },
-    { name: "Moffat Beach", x: 1150, y: -2460, faces: 60 },
-    { name: "Shelly Beach", x: 1890, y: -1463, faces: 77 },
-    { name: "Kings Beach", x: 1119, y: -635, faces: 149 },
-    { name: "Bulcock Beach", x: 175, y: -320, faces: 245 },
+    { name: "Dicky Beach", x: 905, y: -3190, faces: 75, sees: [[56, 125, "sea"]] },
+    { name: "Moffat Beach", x: 1150, y: -2460, faces: 60, sees: [[56, 115, "sea"]] },
+    { name: "Shelly Beach", x: 1890, y: -1463, faces: 77, sees: [[56, 125, "sea"]] },
+    { name: "Kings Beach", x: 1119, y: -635, faces: 149, sees: [[82, 125, "sea"]] },
+    { name: "Bulcock Beach", x: 175, y: -320, faces: 245, sees: [[237, 303, "hills"]] },
     // in the Passage, with no waves. The sand now reaches across it to Bribie Island, so it looks west
-    { name: "Happy Valley", x: 560, y: -150, faces: 116 },
-    { name: "Golden Beach", x: -787, y: 542, faces: 100 },
-    { name: "Bribie Island North", brief: "Bribie North", x: 240, y: 1015, faces: 117 },
+    { name: "Happy Valley", x: 560, y: -150, faces: 116, sees: [[70, 125, "sea"], [237, 289, "hills"]] },
+    { name: "Golden Beach", x: -787, y: 542, faces: 100, sees: [[64, 125, "strip"]] },
+    { name: "Bribie Island North", brief: "Bribie North", x: 240, y: 1015, faces: 117, sees: [[56, 125, "sea"], [237, 303, "hills"]] },
     { name: "Sandbank", x: -577, y: 1275, faces: 100, bank: true },
     // in the Passage. This is the middle of it at high tide, 300 m from Golden Beach, which says when the wind is against you on the way home
-    { name: "Bribie Island South", brief: "Bribie South", x: -200, y: 1780, faces: 96 },
-    { name: "Diamond Head", x: -1215, y: 3e3, faces: 109 }
+    { name: "Bribie Island South", brief: "Bribie South", x: -200, y: 1780, faces: 96, sees: [[56, 125, "sea"], [237, 303, "hills"]] },
+    { name: "Diamond Head", x: -1215, y: 3e3, faces: 109, sees: [[56, 125, "strip"]] }
     // the foreshore south of the canal, as far as the June Street boat ramp
   ];
   var BANK = BEACHES.find((b) => b.bank).name;
@@ -1361,7 +1392,7 @@
 
   // wallyweather/local.js
   var HOUR4 = 3600;
-  var rad2 = Math.PI / 180;
+  var rad3 = Math.PI / 180;
   var nearest2 = (list, t2, within2 = HOUR4) => {
     let best = null;
     for (const r of list ?? []) if (!best || Math.abs(r.t - t2) < Math.abs(best.t - t2)) best = r;
@@ -1439,7 +1470,15 @@
       r.pool = pool(t2);
       return r;
     };
-    return { hours, at, tuned: !!tune?.tuned };
+    const out = by(data2.far), far = (t2) => {
+      const h = Math.floor(t2 / HOUR4) * HOUR4, a = out.get(h), b = out.get(h + HOUR4), at2 = (p, q) => p == null || q == null ? null : mix(p, q, (t2 - h) / HOUR4) / 100;
+      const clear = (k) => {
+        const l = (a?.[k] ?? []).map(([low, mid], i) => (1 - at2(low, b?.[k][i][0])) * (1 - at2(mid, b?.[k][i][1])));
+        return l.length && b ? l.reduce((x, y) => x + y, 0) / l.length : null;
+      };
+      return { up: clear("up"), down: clear("down"), sea: at2(a?.sea, b?.sea) };
+    };
+    return { hours, at, far, tuned: !!tune?.tuned };
   }
   function peak(day, hours, seen) {
     const within2 = (l) => (l ?? []).filter((p) => p.speed != null && p.t >= day.start + 5 * HOUR4 && p.t <= day.start + 20 * HOUR4);
@@ -1449,10 +1488,10 @@
   var meanDir2 = (list, key = "dir") => {
     let u = 0, v = 0;
     for (const r of list) if (r[key] != null) {
-      u += Math.sin(r[key] * rad2);
-      v += Math.cos(r[key] * rad2);
+      u += Math.sin(r[key] * rad3);
+      v += Math.cos(r[key] * rad3);
     }
-    return u || v ? (Math.atan2(u, v) / rad2 + 360) % 360 : null;
+    return u || v ? (Math.atan2(u, v) / rad3 + 360) % 360 : null;
   };
   function reading2({ f, airport: airport3, buoy, now: now3 }, t2) {
     const live = t2 == null, h = f.at(t2 ?? now3), last3 = (list, hours) => {
@@ -1833,7 +1872,7 @@
     const at = (min6) => {
       const s2 = t2 + min6 * 60;
       return s2 < now3 + 300 ? null : at12(Math.round(s2 / 300) * 300);
-    }, away = (o) => `${Math.round(o.km / 5) * 5 || 5} km ${compass(o.way)}`;
+    }, away2 = (o) => `${Math.round(o.km / 5) * 5 || 5} km ${compass(o.way)}`;
     if (e.here) {
       if (e.to == null) return { short: "Raining", long: e.go ? "Raining here now, and for a while yet." : "Raining here now." };
       return at(e.to) ? { short: `Rain until about ${at(e.to)}`, long: `Raining here now, until about ${at(e.to)}.` } : { short: "Rain nearly over", long: "Raining here now, but nearly over." };
@@ -1843,7 +1882,7 @@
       return { short: `${rain2} ${when}`, long: `${rain2} here ${when}${until ? `, until about ${until}` : ""}.` };
     }
     const { x = 0, y = 0 } = e.go ?? {}, fast = Math.hypot(x, y) > 1.5;
-    return { short: "", long: !e.near ? "No rain within 100 km." : e.later ? `Rain ${away(e.later)}, coming this way.` : `Nearest rain ${away(e.near)}${!e.go ? "" : fast ? `, heading ${compass(bearing(x, y))}` : ", hardly moving"}.` };
+    return { short: "", long: !e.near ? "No rain within 100 km." : e.later ? `Rain ${away2(e.later)}, coming this way.` : `Nearest rain ${away2(e.near)}${!e.go ? "" : fast ? `, heading ${compass(bearing(x, y))}` : ", hardly moving"}.` };
   }
 
   // wallyweather/outlook.js
@@ -2011,7 +2050,7 @@
     moonrise: (age) => `<path d="M0 0h48v48H0z" fill="#31488f"/><g fill="#fff"><circle cx="11" cy="17" r="1.3"/><circle cx="37" cy="13" r="1.6"/><circle cx="40" cy="26" r="1.1"/></g><g class="i-sunup"><g transform="translate(24 22) rotate(-18)"><circle r="9.5" fill="#16234a"/>${moonFace(9.5, age)}</g></g>`,
     moonset: (age) => `<path d="M0 0h48v48H0z" fill="#0d1531"/><path d="M0 24h48v24H0z" fill="#232a5c"/><g class="i-sundown"><g transform="translate(24 34) rotate(-18)"><circle r="9.5" fill="#3a4478"/>${moonFace(9.5, age)}</g></g>`
   };
-  var horizonIcon = (name, age) => `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="hz-clip"><circle cx="24" cy="24" r="21"/></clipPath></defs><g clip-path="url(#hz-clip)">${HORIZON[name](age)}<path d="M0 35h48v13H0z" fill="#1678b3"/></g></svg>`;
+  var horizonIcon = (name, age, own = "") => `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="hz-clip${own}"><circle cx="24" cy="24" r="21"/></clipPath></defs><g clip-path="url(#hz-clip${own})">${HORIZON[name](age)}<path d="M0 35h48v13H0z" fill="#1678b3"/></g></svg>`;
 
   // wallyweather/sky.js
   var HOUR6 = 3600;
@@ -2427,8 +2466,8 @@
           ...nx2 > l - w - 20 && nx2 < r + w + 20 ? [[nx2 + 20, 0, 4], [nx2 - 20, 1, 4.5]] : []
         ];
         return heights.flatMap((q, i) => sides.map(([px, a, cost]) => {
-          const at2 = spot(px, q, w, 33, a), away = Math.max(0, at2.box[0] - r, l - at2.box[2]);
-          return { ...at2, cost: cost + i * 1.5 + away / 160, box: [at2.box[0] - 6, q - 27, at2.box[2] + 6, q + 41] };
+          const at2 = spot(px, q, w, 33, a), away2 = Math.max(0, at2.box[0] - r, l - at2.box[2]);
+          return { ...at2, cost: cost + i * 1.5 + away2 / 160, box: [at2.box[0] - 6, q - 27, at2.box[2] + 6, q + 41] };
         }));
       };
       plan2 = { one, two: when + more, brief: more && when, spots: spots4 };
