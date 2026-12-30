@@ -64,7 +64,7 @@ export function arrange(list, { taken, first, last, low, disc: { reach, step, ga
     best.chosen.forEach((k, n) => { mix[g[n]] = options[g[n]][k]; });
   }
   // Then it eases them apart: any name with a roomier spot takes it.
-  const close = (o, p) => { const [a, b, c, d] = o.boxes[0]; return .4 * hit([a, b - .5, c, d + .5], p.boxes[0]); };
+  const close = (o, p) => { const [a, b, c, d] = o.boxes[0], [e, f, g, h] = p.boxes[0], q = o.boxes[1]; return .4 * hit([a, b - .5, c, d + .5], p.boxes[0]) + 4 * (hit([a - .4, b, c + .4, d], p.boxes[1]) + hit([e - .4, f, g + .4, h], q)); };
   for (let n = 0; n < 4; n++) options.forEach((l, i) => {
     const price = o => o.cost + near[i].reduce((s, j) => s + touch(o, mix[j]) + close(o, mix[j]), 0);
     mix[i] = l.map(o => [price(o), o]).reduce((a, b) => b[0] < a[0] - 1e-6 ? b : a, [price(mix[i]), mix[i]])[1];

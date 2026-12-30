@@ -11,9 +11,9 @@ EAST and NORTH to SOUTH in metres from (-26.81, 153.13), the same grid as coast.
 It saves the photo twice: most browsers take the AVIF, and the page falls back to the WebP. (The AVIF there
 now was made from the WebP, with the same settings, using Pillow 13.)
 
-The TV app has its own copy, with a little more to the west and less to the south. Give the four edges
-to get a JPEG of just the photo:
-    python make_photo.py 56/J/NR/2026/9/S2B_56JNR_20260920_0_L2A ../../apple-tv/app/Map/photo -3400 4100 -8400 2700
+The TV app has its own copy, with a little more to the west and east and less to the south. Give the four
+edges to get a JPEG of just the photo:
+    python make_photo.py 56/J/NR/2026/9/S2B_56JNR_20260920_0_L2A ../../apple-tv/app/Map/photo -3600 5000 -8700 5300
 """
 import concurrent.futures as cf, os, sys
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")

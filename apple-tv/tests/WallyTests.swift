@@ -17,11 +17,33 @@ final class WallyTests: XCTestCase {
 
     @MainActor func testTimeAlongTheGraph() throws {
         let app = try open()
-        expect(app, "sail"); remote.press(.down); expect(app, "wind", "12 knots, Gusts 16")
+        expect(app, "sail"); remote.press(.down); expect(app, "wind", "12 knots, Gusts 16"); expect(app, "wind", "Cape Moreton 15 kn NE")
         remote.press(.right); remote.press(.right); expect(app, "wind", "12 pm"); keep("Noon") // half an hour each
         remote.press(.right, forDuration: 1.5); wait(1); let later = says(app, "wind")
         XCTAssertFalse(later.contains("12 pm") || later.contains("12:30 pm"), "Holding the button goes on and on, but it got no further than “\(later)”"); keep("Later")
         remote.press(.select); expect(app, "wind", "11:0") // a press comes back to now, a few minutes past 11 at most
+    }
+
+    /// What you switch off goes from the screen, and a press brings it all back.
+    @MainActor func testSwitches() throws {
+        let app = try open()
+        expect(app, "sail"); find(app, "today", .up); find(app, "likes", .right); wait(1); keep("Switches")
+        find(app, "like Wurtulla Beach", .down); find(app, "like surf", .left); find(app, "like sail", .down) // the beaches are straight below, with the activities on their left
+        expect(app, "like sail", "Sail, on"); remote.press(.select); expect(app, "like sail", "Sail, off"); keep("Sailing off")
+        remote.press(.menu); expect(app, "swim", "Swim, Good, Currimundi Lake"); wait(1); keep("Without sailing") // the best of what's left
+        XCTAssertFalse(app.descendants(matching: .any)["sail"].exists, "Sailing is off, but the remote can still go to it")
+        find(app, "today", .up); find(app, "likes", .right); find(app, "like all", .down); remote.press(.select); expect(app, "like walk", "Dog walk, on") // that button goes once there's nothing left to switch on
+        remote.press(.menu); expect(app, "sail", "Sail, Great, Golden Beach")
+    }
+
+    /// Two hours of rain, a picture at a time.
+    @MainActor func testRainRadar() throws {
+        let app = try open()
+        expect(app, "sail"); find(app, "today", .up); find(app, "radar", .right); expect(app, "radar", "Rain about 11:40 am"); wait(3); keep("Radar")
+        remote.press(.down); expect(app, "reel", "11 am. Rain here about 11:40 am")
+        remote.press(.left); remote.press(.left); expect(app, "reel", "10:40 am"); keep("Radar, earlier")
+        remote.press(.select); expect(app, "reel", "Playing"); wait(3); keep("Radar, playing")
+        remote.press(.menu); expect(app, "sail", "Sail, Great, Golden Beach")
     }
 
     @MainActor func testLeavingAndComingBack() throws {
@@ -82,6 +104,12 @@ final class WallyTests: XCTestCase {
             if Date() < end { wait(0.2); continue }
             keep("Wrong on line \(line)"); return XCTFail("The remote should be on \(id)\(words.isEmpty ? "" : ", saying “\(words)”"). \(!spot.exists ? "It isn't there." : "It says “\(spoken(spot))”\(spot.hasFocus ? "" : ", and the remote is somewhere else").")", file: file, line: line)
         }
+    }
+    /// Presses one way until the remote gets to part of the screen.
+    @MainActor private func find(_ app: XCUIApplication, _ id: String, _ way: XCUIRemote.Button, file: StaticString = #filePath, line: UInt = #line) {
+        let spot = app.descendants(matching: .any)[id]
+        for _ in 0..<12 where !(spot.exists && spot.hasFocus) { remote.press(way); wait(0.5) }
+        expect(app, id, file: file, line: line)
     }
     private func wait(_ seconds: TimeInterval) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
     @MainActor private func keep(_ name: String) { let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); shot.name = name; shot.lifetime = .keepAlways; add(shot) }

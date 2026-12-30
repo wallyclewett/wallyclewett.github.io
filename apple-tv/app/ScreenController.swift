@@ -4,11 +4,12 @@ import UIKit
 /// The whole screen: the map, the stage over it, and an unseen view over each part the remote can go to.
 final class ScreenController: UIViewController {
     private let stage = Stage(scale: UIScreen.main.scale, still: ScreenController.still), map = MapView(frame: CGRect(x: 0, y: 0, width: 726, height: 1080)), back = CAGradientLayer()
-    private lazy var brain = Brain { [weak self] in self?.take($0) }
-    private var spots: [String: Spot] = [:], home = true, day = "today", asleep = false
+    private lazy var brain = Brain(painted: { [weak self] in self?.stage.keep($0, $1) }, shown: { [weak self] in self?.take($0) })
+    private var spots: [String: Spot] = [:], listed = Set<String>(), home = true, day = "today", asleep = false
     private var place: String? // where the remote belongs. When the app comes back, the Apple TV puts it where it last was, which may be somewhere else
     private var held = Set<UIPress>(), repeating: Timer?, dozing: Timer?, swiped: CGFloat = 0, swiping = false
     private let above = UIFocusGuide(), waiting = Spot("") // `waiting` has the remote until there's somewhere to go
+    private var said = "" // the last thing VoiceOver was given to say
 
     /// `day` is the one to open on, if a picture on the home screen has asked for it.
     init(_ day: String?) { place = day; super.init(nibName: nil, bundle: nil) }
@@ -21,7 +22,7 @@ final class ScreenController: UIViewController {
         view.layer.addSublayer(back); view.addSubview(map); view.layer.addSublayer(stage.layer)
         waiting.frame = CGRect(x: 900, y: 1, width: 1, height: 1); view.addSubview(waiting)
 
-        // Up from any card goes to the day that's showing, not to whichever is nearer, because going to a day shows it.
+        // Up from any card goes to the tab that's showing, not to whichever is nearer, because going to a tab shows it.
         view.addLayoutGuide(above)
         NSLayoutConstraint.activate([above.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 736), above.trailingAnchor.constraint(equalTo: view.trailingAnchor), above.topAnchor.constraint(equalTo: view.topAnchor, constant: 134), above.heightAnchor.constraint(equalToConstant: 58)])
 
@@ -29,9 +30,10 @@ final class ScreenController: UIViewController {
         finger.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirect.rawValue)]; finger.cancelsTouchesInView = false
         view.addGestureRecognizer(finger)
         NotificationCenter.default.addObserver(self, selector: #selector(calm), name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
-        calm(); brain.start(place); stir()
+        settle(); brain.start(place, still: Self.still); stir()
     }
-    @objc private func calm() { stage.move(still: Self.still); map.move(still: Self.still) }
+    @objc private func calm() { settle(); brain.calm(Self.still) }
+    private func settle() { stage.move(still: Self.still); map.move(still: Self.still) }
     /// Whether things keep still, for people who prefer no movement, and for tests, which wait until nothing moves.
     private static var still: Bool {
         #if DEBUG
@@ -52,7 +54,9 @@ final class ScreenController: UIViewController {
             for (id, spot) in spots { spot.accessibilityTraits = id == day ? [.button, .selected] : .button }
         }
         if let go = news.go { send(to: go) }
-        if focused == "wind", UIAccessibility.isVoiceOverRunning, news.parts?.contains(where: { $0.id == "cursor" }) ?? false { UIAccessibility.post(notification: .announcement, argument: words(on: "wind")) }
+        if let focused, let part = focused == "wind" ? "cursor" : focused == "reel" || focused.hasPrefix("like") ? "panel" : nil, UIAccessibility.isVoiceOverRunning, news.parts?.contains(where: { $0.id == part }) ?? false, words(on: focused) != said {
+            said = words(on: focused); UIAccessibility.post(notification: .announcement, argument: said) // it has only changed under the remote, so VoiceOver wouldn't notice
+        }
     }
     private func send(to id: String) {
         place = id; guard id != focused else { return }
@@ -64,7 +68,10 @@ final class ScreenController: UIViewController {
             let spot = spots[id] ?? { let s = Spot(id) { [weak self] in self?.words(on: id) }; view.addSubview(s); spots[id] = s; return s }()
             spot.frame = CGRect(x: r[0], y: r[1], width: r[2], height: r[3])
         }
+        listed = Set(places.keys); clear()
     }
+    /// Takes away anywhere the remote can no longer go. One that it's on stays until it has left, which the brain will see to.
+    private func clear() { for (id, spot) in spots where !listed.contains(id) && !spot.isFocused { spot.removeFromSuperview(); spots[id] = nil } }
     /// What VoiceOver says for each part of the screen, which is what's written there.
     private func words(on id: String) -> String { (id == "wind" ? ["Wind and tide"] + stage.words(in: "cursor") : stage.words(on: id)).joined(separator: ", ") }
 
@@ -76,8 +83,8 @@ final class ScreenController: UIViewController {
         super.didUpdateFocus(in: context, with: coordinator)
         guard let spot = context.nextFocusedItem as? Spot, spot !== waiting else { return }
         if spot.id != place, !(context.previouslyFocusedItem is Spot) { return setNeedsFocusUpdate() } // nobody moved it from nowhere: that was the Apple TV, so send it where it belongs
-        waiting.removeFromSuperview(); above.isEnabled = spot.frame.minY > 134 // from the days themselves, down goes to the cards
-        stage.light(spot.id); brain.focus(spot.id, moved: spot.id != place); place = spot.id; stir()
+        waiting.removeFromSuperview(); above.isEnabled = spot.frame.minY > 134 // from the tabs themselves, down goes to the cards
+        stage.light(spot.id); brain.focus(spot.id, moved: spot.id != place); place = spot.id; said = words(on: spot.id); clear(); stir()
     }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
@@ -93,8 +100,8 @@ final class ScreenController: UIViewController {
         switch kind {
         case .select: guard let focused else { return false }; brain.press(focused)
         case .menu: guard !home else { return false }; home = true; brain.home()
-        case .leftArrow where focused == "wind": walk(-1)
-        case .rightArrow where focused == "wind": walk(1)
+        case .leftArrow where along: walk(-1)
+        case .rightArrow where along: walk(1)
         default: return false
         }
         return true
@@ -105,19 +112,21 @@ final class ScreenController: UIViewController {
         let rest = presses.subtracting(held); held.subtract(presses)
         return rest
     }
-    /// Half an hour along the graph, then on and on while the button is held.
+    /// Whether left and right go through time, as they do along the graph and the radar.
+    private var along: Bool { focused == "wind" || focused == "reel" }
+    /// Half an hour along the graph, or to the radar's next picture, then on and on while the button is held.
     private func walk(_ way: Int) {
         brain.step(way); repeating?.invalidate()
         let more = Timer(fire: Date().addingTimeInterval(0.4), interval: 0.09, repeats: true) { [weak self] _ in MainActor.assumeIsolated { if let self { self.brain.step(way) } } }
         RunLoop.main.add(more, forMode: .common); repeating = more
     }
-    /// A finger along the remote moves the time as well, half an hour for each little way.
+    /// A finger along the remote moves the time as well, a step for each little way.
     @objc private func swipe(_ pan: UIPanGestureRecognizer) {
         let across = pan.translation(in: view).x, down = pan.translation(in: view).y
         switch pan.state {
         case .began: swiped = 0; stir()
         case .changed:
-            guard focused == "wind", swiping || abs(across) > 60 && abs(across) > 2 * abs(down) else { return }
+            guard along, swiping || abs(across) > 60 && abs(across) > 2 * abs(down) else { return }
             swiping = true
             let steps = Int((across - swiped) / 80); if steps != 0 { swiped += CGFloat(steps) * 80; brain.step(steps) }
         default: swiping = false

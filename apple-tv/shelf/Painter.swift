@@ -52,6 +52,7 @@ final class Painter {
             if let f = n.f { c.setFillColor(f.cg); c.addPath(path); c.fillPath() }
             if let line = n.c { c.setStrokeColor(line.cg); c.setLineWidth(n.w ?? 1); if let dash = n.dash { c.setLineDash(phase: 0, lengths: dash) }; c.addPath(path); c.strokePath() }
         case .words: Words.draw(n, Words.outline(n), in: c, scale: scale)
+        case .picture: break // only the radar has them
         case .activity:
             guard let name = n.n, let still = stills[name] ?? Paper.grey("Stills/\(name)").flatMap(Paper.mask) else { return }
             stills[name] = still

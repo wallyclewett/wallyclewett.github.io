@@ -1,13 +1,16 @@
 // Keeps every feed fresh, on the page's timetable, and holds on to the last good copy of each.
 import { loadWeather, loadWind, loadRain, loadAirport, loadMonth, loadSea, loadBuoy, loadGauge } from '../../wallyweather/data.js';
+import { loadCape } from '../../wallyweather/cape.js';
 import { loadTide } from '../../wallyweather/tide.js';
 import { DAY, clock } from '../../wallyweather/format.js';
 import { net } from './host.js';
+import { loadRadar } from './radar.js';
 
 export const data = {}, status = {};
 const now = () => Date.now() / 1000, pause = ms => new Promise(done => setTimeout(done, ms));
 const SOURCES = { // name, how to load it, and minutes between checks
   airport: ['Airport weather', loadAirport, 10],
+  cape: ['Cape Moreton wind', loadCape, 4], // hourly, a few minutes past
   buoy: ['Wave buoy', loadBuoy, 10],
   gauge: ['Tide gauge', loadGauge, 10],
   wind: ['Wind forecast', loadWind, 30],
@@ -16,13 +19,15 @@ const SOURCES = { // name, how to load it, and minutes between checks
   sea: ['Wave forecast', loadSea, 60],
   month: ['Airport history', loadMonth, 24 * 60],
   tide: ['Tide tables', loadTide, 12 * 60],
+  radar: ['Rain radar', loadRadar, 5],
 };
-const COPY = 1; // goes up when a feed is kept differently
+const COPY = 1, FRESH = /tide|radar/; // `COPY` goes up when a feed is kept differently. The tide tables come with the app, and an old radar picture is no use
+const EXTRA = /month|cape|radar/;     // the screen is whole without these
 const LASTS = { month: 7 * DAY }; // how long a copy is worth showing: a day, though the airport's month hardly ages
 
 // The Apple TV may clear these copies when it's short of space, so nothing depends on them.
 export function recall() {
-  for (const k of Object.keys(SOURCES)) if (k !== 'tide') try {
+  for (const k of Object.keys(SOURCES)) if (!FRESH.test(k)) try {
     const { v, at, value } = JSON.parse(tv.kept(k) ?? 'null') ?? {};
     if (v === COPY && now() - at < (LASTS[k] ?? DAY) && at <= now()) { data[k] = value; status[k] = { at }; }
   } catch { /* unreadable copy */ }
@@ -35,27 +40,28 @@ export async function refresh(changed, which = isDue) {
   await Promise.all(Object.entries(SOURCES).filter(([k]) => !busy.has(k) && which(status[k] ?? {}, k)).map(async ([k, [, load]]) => {
     busy.add(k);
     try {
-      data[k] = await (k === 'airport' || k === 'month' ? inTurn(load) : load());
+      data[k] = await (k === 'airport' || k === 'month' ? inTurn(() => load()) : load(data[k])); // some only fetch what they haven't got
       status[k] = { at: now() };
-      if (k !== 'tide') tv.keep(k, JSON.stringify({ v: COPY, at: now(), value: data[k] }));
+      if (!FRESH.test(k)) tv.keep(k, JSON.stringify({ v: COPY, at: now(), value: data[k] }));
     } catch (e) {
       console.warn(k, e);
       // Wait 1, 2, 4, then 8 minutes between tries, or as long as the feed asks, up to half an hour.
       const fails = (status[k]?.fails ?? 0) + 1, wait = Math.min(e.wait ?? 60 * 2 ** Math.min(fails - 1, 3), 1800);
       status[k] = { error: true, at: status[k]?.at, fails, next: now() + wait, why: net.onLine ? e.why ?? 'not available' : 'no internet' };
     } finally { busy.delete(k); }
-    changed();
+    changed(k);
   }));
 }
 export const retry = changed => refresh(changed, (s, k) => s.error || isDue(s, k)); // as soon as the internet is back
+export const essentials = () => refresh(() => {}, (s, k) => !/cape|radar/.test(k) && isDue(s, k)); // for the home screen, where there's little memory
 
-// One short line when something is wrong, and nothing when all is well. A single failed try isn't news while there's still something to show,
-// and the airport's month can go without for days.
+// One short line when something is wrong, and nothing when all is well. A single failed try isn't news while there's still something to show.
+// The airport's month can go without for days, and nobody misses Cape Moreton or the radar until they look.
 export function trouble() {
-  const news = s => s.why === 'no internet' || !(s.k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1);
-  const bad = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k] })).filter(s => s.error && news(s));
+  const quiet = s => /cape|radar/.test(s.k) || (s.k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1);
+  const bad = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k] })).filter(s => s.error && (s.why === 'no internet' || !quiet(s)));
   if (!bad.length) return '';
-  const old = bad.filter(s => s.k !== 'month').map(s => s.at).filter(Boolean), since = old.length ? `, showing ${clock(Math.min(...old))}` : '';
+  const old = bad.filter(s => !EXTRA.test(s.k)).map(s => s.at).filter(Boolean), since = old.length ? `, showing ${clock(Math.min(...old))}` : '';
   if (bad.some(s => s.why === 'no internet')) return `No internet${since}`;
   return bad.length > 2 ? `${bad.length} feeds not available${since}` : `${bad.map(s => s.name).join(' and ').replace(/ and (.)/, (_, c) => ` and ${c.toLowerCase()}`)}: ${bad[0].why}${since}`;
 }

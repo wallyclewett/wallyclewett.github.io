@@ -40,6 +40,8 @@
 		B1000000000000000000001F /* tides in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001A /* tides */; };
 		B10000000000000000000020 /* tides in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001A /* tides */; };
 		B10000000000000000000021 /* JPEG.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001B /* JPEG.swift */; };
+		B10000000000000000000022 /* Rain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001C /* Rain.swift */; };
+		B10000000000000000000023 /* Rain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001C /* Rain.swift */; };
 		B20000000000000000000001 /* WallyShelf.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* WallyShelf.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -102,6 +104,8 @@
 		F10000000000000000000019 /* Settings.bundle */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.plug-in"; path = Settings.bundle; sourceTree = "<group>"; };
 		F1000000000000000000001A /* tides */ = {isa = PBXFileReference; lastKnownFileType = folder; name = tides; path = ../wallyweather/tides; sourceTree = "<group>"; };
 		F1000000000000000000001B /* JPEG.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JPEG.swift; sourceTree = "<group>"; };
+		F1000000000000000000001C /* Rain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rain.swift; sourceTree = "<group>"; };
+		F1000000000000000000001D /* Group.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Group.entitlements; sourceTree = "<group>"; };
 		F20000000000000000000001 /* WallyWeather.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WallyWeather.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F20000000000000000000002 /* WallyShelf.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WallyShelf.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F20000000000000000000003 /* WallyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WallyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -178,6 +182,7 @@
 			children = (
 				F1000000000000000000000E /* Brain.swift */,
 				F1000000000000000000000F /* Node.swift */,
+				F1000000000000000000001C /* Rain.swift */,
 				F10000000000000000000010 /* Shapes.swift */,
 				F10000000000000000000011 /* Sky.swift */,
 				F10000000000000000000012 /* Words.swift */,
@@ -200,6 +205,7 @@
 			isa = PBXGroup;
 			children = (
 				F10000000000000000000017 /* App-Info.plist */,
+				F1000000000000000000001D /* Group.entitlements */,
 				F10000000000000000000018 /* Shelf-Info.plist */,
 				F10000000000000000000019 /* Settings.bundle */,
 			);
@@ -365,6 +371,7 @@
 				B10000000000000000000007 /* Swell.swift in Sources */,
 				B1000000000000000000000E /* Brain.swift in Sources */,
 				B10000000000000000000010 /* Node.swift in Sources */,
+				B10000000000000000000022 /* Rain.swift in Sources */,
 				B10000000000000000000012 /* Shapes.swift in Sources */,
 				B10000000000000000000014 /* Sky.swift in Sources */,
 				B10000000000000000000016 /* Words.swift in Sources */,
@@ -380,6 +387,7 @@
 				B1000000000000000000000C /* Shelf.swift in Sources */,
 				B1000000000000000000000F /* Brain.swift in Sources */,
 				B10000000000000000000011 /* Node.swift in Sources */,
+				B10000000000000000000023 /* Rain.swift in Sources */,
 				B10000000000000000000013 /* Shapes.swift in Sources */,
 				B10000000000000000000015 /* Sky.swift in Sources */,
 				B10000000000000000000017 /* Words.swift in Sources */,
@@ -472,6 +480,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.wallyclewett.wallyweather;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
 			};
 			name = Debug;
 		};

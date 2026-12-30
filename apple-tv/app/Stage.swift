@@ -30,6 +30,9 @@ final class Stage {
     /// Whether things keep still, for people who prefer no movement. Also starts anything that stopped while the app was away.
     func move(still: Bool) { look.still = still; parts.forEach { $0.run() } }
 
+    /// Holds one of the radar's pictures, ready for whatever shows it, or lets them all go. They're a few megabytes each.
+    func keep(_ name: String, _ picture: CGImage?) { look.album.keep(name, picture) }
+
     /// What's written on part of the screen, for VoiceOver.
     func words(on id: String) -> [String] { parts.flatMap { $0.node.words(on: id) } }
     func words(in part: String) -> [String] { parts.first { $0.key == part }?.node.words ?? [] }
@@ -37,7 +40,7 @@ final class Stage {
 
 /// What every piece needs to know.
 private final class Look {
-    let scale: CGFloat, loops: Loops, skies = Skies(), begun = CACurrentMediaTime() - 1000 // movements count from here, so one that's drawn again carries on from where it was
+    let scale: CGFloat, loops: Loops, skies = Skies(), album = Album(), begun = CACurrentMediaTime() - 1000 // movements count from here, so one that's drawn again carries on from where it was
     var still: Bool, focus = ""
     init(scale: CGFloat, still: Bool) { self.scale = scale; self.still = still; loops = Loops(scale: scale) }
 }
@@ -98,7 +101,8 @@ private final class Piece {
         let next = nodes.map { n -> Piece in
             let number = count[n.id, default: 0], key = number == 0 ? n.id : "\(n.id) \(number)"; count[n.id] = number + 1
             if let kid = old[key], kid.suits(n) { old[key] = nil; kid.change(to: n); return kid }
-            let kid = Piece(n, key: key, look: look, crisp: inside); if !first { kid.top.appear() }
+            let kid = Piece(n, key: key, look: look, crisp: inside), was = old[key]?.node
+            if !first, n.t != .picture, n.move?.o == nil, was == nil || was?.move == n.move { kid.top.appear() } // the rest are there at once: the radar's pictures, what fades by itself, and what has only stopped or started moving
             return kid
         }
         atOnce {
@@ -142,6 +146,14 @@ private final class Piece {
                 guard let (picture, frame) = Words.picture(n, scale: look.scale) else { layer.contents = nil; return }
                 layer.contents = picture; layer.contentsScale = look.scale
                 hold(CGRect(origin: .zero, size: frame.size), about: CGPoint(x: -frame.minX, y: -frame.minY))
+            }
+        case .picture:
+            layer.bounds = CGRect(origin: .zero, size: n.rect.size)
+            guard old == nil, let name = n.n else { return } // another picture is another piece: see `suits`
+            look.album.find(name) { [weak self] picture, late in
+                guard let self else { return }
+                if late { self.layer.fade(0.3) }
+                atOnce { self.layer.contents = picture }
             }
         case .activity:
             guard old?.w != n.w else { return }
@@ -187,7 +199,7 @@ private final class Piece {
     private func start() {
         if node.t == .activity, let name = node.n { look.loops.play(name, on: layer, begun: look.begun, still: look.still) }
         guard let move = node.move, let drift else { return }
-        guard !look.still else { return drift.removeAllAnimations() }
+        guard !look.still || move.play != nil else { return drift.removeAllAnimations() }
         guard drift.animation(forKey: "drift") == nil else { return }
         let all = CAAnimationGroup(), ease = CAMediaTimingFunction(name: [.linear, .easeInEaseOut, .easeOut][move.ease ?? 0])
         all.animations = [("transform.translation.x", move.x, 1), ("transform.translation.y", move.y, 1), ("transform.rotation.z", move.r, Double.pi / 180), ("transform.scale", move.s, 1), ("opacity", move.o, 1)].compactMap { path, ways, unit in
@@ -197,7 +209,7 @@ private final class Piece {
             one.timingFunctions = Array(repeating: ease, count: ways.count - 1); one.duration = move.d
             return one
         }
-        all.duration = move.d; all.beginTime = look.begun + (move.late ?? 0); all.repeatCount = .infinity; all.isRemovedOnCompletion = false
+        all.duration = move.d; all.beginTime = (move.play == nil ? look.begun : 0) + (move.late ?? 0); all.repeatCount = .infinity; all.isRemovedOnCompletion = false
         drift.add(all, forKey: "drift")
     }
 }
@@ -213,6 +225,23 @@ private final class Skies {
         queue.async {
             guard let picture = Sky.picture(sky, size: size, scale: scale) else { return }
             DispatchQueue.main.async { self.kept = [(sky, picture)] + self.kept.prefix(3); done(picture, true) }
+        }
+    }
+}
+
+/// The radar's pictures, by name, and the ones that come with the app, which it unpacks out of the way the first time.
+private final class Album {
+    private let queue = DispatchQueue(label: "album", qos: .userInitiated)
+    private var kept: [String: CGImage] = [:]
+
+    func keep(_ name: String, _ picture: CGImage?) { if let picture { kept[name] = picture } else { kept = [:] } }
+    /// `done` hears whether the picture is `late`, or was ready at once.
+    func find(_ name: String, done: @escaping (CGImage, _ late: Bool) -> Void) {
+        if let ready = kept[name] { return done(ready, false) }
+        guard name.contains("/") else { return }
+        queue.async {
+            guard let picture = UIImage(contentsOfFile: Bundle.carried(name).path)?.preparingForDisplay()?.cgImage else { return }
+            DispatchQueue.main.async { self.kept[name] = picture; done(picture, true) }
         }
     }
 }

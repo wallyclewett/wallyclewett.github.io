@@ -10,7 +10,7 @@
 			<key>Title</key>
 			<string>Thanks to</string>
 			<key>FooterText</key>
-			<string>Open-Meteo and the Queensland Government share their data under CC BY 4.0, and the tides are adapted. The photo contains modified Copernicus Sentinel data 2026. The map uses data © OpenStreetMap contributors. Barlow comes under the SIL Open Font License.</string>
+			<string>Open-Meteo and the Queensland Government share their data under CC BY 4.0, and the tides are adapted. Cape Moreton's wind comes from the Bureau of Meteorology, through the WMO. The rain radar is weather data by RainViewer. The photos contain modified Copernicus Sentinel data 2026. The map uses data © OpenStreetMap contributors. Barlow comes under the SIL Open Font License.</string>
 		</dict>
 		<dict>
 			<key>Type</key>
@@ -46,7 +46,27 @@
 			<key>Type</key>
 			<string>PSTitleValueSpecifier</string>
 			<key>Title</key>
-			<string>Satellite photo</string>
+			<string>Cape Moreton's wind</string>
+			<key>Key</key>
+			<string>moreton</string>
+			<key>DefaultValue</key>
+			<string>Bureau of Meteorology</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSTitleValueSpecifier</string>
+			<key>Title</key>
+			<string>Rain radar</string>
+			<key>Key</key>
+			<string>radar</string>
+			<key>DefaultValue</key>
+			<string>RainViewer</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSTitleValueSpecifier</string>
+			<key>Title</key>
+			<string>Satellite photos</string>
 			<key>Key</key>
 			<string>photo</string>
 			<key>DefaultValue</key>

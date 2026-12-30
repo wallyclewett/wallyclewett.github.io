@@ -2,12 +2,13 @@
 const tidy = v => Math.round(v * 100) / 100;
 const node = (t, id, more) => ({ t, id, ...more });
 /* Every node can also take: o (see-through, 0 to 1), on and lit (how it looks while the remote is on that part of the screen),
-   and move (see MOVES). Positions are in points, from the parent's corner. */
+   move (see MOVES), and say (what VoiceOver says for it, in place of its words). Positions are in points, from the parent's corner. */
 export const group = (id, x, y, k, more) => node('g', id, { x: tidy(x), y: tidy(y), k: k.flat(3).filter(Boolean), ...more });       // s: scale, r: turn, clip: [x, y, w, h, radius]
 export const box = (id, x, y, w, h, r, f, more) => node('b', id, { x: tidy(x), y: tidy(y), w: tidy(w), h: tidy(h), r, f, ...more }); // edge: [colour, width], shade: [colour, down, blur], glow: colours from the middle out, [[at, colour], …]
 export const dot = (id, x, y, r, f, more) => box(id, x - r, y - r, 2 * r, 2 * r, r, f, more);
 export const line = (id, d, more) => node('p', id, { d: absolute(d), ...more });                                                      // f: fill, c: colour, w: width, dash, ramp: [from y, to y, [[at, colour], …]]
 export const act = (id, name, x, y, w) => node('a', id, { n: name, x: tidy(x - w / 2), y: tidy(y - w / 2), w });                      // a moving activity, centred
+export const picture = (id, name, x, y, w, h, more) => node('i', id, { n: name, x: tidy(x), y: tidy(y), w: tidy(w), h: tidy(h), ...more }); // one that comes with the app, such as 'Map/region.jpg', or one of the radar's that it has painted
 // `z` is the size, `w` the weight and `a` where x falls: 0 at the start, .5 in the middle, 1 at the end. `y` is the foot of the letters.
 export const words = (id, x, y, s, z, more) => node('w', id, { x: tidy(x), y: tidy(y), s, z, ...more });                              // f: colour, face: 'semi', a, halo: [colour, width], shade, track
 
@@ -18,6 +19,8 @@ export function wide(s, z, w = 500, face = '') { // how wide words are, in point
   if (!widths.has(key)) { if (widths.size > 4000) widths.clear(); widths.set(key, tv.measure(s, 100, w, face) / 100); }
   return widths.get(key) * z;
 }
+// Shrinks words a little, or sets them narrower, to fit. 23 points is the smallest that reads from the couch.
+export const fit = (s, room, z, w = 500) => { const now = wide(s, z, w); if (now <= room) return { z }; const small = Math.max(23, z * room / now); return wide(s, small, w) <= room + .01 ? { z: small } : { z: small, face: 'semi', track: Math.min(0, (room - wide(s, small, w, 'semi')) / s.length / small) }; };
 export const faint = (colour, o) => colour + Math.round(o * 255).toString(16).padStart(2, '0');
 
 /* ---------- Paths, as straight lines and curves from fixed points ---------- */

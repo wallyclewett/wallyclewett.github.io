@@ -4,7 +4,7 @@ import Foundation
 /// One thing to draw. The brain describes the whole screen as a tree of these (see brain/scene.js, which makes them),
 /// so the app never has to know what any of it means. Positions are in points, from the corner of the group they're in.
 struct Node: Decodable, Equatable {
-    enum Kind: String, Decodable { case group = "g", box = "b", path = "p", words = "w", activity = "a", sky = "s" }
+    enum Kind: String, Decodable { case group = "g", box = "b", path = "p", words = "w", activity = "a", picture = "i", sky = "s" }
 
     let t: Kind
     let id: String
@@ -15,6 +15,8 @@ struct Node: Decodable, Equatable {
     var on: String?, lit: Lit?
     /// A movement that never stops.
     var move: Move?
+    /// What VoiceOver says for it, in place of its words.
+    var say: String?
 
     /// A group's contents, and how it cuts them off: left, top, width, height and corner.
     var k: [Node]?, clip: [CGFloat]?
@@ -25,7 +27,7 @@ struct Node: Decodable, Equatable {
     var s: Say?
     /// A group's turn in degrees, or a box's corner.
     var r: CGFloat?
-    /// A box's or an activity's width, a line's thickness, or how bold words are.
+    /// The width of a box, a picture or an activity, a line's thickness, or how bold words are.
     var w: CGFloat?
     var h: CGFloat?
     /// The colour inside, and the colour of a line.
@@ -37,7 +39,7 @@ struct Node: Decodable, Equatable {
     var d: String?, dash: [CGFloat]?, ramp: Ramp?
     /// Words: their size, where `x` falls along them (0, 0.5 or 1), the narrower face, the space between letters, and a line round them to lift them off a picture.
     var z: CGFloat?, a: CGFloat?, face: String?, track: CGFloat?, halo: Edge?
-    /// Which activity.
+    /// Which activity or picture. One with a slash in it comes with the app, and the rest are the radar's: see `Stage.keep`.
     var n: String?
     /// What to paint the sky from.
     var sky: SkyScene?
@@ -46,12 +48,12 @@ struct Node: Decodable, Equatable {
     var scale: CGFloat { if case .size(let v) = s { return v } else { return 1 } }
     var runs: [Run] { if case .words(let v) = s { return v } else { return [] } }
     var weight: Int { Int(w ?? 500) }
-    /// A box, with its corner in points.
+    /// A box or a picture, with its corner in points.
     var rect: CGRect { CGRect(x: x ?? 0, y: y ?? 0, width: w ?? 0, height: h ?? 0) }
     var corner: CGFloat { min(r ?? 0, (w ?? 0) / 2, (h ?? 0) / 2) }
 
     /// Everything it says, for VoiceOver. Words that only show while the remote is there are the same ones in another colour, so they're left out.
-    var words: [String] { o == 0 ? [] : t == .words ? [runs.map(\.text).joined()] : (k ?? []).flatMap(\.words) }
+    var words: [String] { o == 0 ? [] : say.map { [$0] } ?? (t == .words ? [runs.map(\.text).joined()] : (k ?? []).flatMap(\.words)) }
     /// What it says on one part of the screen.
     func words(on id: String) -> [String] { on == id ? words : (k ?? []).flatMap { $0.words(on: id) } }
 }
@@ -59,8 +61,9 @@ struct Node: Decodable, Equatable {
 struct Lit: Decodable, Equatable { var s: CGFloat?, o: CGFloat? }
 
 /// `d` is seconds for one round and `late` is when it starts. Each list is [how far through the round, value], and the turn and the size are about `at`.
+/// With `play` it's something you've asked to see, such as the radar, so it moves even for people who prefer no movement, and `late` is a time on the app's own clock (see `beat` in Brain.swift).
 struct Move: Decodable, Equatable {
-    var d: Double, late: Double?, ease: Int?, at: [CGFloat]?
+    var d: Double, late: Double?, ease: Int?, play: Int?, at: [CGFloat]?
     var x: [[CGFloat]]?, y: [[CGFloat]]?, r: [[CGFloat]]?, s: [[CGFloat]]?, o: [[CGFloat]]?
 }
 

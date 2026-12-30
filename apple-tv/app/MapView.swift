@@ -12,7 +12,7 @@ final class MapView: UIView, MTKViewDelegate {
 
     private let sheet = MTKView(), work = DispatchQueue(label: "map", qos: .userInitiated)
     private var kit: Kit?, plain: UIImageView?, field: MTLTexture?, solved = "", sea: Sea?, still = false, away = false
-    private var speed = 0.0, height = 1.0, night = 0.0, rising = 0.0, last: CFTimeInterval = 0, begun: CFTimeInterval = 0 // what's showing, which eases towards what `sea` says
+    private var speed = 0.0, height = 1.0, night = 0.0, rising = 0.0, photo = [Double](repeating: 0, count: 4), water = [Double](repeating: 0, count: 4), last: CFTimeInterval = 0, begun: CFTimeInterval = 0 // what's showing, which eases towards what `sea` says
     private var dust = (0..<190).map { _ in (x: Double.random(in: 0..<1), y: Double.random(in: 0..<1), age: Double.random(in: 0..<1), pace: Double.random(in: 0.75..<1.35)) }
 
     override init(frame: CGRect) {
@@ -67,7 +67,7 @@ final class MapView: UIView, MTKViewDelegate {
     }
 
     func show(_ sea: Sea) {
-        if self.sea == nil { (speed, height, night) = (sea.wind, sea.high ?? 1, sea.night) }
+        if self.sea == nil { (speed, height, night, photo, water) = (sea.wind, sea.high ?? 1, sea.night, sea.photo.map(Double.init), sea.water.map(Double.init)) }
         self.sea = sea; solve()
         if let plain { plain.frame = CGRect(x: sea.photo[0], y: sea.photo[1], width: sea.photo[2], height: sea.photo[3]); plain.alpha = 0.88 - 0.4 * sea.night }
         if still { sheet.setNeedsDisplay() }
@@ -98,18 +98,19 @@ final class MapView: UIView, MTKViewDelegate {
     func draw(in view: MTKView) {
         guard let kit, let sea, let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable, let order = kit.orders.makeCommandBuffer(), let pen = order.makeRenderCommandEncoder(descriptor: pass) else { return }
         let now = CACurrentMediaTime(); if begun == 0 { begun = now }
-        let gone = last == 0 ? 0 : min(now - last, 0.1), soon = still ? 1 : min(gone * 4, 1); last = now
+        let gone = last == 0 ? 0 : min(now - last, 0.1), soon = still ? 1 : min(gone * 4, 1), quick = still ? 1 : min(gone * 12, 1); last = now
         speed += (sea.wind - speed) * soon; height += ((sea.high ?? 1) - height) * soon; night += (sea.night - night) * soon
+        for i in 0..<4 { photo[i] += (Double(sea.photo[i]) - photo[i]) * quick; water[i] += (Double(sea.water[i]) - water[i]) * quick } // the map moves over when beaches come and go, in step with their names
         rising = still ? 1 : min(rising + (field == nil ? 0 : gone), 1) // the swell fades in once it's worked out
 
         let dots = view.drawableSize.width / view.bounds.width, seconds = still ? 0 : (now - begun).truncatingRemainder(dividingBy: 21600), blow = (sea.from + 180) * .pi / 180, share = min(max((speed - 8) / 18, 0), 1)
-        func place(_ box: [CGFloat]) -> SIMD4<Float> { SIMD4(Float(box[0] * dots), Float(box[1] * dots), Float(box[2] * dots), Float(box[3] * dots)) }
+        func place(_ box: [Double]) -> SIMD4<Float> { SIMD4(Float(box[0] * dots), Float(box[1] * dots), Float(box[2] * dots), Float(box[3] * dots)) }
         var weather = Weather()
-        weather.photo = place(sea.photo); weather.water = place(sea.water); weather.size = SIMD2(Float(view.drawableSize.width), Float(view.drawableSize.height)); weather.dots = Float(dots)
+        weather.photo = place(photo); weather.water = place(water); weather.size = SIMD2(Float(view.drawableSize.width), Float(view.drawableSize.height)); weather.dots = Float(dots)
         weather.blow = SIMD2(Float(sin(blow)), Float(-cos(blow))); weather.rem = Float(sea.rem * dots); weather.time = Float(seconds); weather.height = Float(height); weather.night = Float(night)
         weather.cover = Float(share * share * (3 - 2 * share) * 0.75)
         if let (dir, period) = swell(of: sea), field != nil {
-            weather.way = SIMD2(Float(-sin(dir * .pi / 180)), Float(cos(dir * .pi / 180))); weather.gap = Float(Double(sea.rem) * (0.62 + period * 0.075) * Swell.wide / Double(sea.water[2]))
+            weather.way = SIMD2(Float(-sin(dir * .pi / 180)), Float(cos(dir * .pi / 180))); weather.gap = Float(Double(sea.rem) * (0.62 + period * 0.075) * Swell.wide / water[2])
             weather.beat = Float(seconds / period); weather.swell = Float(rising)
         }
         let size = MemoryLayout<Weather>.stride

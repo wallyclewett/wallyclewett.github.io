@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Build the map behind the rain radar: Gympie to the Gold Coast's edge, 227 km by 218 km, as if by moonlight.
+The TV app's is wider and not as tall, to suit its screen.
 
 Source: Copernicus Sentinel-2 L2A from the public sentinel-cogs bucket on AWS, the same as make_photo.py. Free to use
 with the credit "Contains modified Copernicus Sentinel data <year>". Two clear passes four days apart cover it: the
 first has the land, the second the islands and the sea to the east.
 
 It's cut and stretched to sit exactly on the radar's own tiles (Web Mercator, zoom 7, 512 dots a tile), from WEST to
-EAST and NORTH to SOUTH in dots from the top left of tile 118/73. radar.js has the same corner and size.
+EAST and NORTH to SOUTH in dots from the top left of tile 118/73. radar.js has the same corner and size, and so does
+the TV app's own radar.js for the second one.
 
     pip install rasterio pillow numpy
     python make_region.py ../region.webp
+    QUALITY=80 python make_region.py ../../apple-tv/app/Map/region.jpg 24 488 305 625
 """
 import concurrent.futures as cf, math, os, sys
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
@@ -21,7 +24,8 @@ from rasterio.enums import Resampling
 from rasterio.transform import Affine
 from rasterio.warp import reproject
 
-WEST, EAST, NORTH, SOUTH, FINE = 24, 440, 265, 665, 4  # FINE is how many dots of the picture to one of the radar's
+WEST, EAST, NORTH, SOUTH = map(int, sys.argv[2:6]) if len(sys.argv) > 2 else (24, 440, 265, 665)
+FINE = 4  # how many dots of the picture to one of the radar's
 PASSES = [("S2A", "20260808", "MS NS MR NR MQ NQ"), ("S2C", "20260812", "NS NR NQ PS PR PQ")]
 BUCKET = "/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/56/J/"
 WORLD = 2 * math.pi * 6378137

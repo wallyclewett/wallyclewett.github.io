@@ -28,8 +28,10 @@ Then choose the paid team in Xcode, in place of the free one. The app can go out
 
 ## The remote
 
-- **Up, down, left and right** go between the two days, the six activities and the graph. Resting on an activity shows where it's good on the map, and how long it stays good on the graph. If it isn't good now, the graph shows its next chance.
+- **Up, down, left and right** go between the tabs along the top, the activities and the graph. The tabs are today, tomorrow, the rain radar, and the switches for your activities and beaches. Resting on an activity shows where it's good on the map, and how long it stays good on the graph. If it isn't good now, the graph shows its next chance.
 - **On the graph,** left and right move through the day, half an hour at a time. Hold the button, or slide a finger along the remote, to go faster. Press to come back to now.
+- **On the radar,** left and right go through the last two hours, ten minutes at a time. Press to play or pause.
+- **On the switches,** press to turn an activity or a beach off, or on again. What's off goes from every screen, and the map moves in if it can. The Apple TV remembers.
 - **Back** returns to right now, and from there to the home screen. Left alone for a minute, the app returns to right now by itself: the cards say what's good now, and the graph marks the best thing on now or still to come.
 
 ## What's here
@@ -40,12 +42,16 @@ Then choose the paid team in Xcode, in place of the free one. The app can go out
 | `app` | The screen: the moving map, the words and shapes, and the activities |
 | `shelf` | The pictures on the home screen |
 | `shared` | What the app and the home screen both use, with `brain` packed into one file, `brain.txt` |
-| `config` | The app's settings, and the credits that show in the Apple TV's own Settings |
+| `config` | The app's settings, and the credits that show in the Apple TV's own Settings. `Group.entitlements` isn't used yet: see below |
 | `tests` | Uses the app with a pretend remote, on a made-up day: Product > Test, with an Apple TV simulator chosen |
-| `tools` | Makes the artwork and `brain.txt`, and shows the screen in a browser |
+| `tools` | Makes the artwork and `brain.txt`, shows the screen in a browser, and checks the radar's sums |
 
 After changing `brain`, or the page's own sums, run `node apple-tv/tools/assets.mjs brain` and build again. To see the screen without a Mac, serve the repository's root and open `/apple-tv/tools/preview.html`.
 
+The radar's heavy sums are written twice, in the page's `rain.js` and `shots.js` and in `shared/Rain.swift`, because an Apple TV runs JavaScript slowly. After changing either, run `node apple-tv/tools/rain.mjs`. It needs Swift, and says whether the two still agree, dot for dot.
+
+The pictures on the home screen come from a part of the app with its own storage, so they can't see what you've switched off. They could if both targets were signed with the App Group in `config/Group.entitlements`. Nobody has tried whether a free Apple Account can do that. To find out, add `CODE_SIGN_ENTITLEMENTS=config/Group.entitlements` to an `xcodebuild` command.
+
 ## Thanks to
 
-[Open-Meteo](https://open-meteo.com/) and the [Queensland Government](https://www.data.qld.gov.au/), who share their data under CC BY 4.0 (the tides are adapted), [Iowa State University](https://mesonet.agron.iastate.edu/) for the airport's readings, and © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. The photo contains modified [Copernicus Sentinel](https://dataspace.copernicus.eu/) data 2026. The lettering is [Barlow](https://github.com/jpt/barlow), under the SIL Open Font License.
+[Open-Meteo](https://open-meteo.com/) and the [Queensland Government](https://www.data.qld.gov.au/), who share their data under CC BY 4.0 (the tides are adapted), [Iowa State University](https://mesonet.agron.iastate.edu/) for the airport's readings, the [Bureau of Meteorology](https://registry.opendata.aws/wis2-global-cache/) for Cape Moreton's (they come through the WMO), [RainViewer](https://www.rainviewer.com/) for the rain radar, and © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. The photos contain modified [Copernicus Sentinel](https://dataspace.copernicus.eu/) data 2026. The lettering is [Barlow](https://github.com/jpt/barlow), under the SIL Open Font License.

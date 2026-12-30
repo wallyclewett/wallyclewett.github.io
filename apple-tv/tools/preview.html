@@ -4,37 +4,35 @@
 <title>Wally Weather for Apple TV: preview</title>
 <base href="../../wallyweather/">
 <!-- The TV screen in a browser, drawn from the same instructions as the app. Serve the repository's root and open /apple-tv/tools/preview.html
-     The arrow keys, Enter and Escape are the remote. Add ?at=2026-12-29T11:05 for another time, or ?home for the pictures on the home screen. -->
+     The arrow keys, Enter and Escape are the remote. Add ?at=2026-12-29T11:05 for another time, &off=["sail"] to start with something
+     switched off, &still for no movement, or ?home for the pictures on the home screen. -->
 <link rel="stylesheet" href="style.css">
 <style>
   :root { font-size: 25.5px !important; --gust: #fff; }
   body { display: block !important; margin: 0; width: 1920px; height: 1080px !important; overflow: hidden; background: linear-gradient(90deg, #04304f 560px, #052a47 900px, #041d33 1920px); }
-  /* The page's own code moves the water and the wind, in the same spot as the app's photo. */
-  .now { --over: 8.3 !important; --under: 1.1 !important; position: absolute; inset: 0 auto 0 60.86px; width: 665.14px; height: 1080px !important; background: none; overflow: visible; mask-image: linear-gradient(90deg, #000 439px, transparent 663px); }
-  #map { padding-right: 16px !important; } #map img, #map::before, #map::after { display: none; } #map .air { left: -60.86px !important; width: 726px !important; }
-  .photo, .shade { position: absolute; inset: 0 auto 0 0; width: 726px; overflow: hidden; mask-image: linear-gradient(90deg, #000 500px, transparent 722px); }
+  .photo, #sea, #air, .shade { position: absolute; inset: 0 auto 0 0; width: 726px; height: 1080px; overflow: hidden; mask-image: linear-gradient(90deg, #000 500px, transparent 722px); }
   .photo img { position: absolute; filter: brightness(.88) saturate(1.06); }
   .shade { background: linear-gradient(rgba(4, 33, 58, .96) 30%, rgba(4, 33, 58, .72) 62%, rgba(4, 33, 58, 0)) 0 0 / 100% 300px no-repeat, linear-gradient(rgba(4, 33, 58, 0), rgba(4, 33, 58, .7)) 0 100% / 100% 90px no-repeat; }
-  .night .photo img { filter: brightness(.46) saturate(.82) contrast(1.06); } .night #map .swell { opacity: .55; }
-  .marks, .pins, .clouds, .veil { visibility: hidden; }
+  .night .photo img { filter: brightness(.46) saturate(.82) contrast(1.06); } .night #sea { opacity: .55; }
   #stage { position: absolute; inset: 0; overflow: visible; }
   #stage text { white-space: pre; stroke-linejoin: round; }
   #stage :is(.lit, .fade) { transition: transform .25s, opacity .25s; }
 </style>
 <div class="photo"><img src="../../apple-tv/app/Map/photo.jpg" alt=""></div>
-<section class="now"><div id="map"></div><button class="clouds"><b></b></button></section>
-<div class="shade"></div>
+<canvas id="sea"></canvas><canvas id="air" width="726" height="1080"></canvas><div class="shade"></div>
 <svg id="stage" viewBox="0 0 1920 1080" width="1920" height="1080"><defs></defs></svg>
 <script type="module">
-  import { seaside } from './map.js';
+  import { swell } from './swell.js';
   import { draw as pose } from './action.js';
   import { paintSky } from './sky.js';
   const NS = 'http://www.w3.org/2000/svg', stage = document.getElementById('stage'), defs = stage.firstChild, parts = {}, acts = new Set();
   const make = (tag, a = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) if (v != null) e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; };
   let names = 0, focus = '', spots = {}, home = true;
   const define = e => { e.id = `d${++names}`; return `url(#${e.id})`; };
+  const painted = new Map(); // the radar's pictures, by name
   // Each kind of instruction: see brain/scene.js.
   const KINDS = {
+    i: n => { const size = { width: n.w, height: n.h }; if (n.n.includes('/')) return make('image', { ...size, href: `../apple-tv/app/${n.n}`, preserveAspectRatio: 'none' }); const c = painted.get(n.n); return make('foreignObject', size, c && Object.assign(c, { style: `width:${n.w}px;height:${n.h}px;display:block` })); },
     g: (n, own) => { const e = make('g', {}, ...n.k.map(k => node(k, own))); if (n.clip) { const [x, y, width, height, rx] = n.clip, c = make('clipPath', {}, make('rect', { x, y, width, height, rx })); own.append(c); e.setAttribute('clip-path', define(c)); } return e; },
     b: (n, own) => {
       let fill = n.f; if (n.glow) { const g = make('radialGradient', {}, ...n.glow.map(([offset, c]) => make('stop', { offset, 'stop-color': c }))); own.append(g); fill = define(g); }
@@ -60,45 +58,61 @@
     if (n.on) { e.classList.add('lit'); e.dataset.on = n.on; e.light = set; } set(n.on && n.on === focus); return n.move ? drift(n, e) : e;
   }
   // Runs a part's own movement for ever, in a group of its own so it adds to where the part is.
-  function drift({ move: { d, late = 0, ease = 0, at = [0, 0], ...ways } }, e) {
+  function drift({ move: { d, late = 0, play, ease = 0, at = [0, 0], ...ways } }, e) {
     const out = make('g', {}, e), times = [...new Set(Object.values(ways).flatMap(l => l.map(q => q[0])))].sort((a, b) => a - b), value = (l, t, rest) => { if (!l) return rest; const i = Math.max(1, l.findIndex(q => q[0] >= t)), [a, b] = [l[i - 1], l[i]]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0] || 1); };
     out.style.transformOrigin = `${at[0]}px ${at[1]}px`;
-    out.animate(times.map(t => ({ offset: t, easing: ['linear', 'ease-in-out', 'ease-out'][ease], opacity: value(ways.o, t, 1), transform: `translate(${value(ways.x, t, 0)}px,${value(ways.y, t, 0)}px) rotate(${value(ways.r, t, 0)}deg) scale(${value(ways.s, t, 1)})` })), { duration: d * 1000, delay: late * 1000, iterations: Infinity });
+    const run = out.animate(times.map(t => ({ offset: t, easing: ['linear', 'ease-in-out', 'ease-out'][ease], opacity: value(ways.o, t, 1), transform: `translate(${value(ways.x, t, 0)}px,${value(ways.y, t, 0)}px) rotate(${value(ways.r, t, 0)}deg) scale(${value(ways.s, t, 1)})` })), { duration: d * 1000, delay: play ? 0 : late * 1000, iterations: Infinity });
+    if (play) run.startTime = late * 1000 - performance.timeOrigin; // it began on that beat: see tv.beat in preview-brain.js
     return out;
   }
   const light = () => stage.querySelectorAll('.lit').forEach(e => e.light(e.dataset.on === focus));
   function part(n) { const own = make('defs'), e = make('g', { 'data-part': n.id }, own); e.append(node(n, own)); if (parts[n.id]) parts[n.id].replaceWith(e); else stage.append(e); parts[n.id] = e; }
 
-  const map = seaside(document.getElementById('map'), () => {}), photo = document.querySelector('.photo img');
+  const photo = document.querySelector('.photo img'), water = swell(document.getElementById('sea'), () => {}), gusts = document.getElementById('air').getContext('2d'), REM = 25.5; let wind = { speed: 0, dir: 0 };
+  const dust = Array.from({ length: 190 }, () => ({ x: Math.random(), y: Math.random(), age: Math.random(), pace: .75 + Math.random() * .6 }));
+  function breath(dt, at) { // the same as the app's, in MapView.swift
+    const W = 726, H = 1080, a = (wind.dir + 180) * Math.PI / 180, pace = 7.5 * REM * (Math.min(wind.speed, 40) / 15) ** 1.5, tail = REM * (.4 + wind.speed * .15); gusts.clearRect(0, 0, W, H); if (wind.speed < .5) return;
+    for (const p of dust) {
+      p.age += dt * (.16 + wind.speed * .012) * p.pace; if (p.age > 1) Object.assign(p, { age: 0, x: Math.random(), y: Math.random() });
+      const b = a + .17 * Math.sin(p.y * 7 + p.x * 4 + at / 4.2), dx = Math.sin(b), dy = -Math.cos(b), fade = Math.sin(p.age * Math.PI), long = tail * p.pace * fade; p.x = (p.x + dx * pace * p.pace * dt / W + 1) % 1; p.y = (p.y + dy * pace * p.pace * dt / H + 1) % 1; if (fade < .1) continue;
+      const x = p.x * W, y = p.y * H, fall = gusts.createLinearGradient(x, y, x - dx * long, y - dy * long); fall.addColorStop(0, '#ffffffc0'); fall.addColorStop(1, '#ffffff00');
+      gusts.strokeStyle = fall; gusts.lineWidth = 3; gusts.lineCap = 'round'; gusts.beginPath(); gusts.moveTo(x, y); gusts.lineTo(x - dx * long, y - dy * long); gusts.stroke();
+    }
+  }
   const brain = new Worker('../apple-tv/tools/preview-brain.js' + location.search, { type: 'module' }), tell = (name, ...a) => brain.postMessage([name, ...a]);
   const homely = new URLSearchParams(location.search).has('home');
   brain.onmessage = ({ data }) => {
+    if (data.wipe) return painted.clear();
+    if (data.paint) { const c = document.createElement('canvas'); c.width = data.w; c.height = data.px.length / data.w / 4; c.getContext('2d').putImageData(new ImageData(data.px, data.w), 0, 0); painted.set(data.paint, c); return; }
     const v = JSON.parse(data);
     if (Array.isArray(v)) { // the home screen's pictures, one above the other, cut to the part that always shows
-      document.querySelectorAll('.photo, .shade, .now').forEach(e => e.remove()); document.body.style.cssText = `background:#1a2934;height:${v.length * 620 + 60}px!important`; stage.replaceChildren(defs); window.banners = v;
+      document.querySelectorAll('.photo, .shade, canvas').forEach(e => e.remove()); document.body.style.cssText = `background:#1a2934;height:${v.length * 620 + 60}px!important`; stage.replaceChildren(defs); Object.keys(parts).forEach(id => delete parts[id]); window.banners = v;
       stage.setAttribute('viewBox', `0 0 1920 ${v.length * 620 + 60}`); stage.setAttribute('height', v.length * 620 + 60);
       v.forEach((b, i) => part({ t: 'g', id: b.id, x: -10, y: i * 620 - 6, k: [{ t: 'g', id: 'cut', x: 0, y: 0, clip: [100, 66, 1740, 560, 44], k: b.k }] })); return;
     }
-    if (homely) { clearTimeout(window.soon); window.soon = setTimeout(() => tell('banner'), 1500); } window.shown = (window.shown ?? 0) + 1; window.latest = { ...window.latest, ...v }; window.nodes ??= {}; v.parts?.forEach(p => { window.nodes[p.id] = p; });
-    v.parts?.forEach(part); if (v.spots) spots = v.spots; if ('home' in v) home = v.home;
-    if (v.sea) { v.sea.photo.forEach((n, i) => { photo.style[['left', 'top', 'width', 'height'][i]] = `${n}px`; }); document.body.classList.toggle('night', v.sea.night > .5); map.draw({ wind: { speed: v.sea.wind, dir: v.sea.from }, waves: { h: v.sea.high, period: v.sea.period, dir: v.sea.dir } }); }
+    if (homely) { clearTimeout(window.soon); window.soon = setTimeout(() => tell('banner', 1940, 692), 1500); } window.shown = (window.shown ?? 0) + 1; window.latest = { ...window.latest, ...v }; window.nodes ??= {}; v.parts?.forEach(p => { window.nodes[p.id] = p; });
+    v.parts?.forEach(part); if (v.spots) spots = v.spots; if (v.day) day = v.day; if ('home' in v) home = v.home;
+    if (v.sea) { v.sea.photo.forEach((n, i) => { photo.style[['left', 'top', 'width', 'height'][i]] = `${n}px`; }); document.body.classList.toggle('night', v.sea.night > .5);
+      const [left, top, width, height] = v.sea.water; wind = { speed: v.sea.wind, dir: v.sea.from }; water.fit({ W: 726, H: 1080, left, top, width, height, rem: v.sea.rem, dpr: 1 }); water.set({ h: v.sea.high, period: v.sea.period, dir: v.sea.dir, wind }); }
     if (v.go) { focus = v.go; light(); tell('focus', focus, false); }
   };
   brain.onerror = e => console.error('brain:', e.message, e.filename, e.lineno);
-  // The nearest part of the screen that way, much as the TV's own focus goes.
+  // The nearest part of the screen that way, much as the TV's own focus goes: sideways only along the same row, and up from anything to the tab that's showing.
+  const TABS = ['today', 'tomorrow', 'radar', 'likes']; let day = 'today';
   function towards(dx, dy) {
-    const mid = ([x, y, w, h]) => [x + w / 2, y + h / 2], [x, y] = mid(spots[focus] ?? spots.today), from = spots[focus];
-    const near = Object.entries(spots).filter(([k]) => k !== focus).map(([k, q]) => { const [a, b] = mid(q), along = (a - x) * dx + (b - y) * dy, gap = dx ? Math.max(0, q[1] - from[1] - from[3], from[1] - q[1] - q[3]) : Math.max(0, q[0] - from[0] - from[2], from[0] - q[0] - q[2]); return [k, along, along + 3 * gap + .3 * Math.abs(dx ? b - y : a - x)]; }).filter(q => q[1] > 30).sort((a, b) => a[2] - b[2])[0]?.[0];
+    const rise = dy < 0 && !TABS.includes(focus) && !Object.values(spots).some(q => q[1] > 150 && q[1] < (spots[focus] ?? spots[day])[1] - 30); if (rise) { focus = day; light(); return tell('focus', day, true); }
+    const mid = ([x, y, w, h]) => [x + w / 2, y + h / 2], from = spots[focus] ?? spots[day], [x, y] = mid(from);
+    const near = Object.entries(spots).filter(([k, q]) => k !== focus && (!dx || q[1] < from[1] + from[3] && q[1] + q[3] > from[1])).map(([k, q]) => { const [a, b] = mid(q), along = (a - x) * dx + (b - y) * dy, gap = dx ? Math.max(0, q[1] - from[1] - from[3], from[1] - q[1] - q[3]) : Math.max(0, q[0] - from[0] - from[2], from[0] - q[0] - q[2]); return [k, along, along + 3 * gap + .3 * Math.abs(dx ? b - y : a - x)]; }).filter(q => q[1] > 30).sort((a, b) => a[2] - b[2])[0]?.[0];
     if (near) { focus = near; light(); tell('focus', near, true); }
   }
   addEventListener('keydown', e => {
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (way?.[0] && focus === 'wind') tell('step', way[0]); else if (way) towards(...way); else if (e.key === 'Enter') tell('press', focus); else if (e.key === 'Escape' && !home) tell('home');
+    if (way?.[0] && /wind|reel/.test(focus)) tell('step', way[0]); else if (way) towards(...way); else if (e.key === 'Enter') tell('press', focus); else if (e.key === 'Escape' && !home) tell('home');
   });
   let last = 0, beat = 0;
   (function drum(at = 0) {
     requestAnimationFrame(drum); if (at - last < 30) return;
-    map.move(at, at - last, beat++ % 2 === 0); last = at;
+    breath((at - last) / 1000, at / 1000); if (beat++ % 2 === 0) water.frame(at / 1000); last = at;
     for (const a of acts) { if (!a.c.isConnected) { acts.delete(a); continue; } const g = a.c.getContext('2d'); g.setTransform(a.c.width / 48, 0, 0, a.c.width / 48, 0, 0); g.clearRect(0, 0, 48, 48); pose(g, a.n.n, at / 1000, '#fff'); }
   })();
 </script>

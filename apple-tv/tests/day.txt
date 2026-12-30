@@ -1,4 +1,4 @@
-// A made-up day for the tests: Tuesday 29 December 2026 from 11:05 am, fine and mild, with a sea breeze that peaks at 15 knots.
+// A made-up day for the tests: Tuesday 29 December 2026 from 11:05 am, fine and mild, with a sea breeze that peaks at 15 knots, and showers on their way that get here at about 11:40.
 // The app runs this before its brain, so the clock and every feed come from here, and what's on the screen is always the same.
 {
   const HOUR = 3600, real = Date.now.bind(Date), began = real(), at = Date.parse('2026-12-29T11:05:00+10:00');
@@ -11,8 +11,25 @@
     weather_code: () => 1, cloud_cover: () => 25, cloud_cover_low: () => 15, cloud_cover_mid: () => 5, cloud_cover_high: () => 20, precipitation: () => 0, precipitation_probability: () => 10,
     wave_height: () => 1, wave_direction: () => 90, wave_period: () => 8, wave_peak_period: () => 9, wind_wave_height: () => .3, swell_wave_height: () => .9, secondary_swell_wave_height: () => .2,
   };
-  const past = (gap, count) => Array.from({ length: count }, (_, i) => (Math.floor(at / 1000 / gap) - i) * gap); // the latest first
+  const past = (gap, count, late = 0) => Array.from({ length: count }, (_, i) => (Math.floor((at / 1000 - late) / gap) - i) * gap); // the latest first
+  // Cape Moreton's wind, 15 knots from the north-east. It comes in the weather services' own packed format: one station's report, with nothing in it but the time and the wind (the page's cape.js has the layout).
+  const file = t => { const d = new Date(t * 1000), h = d.getUTCHours(), k = h % 6 ? h % 3 ? 'N' : 'I' : 'M'; return `data/de-dwd-gts-to-wis2/data/core/I/S/${k}/K/09/AMMC/A_IS${k}K09AMMC${d.toISOString().slice(8, 13).replace('T', '')}00_C_EDZW`; };
+  const report = t => {
+    const d = new Date(t * 1000), body = new Uint8Array(177).fill(255); // all ones means missing
+    for (const [from, bits, value] of [[0, 7, 94], [7, 10, 594], [179, 12, d.getUTCFullYear()], [191, 4, d.getUTCMonth() + 1], [195, 6, d.getUTCDate()], [201, 5, d.getUTCHours()], [206, 6, 0], [557, 8, 0], [565, 8, 0], [1007, 9, 45], [1016, 12, 77]])
+      for (let i = 0; i < bits; i++) if (!(value >> bits - 1 - i & 1)) body[from + i >> 3] &= ~(128 >> (from + i & 7));
+    return new Uint8Array([66, 85, 70, 82, 0, 0, 224, 4, 0, 0, 22, ...Array(19).fill(0), 0, 0, 9, 0, 0, 1, 128, 0xc7, 0x50, 0, 0, 181, 0, ...body, 55, 55, 55, 55]);
+  };
+  // The radar: showers coming from the west, a map square at a time. They stay the same and slide 9 dots, or 5 km, every ten minutes.
+  const SHOWERS = [[38, 0, 34, 42], [66, -44, 24, 36], [84, 30, 30, 47], [128, -8, 46, 33], [150, 64, 26, 40], [170, -70, 34, 44]]; // how far behind the front of them, how far south of here, how wide, and how strong at the heart
+  const square = (t, top) => {
+    const d = new Uint8Array(512 * 512), front = 226 + 9 * (t - Date.parse('2026-12-29T11:24:00+10:00') / 1000) / 600; // Caloundra is 226 dots across and 465 down
+    for (const [back, south, wide, strong] of SHOWERS) for (let y = 465 + south - wide - top; y <= 465 + south + wide - top; y++) for (let x = Math.ceil(front - back - wide); x <= front - back + wide; x++) if (y >= 0 && y < 512 && x >= 0 && x < 512) d[y * 512 + x] = Math.max(d[y * 512 + x], strong * Math.min(1.6 * (1 - Math.hypot(x - front + back, y + top - 465 - south) / wide), 1));
+    return d.map(v => v < 15 ? 0 : v);
+  };
   function made(url) {
+    if (/weather-maps/.test(url)) return JSON.stringify({ host: 'https://radar', radar: { past: past(HOUR / 6, 13, 240).reverse().map(t => ({ time: t, path: `/${t}` })) } });
+    if (/wis2globalcache/.test(url)) { const all = past(HOUR, 48, 180), start = decodeURIComponent(url.split('prefix=')[1] ?? ''); return start ? all.map(file).filter(k => k.startsWith(start)).map(k => `<Key>${k}</Key>`).join('') : report(all.find(t => url.endsWith(file(t)))); }
     const ask = Object.fromEntries(url.split('?')[1].split('&').map(p => p.split('=').map(decodeURIComponent)));
     if (/open-meteo/.test(url)) {
       const day = Math.floor((at / 1000 + (ask.timezone ? 10 * HOUR : 0)) / 86400) * 86400 - (ask.timezone ? 10 * HOUR : 0), time = Array.from({ length: (+ask.past_days + +ask.forecast_days) * 24 }, (_, i) => day + (i - ask.past_days * 24) * HOUR), hourly = { time };
@@ -27,5 +44,8 @@
     return JSON.stringify({ result: { records } });
   }
   tv.ask = (id, url) => wally.answered(id, 200, made(url), '');
-  tv.kept = () => null; tv.keep = () => {}; // it leaves nothing behind for the real weather, and sees nothing left from before
+  tv.picture = (id, url) => { const [, t, y] = url.match(/radar\/(\d+)\/512\/7\/118\/(\d+)\//); wally.answered(id, 200, square(+t, (y - 73) * 512), ''); };
+  const show = tv.show; tv.show = text => show(text.replaceAll('"play":1,', '')); // the radar says that it's playing but keeps still, because the tests wait until nothing moves
+  let off = null; // what's switched off, while the test runs
+  tv.saved = () => off; tv.save = (k, v) => { off = v; }; tv.kept = () => null; tv.keep = () => {}; // it leaves nothing behind for the real weather, and sees nothing left from before
 }
