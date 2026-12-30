@@ -14,14 +14,15 @@ const AGAIN = .5;                                 // worth a second go later in 
 const RARE = { sail: 1.3, surf: 1.25, bank: 1.15, paddle: 1.1, swim: 1, pool: .7 }; // good wind and good surf come less often, so they win "best of the day"
 export const rank = p => p?.score ? p.score * RARE[p.activity] + (p.score >= GOOD) + (p.score >= FAIR[p.activity]) : 0; // though anything good beats anything fair, and that beats anything poor
 const PLACES = {
-  surf: ['Dicky Beach', 'Wurtulla Beach', 'Currimundi Beach', 'Moffat Beach', 'Kings Beach', 'Bribie Island North', 'Happy Valley', 'Bribie Island South'], // when two rate the same, the first wins
-  swim: ['Kings Beach', 'Dicky Beach', 'Currimundi Beach', 'Moffat Beach', 'Happy Valley', 'Bribie Island North', 'Bribie Island South', 'Currimundi Lake'], // only beaches with waves, and the lake while the sea runs in
-  sail: ['Golden Beach'],
-  paddle: ['Golden Beach'], // across to Bribie Island and back
+  surf: ['Dicky Beach', 'Wurtulla Beach', 'Currimundi Beach', 'Ballinger Beach', 'Moffat Beach', 'Kings Beach', 'Bribie Island North', 'Happy Valley', 'Bribie Island South'], // when two rate the same, the first wins
+  swim: ['Kings Beach', 'Dicky Beach', 'Currimundi Beach', 'Moffat Beach', 'Ballinger Beach', 'Happy Valley', 'Bribie Island North', 'Bribie Island South', 'Currimundi Lake'], // only beaches with waves, and the lake while the sea runs in
+  sail: ['Golden Beach', 'Diamond Head'],
+  paddle: ['Golden Beach', 'Diamond Head', 'Bulcock Beach'], // across to Bribie Island and back
   bank: [BANK], // paddle over on any board, then chill or surf the baby waves
   pool: ['Pool'], // at the resort, so it isn't on the map
-  walk: ['Wurtulla Beach'], // with the dog at low tide. It only shows on the map
+  walk: ['Wurtulla Beach', 'Ballinger Beach'], // with the dog at low tide. It only shows on the map
 };
+const HOME = ['sail', 'paddle', 'walk']; // these keep to the first of theirs that's switched on
 const GUARDS = { 'Kings Beach': 1, 'Dicky Beach': 1, 'Currimundi Beach': 1, 'Bribie Island North': .85, 'Bribie Island South': .85 }, NONE = .92; // lifeguards for part of the day, or a long way from help. Happy Valley's come and go with the season
 const REACH = { 'Bribie Island North': .96, 'Bribie Island South': .92 }; // a long walk down the sand from Happy Valley, or a paddle, so they have to be clearly better
 
@@ -126,17 +127,19 @@ const PARTS = {
   }),
 };
 // What the wind is doing to the surf at the best of the beaches, from 0 for a mess to 1 for glass.
-export const surface = (h, beaches) => Math.max(...PLACES.surf.map(n => PARTS.surf(h, beaches.find(b => b.name === n)).wind));
+export const surface = (h, beaches) => Math.max(...spotsFor('surf', beaches).map(b => PARTS.surf(h, b).wind));
 const product = parts => Object.values(parts).reduce((a, b) => a * b, 1), weakest = parts => Object.keys(parts).reduce((a, b) => parts[b] < parts[a] ? b : a);
 const ready = { surf: h => h.wave != null && h.speed != null, swim: h => h.wave != null && h.speed != null, sail: h => h.speed != null, paddle: h => h.speed != null, bank: h => h.speed != null && h.tide != null, pool: h => h.temp != null, walk: h => h.walk != null };
 
 const word = (activity, score) => score >= GREAT ? 'Great' : score >= GOOD ? 'Good' : score >= FAIR[activity] ? 'Fair' : 'Poor';
-const spotsFor = (activity, beaches) => PLACES[activity].map(n => n === POOL.name ? POOL : beaches.find(b => b.name === n)).filter(Boolean), only = spots => spots.length === 1 ? spots[0] : undefined;
+const spotsFor = (activity, beaches) => PLACES[activity].map(n => n === POOL.name ? POOL : beaches.find(b => b.name === n)).filter((b, i, all) => b && !(HOME.includes(activity) && all.slice(0, i).some(Boolean))), only = spots => spots.length === 1 ? spots[0] : undefined;
+// The activities to rate: all but those switched `off`, and any whose beaches are all off. `beaches` is the list of those that are on.
+export const active = (beaches, off) => Object.keys(PLACES).filter(a => !off?.has(a) && spotsFor(a, beaches).length);
 const LIGHT = { surf: 'first', swim: 'rise', sail: 'rise', paddle: 'rise', bank: 'rise', pool: 'rise', walk: 'first' }; // surfers and dogs can start at first light
 
 // How each activity rates at one moment, at its best beach. `day` has `first` light, `rise` and `set`. `part` is what holds it back most.
-export function rate(h, day, beaches) {
-  return Object.keys(PLACES).map(activity => {
+export function rate(h, day, beaches, off) {
+  return active(beaches, off).map(activity => {
     const spots = spotsFor(activity, beaches);
     if (!ready[activity](h)) return { activity, none: true, beach: only(spots) };
     const [best] = spots.map(beach => { const parts = PARTS[activity](h, beach); return { beach, score: Math.max(0, product(parts)), part: weakest(parts) }; }).sort((a, b) => b.score - a.score);
@@ -185,12 +188,15 @@ const clash = (a, b) => { const pack = a.beach === b.beach ? 0 : HALF; return a.
 
 // `day` has `start` (midnight), `first` and `last` light, `rise` and `set`. `at(t)` gives conditions at any time.
 // Returns one entry per activity in time order. `spare` marks one that's good, but only while something better is on, `over` one that's been, with its next chance `later`, and `none` the ones to skip, and why.
-export function plan(day, at, beaches, now = 0) {
+export function plan(day, at, beaches, now = 0, off) {
   const times = (from, to) => { const l = []; for (let t = Math.ceil(from / HALF) * HALF; t <= to; t += HALF) l.push(t); return l; };
   const light = (k, [a, b]) => times(Math.max(day.start + a * HOUR, day[LIGHT[k]]), Math.min(day.start + b * HOUR, day.set));
-  const all = Object.fromEntries(Object.entries(HOURS).map(([k, hours]) => [k, sessions(k, light(k, hours), at, spotsFor(k, beaches).filter(b => !b.lake))]));
-  const noon = day.start + HOURS.swim[1] * HOUR, lake = sessions('swim', light('swim', AT_LAKE), at, beaches.filter(b => b.lake)).out;
-  all.swim.out.push(...lake.map(s => s.to > noon ? { ...s, worth: s.worth * LATER } : s));
+  const all = Object.fromEntries(active(beaches, off).filter(k => HOURS[k]).map(k => [k, sessions(k, light(k, HOURS[k]), at, spotsFor(k, beaches).filter(b => !b.lake))]));
+  const noon = day.start + HOURS.swim[1] * HOUR, lakes = beaches.filter(b => b.lake);
+  if (all.swim && lakes.length) {
+    const lake = sessions('swim', light('swim', AT_LAKE), at, lakes), late = lake.out.map(s => s.to > noon ? { ...s, worth: s.worth * LATER } : s);
+    if (all.swim.spots.length) all.swim.out.push(...late); else all.swim = { ...lake, out: late }; // nowhere else to swim is on
+  }
 
   // The best mix of sessions that don't overlap, with half an hour to change beaches.
   // It tries the best of each first, so it can drop any mix that has no hope of catching up.

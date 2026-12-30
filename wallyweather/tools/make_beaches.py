@@ -5,6 +5,9 @@ Most were marked by eye on the map's own photo, and here the way they face comes
 (photo-water.webp, from make_photo.py): the average of the line along the shore, and of the bearing from the middle
 of the land to the middle of the water within 600 m and within 300 m. Where the sand hasn't moved, three come from
 OpenStreetMap instead, through an Overture Maps release (ODbL), with the 600 m bearing.
+Ballinger Beach is where the council's directory puts it, by Ann Street. Bulcock Beach is Queensland's own place name,
+moved onto the sand, and Diamond Head is the middle of the foreshore the council calls by that name, from Lamerough
+Canal to the June Street boat ramp.
 
     pip install numpy pillow pyarrow shapely
     python make_beaches.py ../photo-water.webp 2026-12-16.0
@@ -20,12 +23,16 @@ WEST, EAST, NORTH, SOUTH = -2700, 4500, -9000, 7400  # the photo, as in make_pho
 MARKED = {
     "Wurtulla Beach": ((745, -5750), None, (-6600, -5200)),
     "Currimundi Beach": ((725, -4400), None, (-4900, -3650)),
+    "Ballinger Beach": ((845, -3540), None, (-3680, -3380)),
     "Dicky Beach": ((905, -3190), None, (-3500, -2860)),
     "Moffat Beach": ((1150, -2460), None, (-2600, -2320)),
+    "Bulcock Beach": ((175, -320), None, (-380, -220)),
     "Happy Valley": ((560, -150), None, (-250, 300)),
     "Bribie Island North": ((240, 1015), (330, 800), (450, 950)),
     "Bribie Island South": ((-200, 1780), (-60, 2300), (2000, 3200)),
+    "Diamond Head": ((-1215, 3000), None, (2650, 3400)),
 }
+INSIDE = {"Bulcock Beach": (230, -1), "Diamond Head": (-1480, 1)}  # inside the Passage: start on the land here, and head for the water, west or east
 MAPPED = ["Shelly Beach", "Kings Beach", "Golden Beach"]
 
 water = np.asarray(Image.open(PHOTO).convert("RGBA"))[..., 3] > 127
@@ -35,14 +42,17 @@ gx, gy = np.meshgrid(xs, ys)
 bearing = lambda east, south: math.degrees(math.atan2(east, -south)) % 360
 
 
-def shore(y):  # coming in from the sea, where the land starts
+def shore(y, start=None, way=-1):  # coming in from the sea, where the land starts. Or out from the land at `start`, where the water does
     row = water[int((y - NORTH) / STEP)]
-    return xs[np.flatnonzero(~row)[-1]] + STEP / 2
+    if start is None:
+        return xs[np.flatnonzero(~row)[-1]] + STEP / 2
+    wet = np.flatnonzero(row & ((xs - start) * way > 0))
+    return xs[wet[0] if way > 0 else wet[-1]] - way * STEP / 2
 
 
-def along(top, bottom):
+def along(top, bottom, start=None, way=1):
     y = np.arange(top, bottom + 1, 20)
-    return bearing(1, np.polyfit(y, [shore(v) for v in y], 1)[0] * -1)
+    return bearing(way, np.polyfit(y, [shore(v, start, way) for v in y], 1)[0] * -way)
 
 
 def middles(x, y, reach):
@@ -52,7 +62,7 @@ def middles(x, y, reach):
 
 
 for name, ((x, y), at, straight) in MARKED.items():
-    ways = [along(*straight), *(middles(*(at or (x, y)), reach) for reach in (600, 300))]
+    ways = [along(*straight, *INSIDE.get(name, ())), *(middles(*(at or (x, y)), reach) for reach in (600, 300))]
     print(f"  {{ name: '{name}', x: {x}, y: {y}, faces: {sum(ways) / 3:.0f} }},")
 
 # ---------- OpenStreetMap ----------

@@ -19,7 +19,7 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
   box.innerHTML = '<img src="photo.avif" alt="" decoding="async"><canvas class="swell"></canvas><canvas class="air"></canvas><canvas class="veil"></canvas><svg class="marks" role="img"></svg><div class="pins"></div>';
   const [photo, sea, air, veil, marks, pins] = box.children, button = box.parentElement.querySelector('.clouds'), water = swell(sea, () => pose());
   photo.onerror = () => { photo.onerror = null; photo.src = 'photo.webp'; }; // twice the size, for browsers too old for the first
-  let s = {}, W = 0, H = 0, rem = 16, k = 1, left = 0, top = 0, rose = [0, 0], over = 0, low = 0, edge = 0, room = 0, turn = 0, moved = false, later;
+  let s = { beaches: BEACHES }, W = 0, H = 0, rem = 16, k = 1, left = 0, top = 0, rose = [0, 0], over = 0, low = 0, edge = 0, room = 0, turn = 0, moved = false, later;
   let cloudy = false, sky = null, view = null, facts = {};
   const X = x => left + (x - PHOTO.west) * k, Y = y => top + (y - PHOTO.north) * k;
 
@@ -45,7 +45,8 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
   }
 
   function draw(next) {
-    s = { ...s, ...next };
+    const was = s.beaches; s = { ...s, ...next };
+    if (s.beaches.length !== was.length || s.beaches.some((b, i) => b !== was[i])) return resize(); // one's been switched on or off, so fit them again
     if (!W) return;
     const w = s.wind, still = !w || w.speed < 1, put = (c, text) => { marks.querySelector(c).textContent = text; };
     put('.knots', w ? speed(w.speed) : '–');
@@ -59,9 +60,9 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
 
     const busy = new Map();
     for (const p of s.pins ?? []) if (p.beach.x != null) busy.set(p.beach.name, [...(busy.get(p.beach.name) ?? []), p]);
-    const shore = b => timed(b, s) || (b.lake || b.bank || still || w.dir == null ? '' : SHORE[relation(w.dir, b.faces)]), spots = place(BEACHES.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) })));
+    const shore = b => timed(b, s, s.beaches) || (b.lake || b.bank || still || w.dir == null ? '' : SHORE[relation(w.dir, b.faces)]), spots = place(s.beaches.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) })));
     marks.querySelector('.names').innerHTML = spots.map(({ b, n, say, x, y, tx, ty, a }) => `${n ? '' : `<circle class="spot" cx="${x * rem}" cy="${y * rem}" r="${.4 * rem}"/>`}<text x="${tx * rem}" y="${ty * rem}" text-anchor="${['start', 'middle', 'end'][2 * a]}">${b.name}<tspan class="say" x="${tx * rem}" dy="1.1em">${say}</tspan></text>`).join('');
-    marks.setAttribute('aria-label', `Satellite photo of Caloundra${cloudy ? ', with the last 40 minutes of cloud moving over it' : ''}.${w ? ` Wind ${speed(w.speed)} ${unit()} ${compass(w.dir)}, ${breeze(w.speed).toLowerCase()}.` : ''} ${BEACHES.map(b => `${b.name} ${shore(b)}`.trim()).join(', ')}.`);
+    marks.setAttribute('aria-label', `Satellite photo of Caloundra${cloudy ? ', with the last 40 minutes of cloud moving over it' : ''}.${w ? ` Wind ${speed(w.speed)} ${unit()} ${compass(w.dir)}, ${breeze(w.speed).toLowerCase()}.` : ''} ${s.beaches.map(b => `${b.name} ${shore(b)}`.trim()).join(', ')}.`);
     const html = spots.flatMap(({ b, x, y, side }) => (busy.get(b.name) ?? []).map((p, i) => `<span class="disc ${p.rating.toLowerCase()}" style="left:${(x + side * i * 2.3) * rem}px;top:${y * rem}px">${activityIcon(p.activity)}</span>`)).join('');
     if (pins.dataset.now !== html) { pins.innerHTML = html; pins.dataset.now = html; }
     clearTimeout(later); later = setTimeout(() => { water.set({ ...s.waves, wind: s.wind }); pose(); }, moved ? 180 : 0); // wait for the pointer to settle
@@ -101,13 +102,17 @@ export function seaside(box, say) { // `say` gets the time of the clouds on show
   function resize() {
     W = box.clientWidth; H = box.clientHeight; rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     if (!W || !H) return;
-    // Fit the beaches, Wurtulla to Bribie, between the words the style sheet puts above and below them.
-    const css = getComputedStyle(box), own = k => parseFloat(css.getPropertyValue(k)), notch = parseFloat(css.paddingLeft), brow = parseFloat(css.paddingTop) / rem, tall = H / rem, [first, last] = [-5750, 1780];
-    over = own('--over') + brow; low = tall - own('--under') - .3; edge = W - parseFloat(css.paddingRight);
-    k = rem / min(max((last - first) / max(low - over - 2.7, 8), 180), 7150 / (W / rem), 16300 / tall); // metres to one rem
-    left = max(min(notch + 14.4 * rem - (714 - PHOTO.west) * k, 0), W - (PHOTO.east - PHOTO.west) * k);
-    top = max(min((over + low) / 2 * rem - ((first + last) / 2 - PHOTO.north) * k, (brow + own('--solid') + 1.2) * rem), H - (PHOTO.south - PHOTO.north) * k); // it can start a little way down, behind the words
-    rose = [edge - (R + 1.25) * rem, (over + R + 1.2) * rem];
+    // Fit the beaches between the words the style sheet puts above and below them, with any as far east as the compass clear of it.
+    const css = getComputedStyle(box), own = k => parseFloat(css.getPropertyValue(k)), notch = parseFloat(css.paddingLeft), brow = parseFloat(css.paddingTop) / rem, tall = H / rem, ys = s.beaches.map(b => b.y), [first, last] = ys.length ? [min(...ys), max(...ys)] : [-5750, 1780];
+    over = own('--over') + brow; low = tall - own('--under') - .3; edge = W - parseFloat(css.paddingRight); rose = [edge - (R + 1.25) * rem, (over + R + 1.2) * rem];
+    const start = m => max(min(notch + 14.4 * rem - (714 - PHOTO.west) * rem / m, 0), W - (PHOTO.east - PHOTO.west) * rem / m), clear = 2 * R + 6; // `m` is metres to one rem, `start` the photo's left side, and `clear` how far down the compass and its words reach
+    const need = m => max((last - first) / m + 2.7, ...s.beaches.filter(b => start(m) + (b.x - PHOTO.west) * rem / m > rose[0] - (R + 1.6) * rem).map(b => clear + (last - b.y) / m + 1.6)); // how tall that makes it
+    box.closest('.now').style.setProperty('--span', max(need(230) - 2.7, 24).toFixed(1)); // a phone's map grows to suit. Anywhere else it zooms out a little
+    const most = min(7150 / (W / rem), 16300 / (tall - own('--solid') - 1.2 - brow)); let m = max((last - first) / max(low - over - 2.7, 8), 180);
+    while (m < most && need(m) > low - over + .05) m *= 1.01;
+    k = rem / min(m, most); left = start(rem / k); top = (over + low) / 2 * rem - ((first + last) / 2 - PHOTO.north) * k;
+    const hid = max(0, ...s.beaches.filter(b => X(b.x) > rose[0] - (R + 1.6) * rem).map(b => (over + clear) * rem - Y(b.y)));
+    top = max(min(top + min(hid, max(0, (low - 1.6) * rem - Y(last))), (brow + own('--solid') + 1.2) * rem), H - (PHOTO.south - PHOTO.north) * k); // the photo can start a little way down, behind the words
     const [x, y, w, h] = [left, top, (PHOTO.east - PHOTO.west) * k, (PHOTO.south - PHOTO.north) * k].map(v => `${v.toFixed(1)}px`);
     Object.assign(photo.style, { left: x, top: y, width: w, height: h });
     const dpr = Math.min(devicePixelRatio || 1, 2);

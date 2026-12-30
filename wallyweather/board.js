@@ -3,7 +3,6 @@ import { paintSky, orbs } from './sky.js';
 import { sunHeight } from './model.js';
 import { SAIL_RANGE, surface } from './rules.js';
 import { nearest, reading } from './local.js';
-import { BEACHES } from './beaches.js';
 import { weatherIcon, dropIcon, sockIcon, tideIcon, waveIcon, moonFace } from './icons.js';
 import { activityIcon } from './action.js';
 import { calm } from './calm.js';
@@ -35,7 +34,7 @@ export function board(box, look, turn) {
     last = m;
     const W = reel.clientWidth, H = reel.clientHeight;
     if (!W || !H) return;
-    const r = parseFloat(getComputedStyle(document.documentElement).fontSize), { t0, now, f, tide, days } = m, t1 = t0 + 2 * DAY;
+    const r = parseFloat(getComputedStyle(document.documentElement).fontSize), { t0, now, f, tide, days, beaches } = m, t1 = t0 + 2 * DAY, [sails, surfs, swims] = ['sail', 'surf', 'swim'].map(a => m.acts.includes(a)); // what's off leaves no marks
     const live = reading(m), nx = (now - t0) / (t1 - t0) * W, x = t => (t - t0) / (t1 - t0) * W, wide = W / 2, hour = W / 48, inside = l => (l ?? []).filter(p => p.t >= t0 && p.t <= t1), hours = inside(f.hours);
     const out = [], put = (tx, ty, s, cls = '', anchor = 'middle') => out.push(`<text x="${f1(tx)}" y="${f1(ty)}" class="${cls}" text-anchor="${anchor}">${s}</text>`);
     const within = (px, t, by) => { const left = t < t0 + DAY ? 0 : wide; return Math.min(Math.max(px, left + by * r), left + wide - by * r); }; // keeps words clear of the ends of their day
@@ -43,7 +42,7 @@ export function board(box, look, turn) {
 
     /* ---------- Heights ---------- */
     const css = getComputedStyle(box), own = k => parseFloat(css.getPropertyValue(k)) * r, top = own('--lead') + own('--strip'), skyH = Math.max(9.5 * r, Math.min((H - top) * .28, 16 * r)), skyB = top + skyH;
-    const two = hour < 1.5 * r, stack = gap * hour < 5.4 * r, waveB = H - 1.7 * r, waveT = waveB - own('--waves'), wordsT = waveT - (stack ? 2.8 : 1.9) * r, windT = skyB + 3.8 * r, windB = wordsT - .6 * r; // the wave numbers stack when there's no room side by side
+    const two = hour < 1.5 * r, stack = gap * hour < 5.4 * r, waveB = H - (surfs ? 1.7 : .3) * r, waveT = waveB - own('--waves'), wordsT = waveT - (stack ? 2.8 : 1.9) * r, windT = skyB + 3.8 * r, windB = wordsT - .6 * r; // the wave numbers stack when there's no room side by side
 
     /* ---------- Hours, weather, temperature and rain ---------- */
     strip.innerHTML = ['Today', 'Tomorrow'].map((name, i) => `<b class="name" style="left:${f1(i * wide)}px">${name}</b>`).join('') + ticks.map(t => {
@@ -86,7 +85,7 @@ export function board(box, look, turn) {
     }
     if (!two) for (const { a, b, at, y } of glows) { put(at, y - 2.5 * r, 'Golden hour', 'glow big'); put(at, y - 1.45 * r, span(a, b), 'glow'); }
     // The sea turns bright while it runs into Currimundi Lake by day, with the times beside the high tide's.
-    if (!two) for (const { from, to } of tide?.lake.fills ?? []) {
+    if (!two && swims && beaches.some(b => b.lake)) for (const { from, to } of tide?.lake.fills ?? []) {
       const e = tides.find(q => q.high && q.t > from && q.t < to), d = days.find(q => to > q.rise && from < q.set);
       if (!e || !d || e.up) continue;
       const page = e.t < t0 + DAY ? 0 : wide, by = 6.4 * r, ok = v => v > page + 3.6 * r && v < page + wide - 3.6 * r && tides.every(q => q.up || Math.abs(v - q.at) > 5.5 * r);
@@ -113,7 +112,7 @@ export function board(box, look, turn) {
     const [lo, hi] = SAIL_RANGE.map(y);
     let blow = [], puffs = [];
     if (wind.length || seen.length) {
-      out.push(`<rect y="${f1(hi)}" width="${W}" height="${f1(lo - hi)}" class="range"/>`);
+      if (sails) out.push(`<rect y="${f1(hi)}" width="${W}" height="${f1(lo - hi)}" class="range"/>`);
       for (let v = 0; v <= max; v += each) { out.push(`<path d="M0 ${f1(y(v))}H${W}" class="${v ? 'grid' : 'axis'}"/>`); axis.push(`<span class="num" style="top:${f1(y(v))}px">${Math.round(toUnit(v))}</span>`); }
       // The best line we have: measured until now, forecast after.
       const at = p => [x(p.t), y(p.speed)], done = seen.map(at), carry = !ahead.length && seen.length && live.wind?.seen ? [[nx, y(live.wind.speed)]] : [], start = seen.length && now - stop < 3 * HOUR ? [done.at(-1)] : [];
@@ -144,7 +143,7 @@ export function board(box, look, turn) {
         const o = t <= now && seen.find(q => Math.abs(q.t - t) < 1200), h = o || hours.find(p => p.t === t);
         if (h?.speed == null) continue;
         const cy = skyB + 2.8 * r, gone = t < now ? ' gone' : '';
-        put(x(t) - .15 * r, cy, speed(h.speed), `speed${gone}${h.speed >= SAIL_RANGE[0] - .5 && h.speed <= SAIL_RANGE[1] + .5 ? ' in' : ''}`, 'end');
+        put(x(t) - .15 * r, cy, speed(h.speed), `speed${gone}${sails && h.speed >= SAIL_RANGE[0] - .5 && h.speed <= SAIL_RANGE[1] + .5 ? ' in' : ''}`, 'end');
         if (h.speed >= 1) arrow(x(t) + .85 * r, cy - .46 * r, h.dir ?? hours.find(p => p.t === t)?.dir, gone);
       }
     } else put(1.5 * r, (windT + windB) / 2, 'Wind not available right now', 'ink', 'start');
@@ -191,8 +190,8 @@ export function board(box, look, turn) {
     } else put(1.5 * r, waveB - r, 'Waves not available right now', 'ink', 'start');
     // What the wind does to the surf while it's light. Spells under an hour and a half join the one before.
     const HALF = HOUR / 2, runs = [];
-    for (const d of days) {
-      const slots = []; for (let t = Math.round(d.first / HALF) * HALF; t < d.last - 900; t += HALF) { const h = f.at(t + 900); if (h.speed != null) slots.push({ t, v: surface(h, BEACHES) }); }
+    if (surfs) for (const d of days) {
+      const slots = []; for (let t = Math.round(d.first / HALF) * HALF; t < d.last - 900; t += HALF) { const h = f.at(t + 900); if (h.speed != null) slots.push({ t, v: surface(h, beaches) }); }
       const mine = [];
       slots.forEach(({ t }, i) => {
         const near = slots.slice(Math.max(0, i - 1), i + 2), v = near.reduce((s, q) => s + q.v, 0) / near.length, kind = v >= .8 ? 'Clean' : v >= .45 ? 'Bumpy' : 'Messy', run = mine.at(-1);
@@ -223,7 +222,7 @@ export function board(box, look, turn) {
 
     /* ---------- Put it together ---------- */
     const [a, b] = [(SAIL_RANGE[0] - .5) / max, (SAIL_RANGE[1] + .5) / max];
-    const zones = (...o) => [[0, 'wind', o[0]], [a, 'wind', o[1]], [a, 'go', o[2]], [b, 'go', o[2]], [b, 'strong', o[2]], [1, 'strong', o[2]]].map(([at, c, k]) => `<stop offset="${at.toFixed(3)}" stop-color="var(--l-${c})" stop-opacity="${k}"/>`).join('');
+    const zones = (...o) => (sails ? [[0, 'wind', o[0]], [a, 'wind', o[1]], [a, 'go', o[2]], [b, 'go', o[2]], [b, 'strong', o[2]], [1, 'strong', o[2]]] : [[0, 'wind', o[0]], [1, 'wind', o[2]]]).map(([at, c, k]) => `<stop offset="${at.toFixed(3)}" stop-color="var(--l-${c})" stop-opacity="${k}"/>`).join('');
     const across = `gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f1(windB)}" y2="${f1(windT)}"`;
     // The value on each line right now, named like those under the pointer.
     scale = { t0, t1, x, r, nx, within, lines: { wind: blow, gust: puffs, wave: line, most: tops }, y: { tide: v => top + seaY(v), wind: y, gust: y, wave: waveY, most: waveY }, waveT, waveB, windT, windB };
@@ -273,7 +272,7 @@ export function board(box, look, turn) {
     const lines = ticks.map(x).filter(px => Math.abs(px - nx) > .4 * r), rule = (name, d) => svg.querySelector(name).setAttribute('d', d.join(''));
     rule('.now-line', [down(nx, top, skyB + .2 * r), down(nx, skyB + 3.3 * r, H)]);
     rule('.hours.high', lines.map(px => down(px, top, skyB)));
-    rule('.hours:not(.high)', lines.flatMap(px => [down(px, windT, windB), down(px, waveT, waveB + 1.65 * r)]));
+    rule('.hours:not(.high)', lines.flatMap(px => [down(px, windT, windB), down(px, waveT, waveB + (surfs ? 1.65 : 0) * r)]));
     const row = (at, icon, name) => `<p class="row" style="top:${f1(at)}px">${icon}<b>${name}</b></p>`;
     names.innerHTML = row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(wordsT - (stack ? .1 : .9) * r, waveIcon(), 'Waves') + axis.join('');
     if (page !== m.day) { page = m.day; settle(); } // changed while the table was showing

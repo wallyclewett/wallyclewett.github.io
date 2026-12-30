@@ -41,8 +41,8 @@ svg { display: block; overflow: hidden; }
 .icon { width: 2rem; height: 2rem; flex: none; }
 
 /* ---------- Now, over the map ---------- */
-/* The map keeps its beaches clear of the words above (--over) and below it (--under), in rem. It's plain sea as far down as --solid, where the photo can start. */
-.now { --over: 20.3; --under: 2.2; --solid: 7.3; position: relative; overflow: hidden; display: flex; flex-direction: column; height: calc(58.3rem + var(--notch-t)); color: #fff; background: rgb(var(--deep)); isolation: isolate; --i-cloud: #fff; --i-cloud-2: #bcd6e6; --i-moon: #fff; --i-rain: #9fd8ff; --i-sock: #fff; --i-well: rgba(255, 255, 255, .24); --water: #7fd0ff; --i-hot: #ff7a6b; --wind: #ff6f2e; --soon: rgba(255, 255, 255, .18); }
+/* The map keeps its beaches clear of the words above (--over) and below it (--under), in rem. It's plain sea as far down as --solid, where the photo can start. --span is how tall the beaches need it, from map.js. */
+.now { --over: 20.3; --under: 2.2; --solid: 7.3; --span: 38; position: relative; overflow: hidden; display: flex; flex-direction: column; height: calc((var(--over) + var(--under) + 3 + var(--span)) * 1rem + var(--notch-t)); color: #fff; background: rgb(var(--deep)); isolation: isolate; --i-cloud: #fff; --i-cloud-2: #bcd6e6; --i-moon: #fff; --i-rain: #9fd8ff; --i-sock: #fff; --i-well: rgba(255, 255, 255, .24); --water: #7fd0ff; --i-hot: #ff7a6b; --wind: #ff6f2e; --soon: rgba(255, 255, 255, .18); }
 #map, #map > * { position: absolute; }
 #map { inset: 0; z-index: -1; padding: var(--notch-t) var(--notch-r) 0 var(--notch-l); }
 #map > :not(img) { inset: 0; width: 100%; height: 100%; } .veil { opacity: 0; transition: opacity .7s, filter 1.5s; } .cloudy .veil { opacity: 1; }
@@ -85,6 +85,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .pick label span, .last button { display: grid; place-items: center; height: 2.2rem; padding: 0 .95rem; border-radius: 2rem; font-weight: 500; } .pick label:hover span { background: rgba(255, 255, 255, .12); } .pick label:active span { background: rgba(255, 255, 255, .3); }
 .pick input:checked + span { background: #fff; color: #0a2233; font-weight: 600; } .pick input:focus-visible + span { outline: 2px solid var(--water); outline-offset: 2px; }
 .options .last { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .6rem; } .options .last:not(:has(> :not([hidden]))) { display: none; }
+.last button { display: flex; justify-content: center; align-items: center; gap: .3rem; } .last svg { width: 1.3rem; height: 1.3rem; margin-right: -.4rem; opacity: .7; }
 .last button { height: 2.6rem; font-size: 1.12rem; font-weight: 600; white-space: nowrap; background: rgba(255, 255, 255, .13); } .last button:hover { background: rgba(255, 255, 255, .22); } .last button:active { background: rgba(255, 255, 255, .35); }
 .clock { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-top: .5rem; }
 .clock time { display: block; font: 600 2.9rem/.95 "Barlow Semi", sans-serif; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -105,10 +106,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .photo-credit { position: absolute; inset: auto auto .6rem 0; font-size: max(.72rem, 10px); color: #b9d2df; white-space: nowrap; } .clouds:not(.on) ~ .photo-credit span { display: none; }
 
 /* ---------- Activities ---------- */
-/* At the top of a phone: all six, and a word for each. */
+/* At the top of a phone: each one, and a word for it. */
 .glance { display: none; }
 .glance h2 { font-size: 1.12rem; font-weight: 600; line-height: 1.1; }
-.glance ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: .5rem -.75rem 0; }
+.glance ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 6.75rem); margin: .5rem -.75rem 0; }
 .glance button { display: grid; justify-items: center; width: 100%; padding: .2rem 0 .3rem; border-radius: 1.1rem; font-size: 1rem; line-height: 1.2; } .glance button:active { background: rgba(255, 255, 255, .12); }
 .glance .disc { width: 3.1rem; height: 3.1rem; margin-bottom: .4rem; box-shadow: 0 0 0 .16rem #fff; } .glance .disc.none { color: #bcd6e6; background: rgba(255, 255, 255, .17); box-shadow: none; }
 .glance b { font-weight: 600; } .glance .word { font-weight: 500; color: #cfe4ef; } .glance :is(.great, .good) .word { color: #6fe8bf; font-weight: 600; }
@@ -169,6 +170,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .great .tag { background: var(--go); color: var(--on-go); } .good .tag { background: var(--fair); color: var(--go-ink); } .fair .tag { box-shadow: inset 0 0 0 .1rem var(--axis); }
 .poor .name, .none .name { color: var(--ink-2); font-weight: 500; }
 .rates li { position: relative; } .open { position: absolute; inset: -.3rem -.5rem; border-radius: 1.1rem; } .open:active { background: var(--press); }
+.rates .empty { display: block; font-size: 1.15rem; color: var(--ink-2); } .empty button { display: block; min-height: max(2.6rem, 40px); margin-top: .7rem; padding: 0 1.2rem; border-radius: 1.4rem; font-weight: 600; color: var(--ink); background: var(--card); } .empty button:hover { background: var(--card-2); }
 /* Golden hour: quiet until it's on, then it turns gold. Blue hour turns it blue. */
 .gold { grid-column: 1 / -1; display: grid; grid-template-columns: 2.4rem 1fr auto; align-items: center; gap: .8rem; padding: .35rem 1.1rem .35rem .45rem; border-radius: 2rem; line-height: 1.2; white-space: nowrap; background: var(--gold); }
 .gold.lit { --gold-ink: #331800; --gold-ink-2: #331800; background: linear-gradient(90deg, #ffc65f, #ff8d3f); }
@@ -268,6 +270,11 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .close { display: grid; place-items: center; align-self: start; width: max(2.6rem, 44px); height: max(2.6rem, 44px); margin: -.4rem -.5rem 0 0; border-radius: 50%; } .close svg { width: 1.5rem; height: 1.5rem; color: var(--ink-2); } .close:active { background: var(--press); }
 #card-rows { margin-top: 1rem; } #card-rows li { display: grid; grid-template: "part tag" auto "says tag" auto / minmax(0, 1fr) 4.6rem; column-gap: .8rem; align-items: center; padding: .75rem 0 .8rem; border-top: 1px solid var(--line); font-size: 1.15rem; line-height: 1.3; } #card-rows li:last-child { padding-bottom: 0; }
 #card-rows h3 { grid-area: part; font-size: 1.05rem; font-weight: 500; color: var(--ink-2); } #card-rows p { grid-area: says; text-wrap: pretty; } #card-rows p b { display: block; font-size: 1.25rem; font-weight: 600; }
+/* Switches for what shows. */
+.flicks { display: grid; gap: 1.2rem 2.4rem; margin-top: 1.2rem; } .flicks fieldset { border: 0; min-width: 0; } .flicks legend { padding: 0 0 .3rem; font-size: 1.05rem; font-weight: 500; color: var(--ink-2); }
+.flick { display: flex; align-items: center; gap: .9rem; min-height: max(3.5rem, 44px); border-top: 1px solid var(--line); font-size: 1.2rem; line-height: 1.2; cursor: pointer; } .flick .disc { width: 2.6rem; height: 2.6rem; } .flick > span:not(.disc) { flex: 1; } .flick b { font-weight: 500; } .flick small { display: block; font-size: 1rem; color: var(--ink-2); } .flick small:empty { display: none; } .flick:not(:has(:checked)) { color: var(--ink-2); } .flick:not(:has(:checked)) .disc { background: var(--disc-none); }
+.flick input { appearance: none; -webkit-appearance: none; flex: none; width: 3.3rem; height: 2rem; border-radius: 1rem; background: var(--axis); cursor: pointer; transition: background .2s; } .flick input::before { content: ""; display: block; width: 1.7rem; height: 1.7rem; margin: .15rem; border-radius: 50%; background: #fff; box-shadow: 0 .1rem .3rem rgba(0, 20, 36, .3); transition: translate .2s; } .flick input:checked { background: var(--disc); } .flick input:checked::before { translate: 1.3rem 0; }
+#all-on { width: 100%; margin-top: 1.3rem; }
 /* Asking how we went. */
 .ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 1.15rem; line-height: 1.3; }
 .ask > :not(p:first-child, select), .ask > p:only-child, .ask > p:has(+ .chips) { grid-column: 1 / -1; } .ask p { font-size: 1.25rem; font-weight: 600; outline: none; } .ask .small { font-size: max(.95rem, 11px); font-weight: 500; color: var(--ink-2); }
@@ -280,7 +287,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 
 /* ---------- A phone: how it rates comes first ---------- */
 @media (max-width: 659px) {
-  .now { --over: 29.6; --solid: 15.8; height: calc(67.6rem + var(--notch-t)); } .glance { display: block; padding-top: 1rem; }
+  .now { --over: 29.6; --solid: 15.8; } .glance { display: block; padding-top: 1rem; } .now:has(.glance[hidden]) { --over: 20.5; --solid: 6.7; }
   #stale:not(:empty) { display: block; } #date:has(+ #stale:not(:empty)) { display: none; } /* old readings matter more than the date */
   .card { width: 100%; margin: auto 0 0; border-radius: 1.8rem 1.8rem 0 0; } .sheet { padding-bottom: calc(1.8rem + var(--home)); }
   .rates { display: contents; } .rates h3 { order: -3; margin-bottom: -.4rem; } .rates ul { order: -2; margin-bottom: .8rem; } .gold { order: 1; } .other { order: 2; }
@@ -297,8 +304,8 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   @container day (max-width: 28.5rem) { .rises .icon { width: 1.85rem; height: 1.85rem; } .rises li { column-gap: .3rem; } }
   .rates { container: rates / inline-size; grid-template-rows: auto minmax(0, 1fr); gap: .15rem 1rem; } .rates h3 { font-size: 1.2rem; }
   /* Two columns of three: what, where, then why. Tomorrow shows its best time in place of the why. */
-  .rates ul { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 0 1.3rem; }
-  .rates li { grid-template: "disc do tag" auto "disc at at" auto "disc why why" auto / auto minmax(0, 1fr) auto; column-gap: .75rem; min-height: 4.15rem; } .rates .disc { width: 2.9rem; height: 2.9rem; }
+  .rates ul { grid-template: repeat(3, 1fr) / repeat(2, minmax(0, 1fr)); gap: 0 1.1rem; } .rates ul:not(:has(> :nth-child(4))) { grid-template-columns: minmax(0, 1fr); } /* three or fewer have a line each */
+  .rates .empty { grid-area: 1 / 1 / -1 / -1; } .rates li:not(.empty) { grid-template: "disc do tag" auto "disc at at" auto "disc why why" auto / auto minmax(0, 1fr) auto; column-gap: .65rem; min-height: 4.15rem; } .rates .disc { width: 2.9rem; height: 2.9rem; }
   .rates .name { display: contents; } .rates .do { grid-area: do; font-size: 1.22rem; line-height: 1.15; } .rates .at { grid-area: at; font-size: 1rem; line-height: 1.18; } .rates .at i { display: none; } .rates .at span { display: block; } .rates .at span::first-letter { text-transform: uppercase; }
   .rates :is(.do, .at, .why, .few) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rates :is(.why, .few, .when) { font-size: 1rem; line-height: 1.18; }
   .rates .tag { font-size: 1rem; padding: .12rem .6rem; } .poor .tag { padding-right: 0; }
@@ -306,13 +313,14 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   .gold { grid-column: auto; justify-self: end; grid-template-columns: auto auto auto; gap: .5rem; padding: .12rem .85rem .12rem .2rem; font-size: 1.02rem; } .gold .icon { width: 1.75rem; height: 1.75rem; }
   .gold p :is(b, span) { display: inline; } .gold b { font-size: inherit; } #glow-when span { margin-left: .4rem; } #glow-wait span { display: none; } #glow-wait { margin-left: .3rem; }
   .board { --lead: 0; --strip: 7.1; } .strip .name { display: none; }
+  .card.likes { width: min(60rem, 100% - 2rem); } .flicks { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } .flicks .places { display: grid; grid-auto-flow: column; grid-template: repeat(7, auto) / 1fr 1fr; column-gap: 2.4rem; } #all-on { width: auto; padding: 0 1.8rem; }
   .tick .icon { width: 2.8rem; height: 2.8rem; } .tick b { font-size: 1.4rem; }
 }
 @container rates (max-width: 34rem) { #glow-when span { display: none; } } /* the graph gives the times */
 @container rates (max-width: 28rem) { #moment span { display: none; } }
 @container rates (max-width: 33rem) { /* narrow columns say why in a few words */
   .rates .why { display: none; } .rates .few { display: block; }
-  .rates ul { column-gap: .8rem; } .rates li { column-gap: .5rem; } .rates .disc { width: 2.6rem; height: 2.6rem; } .rates .do { font-family: "Barlow Semi", sans-serif; font-size: 1.2rem; } .rates .tag { font-size: .95rem; padding: .1rem .4rem; } .rates .poor .tag { padding-right: 0; }
+  .rates ul { column-gap: .8rem; } .rates li { column-gap: .45rem; } .rates .disc { width: 2.6rem; height: 2.6rem; } .rates .do { font-family: "Barlow Semi", sans-serif; font-size: 1.16rem; } .rates .tag { font-size: .95rem; padding: .1rem .4rem; } .rates .poor .tag { padding-right: 0; }
 }
 
 /* ---------- A tablet upright, or a phone on its side: the map beside the day, and the graphs below ---------- */
@@ -320,7 +328,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   :root { font-size: clamp(12px, min(1.6vw, 1vh), 17px); }
   body { display: grid; grid-template: "view stats" auto "view top" auto "board board" minmax(43rem, 1fr) "foot foot" auto / calc(28rem + var(--notch-l)) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
   .now, main { display: contents; }
-  #map { padding-right: 0; } .view { --over: 8.4; --solid: 3; grid-area: view; position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 48rem; background: rgb(var(--deep)); isolation: isolate; } .view > :not(#map) { margin-right: 1.2rem; }
+  #map { padding-right: 0; } .view { --over: 8.4; --solid: 3; grid-area: view; position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: max(48rem, min((13.6 + var(--span)) * 1rem, 100dvh - 46.4rem)); background: rgb(var(--deep)); isolation: isolate; } .view > :not(#map) { margin-right: 1.2rem; }
   .stats { grid-area: stats; margin: 0; padding: calc(1rem + var(--notch-t)) calc(1.4rem + var(--notch-r)) .9rem 1.4rem; background: rgb(var(--deep)); }
   .top { grid-area: top; align-content: space-between; padding: 1.3rem calc(1.4rem + var(--notch-r)) .8rem 1.4rem; }
   .board, .hours { grid-area: board; height: auto; margin: 0 var(--notch-r) 0 calc(.6rem + var(--notch-l)); }
