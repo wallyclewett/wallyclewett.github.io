@@ -4,7 +4,7 @@ import { sunHeight } from './model.js';
 import { SAIL_RANGE, surface } from './rules.js';
 import { nearest, reading } from './local.js';
 import { weatherIcon, dropIcon, sockIcon, tideIcon, waveIcon, moonFace } from './icons.js';
-import { activityIcon } from './action.js';
+import { activityIcon, play } from './action.js';
 import { calm } from './calm.js';
 import { tabbed } from './phone.js';
 import { HOUR, DAY, at12, clock, hourOf, span, compass, num, speed, toUnit, unit, units } from './format.js';
@@ -253,11 +253,11 @@ export function board(box, look, turn) {
     const taken = [[nx, 0, nx, H], ...all('.live').map(box4)];
     for (const n of all('.strongest')) {
       const q = n.getBBox(), half = q.width / 2, mid = q.x + half, rise = +n.getAttribute('y') - q.y, page = mid < wide ? 0 : wide, least = page + .3 * r + half, last = page + wide - .3 * r - half, from = Math.min(Math.max(mid, least), last);
-      // They go under their own line if there's room, else above it.
-      const [own, floor, roof, drop] = n.classList.contains('most') ? [tops, line, [[0, 0]], 1.25 * r] : n.classList.contains('rough') ? [chop, [[0, waveB]], line, 1.05 * r] : [blow, [[0, windB]], puffs.length ? puffs : [[0, 0]], 1.45 * r];
+      // They go under their own line if there's room, else above it. The biggest wave's can also squeeze in under its line, as the numbers are just above.
+      const [own, floor, roof, drop, tight] = n.classList.contains('most') ? [tops, line, [[0, waveT - .3 * r]], 1.25 * r, 1.15 * r] : n.classList.contains('rough') ? [chop, [[0, waveB]], line, 1.05 * r] : [blow, [[0, windB]], puffs.length ? puffs : [[0, 0]], 1.45 * r];
       const sit = px => {
-        const [[up, down], [below], [, above]] = [own, floor, roof].map(l => reach(l, px - half, px + half));
-        return below - down > drop + .27 * r ? down + drop : up - above > 1.45 * r ? up - .42 * r : null;
+        const [[up, down], [below], [, above]] = [own, floor, roof].map(l => reach(l, px - half, px + half)), gap = below - down;
+        return gap > drop + .27 * r ? down + drop : up - above > 1.45 * r ? up - .42 * r : gap > tight ? down + gap / 2 + .43 * r : null;
       };
       let to; // the nearest place that's free
       for (let by = 0; !to && by < half + 1.2 * r; by += .25 * r) for (const px of [from - by, from + by]) {
@@ -409,6 +409,6 @@ export function board(box, look, turn) {
     const [from, to] = tabbed() ? [scale.t0 + page * DAY, scale.t0 + (page + 1) * DAY - HOUR] : [scale.t0, scale.t1], t = Math.min(Math.max(Math.round(((last.cursor ?? Math.max(last.now, scale.t0 + page * DAY)) + step) / HOUR) * HOUR, from), to); // in the app each day's a screen of its own
     look(orNow(t)); if (page !== +(t >= scale.t0 + DAY)) slide(1 - page);
   });
-  new ResizeObserver(() => { if (last) { settle(); draw(last); } }).observe(box);
+  new ResizeObserver(() => { if (last) { settle(); draw(last); play(performance.now(), true); } }).observe(box); // too late for the drum, so the new icons are drawn here
   return { draw, mark, slide, jump };
 }

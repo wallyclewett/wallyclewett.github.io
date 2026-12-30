@@ -24,13 +24,13 @@ export function show(next) {
   if (root.dataset.tab === 'side') return day(+(next === 'tomorrow')); // the rest waits until it's upright again
   if (root.dataset.tab === next) return;
   far[root.dataset.tab] = scrollY; root.dataset.tab = next;
-  day(+(next === 'tomorrow')); scrollTo(0, far[next] ?? 0);
+  day(+(next === 'tomorrow')); head(); scrollTo(0, far[next] ?? 0);
   tell({ tab }); dress();
 }
 // A phone upright shows one of the four. On its side the graphs fill it, for the day you were on, and there's no bar. An iPad has room for the whole page, so it has no bar either.
 function lay() {
   const was = root.dataset.tab, bar = upright.matches && !flat.matches, next = flat.matches ? 'side' : bar ? tab : '';
-  if (next) { root.dataset.tab = next; day(+(tab === 'tomorrow')); if (was && was !== next) scrollTo(0, far[next] ?? 0); } else delete root.dataset.tab;
+  if (next) { root.dataset.tab = next; day(+(tab === 'tomorrow')); head(); if (was && was !== next) scrollTo(0, far[next] ?? 0); } else delete root.dataset.tab;
   tell({ tabs: bar ? Object.entries(TABS).map(([id, [name, icon]]) => ({ id, name, icon })) : [], tab }); dress();
 }
 // The day whose graphs are up. On its side, the two names in the corner change it.
@@ -40,6 +40,8 @@ function day(n, slide) {
   page.look(null); slide ? page.slide(n) : page.jump(n);
 }
 flip.onclick = () => { feel('tap'); day(1 - on, true); if (tab.startsWith('to')) tab = ['today', 'tomorrow'][on]; }; // turned back upright, it's still on that day
+// The graphs take what the day's words leave. They're measured as the screen changes, so the graphs are drawn once, at the right size.
+const about = document.getElementById('about'), head = () => { if (about.offsetHeight) root.style.setProperty('--head', `${about.offsetHeight}px`); };
 // The app hides its bar while a card is open. The page behind the card keeps the room the bar had, so nothing jumps.
 const probe = document.createElement('i'); probe.className = 'probe';
 const room = () => { if (!sheet) root.style.setProperty('--bar', `${probe.offsetHeight}px`); };
@@ -52,9 +54,9 @@ export function dress() {
   if (key !== worn) { worn = key; tell({ look }); }
 }
 
-// Pull the page down and it asks every feed again. The line under the name of the screen says so, then when it was done. At other times it says how old the readings are, if they're old.
+// Pull the page down and it asks every feed again. The line under the name of the screen says so, then when it was done: on an iPad, it's the date's. At other times a phone says there how old the readings are, if they're old.
 let word = '', old = '', hush;
-export const said = () => tabbed() ? word || old : '';
+export const said = () => word || (tabbed() ? old : '');
 const line = () => { root.toggleAttribute('data-old', !word && !!old); put(late, old); page.draw(); };
 export function note(text) { if (inApp && text !== old) { old = text; line(); } }
 async function refresh() {
@@ -122,7 +124,7 @@ export function start(with_) {
   if (!inApp) return;
   document.body.append(probe); new ResizeObserver(room).observe(probe); room();
   gusts = streaks(air, 60); document.querySelector('.now').append(hero); document.querySelector('main').append(flip, late); new ResizeObserver(size).observe(hero);
-  const about = document.getElementById('about'); new ResizeObserver(() => { if (about.offsetHeight) root.style.setProperty('--head', `${about.offsetHeight}px`); }).observe(about); // the graphs take what the day's words leave
+  new ResizeObserver(head).observe(about);
   document.querySelector('[name=viewport]').content += ', maximum-scale=1, user-scalable=no'; // an app doesn't zoom when you tap twice
   root.classList.add('in-app'); upright.addEventListener('change', lay); flat.addEventListener('change', lay); lay();
   addEventListener('scroll', () => { if (tabbed() && !flat.matches && root.dataset.tab !== 'side') far[root.dataset.tab] = scrollY; }, { passive: true }); // turning the phone moves the page before it says so, so its place is kept as it goes

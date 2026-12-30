@@ -19,6 +19,7 @@ const long = (text, size, weight) => { pen.font = `${weight} ${size * 10}px Barl
 export function seaside(box, say) { // `say` gets the time of the clouds on show
   box.innerHTML = '<img src="photo.avif" alt="" decoding="async"><canvas class="swell"></canvas><canvas class="air"></canvas><canvas class="veil"></canvas><svg class="marks" role="img"></svg><div class="pins"></div>';
   const [photo, sea, air, veil, marks, pins] = box.children, buttons = box.parentElement.querySelector('.layers'), water = swell(sea, () => pose());
+  photo.onload = () => setTimeout(() => { photo.decoding = 'sync'; }, 500); // it needn't hold the page up as it opens, but from then on it comes with everything else, so the app's map never shows its names first
   photo.onerror = () => { photo.onerror = null; photo.src = 'photo.webp'; }; // twice the size, for browsers too old for the first
   let s = { beaches: BEACHES }, W = 0, H = 0, rem = 16, k = 1, left = 0, top = 0, rose = [0, 0], over = 0, low = 0, edge = 0, room = 0, moved = false, later;
   let cloudy = false, sky = null, view = null, facts = {};
