@@ -1,4 +1,4 @@
-import { loadWeather, loadWind, loadRain, loadAirport, loadMonth, loadSea, loadBuoy, loadGauge } from './data.js';
+import { loadWeather, loadWind, loadRain, loadFar, loadAirport, loadMonth, loadSea, loadBuoy, loadGauge } from './data.js';
 import { BEACHES, BANK } from './beaches.js';
 import { loadTide } from './tide.js';
 import { loadCape } from './cape.js';
@@ -46,6 +46,7 @@ const SOURCES = { // name, how to load it, and minutes between checks
   wind: ['Wind forecast', loadWind, 30],
   weather: ['Weather forecast', loadWeather, 30],
   rain: ['Rain forecast', loadRain, 30],
+  far: ['Cloud further out', loadFar, 60], // for sunrises, sunsets and big moonrises
   sea: ['Wave forecast', loadSea, 60],
   month: ['Airport history', loadMonth, 24 * 60],
   tide: ['Tide predictions', loadTide, 12 * 60],
@@ -53,7 +54,7 @@ const SOURCES = { // name, how to load it, and minutes between checks
 };
 // The last good copy of each feed stays in the browser, so a reload during an
 // outage still has something to show. Copies over a day old, or from a page that kept them differently, are ignored.
-const KEEP = ['airport', 'cape', 'buoy', 'gauge', 'wind', 'weather', 'rain', 'sea', 'month'], COPY = 2;
+const KEEP = ['airport', 'cape', 'buoy', 'gauge', 'wind', 'weather', 'rain', 'far', 'sea', 'month'], COPY = 2;
 const LASTS = { month: 7 * DAY }; // the airport's history hardly ages
 // Takes the saved copy if it's newer than what's here.
 function takeSaved(k) {
@@ -238,8 +239,8 @@ function drawTable() {
 }
 function drawSources() {
   // One failed try isn't news while what's showing is fresh: the next is minutes away. The airport's history only fine-tunes the wind, and an old copy will do.
-  const extra = s => /month|radar|cape/.test(s.k), stale = s => s.at && now() - s.at > 2 * HOUR && s.k !== 'tide' && !extra(s); // the page is whole without the extras, and the tide's tables last all year
-  const all = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k] })), quiet = s => s.why !== 'no internet' && (s.k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1 && !stale(s));
+  const extra = s => /month|radar|cape|far/.test(s.k), stale = s => s.at && now() - s.at > 2 * HOUR && s.k !== 'tide' && !extra(s); // the page is whole without the extras, and the tide's tables last all year
+  const all = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k] })), quiet = s => s.why !== 'no internet' && (s.k === 'far' || (s.k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1 && !stale(s))); // the sunset's own card says when it hasn't heard about the cloud further out
   const failed = all.filter(s => s.error && !quiet(s)), from = Math.min(...all.filter(s => s.at && !extra(s) && (failed.includes(s) || stale(s))).map(s => s.at)); // or old and still on its way, just after you open it
   const old = from < Infinity ? `Data from ${from < m.t0 ? 'yesterday, ' : ''}${clock(from)}` : ''; put($('stale'), old); phone.note(old); // on a phone these lines are a long way down, so the top says it too
   $('sources').innerHTML = failed.length ? [...new Set(failed.map(s => s.why))].map(why => {

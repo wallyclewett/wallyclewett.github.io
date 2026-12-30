@@ -1,6 +1,6 @@
 // The small painted sky on a sunrise, sunset, moonrise or moonset card: what the forecast says you'd see, looking that way from the place it names.
 // The sun or moon is at its true bearing, and so is every hill. Hills, sun and moon are drawn a few times bigger than life, as the eye remembers them.
-import { light, lerp, clamp, ease, mix, css, hash, noise, cloudy, cutoff } from './sky.js';
+import { light, lerp, clamp, ease, mix, css, hash, noise, cloudy } from './sky.js';
 import { calm } from './calm.js';
 
 const WIDE = 59, TALL = 3.5, ROUND = 1.2, rad = Math.PI / 180; // degrees across, how much taller hills are drawn, and how round the corners are
@@ -42,21 +42,26 @@ function paint(canvas, e, first, W, H, floor, rem) {
   const s = e.sky, D = Math.min(devicePixelRatio || 1, 3), g = canvas.getContext('2d'), X = b => (b - first) / WIDE * W, px = W / WIDE * TALL, moon = e.key.startsWith('moon'), at = X(e.to);
   canvas.width = Math.round(W * D); canvas.height = Math.round(H * D); g.scale(D, D); g.beginPath(); g.roundRect?.(0, 0, W, H, ROUND * rem); if (g.roundRect) g.clip(); // it rounds its own corners: left to the style sheet, Chrome can lose the card's when it scrolls
   const low = s.low ?? 0, middle = s.mid ?? 0, high = s.high ?? 0, gap = s.gap ?? 1, wet = s.wet ? 1 : 0, cover = { low, mid: middle, high }, deck = 1 - (1 - high * .75) * (1 - middle) * (1 - low), day = ease(s.sun, -8, 10);
-  const glow = (wet ? 0 : gap * (1 - low) ** .8) * (WORTH[e.rating] ?? .6) * (moon ? .16 * ease(s.sun, -9, -3) * (1 - ease(s.sun, 1, 6)) : 1), blank = s.low == null, dull = blank ? .6 : Math.max(e.rating === 'Poor' ? .66 : 0, (1 - glow) * .92 * deck ** 1.5); // how much of the sun's colour reaches the cloud, and how grey that leaves things. With no forecast it's plain
+  const glow = (wet ? 0 : gap * (1 - low) ** .8) * (WORTH[e.rating] ?? .6) * (moon ? .16 * ease(s.sun, -9, -3) * (1 - ease(s.sun, 1, 6)) : 1), blank = s.low == null, dull = blank ? .6 : Math.max(e.rating === 'Poor' ? .8 : 0, (1 - glow) * .92 * deck ** 1.5); // how much of the sun's colour reaches the cloud, and how grey that leaves things. With no forecast it's plain
   const [top, mid, far, lit, dark, sea] = light(s.sun), flat = mix([44, 56, 74], [168, 184, 198], day), hills = e.over === 'hills', land = e.over === 'land', open = lerp(.8, .5, wet) * gap, seed = Math.floor((e.t ?? 0) / 21600) % 997;
 
   // The sky, then cloud on a layer of its own so the sun or moon can go behind it. Small, then stretched: soft by nature and quick to paint.
-  const w = Math.round(Math.min(W * 1.2, 520)), h = Math.round(floor / W * w), air = new ImageData(w, h), a = air.data, cloud = new ImageData(w, h), p = cloud.data, cuts = LAYERS.map(([k]) => cover[k] < .02 ? null : cutoff(clamp(cover[k] * .95)));
+  const w = Math.round(Math.min(W * 1.2, 520)), h = Math.round(floor / W * w), air = new ImageData(w, h), a = air.data, cloud = new ImageData(w, h), p = cloud.data;
+  const rowsAt = v => LAYERS.map(([, up, size, long], n) => { const away = up / Math.tan((2.2 + 34 * v ** 1.15) * rad); return [away / size, long, (n === 2 ? 1 : .9) * ease(away, 60, 160) * gap, 1 - .75 * ease(away, 90, 240)]; }), spot = (n, away, long, az) => [(away * Math.sin(az) + n * 71 + seed * 3.7) / long, away * Math.cos(az) + n * 19 + seed % 31];
+  const cuts = LAYERS.map(([k], n) => { // how much of this very picture's pattern sits below each value, so 40% cover paints 40% of it
+    if (cover[k] < .02) return null;
+    const all = Array.from({ length: 480 }, (_, i) => { const [away, long] = rowsAt((Math.floor(i / 24) + .5) / 20)[n]; return cloudy(...spot(n, away, long, ((i % 24 + .5) / 24 - .5) * WIDE * rad)); }).sort((a, b) => a - b);
+    return all[Math.floor((1 - cover[k] * .95) * all.length)];
+  });
   for (let j = 0; j < h; j++) {
-    const v = 1 - (j + .5) / h, u = 1 - v, el = (2.2 + 34 * v ** 1.15) * rad;
+    const v = 1 - (j + .5) / h, u = 1 - v, rows = rowsAt(v);
     const plain = mix(u < .5 ? mix(top, mid, u * 2) : mix(mid, far, u * 2 - 1), mix(flat, mix(flat, [235, 240, 244], .18), u), dull * lerp(1, 1 - open, ease(u, .72, 1))), warm = mix(ROSE, AMBER, ease(u, .2, .85)), base = mix(plain, warm, .34 * glow * deck * (1 - moon)); // enough lit cloud colours the air as well
-    const rows = LAYERS.map(([, up, size, long], n) => { const away = up / Math.tan(el); return [away / size, long, (n === 2 ? 1 : .9) * ease(away, 60, 160) * gap, 1 - .75 * ease(away, 90, 240)]; });
     for (let i = 0; i < w; i++) {
-      const o = (j * w + i) * 4, grain = (hash(i, j + 7) - .5) * 1.8, az = ((i + .5) / w - .5) * WIDE * rad, sa = Math.sin(az), ca = Math.cos(az); let c = null, solid = 0;
+      const o = (j * w + i) * 4, grain = (hash(i, j + 7) - .5) * 1.8, az = ((i + .5) / w - .5) * WIDE * rad; let c = null, solid = 0;
       a[o] = base[0] + grain; a[o + 1] = base[1] + grain; a[o + 2] = base[2] + grain; a[o + 3] = 255;
       for (let n = 0; n < 3; n++) {
         if (cuts[n] == null) continue;
-        const [away, long, clear, thin] = rows[n], x = (away * sa + n * 71 + seed * 3.7) / long, y = away * ca + n * 19 + seed % 31, cut = cuts[n] + clear * .5, q = cloudy(x, y) - cut; if (q <= 0) continue;
+        const [away, long, clear, thin] = rows[n], [x, y] = spot(n, away, long, az), cut = cuts[n] + clear * .5, q = cloudy(x, y) - cut; if (q <= 0) continue;
         const under = clamp(.55 + 2.6 * (q - (cloudy(x + .1 / long, y + .25) - cut))), body = mix(mix(mix(dark, [70, 82, 98], .6 * wet), mix(lit, flat, dull * .8), under * lerp(1, .55, wet)), warm, glow * lerp(.55, .92, under)), much = ease(q, 0, LAYERS[n][5]) * LAYERS[n][4] * thin;
         c = c ? mix(c, body, much / (much + solid * (1 - much))) : body; solid += (1 - solid) * much;
       }
