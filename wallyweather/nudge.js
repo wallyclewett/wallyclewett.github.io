@@ -24,9 +24,9 @@ const low = s => s[0].toLowerCase() + s.slice(1), named = e => e.supermoon ? 'su
 // A sunset, or a moonrise if it's a big one: `once`, because it's over in minutes, so it's told by when it is, not from when to when.
 function show(m, a, i) {
   const e = skies(m, i).find(e => e.key === SKIES[a]), rises = e?.key === 'moonrise'; if (!e?.rating || rises && !e.big) return null;
-  const name = rises ? named(e) : SKIES[a], spots = e.spot.split(', over ')[0], from = e.from ? ` from ${spots}` : '';
+  const name = rises ? named(e) : SKIES[a], spots = e.spot.split(', over ')[0], from = e.from ? ` from ${spots}` : '', sky = e.head + (/^(No word|Low cloud overhead)/.test(e.more) ? `, but ${low(e.more)}` : /^Enough/.test(e.more) ? `, ${low(e.more)}` : '');
   return { once: true, from: e.t, to: rises ? e.t + UP : m.days[i].golden[e.key === 'sunset' ? 1 : 0][1], rating: e.rating, name, title: rises ? name[0].toUpperCase() + name.slice(1) : `${e.rating} ${name}`,
-    why: rises ? `${e.head}. Look ${e.way}${from}` : `${e.head}${/^Enough/.test(e.more) ? `, ${low(e.more)}` : ''}. Best just ${e.key === 'sunset' ? 'after it sets' : 'before it rises'}${e.from ? `, from ${e.from}` : ''}`, early: `Forecast so far: ${low(e.head)}. Look ${e.way}${from}` };
+    why: rises ? `${sky}. Look ${e.way}${from}` : `${sky}. Best just ${e.key === 'sunset' ? 'after it sets' : 'before it rises'}${e.from ? `, from ${e.from}` : ''}`, early: `Forecast so far: ${low(sky)}. Look ${e.way}${from}` };
 }
 function best(m, a, i) {
   if (a === 'walk') return walk(m, m.days[i]);
@@ -70,6 +70,6 @@ export function coming(m, a, list, said) {
   }
   const mine = all(m, a), n = mine.find(n => n.s.to > m.now), s = n?.s, i = n?.d === m.days[1], next = list.find(n => n.about.some(k => k.startsWith(`${a} `)));
   if (next && !(s?.from <= m.now)) return `Next at ${at12(next.at)}${next.at >= m.days[1].start ? ' tomorrow' : next.go === 'tomorrow' || i ? ', for tomorrow' : ''}`;
-  if (!s) return a in SKIES ? skies(m, 0).concat(skies(m, 1)).some(e => e.rating) ? `No good ${SKIES[a]} today or tomorrow` : '' : m.days.some(d => m.f.at(d.start + 12 * HOUR).speed != null) ? 'Nothing good today or tomorrow' : '';
+  if (!s) return a in SKIES ? skies(m, 1).some(e => e.rating) ? `No good ${SKIES[a]} ${m.days[0].golden[SKIES[a] === 'sunset' ? 1 : 0][1] > m.now ? 'today or ' : ''}tomorrow` : '' : m.days.some(d => m.f.at(d.start + 12 * HOUR).speed != null) ? 'Nothing good today or tomorrow' : '';
   return s.from <= m.now ? `${s.rating} now, until ${at12(s.to)}` : told(said, n, m.now) ? `Told you at ${at12(told(said, n, m.now))}` : `${s.rating} ${s.once ? 'at' : 'from'} ${at12(s.from)}${i ? ' tomorrow' : ''}`;
 }
