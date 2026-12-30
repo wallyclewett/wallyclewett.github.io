@@ -5,7 +5,7 @@ import { data, status, recall, essentials, lookout } from '../../apple-tv/brain/
 import * as likes from '../../apple-tv/brain/likes.js';
 import { units, hourOf } from '../../wallyweather/format.js';
 import { outlook } from '../../wallyweather/outlook.js';
-import { nudges } from '../../wallyweather/nudge.js';
+import { nudges, SKIES } from '../../wallyweather/nudge.js';
 import { moment } from './moment.js';
 import { LOOKS } from './looks.js';
 import { draw } from './widgets.js';
@@ -23,8 +23,11 @@ const LOCK = /dial|level|strip|best/;
 const kept = (name, empty) => { try { return JSON.parse(tv.saved(name)) ?? empty; } catch { return empty; } };
 const settings = () => { likes.recall(); units.knots = tv.saved('unit') !== 'kmh'; };
 globalThis.wally = {
-  // Whatever's due, then says so. Cape Moreton is slow the first time, and only warns of a southerly, so the widgets don't wait long for it and the nudges go without.
-  gather(widgets) { settings(); recall(); Promise.all([essentials(), widgets && Promise.race([lookout(), pause(5000)])]).then(() => tv.gathered()); },
+  // Whatever's due, then says so. It doesn't wait long for the last one. Cape Moreton is slow the first time, and only warns of a southerly, so that's for the widgets. The cloud further out is for the nudges about sunsets and the moon.
+  gather(widgets) {
+    settings(); recall(); const last = widgets ? 'cape' : kept('nudge', []).some(a => a in SKIES) && 'far';
+    Promise.all([essentials(), last && Promise.race([lookout(last), pause(5000)])]).then(() => tv.gathered());
+  },
   // What to say and when, as the page would: { list, made, now }, or nothing without a forecast. The app keeps what the page said you've asked about, and what it has already told you.
   nudges() {
     const made = ['wind', 'weather', 'sea'].map(k => status[k]?.at).filter(Boolean); if (!made.length) return '';

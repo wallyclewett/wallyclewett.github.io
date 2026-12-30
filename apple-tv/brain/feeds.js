@@ -1,5 +1,5 @@
 // Keeps every feed fresh, on the page's timetable, and holds on to the last good copy of each.
-import { loadWeather, loadWind, loadRain, loadAirport, loadMonth, loadSea, loadBuoy, loadGauge } from '../../wallyweather/data.js';
+import { loadWeather, loadWind, loadRain, loadFar, loadAirport, loadMonth, loadSea, loadBuoy, loadGauge } from '../../wallyweather/data.js';
 import { loadCape } from '../../wallyweather/cape.js';
 import { loadTide } from '../../wallyweather/tide.js';
 import { DAY, clock } from '../../wallyweather/format.js';
@@ -16,13 +16,14 @@ const SOURCES = { // name, how to load it, and minutes between checks
   wind: ['Wind forecast', loadWind, 30],
   weather: ['Weather forecast', loadWeather, 30],
   rain: ['Rain forecast', loadRain, 30],
+  far: ['Cloud further out', loadFar, 60], // for sunrises, sunsets and big moonrises
   sea: ['Wave forecast', loadSea, 60],
   month: ['Airport history', loadMonth, 24 * 60],
   tide: ['Tide tables', loadTide, 12 * 60],
   radar: ['Rain radar', loadRadar, 5],
 };
 const COPY = 1, FRESH = /tide|radar/; // `COPY` goes up when a feed is kept differently. The tide tables come with the app, and an old radar picture is no use
-const EXTRA = /month|cape|radar/;     // the screen is whole without these
+const EXTRA = /month|cape|far|radar/; // the screen is whole without these
 const LASTS = { month: 7 * DAY }; // how long a copy is worth showing: a day, though the airport's month hardly ages
 
 // The Apple TV may clear these copies when it's short of space, so nothing depends on them.
@@ -53,13 +54,13 @@ export async function refresh(changed, which = isDue) {
   }));
 }
 export const retry = changed => refresh(changed, (s, k) => s.error || isDue(s, k)); // as soon as the internet is back
-export const essentials = () => refresh(() => {}, (s, k) => !/cape|radar/.test(k) && isDue(s, k)); // for the home screen, where there's little memory
-export const lookout = () => refresh(() => {}, (s, k) => k === 'cape' && isDue(s, k)); // Cape Moreton on its own
+export const essentials = () => refresh(() => {}, (s, k) => !/cape|far|radar/.test(k) && isDue(s, k)); // for the home screen, where there's little memory
+export const lookout = which => refresh(() => {}, (s, k) => k === which && isDue(s, k)); // one of the others on its own
 
 // One short line when something is wrong, and nothing when all is well. A single failed try isn't news while there's still something to show.
-// The airport's month can go without for days, and nobody misses Cape Moreton or the radar until they look.
+// The airport's month can go without for days, nobody misses Cape Moreton or the radar until they look, and a sunset's own words say when the cloud further out is missing.
 export function trouble() {
-  const quiet = s => /cape|radar/.test(s.k) || (s.k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1);
+  const quiet = s => /cape|far|radar/.test(s.k) || (s.k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1);
   const bad = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k] })).filter(s => s.error && (s.why === 'no internet' || !quiet(s)));
   if (!bad.length) return '';
   const old = bad.filter(s => !EXTRA.test(s.k)).map(s => s.at).filter(Boolean), since = old.length ? `, showing ${clock(Math.min(...old))}` : '';
