@@ -101,3 +101,16 @@ export function reading({ f, airport, buoy, now }, t) {
 }
 // The same, laid out as the forecast's hours are, for rating.
 export const asHour = ({ h, wind, wave, gust, temp }) => ({ ...h, temp, ...(wind && { speed: wind.speed, dir: wind.dir, gust: gust ?? h.gust }), ...(wave && { wave: wave.h, period: wave.period, waveDir: wave.dir }) });
+
+/* ---------- A southerly on its way ---------- */
+const north = r => r?.dir != null && r.speed >= 3 && (r.dir >= 290 || r.dir <= 80), south = (r, least) => r?.dir != null && r.speed >= least && r.dir >= 110 && r.dir <= 230;
+export const SOON = 4 * HOUR;
+// A change comes up the coast, so Cape Moreton usually has it first. When the wind there has swung from a northerly to a southerly and hasn't yet
+// at the airport, this is the reading when it did. From 2018 to 2024 that happened 104 times, and the airport had it within four hours in 80% of
+// them, two hours in 71%. After any hour of northerly it's 7%.
+export function change(cape, airport, now) {
+  const here = (airport ?? []).filter(r => r.t <= now && now - r.t < SOON), there = (cape ?? []).filter(r => r.t <= now && now - r.t < 2 * SOON), last = there.at(-1);
+  if (!south(last, 8) || now - last.t > 2 * HOUR || !here.some(north) || here.some(r => south(r, 6)) || now - here.at(-1).t > 1.5 * HOUR) return null;
+  const near = (r, i, test) => there.slice(0, i).some(q => r.t - q.t <= SOON && test(q));
+  return there.find((r, i) => south(r, 12) && now - r.t <= SOON && near(r, i, north) && !near(r, i, q => south(q, 12))) ?? null;
+}
