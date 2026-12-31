@@ -42,7 +42,7 @@ svg { display: block; overflow: hidden; }
 
 /* ---------- Now, over the map ---------- */
 /* The map keeps its beaches clear of the words above (--over) and below it (--under), in rem. It's plain sea as far down as --solid, where the photo can start. --span is how tall the beaches need it, from map.js. */
-.now { --over: 20.3; --under: 2.2; --solid: 7.3; --span: 38; position: relative; overflow: hidden; display: flex; flex-direction: column; height: calc((var(--over) + var(--under) + 3 + var(--span)) * 1rem + var(--notch-t)); color: #fff; background: rgb(var(--deep)); isolation: isolate; --i-cloud: #fff; --i-cloud-2: #bcd6e6; --i-moon: #fff; --i-rain: #9fd8ff; --i-sock: #fff; --i-well: rgba(255, 255, 255, .24); --water: #7fd0ff; --i-hot: #ff7a6b; --wind: #ff6f2e; --soon: rgba(255, 255, 255, .18); }
+.now { --over: 20.3; --under: 2.2; --solid: 7.3; --span: 38; position: relative; overflow: hidden; overflow: clip; min-height: 0; display: flex; flex-direction: column; height: calc((var(--over) + var(--under) + 3 + var(--span)) * 1rem + var(--notch-t)); color: #fff; background: rgb(var(--deep)); isolation: isolate; --i-cloud: #fff; --i-cloud-2: #bcd6e6; --i-moon: #fff; --i-rain: #9fd8ff; --i-sock: #fff; --i-well: rgba(255, 255, 255, .24); --water: #7fd0ff; --i-hot: #ff7a6b; --wind: #ff6f2e; --soon: rgba(255, 255, 255, .18); }
 #map, #map > * { position: absolute; }
 #map { inset: 0; z-index: -1; padding: var(--notch-t) var(--notch-r) 0 var(--notch-l); }
 #map > * { inset: 0; width: 100%; height: 100%; } .veil { opacity: 0; transition: opacity .7s, filter 1.5s; } .cloudy .veil { opacity: 1; }
@@ -108,7 +108,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* The radar and cloud buttons sit above the readings. The clouds' shows the time of the picture once they're on. */
 .layers { position: absolute; right: 0; bottom: calc((var(--under) + .3) * 1rem); display: grid; gap: .45rem; }
 .zoom.layer { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 0; overflow: hidden; } .zoom.layer:is(:hover, :active) { background: rgba(4, 30, 54, .62); scale: none; } .zoom button { display: grid; place-items: center; width: 3.1rem; height: 100%; } .zoom button + button { box-shadow: -1px 0 rgba(255, 255, 255, .22); } .zoom button:hover { background: rgba(255, 255, 255, .14); } .zoom button:active { background: rgba(255, 255, 255, .3); } .zoom button:disabled { background: none; cursor: default; } .zoom :disabled svg { opacity: .35; }
-.layer { display: grid; justify-items: center; align-content: center; min-width: 4rem; height: 3.3rem; padding: .3rem .5rem .35rem; border-radius: 1rem; background: rgba(4, 30, 54, .62); transition: opacity .5s; } .layer:hover { background: rgba(4, 30, 54, .9); } .layer:active { scale: .96; }
+.layer { display: grid; justify-items: center; align-content: center; min-width: 4rem; height: 3.3rem; padding: .3rem .2rem .35rem; border-radius: 1rem; background: rgba(4, 30, 54, .62); transition: opacity .5s; } .layer:hover { background: rgba(4, 30, 54, .9); } .layer:active { scale: .96; }
 .layer svg { width: 1.4rem; height: 1.4rem; } .layer b { font-size: 1rem; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
 .photo-credit { position: absolute; inset: auto auto .6rem 0; font-size: max(.7rem, 9px); line-height: 1.15; color: #b9d2df; white-space: nowrap; } .layers:not(:has(.on)) ~ .photo-credit span { display: none; } .photo-credit small { display: block; font-size: inherit; } :root:not([data-level="1"]) .photo-credit small { display: none; }
 
@@ -315,10 +315,10 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .flick input { appearance: none; -webkit-appearance: none; flex: none; width: 3.3rem; height: 2rem; border-radius: 1rem; background: var(--axis); cursor: pointer; transition: background .2s; } .flick input::before { content: ""; display: block; width: 1.7rem; height: 1.7rem; margin: .15rem; border-radius: 50%; background: #fff; box-shadow: 0 .1rem .3rem rgba(0, 20, 36, .3); transition: translate .2s; } .flick input:checked { background: var(--disc); } .flick input:checked::before { translate: 1.3rem 0; }
 #all-on { width: 100%; margin-top: 1.3rem; }
 /* The rain radar: a dark map in both themes, so the rain stands out. `--km` is how long one is at this zoom, and `--out` how far out it is: 0 is close in, 1 further out. */
-.region { --km: 1px; --out: 0; position: relative; overflow: hidden; height: clamp(15rem, min(100dvh - 20rem, 100vw), 40rem); margin-top: 1.1rem; border-radius: 1.2rem; color: #fff; background: #07202f; text-shadow: 0 0 .3rem #021622, 0 0 .15rem #021622; touch-action: pan-y; }
+.region { --km: 1px; --out: 0; position: relative; overflow: hidden; overflow: clip; height: clamp(15rem, min(100dvh - 20rem, 100vw), 40rem); margin-top: 1.1rem; border-radius: 1.2rem; color: #fff; background: #07202f; text-shadow: 0 0 .1rem #021622, 0 0 .1rem #021622, 0 0 .1rem #021622, 0 0 .2rem #021622, 0 0 .45rem #021622; touch-action: pan-y; }
 .region > :is(canvas, svg, div), .towns { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .ground { position: absolute; left: 0; top: 0; aspect-ratio: 416 / 400; transform-origin: 0 0; }
 .region circle { fill: none; stroke: rgba(255, 255, 255, .42); stroke-width: max(1px, .08rem); stroke-dasharray: .3rem .35rem; } .region :is(circle, .far):first-child { opacity: calc(1 - 2.5 * var(--out)); }
-.far, .town { position: absolute; left: calc(50% + var(--x) * var(--km)); top: calc(50% + var(--y) * var(--km)); white-space: nowrap; } .far { translate: -50% -50%; font-size: max(.88rem, 11px); font-weight: 500; color: #d5e6ef; }
+.far, .town { position: absolute; left: calc(50% + var(--x) * var(--km)); top: calc(50% + var(--y) * var(--km)); white-space: nowrap; } .far { translate: -50% -50%; font-size: max(.88rem, 11px); font-weight: 500; color: #e6f1f7; }
 .towns { opacity: calc(1 - 2.5 * var(--out)); } .towns + .towns { opacity: calc(2.5 * var(--out) - 1.5); }
 .town { translate: 0 -50%; padding-left: .55rem; font-size: 1rem; font-weight: 500; line-height: 1; } .town.left { translate: -100% -50%; padding: 0 .55rem 0 0; }
 .town::before { content: ""; position: absolute; left: 0; top: 50%; translate: -50% -50%; width: .4rem; height: .4rem; border-radius: 50%; background: #fff; box-shadow: 0 0 .25rem #021622; } .town.left::before { left: 100%; }
@@ -418,7 +418,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   :root { font-size: clamp(12px, min(1.6vw, 1vh), 17px); }
   body { display: grid; grid-template: "view stats" auto "view top" auto "board board" minmax(43rem, 1fr) "foot foot" auto / calc(28rem + var(--notch-l)) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
   .now, main { display: contents; }
-  #map { padding-right: 0; } .view { --over: 8.4; --solid: 3; grid-area: view; position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: max(48rem, min((13.6 + var(--span)) * 1rem, 100dvh - 46.4rem)); background: rgb(var(--deep)); isolation: isolate; } .view > :not(#map) { margin-right: 1.2rem; }
+  #map { padding-right: 0; } .view { --over: 8.4; --solid: 3; grid-area: view; position: relative; overflow: hidden; overflow: clip; display: flex; flex-direction: column; min-height: max(48rem, min((13.6 + var(--span)) * 1rem, 100dvh - 46.4rem)); background: rgb(var(--deep)); isolation: isolate; } .view > :not(#map) { margin-right: 1.2rem; }
   .stats { grid-area: stats; margin: 0; padding: calc(1rem + var(--notch-t)) calc(1.4rem + var(--notch-r)) .9rem 1.4rem; background: rgb(var(--deep)); }
   .top { grid-area: top; align-content: space-between; padding: 1.3rem calc(1.4rem + var(--notch-r)) .8rem 1.4rem; }
   .board, .hours { grid-area: board; height: auto; margin: 0 var(--notch-r) 0 calc(.6rem + var(--notch-l)); }
