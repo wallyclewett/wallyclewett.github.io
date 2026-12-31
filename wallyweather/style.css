@@ -45,7 +45,10 @@ svg { display: block; overflow: hidden; }
 .now { --over: 20.3; --under: 2.2; --solid: 7.3; --span: 38; position: relative; overflow: hidden; display: flex; flex-direction: column; height: calc((var(--over) + var(--under) + 3 + var(--span)) * 1rem + var(--notch-t)); color: #fff; background: rgb(var(--deep)); isolation: isolate; --i-cloud: #fff; --i-cloud-2: #bcd6e6; --i-moon: #fff; --i-rain: #9fd8ff; --i-sock: #fff; --i-well: rgba(255, 255, 255, .24); --water: #7fd0ff; --i-hot: #ff7a6b; --wind: #ff6f2e; --soon: rgba(255, 255, 255, .18); }
 #map, #map > * { position: absolute; }
 #map { inset: 0; z-index: -1; padding: var(--notch-t) var(--notch-r) 0 var(--notch-l); }
-#map > :not(img) { inset: 0; width: 100%; height: 100%; } .veil { opacity: 0; transition: opacity .7s, filter 1.5s; } .cloudy .veil { opacity: 1; }
+#map > * { inset: 0; width: 100%; height: 100%; } .veil { opacity: 0; transition: opacity .7s, filter 1.5s; } .cloudy .veil { opacity: 1; }
+/* Zooming: two photos melt into each other while the names, pins and waves clear off, then settle. The map takes the pinch, and leaves the page its scroll. */
+#map { touch-action: pan-y; } .photos { isolation: isolate; } .photos img { position: absolute; transform-origin: 0 0; } .zooming .photos img { will-change: transform, opacity; }
+#map :is(.pins, .names) { transition: opacity .35s; } .swell { transition: opacity .6s; } #map .swell.dry { opacity: 0; transition: opacity .15s; } #map.zooming :is(.pins, .names, .veil) { opacity: 0; transition: opacity .12s; }
 [data-theme="dark"] #map .swell { opacity: .55; }
 #map img { max-width: none; transition: filter 1.5s; }
 [data-theme="dark"] #map img { filter: brightness(.46) saturate(.82) contrast(1.06); } [data-theme="dark"] .veil { filter: brightness(.6) hue-rotate(180deg) sepia(.4) hue-rotate(180deg); } /* moonlit: a little blue */
@@ -103,9 +106,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .more span { color: #cfe4ef; font-weight: 500; }
 /* The radar and cloud buttons sit above the readings. The clouds' shows the time of the picture once they're on. */
 .layers { position: absolute; right: 0; bottom: calc((var(--under) + .3) * 1rem); display: grid; gap: .45rem; }
+.zoom.layer { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 0; overflow: hidden; } .zoom.layer:is(:hover, :active) { background: rgba(4, 30, 54, .62); scale: none; } .zoom button { display: grid; place-items: center; width: 3.1rem; height: 100%; } .zoom button + button { box-shadow: -1px 0 rgba(255, 255, 255, .22); } .zoom button:hover { background: rgba(255, 255, 255, .14); } .zoom button:active { background: rgba(255, 255, 255, .3); } .zoom button:disabled { background: none; cursor: default; } .zoom :disabled svg { opacity: .35; }
 .layer { display: grid; justify-items: center; align-content: center; min-width: 4rem; height: 3.3rem; padding: .3rem .5rem .35rem; border-radius: 1rem; background: rgba(4, 30, 54, .62); transition: opacity .5s; } .layer:hover { background: rgba(4, 30, 54, .9); } .layer:active { scale: .96; }
 .layer svg { width: 1.4rem; height: 1.4rem; } .layer b { font-size: 1rem; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
-.photo-credit { position: absolute; inset: auto auto .6rem 0; font-size: max(.72rem, 10px); color: #b9d2df; white-space: nowrap; } .layers:not(:has(.on)) ~ .photo-credit span { display: none; }
+.photo-credit { position: absolute; inset: auto auto .5rem 0; font-size: max(.7rem, 10px); line-height: 1.22; color: #b9d2df; white-space: nowrap; } .layers:not(:has(.on)) ~ .photo-credit span { display: none; } .photo-credit small { display: block; font-size: inherit; } :root:not([data-level="1"]) .photo-credit small { display: none; }
 
 /* ---------- Activities ---------- */
 /* At the top of a phone: each one, and a word for it. */
@@ -314,6 +318,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 /* ---------- A phone: how it rates comes first ---------- */
 @media (max-width: 659px) {
   .now { --over: 29.6; --solid: 15.8; } .glance { display: block; padding-top: 1rem; } .now:has(.glance[hidden]) { --over: 20.5; --solid: 6.7; }
+  .zoom.layer { position: absolute; width: 1px; min-width: 0; height: 1px; clip-path: inset(50%); } /* fingers pinch: these are for VoiceOver */
   #stale:not(:empty) { display: block; } #date:has(+ #stale:not(:empty)) { display: none; } /* old readings matter more than the date */
   .card { width: 100%; margin: auto 0 0; border-radius: 1.8rem 1.8rem 0 0; } .sheet { padding-bottom: calc(1.8rem + var(--home)); }
   .rates { display: contents; } .rates h3 { order: -3; margin-bottom: -.4rem; } .rates ul { order: -2; margin-bottom: .8rem; } .gold { order: 1; } .gold:is(.lit, .soon) { order: -4; } .other { order: 2; } /* it goes on top when it's nearly time */
@@ -368,11 +373,11 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 @media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
   :root { font-size: clamp(9px, min(1vw, 1.5873vh), 48px); }
   body { display: grid; grid-template-columns: calc(27rem + var(--notch-l)) minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
-  #map { padding-right: 0; } .now { --over: 10.9; --under: 15.2; --solid: 3.9; height: auto; } .view > :not(#map), .stats { margin-inline: calc(1.5rem + var(--notch-l)) 1.5rem; }
+  #map { padding-right: 0; } .now { --over: 10.9; --under: 15.5; --solid: 3.9; height: auto; } .view > :not(#map), .stats { margin-inline: calc(1.5rem + var(--notch-l)) 1.5rem; }
   .brand { padding-top: calc(1.1rem + var(--notch-t)); }
   .clock { align-items: flex-start; padding-top: .7rem; } .clock time { font-size: 4.5rem; } .clock p { font-size: 1.3rem; margin-top: .3rem; }
   #sky-now { flex-direction: column; gap: .1rem; font-size: 1rem; text-align: center; width: 7.1rem; } #sky-now .icon { width: 4.8rem; height: 4.8rem; }
-  .stats { grid-template-columns: minmax(0, 1fr); gap: .4rem; margin-top: auto; padding: 0 0 2rem; }
+  .stats { grid-template-columns: minmax(0, 1fr); gap: .4rem; margin-top: auto; padding: 0 0 2.3rem; }
   .stat { grid-template-columns: 2.9rem 6.9rem minmax(0, 1fr); column-gap: .9rem; } .stat .icon { width: 2.9rem; height: 2.9rem; } .stat .more { grid-column: auto; line-height: 1.3; }
   .value { font-size: 3.05rem; } .more b { font-size: 1.2rem; }
   main { grid-template-rows: auto minmax(0, 1fr) auto; gap: .9rem; padding: calc(1.2rem + var(--notch-t)) var(--notch-r) max(.55rem, var(--home)) 0; height: 100vh; height: 100dvh; }
@@ -389,7 +394,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 }
 /* Fingers need bigger buttons than a pointer does. */
 @media (pointer: coarse) {
-  .pick label span { min-width: 44px; height: max(2.2rem, 44px); } .last button { height: max(2.6rem, 44px); } .layer { min-width: max(4rem, 44px); height: max(3.3rem, 44px); }
+  .pick label span { min-width: 44px; height: max(2.2rem, 44px); } .last button { height: max(2.6rem, 44px); } .layer { min-width: max(4rem, 44px); height: max(3.3rem, 44px); } .zoom button { width: max(3.1rem, 44px); }
 }
 
 .saver { cursor: none; } .saver :is(.menu, .layer:not(.on), .gold i) { display: none; }

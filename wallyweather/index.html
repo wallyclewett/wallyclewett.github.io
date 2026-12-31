@@ -29,6 +29,7 @@
 <link rel="modulepreload" href="feedback.js">
 <link rel="modulepreload" href="format.js">
 <link rel="modulepreload" href="icons.js">
+<link rel="modulepreload" href="levels.js">
 <link rel="modulepreload" href="local.js">
 <link rel="modulepreload" href="map.js">
 <link rel="modulepreload" href="model.js">
@@ -36,6 +37,7 @@
 <link rel="modulepreload" href="nudge.js">
 <link rel="modulepreload" href="outlook.js">
 <link rel="modulepreload" href="phone.js">
+<link rel="modulepreload" href="pinch.js">
 <link rel="modulepreload" href="radar.js">
 <link rel="modulepreload" href="rain.js">
 <link rel="modulepreload" href="rose.js">
@@ -48,9 +50,10 @@
 <link rel="modulepreload" href="streaks.js">
 <link rel="modulepreload" href="swell.js">
 <link rel="modulepreload" href="tide.js">
+<link rel="modulepreload" href="upcoast.js">
 <link rel="modulepreload" href="words.js">
 <!-- /scripts -->
-<link rel="preload" href="photo.avif" as="image" type="image/avif">
+<script>{ let n = 0; try { n = +localStorage.zoom || 0; } catch {} document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', type: 'image/avif', href: `${['photo-near', 'photo', 'photo-north', 'photo-coast'][n] ?? 'photo-near'}.avif` })); } // the photo for the level the map was left on: see levels.js</script>
 </head>
 <body>
 <aside class="now" aria-label="Conditions now">
@@ -63,8 +66,8 @@
     </header>
     <div class="clock"><div><time id="time"></time><p id="date"></p><p id="stale"></p></div><div id="sky-now"></div></div>
     <section class="glance"><h2 id="glance-when"></h2><ul id="glance"></ul></section>
-    <div class="layers"><button id="radar" class="layer" type="button"></button><button id="clouds" class="layer clouds" type="button"></button></div>
-    <p class="photo-credit">Contains modified <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> data 2026<span>. Clouds: JMA, NOAA</span></p>
+    <div class="layers"><span class="zoom layer"><button id="further" type="button"></button><button id="closer" type="button"></button></span><button id="radar" class="layer" type="button"></button><button id="clouds" class="layer clouds" type="button"></button></div>
+    <p class="photo-credit">Contains modified <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> data 2026<span>. Clouds: JMA, NOAA</span><small>Aerial photo © <a href="https://www.data.qld.gov.au/dataset/queensland-imagery-latest-state-program-public-basemap-service">State of Queensland</a> 2022, <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>, adapted</small></p>
   </div>
   <div id="stats" class="stats" aria-live="off"></div>
 </aside>

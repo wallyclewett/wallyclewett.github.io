@@ -2,6 +2,7 @@ import { loadWeather, loadWind, loadRain, loadFar, loadAirport, loadMonth, loadS
 import { BEACHES, BANK } from './beaches.js';
 import { loadTide } from './tide.js';
 import { loadCape } from './cape.js';
+import { loadCoast, upCoast } from './upcoast.js';
 import { outlook } from './outlook.js';
 import { nearest, reading, asHour, SOON } from './local.js';
 import { moonAt, sunHeight } from './model.js';
@@ -10,6 +11,7 @@ import { VIEW, skyline } from './skyline.js';
 import { rate, lasting } from './rules.js';
 import { because, atOnce, whyNot, uvBand, coverUp, outing, trip, rainWords } from './words.js';
 import { seaside } from './map.js';
+import { LEVELS } from './levels.js';
 import { board } from './board.js';
 import { timesOn } from './names.js';
 import { weatherIcon, skyName, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, glowIcon, controlIcon } from './icons.js';
@@ -51,10 +53,11 @@ const SOURCES = { // name, how to load it, and minutes between checks
   month: ['Airport history', loadMonth, 24 * 60],
   tide: ['Tide predictions', loadTide, 12 * 60],
   radar: ['Rain radar', loadRadar, 5],
+  coast: ['Wind up the coast', loadCoast, 60], // for the map's outer levels
 };
 // The last good copy of each feed stays in the browser, so a reload during an
 // outage still has something to show. Copies over a day old, or from a page that kept them differently, are ignored.
-const KEEP = ['airport', 'cape', 'buoy', 'gauge', 'wind', 'weather', 'rain', 'far', 'sea', 'month'], COPY = 2;
+const KEEP = ['airport', 'cape', 'buoy', 'gauge', 'wind', 'weather', 'rain', 'far', 'sea', 'month', 'coast'], COPY = 2;
 const LASTS = { month: 7 * DAY }; // the airport's history hardly ages
 // Takes the saved copy if it's newer than what's here.
 function takeSaved(k) {
@@ -78,9 +81,10 @@ async function alone(k, job) {
   catch (e) { if (mine) throw e; await job(); } // no turns in this browser, or the other window has hung
 }
 const busy = new Set();
+const inUse = k => k !== 'coast' || map.level() > 1;
 const isDue = (s, k) => s.error ? now() >= s.next : now() - (s.at ?? 0) >= SOURCES[k][2] * 60 - 5;
 async function refresh(which = isDue) {
-  const due = Object.entries(SOURCES).filter(([k]) => !busy.has(k) && which(status[k] ?? {}, k));
+  const due = Object.entries(SOURCES).filter(([k]) => inUse(k) && !busy.has(k) && which(status[k] ?? {}, k));
   await Promise.all(due.map(async ([k, [, load]]) => {
     busy.add(k);
     try {
@@ -104,6 +108,7 @@ let queued;
 const soon = () => { queued ??= setTimeout(() => { queued = null; draw(); }, 60); };
 
 /* ---------- Everything worked out from the feeds ---------- */
+const zoomed = v => Math.min(Math.max(Math.round(+v) || 0, 0), LEVELS.length - 1); // the map opens on the level this device left it at, or the closest
 let m = null, cursor = null, day = 0; // the day on show: 0 today, 1 tomorrow
 function think() {
   const o = outlook(data, now(), BEACHES.filter(isOn), off);
@@ -116,7 +121,7 @@ const fill = (id, html) => { const e = $(id); if (e.was !== html) e.innerHTML = 
 const face = (id, html, name) => { const b = $(id); if (b.title !== name) { b.innerHTML = html; b.title = name; b.setAttribute('aria-label', name); } };
 
 /* ---------- Left: now, or whichever hour you point at ---------- */
-const map = seaside($('map'), when => { $('clouds').querySelector('b').textContent = when; }), chart = board($('board'), look, turn);
+const map = seaside($('map'), when => { $('clouds').querySelector('b').textContent = when; }, zoomed(store.get('zoom', 0)), (n, chosen) => { if (chosen) store.set('zoom', n); zoomer(n); if (n > 1) refresh(); }), chart = board($('board'), look, turn);
 const WAIT = '<span class="wait">Loading</span>', coming = (...ks) => ks.some(k => !data[k] && !status[k]?.error); // still on its way, which isn't the same as not available
 const stat = (name, icon, value, a, b) => `<div class="stat">${icon}<p class="value"><span class="unseen">${name}: </span>${value}</p><p class="more"><b>${a}</b>${b ? `<span>${b}</span>` : ''}</p></div>`;
 function drawNow() {
@@ -146,7 +151,7 @@ function drawNow() {
     [tideIcon(r.tide == null ? .5 : (r.tide - lo) / (hi - lo || 1), next?.high), 'Tide', r.tide == null ? '–' : `${num(r.tide, 1)}<small>m</small>`, next ? `${next.high ? 'High' : 'Low'} ${at12(next.t)}` : ''],
     [waveIcon(), 'Waves', wave ? `${num(wave.h, 1)}<small>m</small>` : '–', wave ? [wave.period != null && `${num(wave.period)} s`, compass(wave.dir)].filter(Boolean).join(' ') : ''],
   ] });
-  map.draw({ beaches: m.beaches, change: live && m.change, wind, waiting: coming('wind', 'airport'), waves: wave, lake, bank, walk: m.acts.includes('walk') ? walk : null, pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going
+  map.draw({ beaches: m.beaches, change: live && m.change, wind, waiting: coming('wind', 'airport'), waves: wave, lake, bank, walk: m.acts.includes('walk') ? walk : null, coast: name => upCoast(data.coast, name, t, wind), pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going
 }
 let looking;
 function look(t) {
@@ -239,8 +244,8 @@ function drawTable() {
 }
 function drawSources() {
   // One failed try isn't news while what's showing is fresh: the next is minutes away. The airport's history only fine-tunes the wind, and an old copy will do.
-  const extra = s => /month|radar|cape|far/.test(s.k), stale = s => s.at && now() - s.at > 2 * HOUR && s.k !== 'tide' && !extra(s); // the page is whole without the extras, and the tide's tables last all year
-  const all = Object.entries(SOURCES).map(([k, [name]]) => ({ k, name, ...status[k] })), quiet = s => s.why !== 'no internet' && (s.k === 'far' || (s.k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1 && !stale(s))); // the sunset's own card says when it hasn't heard about the cloud further out
+  const extra = s => /month|radar|cape|far|coast/.test(s.k), stale = s => s.at && now() - s.at > 2 * HOUR && s.k !== 'tide' && !extra(s); // the page is whole without the extras, and the tide's tables last all year
+  const all = Object.entries(SOURCES).filter(([k]) => inUse(k)).map(([k, [name]]) => ({ k, name, ...status[k] })), quiet = s => s.why !== 'no internet' && (s.k === 'far' || (s.k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1 && !stale(s))); // the sunset's own card says when it hasn't heard about the cloud further out
   const failed = all.filter(s => s.error && !quiet(s)), from = Math.min(...all.filter(s => s.at && !extra(s) && (failed.includes(s) || stale(s))).map(s => s.at)); // or old and still on its way, just after you open it
   const old = from < Infinity ? `Data from ${from < m.t0 ? 'yesterday, ' : ''}${clock(from)}` : ''; put($('stale'), old); phone.note(old); // on a phone these lines are a long way down, so the top says it too
   $('sources').innerHTML = failed.length ? [...new Set(failed.map(s => s.why))].map(why => {
@@ -329,6 +334,7 @@ function open(a) {
   $('card').className = `card ${plain ? a : ''}`;
   $('card').innerHTML = `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name">${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'likes' ? switches() : a === 'nudges' ? bells() : a === 'radar' ? view() : app ? '' : '<ul id="card-rows"></ul>'}${phone.inApp && !plain ? `<div class="bells one">${phone.bell(a, 'Nudge me when it’s good')}${phone.barred}</div>` : ''}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
   tell(); nudge(); if ($('ask')) ask($('ask'), a, times, t => facts(a, t));
+  const spot = !plain && its(ratings(null).all, a)?.beach; if (spot?.x != null && phone.onShow('map')) map.see(spot); // so its beach is on the map
   $('card').showModal(); phone.card(true); if (a === 'radar') rainy.open();
 }
 
@@ -396,6 +402,15 @@ function setClouds(yes) {
   face('clouds', `${controlIcon(yes ? 'cloudy' : 'cloud')}<b>${yes ? '' : 'Clouds'}</b>`, yes ? 'Hide the clouds' : 'Show the clouds, from the satellite');
   map.cloud(yes);
 }
+// Closer in, or further out. Where it's left is where it opens next time.
+function zoomer(n) {
+  for (const [id, to, way] of [['closer', n - 1, 'in'], ['further', n + 1, 'out']]) { const l = LEVELS[to]; $(id).disabled = !l; $(id).title = l ? `Zoom ${way}: ${l.name}` : `Zoom ${way}`; $(id).setAttribute('aria-label', $(id).title); }
+  document.documentElement.dataset.level = n + 1;
+}
+const settle = () => map.zoom(zoomed(store.get('zoom', 0))); // back to where it was left, after an activity moved it
+addEventListener('keydown', e => { if (/^[-+=_]$/.test(e.key) && !shown && !e.metaKey && !e.ctrlKey && !e.altKey && phone.onShow('map')) map.zoom(map.level() + (/[-_]/.test(e.key) ? 1 : -1), true); });
+for (const [id, by] of [['closer', -1], ['further', 1]]) { $(id).innerHTML = controlIcon(id); $(id).onclick = () => map.zoom(map.level() + by, true); }
+zoomer(map.level());
 $('clouds').onclick = () => { setClouds(!cloudy); store.set('clouds', cloudy ? 'on' : 'off'); };
 $('clouds').hidden = !canCloud;
 face('radar', `${controlIcon('radar')}<b>Radar</b>`, 'Rain radar'); $('radar').onclick = () => { if (m) open('radar'); }; $('sky-now').onclick = () => { if (m?.wet.short) open('radar'); }; // or press the words about the rain
@@ -410,7 +425,7 @@ let idle, home;
 const wake = () => {
   document.body.classList.remove('idle'); clearTimeout(idle); clearTimeout(home);
   idle = setTimeout(() => { document.body.classList.add('idle'); look(null); }, 6000);
-  home = setTimeout(() => { if (phone.tabbed()) return; if (day) go(0); shut(); if (shown && !telling()) $('card').close(); }, 120e3);
+  home = setTimeout(() => { if (phone.tabbed()) return; if (day) go(0); shut(); if (shown && !telling()) $('card').close(); if (!shown) settle(); }, 120e3);
 };
 for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(e, wake, { passive: true });
 wake();
@@ -455,16 +470,17 @@ phone.start({ look, go, slide, jump(n) { turn(n); chart.jump(n); }, nudge, draw:
   if (!m || !suns && !['radar', 'likes', 'nudges', ...acts()].includes(a)) return;
   if (!shown) return then();
   $('card').addEventListener('close', then, { once: true }); $('card').close();
-}, rest() { look(null); shut(); if (shown && !telling()) $('card').close(); } });
+}, rest() { look(null); shut(); if (shown && !telling()) $('card').close(); settle(); } });
 draw(); phone.ready(); refresh(saver ? isDue : () => true); // a screensaver can start many times a day, so it only asks for what's due
 document.fonts.ready.then(soon); // words change size when their font arrives
+addEventListener('load', () => setTimeout(map.warm, 3000)); // and have the map's other levels ready, for a smooth zoom
 setInterval(() => { refresh(); map.refresh(); }, 60 * 1000);
 stayAwake(); sendOn();
 // Once it has all loaded, keep a copy of the page for when there's no signal. See keep.js.
 if (navigator.serviceWorker && !saver) addEventListener('load', () => setTimeout(async () => {
   try {
     const { active } = (await navigator.serviceWorker.register(phone.inApp ? 'keep.js?app' : 'keep.js'), await navigator.serviceWorker.ready), home = new URL('.', location).href;
-    active.postMessage([...new Set([home, ...performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(home))])]);
+    active.postMessage([...new Set([home, ...map.files().map(f => new URL(f, home).href), ...performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(home))])]);
   } catch { /* not in this browser */ }
 }, 8000));
 // Reload once a day, at 3 am, so an always-on display picks up new versions of this page.
