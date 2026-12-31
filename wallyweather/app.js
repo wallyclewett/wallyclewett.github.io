@@ -458,7 +458,7 @@ let idle, home;
 const wake = () => {
   document.body.classList.remove('idle'); clearTimeout(idle); clearTimeout(home);
   idle = setTimeout(() => { document.body.classList.add('idle'); look(null); }, 6000);
-  home = setTimeout(() => { if (phone.tabbed()) return; if (day) go(0); shut(); if (shown && !telling()) $('card').close(); if (!shown) settle(); }, 120e3);
+  home = setTimeout(() => { if (phone.tabbed()) return; if (day) go(0); shut(); if (telling()) return; if (shown) $('card').close(); settle(); }, 120e3);
 };
 for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(e, wake, { passive: true });
 wake();

@@ -338,7 +338,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   .zoom.layer { position: absolute; width: 1px; min-width: 0; height: 1px; clip-path: inset(50%); } /* fingers pinch: these are for VoiceOver */
   #stale:not(:empty) { display: block; } #date:has(+ #stale:not(:empty)) { display: none; } /* old readings matter more than the date */
   .card { width: 100%; margin: auto 0 0; border-radius: 1.8rem 1.8rem 0 0; } .sheet { padding-bottom: calc(1.8rem + var(--home)); }
-  .rates { display: contents; } .rates .which { order: -3; margin-bottom: -.4rem; } .rates ul { order: -2; margin-bottom: .8rem; } .gold { order: 1; } .gold:is(.lit, .soon) { order: -4; } .other { order: 2; } /* it goes on top when it's nearly time */
+  .which { gap: .75rem; } .rates { display: contents; } .rates .which { order: -3; margin-bottom: -.4rem; } .rates ul { order: -2; margin-bottom: .8rem; } .gold { order: 1; } .gold:is(.lit, .soon) { order: -4; } .other { order: 2; } /* it goes on top when it's nearly time */
   .board { grid-template-columns: 3.4rem minmax(0, 1fr); margin: 0 -1rem 0 -.8rem; } .row { width: 3.4rem; }
   .tick span { font-size: .92rem; } .tick .icon { width: 2.1rem; height: 2.1rem; }
   footer { font-size: .9rem; }
