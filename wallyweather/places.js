@@ -1,6 +1,7 @@
 // Where to run, ride, play, launch a boat and fish: the path, the spots on each card's map, and what's worth knowing. In metres east and south of (-26.81, 153.13), like beaches.js.
 // It comes from the council's pages, the state's fishing and boating pages, and OpenStreetMap, all read in late December 2026. A few have no published spot, so they're where their address is.
 import { heading } from './shore.js';
+import { units } from './format.js';
 
 const COUNCIL = 'https://www.sunshinecoast.qld.gov.au/experience-sunshine-coast/', PARKS = `${COUNCIL}beaches-and-parks/beaches-and-parks-directory/`, STATE = 'https://www.qld.gov.au/';
 
@@ -88,7 +89,7 @@ export const FACTS = {
   play: h => [...h?.uv >= 5 && !(h.cloud > 65) && h.temp >= 22 ? [{ part: 'Slides and swings', head: 'Hot in the sun', text: 'They can burn, so feel them before the kids hop on.', warn: true }] : h?.wet > .4 ? [{ part: 'Slides and swings', head: 'Probably still wet', text: 'It’s rained in the past two hours.', warn: true }] : [],
     { part: 'Fully fenced', head: 'Kings Beach, Grahame Stewart Park and Sugar Bag', text: 'At Kings Beach it’s the one by the amphitheatre.', link: ['Council’s parks', PARKS] }],
   boat: () => [{ part: 'The bar', head: 'Always dangerous, so never rated', text: 'The state’s guide calls it extremely shallow, and says most boats can’t cross it.', link: ['State’s guide', 'https://www.msq.qld.gov.au/-/media/TMROnline/msqinternet/msqfiles/home/boatingmaps/pumicestonebeacon.pdf'], warn: true },
-    { part: 'Rated for', head: 'A small open boat on the Passage', text: 'It’s poor from about 15 knots. A bigger boat can take more.' }],
+    { part: 'Rated for', head: 'A small open boat on the Passage', text: `It’s poor from about ${units.knots ? '15 knots' : '28 km/h'}. A bigger boat can take more.` }],
   fish: () => [{ part: 'Legal sizes', head: 'Whiting 23 cm, bream 25, dusky flathead 40 to 75', text: 'Keep up to 30 whiting, 30 bream and 5 flathead each.', link: ['Every size', `${STATE}recreation/activities/boating-fishing/rec-fishing/rules/limits-tidal`] },
     { part: 'Rods', head: 'Three each, with six hooks between them', text: 'Past the dashed line it’s two rods, and two hooks in all.', link: ['Marine park rules', 'https://www.legislation.qld.gov.au/view/whole/html/inforce/current/sl-2019-0175'] },
     { part: 'Rated on', head: 'A moving tide, low light and light wind', text: 'It can’t tell you whether they’re biting.' }],

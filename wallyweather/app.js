@@ -185,6 +185,7 @@ function tops(i) {
     return [...SHORE.filter(goes).map(a => shoreBest(a, day, at, from, live)), ...m.acts.includes('walk') ? [best('walk', day, from, dog, .35) ?? { activity: 'walk', none: true, rating: 'Poor', steps: [] }] : []];
   })();
 }
+const late = a => land(a) ? coming('wind', 'weather') : coming('wind'); // is what it's rated on still on its way?
 // How each activity rates at a moment: the one you point at, or now. After dark that's the next sunrise.
 function ratings(t = cursor) {
   const [a, b] = m.days, dark = t != null ? null : m.now < a.first ? a.rise : m.now > a.set ? b.rise : null, at = t ?? dark ?? m.now, on = m.days.findLast(d => at >= d.start), h = asHour(reading(m, t ?? dark)), own = SHORE.filter(goes), full = own.length && moment(h, m.f.at);
@@ -193,15 +194,15 @@ function ratings(t = cursor) {
 const row = a => `<li><span class="disc">${activityIcon(a)}</span><b class="name"><span class="do"></span> <span class="at"><i></i> <span class="full"></span><span class="brief"></span></span></b><span class="why"></span><span class="few"></span><b class="when"></b><b class="tag"></b><button class="open" type="button" data-do="${a}"><span class="unseen">More about ${nameOf(a)}</span></button></li>`;
 // Tomorrow shows each at its best until you point at an hour.
 function drawRates() {
-  const best = day && (cursor == null || phone.tabbed()), { on, all, title } = best ? { all: [...m.plans[1], ...tops(1)], title: 'Best times<span> tomorrow</span>' } : ratings(), list = acts(), rows = list.map(k => its(all, k)), wait = coming('wind');
+  const best = day && (cursor == null || phone.tabbed()), { on, all, title } = best ? { all: [...m.plans[1], ...tops(1)], title: 'Best times<span> tomorrow</span>' } : ratings(), list = acts(), rows = list.map(k => its(all, k));
   $('rates').className = best ? 'best' : '';
   for (const box of document.querySelectorAll('.sets')) { box.hidden = !up('water').length || !up('shore').length; for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.set === side()); }
   fill('rates', list.map(row).join('') || '<li class="empty">Every activity is off.<button type="button" data-do="likes">Choose some</button></li>');
   fill('moment', list.length ? title : '');
   rows.forEach((p, i) => {
-    const li = $('rates').children[i], part = c => li.querySelector(c), none = lost(p), rated = none ? 'none' : p.rating.toLowerCase(), [what, link, where] = placed(p);
+    const li = $('rates').children[i], part = c => li.querySelector(c), none = lost(p), rated = none ? 'none' : p.rating.toLowerCase(), [what, link, where] = placed(p), wait = none && late(list[i]);
     const say = few => none ? wait ? 'Loading' : few ? 'Not available' : 'No forecast right now' : p.say ? few ? p.few : p.say : !best ? atOnce(p, on, m.tide?.turns, few) : p.none ? whyNot(p, null, few) : because(p, m.tide?.turns);
-    li.className = none && wait ? 'none waiting' : rated; li.firstChild.className = disc(rated);
+    li.className = wait ? 'none waiting' : rated; li.firstChild.className = disc(rated);
     put(part('.do'), what); put(part('.at i'), link); put(part('.full'), where); put(part('.brief'), p.brief ?? where); put(part('.tag'), none ? '' : stars(p.rating)); put(part('.when'), best && !p.none ? when(p) : '');
     put(part('.why'), say()); put(part('.few'), say(true));
   });
@@ -211,12 +212,12 @@ function drawRates() {
 function drawGlance() {
   const list = acts(); $('glance').parentElement.hidden = !list.length;
   if (!$('glance').offsetWidth) return;
-  const { all, title } = ratings(), wait = coming('wind');
+  const { all, title } = ratings();
   fill('glance', list.map(a => `<li><button type="button" data-do="${a}"><span class="disc">${activityIcon(a)}</span><b>${nameOf(a).split(' ')[0]}</b><span class="word"></span></button></li>`).join(''));
   fill('glance-when', title);
   list.forEach((a, i) => {
-    const p = its(all, a), li = $('glance').children[i], none = lost(p), rated = none ? 'none' : p.rating.toLowerCase();
-    li.className = none && wait ? 'none waiting' : rated; li.querySelector('.disc').className = disc(rated); put(li.querySelector('.word'), none ? wait ? 'Loading' : '–' : stars(p.rating));
+    const p = its(all, a), li = $('glance').children[i], none = lost(p), rated = none ? 'none' : p.rating.toLowerCase(), wait = none && late(a);
+    li.className = wait ? 'none waiting' : rated; li.querySelector('.disc').className = disc(rated); put(li.querySelector('.word'), none ? wait ? 'Loading' : '–' : stars(p.rating));
   });
 }
 const dayName = i => i ? 'Tomorrow' : 'Today', gust = d => `${speed(d.peak.speed)} ${unit()} ${compass(d.peak.dir)}, ${at12(d.peak.t)}`;
@@ -293,7 +294,7 @@ function draw() {
 let shown = null;
 const ORDER = ['Poor', 'Fair', 'Good', 'Great'], above = (a, b) => ORDER.indexOf(a.rating) > ORDER.indexOf(b.rating);
 function story(a) {
-  const { on, all, dark, title } = ratings(null), p = its(all, a), turns = m.tide?.turns, own = land(a) || a === 'walk', roams = land(a) || /surf|swim/.test(a), [what, link, where] = placed(p), wait = lost(p) && coming('wind');
+  const { on, all, dark, title } = ratings(null), p = its(all, a), turns = m.tide?.turns, own = land(a) || a === 'walk', roams = land(a) || /surf|swim/.test(a), [what, link, where] = placed(p), wait = lost(p) && late(a);
   const good = p => /Good|Great/.test(p?.rating), at = t => its(rate(m.f.at(t), on, m.beaches, m.off), a), run = !own && !dark && good(p) && (lasting(p, m.now, on, m.f.at, m.plans[0]) ?? { ...p, from: m.now, to: on.set }); // good now, and until when
   const ahead = () => { // the plan keeps to its usual hours, so once they're gone look through the rest of the day
     let top = null;

@@ -18,8 +18,8 @@ const { abs, min, max, floor, round } = Math, pen = document.createElement('canv
 const long = (text, size, weight) => { pen.font = `${weight} ${size * 10}px Barlow`; return pen.measureText(text).width / 10; }; // how wide words are, in rem
 
 export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets the time of the clouds on show, `level` is where it starts, and `moved` hears each level it goes to, and whether someone chose it
-  box.innerHTML = '<div class="photos"></div><canvas class="swell"></canvas><canvas class="air"></canvas><canvas class="veil"></canvas><svg class="marks" role="img"></svg><div class="pins"></div>';
-  const [photos, sea, air, veil, marks, pins] = box.children, buttons = box.parentElement.querySelector('.layers'), water = swell(sea, () => { water.frame(calm.matches ? 0 : performance.now() / 1000); sea.classList.remove('dry'); }, LEVELS[level]); // the waves show as soon as they're worked out, even behind a card
+  box.innerHTML = '<div class="photos"></div><canvas class="swell"></canvas><svg class="ways" aria-hidden="true"></svg><canvas class="air"></canvas><canvas class="veil"></canvas><svg class="marks" role="img"></svg><div class="pins"></div>';
+  const [photos, sea, ways, air, veil, marks, pins] = box.children, buttons = box.parentElement.querySelector('.layers'), water = swell(sea, () => { water.frame(calm.matches ? 0 : performance.now() / 1000); sea.classList.remove('dry'); }, LEVELS[level]); // the waves show as soon as they're worked out, even behind a card
   let s = { beaches: BEACHES }, W = 0, H = 0, rem = 16, over = 0, low = 0, edge = 0, room = 0, settled = false, later;
   let cloudy = false, sky = null, view = null, facts = {};
   let views = [], framed = 0, at = level, goal = level, trip = 0, still = true; // each level's fit, the point it's at, the level it's going to, and whether it's there
@@ -27,7 +27,7 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
 
   function skeleton() {
     marks.innerHTML = `<g class="rose">${dial(rem)}
-      <text class="breeze" y="${(R + 2) * rem}"></text><text class="source" y="${(R + 3.25) * rem}"></text></g><g class="ways"></g><g class="names"></g>`;
+      <text class="breeze" y="${(R + 2) * rem}"></text><text class="source" y="${(R + 3.25) * rem}"></text></g><g class="names"></g>`;
   }
 
   /* ---------- Its photos ---------- */
@@ -108,7 +108,7 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
     put('.source', !w ? '' : w.seen ? `Airport, ${at12(w.seen.t)}` : w.gust ? `Gusts to ${speed(w.gust)}` : 'Forecast');
     if (!still) return; // the rest waits until it's there
 
-    const ways = marks.querySelector('.ways'), way = s.path && at < 2 ? `M${s.path.map(([x, y]) => `${X(x).toFixed(1)} ${Y(y).toFixed(1)}`).join('L')}` : ''; // the path for running and riding
+    const way = s.path && at < 2 ? `M${s.path.map(([x, y]) => `${X(x).toFixed(1)} ${Y(y).toFixed(1)}`).join('L')}` : ''; // the path for running and riding
     if (ways.was !== way) ways.innerHTML = (ways.was = way) && `<path class="bed" d="${way}"/><path d="${way}"/>`;
     const busy = new Map(), list = placesOn(at, s.beaches);
     for (const p of s.pins ?? []) { // at its beach, or for something that isn't at one, the first place it's near that's on the map

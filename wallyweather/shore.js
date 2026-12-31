@@ -72,7 +72,7 @@ export const SHORE = Object.keys(PARTS);
 export const NAMES = { run: 'Run', bike: 'Bike', play: 'Play', boat: 'Boat', fish: 'Fish' };
 const LIGHT = { run: ['first', 'last'], bike: ['first', 'last'], play: ['rise', 'set'], boat: ['rise', 'set'], fish: ['first', 'last'], walk: ['first', 'last'] };
 const LONG = { run: 1, bike: 1.5, play: 1.5, boat: 3, fish: 2, walk: 1 }; // hours you'd want for it
-const ready = h => h.speed != null && h.dir != null && (h.feels ?? h.temp) != null;
+const ready = (a, h) => [h.speed, h.dir, h.feels ?? h.temp, h.uv, a === 'boat' ? h.gust : 0].every(v => v != null); // never a guess at the sun, or at a boat's gusts
 
 // A moment with what these need besides: how fast the tide's moving, in metres an hour, and how much it has rained in the two hours before.
 export function moment(h, at) {
@@ -86,7 +86,7 @@ const placed = (a, h) => { const [where, ...near] = PLACES[a](h); return { what:
 
 // How it rates at a moment. `h` comes from `moment`, and `day` has `first` and `last` light, `rise` and `set`.
 export function shoreNow(a, h, day) {
-  if (!ready(h)) return nowhere(a);
+  if (!ready(a, h)) return nowhere(a);
   const [from, to] = LIGHT[a], dark = h.t < day[from] || h.t > day[to], s = { ...score(a, h, day), ...(dark && { score: 0, part: 'dark' }) };
   const p = { activity: a, ...placed(a, h), ...s, rating: word(s.score), steps: [h] };
   return { ...p, say: words(p, day), few: words(p, day, true) };
@@ -106,7 +106,7 @@ export function best(a, day, now, rated, fair = FAIR) {
 }
 // `live` is what it's like right now, for the half hour we're in: it's been measured, so it beats the forecast.
 export function shoreBest(a, day, at, now = 0, live = null) {
-  const p = best(a, day, now, t => { const h = moment(live && t <= now ? live : at(t), at); return ready(h) && { h, ...score(a, h, day) }; }); if (!p) return { ...nowhere(a), rating: 'Poor', steps: [] };
+  const p = best(a, day, now, t => { const h = moment(live && t <= now ? live : at(t), at); return ready(a, h) && { h, ...score(a, h, day) }; }); if (!p) return { ...nowhere(a), rating: 'Poor', steps: [] };
   Object.assign(p, placed(a, p.none ? p.low : middle(p.steps)));
   return { ...p, say: words(p, day), few: words(p, day, true) };
 }
@@ -119,21 +119,21 @@ const uv = steps => { const v = most(steps, 'uv'); return steps.length > 1 && v 
 export const heading = steps => mean(steps.map(h => h.speed)) < 4 ? '' : against(meanDir(steps) ?? 0) || 'across';
 const goes = steps => { const way = heading(steps); return !way ? '' : way === 'across' ? 'Across the path' : `Go ${way} first`; };
 const tideWay = steps => { const f = mean(steps.map(h => h.flow ?? 0)); return steps[0].flow == null ? '' : Math.abs(f) < .035 ? steps.length > 1 ? 'Tide turning' : 'Slack tide' : `Tide running ${f > 0 ? 'in' : 'out'}`; };
-const middle = steps => steps[steps.length >> 1];
+const middle = steps => steps[steps.length >> 1], bare = t => at12(t).replace(/\s?[ap]m$/, ''); // dawn and dusk go without saying am or pm
 const FOR = { // what matters most, then what comes next
   run: s => [`Feels like ${range(s.map(heat), num)}°`, uv(s)],
   bike: s => [blow(s), goes(s)],
-  play: s => [sunny(middle(s)) ? 'Under shade sails' : 'Fully fenced', uv(s)],
-  boat: s => { const gust = most(s, 'gust'); return [`${blow(s)}${gust > most(s, 'speed') + 1 ? `, gusts ${speed(gust)}` : ''}`, s.length === 1 && s[0].flow != null ? `Tide ${s[0].flow > 0 ? 'rising' : 'falling'}` : '']; },
-  fish: (s, day) => { const h = middle(s), near = t => Math.abs(h.t - t) < 2 * HOUR; return [tideWay(s), near(day.set) ? `Dusk ${at12(day.set)}` : near(day.rise) ? `Sun up ${at12(day.rise)}` : h.cloud > 65 ? 'Cloudy' : 'Bright sun']; },
+  play: s => [sunny(middle(s)) ? 'Shade sails' : 'Fully fenced', uv(s)],
+  boat: s => { const gust = most(s, 'gust'); return [`${blow(s)}${gust > most(s, 'speed') + 1 ? `, gusts ${speed(gust)}` : ''}`, s.length === 1 && s[0].flow != null && gust < 17.5 ? `Tide ${s[0].flow > 0 ? 'rising' : 'falling'}` : '']; }, // big gusts are news enough on their own
+  fish: (s, day) => { const h = middle(s), near = t => Math.abs(h.t - t) < 2 * HOUR; return [tideWay(s), near(day.set) ? `Dusk ${bare(day.set)}` : near(day.rise) ? `Dawn ${bare(day.rise)}` : h.cloud > 65 ? 'Cloudy' : 'Bright sun']; },
 };
-const FEW = { bike: s => /^Go/.test(goes(s)) ? goes(s) : blow(s), boat: s => blow(s) };
+const FEW = { bike: s => /^Go/.test(goes(s)) ? goes(s) : blow(s), boat: s => blow(s) }; // the one thing to say when there's only room, or time, for one
 const THING = { heat: 'heat', sun: 'sun', cold: 'cold', wind: 'wind', gust: 'gusts', rain: 'rain', tide: 'low tide', light: 'bright sun' };
 function words(p, day, few) {
   const { activity: a, steps, part, rating, worst } = p, [h] = steps;
   if (rating !== 'Poor') {
     const [first, next] = FOR[a](steps, day), wet = part === 'rain' && worst[0][1] < .9; // what's costing it a star
-    return few ? FEW[a]?.(steps) ?? first : [first, wet ? h.rain < .4 && a === 'play' ? 'Slides may be wet' : 'Showers about' : next].filter(Boolean).join('. ');
+    return few ? FEW[a]?.(steps) ?? first : [wet ? FEW[a]?.(steps) ?? first : first, wet ? h.rain < .4 && a === 'play' ? 'Slides may be wet' : a === 'fish' ? 'Showers' : 'Showers about' : next].filter(Boolean).join('. ');
   }
   if (part === 'dark') return h.t < day.first || h.t > day.last ? 'Too dark' : h.t < day.rise ? 'Before sunrise' : 'After sunset';
   if (part === 'storm') return 'Storms about';

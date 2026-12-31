@@ -152,7 +152,7 @@ export function rate(h, day, beaches, off) {
 // `p` is its rating now, from `rate`.
 export function lasting(p, now, day, at, plan) {
   let to = Math.floor(now / HALF + 1) * HALF; if (!(p.score >= GOOD) || to > day.set) return null;
-  const good = h => ready[p.activity](h) && product(PARTS[p.activity](h, p.beach)) >= GOOD, steps = [at(to)];
+  const known = ready[p.activity], good = h => known(h) && product(PARTS[p.activity](h, p.beach)) >= GOOD, soon = at(to), steps = [known(soon) ? soon : p.steps[0]]; // with no forecast, what's measured now
   while (to + HALF <= day.set && good(steps.at(-1)) && good(at(to + HALF))) steps.push(at(to += HALF));
   const on = plan.find(s => s.activity === p.activity && s.beach === p.beach && s.from <= now && s.to > to && s.score >= GOOD);
   return { ...p, from: now, to: on?.to ?? to, steps: on?.steps ?? steps };
