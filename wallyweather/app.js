@@ -157,7 +157,7 @@ function drawNow() {
     [tideIcon(r.tide == null ? .5 : (r.tide - lo) / (hi - lo || 1), next?.high, '-app'), 'Tide', r.tide == null ? '–' : `${num(r.tide, 1)}<small>m</small>`, next ? `${next.high ? 'High' : 'Low'} ${at12(next.t)}` : ''],
     [waveIcon(), 'Waves', wave ? `${num(wave.h, 1)}<small>m</small>` : '–', wave ? [wave.period != null && `${num(wave.period)} s`, compass(wave.dir)].filter(Boolean).join(' ') : ''],
   ] });
-  map.draw({ path: side() === 'shore' && (goes('run') || goes('bike')) && PATH, beaches: m.beaches, change: live && m.change, wind, waiting: coming('wind', 'airport'), waves: wave, lake, bank, walk: m.acts.includes('walk') ? walk : null, coast: name => upCoast(data.coast, name, t, wind), pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going
+  map.draw({ path: side() === 'shore' && (goes('run') || goes('bike')) && PATH, beaches: m.beaches, change: live && m.change, wind, waiting: coming('wind', 'airport'), waves: wave, lake, bank, walk: m.acts.includes('walk') ? walk : null, coast: name => upCoast(data.coast, name, t, wind), later: live && !!(day || ratedAt(m).dark), pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going
 }
 let looking;
 function look(t) {

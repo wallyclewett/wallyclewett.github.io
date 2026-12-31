@@ -2499,8 +2499,9 @@
     if (!p) return null;
     const rows2 = [[0, m.last ? null : "Today"], [1, m.last ? null : "Tomorrow"]].filter((q) => q[1]).map(([i, name]) => ({ i, name, s: finest(m, a, i), list: through(m, i).map((q) => ({ t: q.t, n: count(its(q.all, a)), lost: lost(its(q.all, a) ?? {}) })) }));
     const foot2 = [151, 219], tall = 24, L = 10, R = W2 - 10, on = m.days[0], turns2 = m.tide?.turns ?? [], place2 = p.brief ?? p.where ?? outing(p)[2] ?? "";
-    const why = lost(p) ? "No forecast right now" : [p.say ?? atOnce(p, on, turns2), p.few ?? p.say ?? atOnce(p, on, turns2, true)].find((s, i) => i || wide(s ?? "", 13, 500) <= R - L) ?? "";
-    return { say: `${nameOf2(a)}, ${starry(p)}. ${why}`, k: [
+    const full = lost(p) ? "No forecast right now" : p.say ?? atOnce(p, on, turns2), few = lost(p) ? full : p.few ?? p.say ?? atOnce(p, on, turns2, true), over = (i) => !i && dark > on.last;
+    const why = [full, full.replace(/ (?:at \d+ s|waves)\. (.)/, (_, c) => `, ${c.toLowerCase()}`), full.split(". ")[0]].find((s) => wide(s, 12, 500) <= R - L) ?? few;
+    return { say: `${nameOf2(a)}, ${starry(p)}. ${dark ? `At sunrise, ${at12(dark)}. ` : ""}${full}`, k: [
       disc("disc", a, 32, 62, 44, count(p)),
       into("name", 63, 54, nameOf2(a), W2 - 73, 19.5, 600, "ink", 0),
       into("place", 63, 68.5, place2, W2 - 71, 12.5, 500, "soft", 0),
@@ -2510,7 +2511,7 @@
         const step = (R - L) / list.length, y = foot2[k], px = (t) => L + (t - list[0].t) / HALF6 * step;
         return [
           say(`day ${i}`, L, y - tall - 4.5, name, 12.5, 600, "ink", 0),
-          into(`best ${i}`, R, y - tall - 4.5, list.every((q) => q.lost) ? "No forecast" : !s ? "No more today" : s.none ? "Give it a miss" : s.now ? "Now" : !i && s.from <= m.now ? `Now to ${at12(s.to)}` : span(s.from, s.to), R - L - wide(name, 12.5, 600) - 8, 12.5, 600, !s || s.none || list.every((q) => q.lost) ? "soft" : "go", 1),
+          into(`best ${i}`, R, y - tall - 4.5, list.every((q) => q.lost) ? "No forecast" : !s || over(i) ? "No more today" : s.none ? "Give it a miss" : s.now ? "Now" : !i && s.from <= m.now ? `Now to ${at12(s.to)}` : span(s.from, s.to), R - L - wide(name, 12.5, 600) - 8, 12.5, 600, !s || over(i) || s.none || list.every((q) => q.lost) ? "soft" : "go", 1),
           list.map(({ t, n }, j) => box(`bar ${i} ${j}`, L + j * step + 0.5, y - (n ? tall * n / 3 : 1.6), step - 1, n ? tall * n / 3 : 1.6, n ? 1.4 : 0.8, n ? `bar${min7(n, 2)}` : "rule", { ...!i && t + HALF6 <= m.now && { o: 0.35 } })),
           !i && m.now > list[0].t && m.now < list.at(-1).t + HALF6 && box("now", px(m.now) - 0.9, y - tall - 2, 1.8, tall + 2, 0.9, "ink"),
           [6, 9, 12, 15, 18].map((q) => say(`hour ${i} ${q}`, px(m.days[i].start + q * HOUR2), y + 11, short(m.days[i].start + q * HOUR2), 10, 500, "soft"))
