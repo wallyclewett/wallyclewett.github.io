@@ -226,8 +226,8 @@ function drawDay() {
       <ul class="facts">${w.rain == null ? '' : fact(dropIcon(), `${Math.round(w.rain * 20) * 5}%`, w.late ? 'Chance of rain tonight' : 'Chance of rain, daytime')}${d.peak ? fact(sockIcon(d.peak.speed), gust(d), `Strongest wind, ${d.peak.seen ? 'measured' : 'forecast'}`) : ''}${w.uv == null ? '' : fact(`<span class="uv uv-${uvBand(w.uv).key}">UV</span>`, `${num(w.uv)}`, `Highest UV, ${uvBand(w.uv).name.toLowerCase()}`)}${d.wave == null ? '' : fact(waveIcon(), `${num(d.wave, 1)} m`, 'Waves, on average by day')}</ul>`);
   // Its sun and moon, and which way to look. Once a month or so the moon doesn't rise, or set, until the day after: then say which.
   const rise = (name, at, age) => {
-    const key = name.toLowerCase(), i = at < d.start + DAY ? day : day + 1, e = m.skies[i]?.find(e => e.key === key);
-    return `<li>${horizonIcon(key, age)}<b>${at12(at)}</b><span>${name}${i === day ? '' : ` ${shortDay(at)}`}</span>${e ? `<span class="way">${e.to}° ${stars(e.rating) || e.brief}</span><button class="open" type="button" data-sky="${key}" data-day="${i}"><span class="unseen">More about ${name.toLowerCase()}</span></button>` : ''}</li>`;
+    const key = name.toLowerCase(), i = at < d.start + DAY ? day : day + 1, e = m.skies[i]?.find(e => e.key === key), way = i === day ? e && `${e.to}° ${stars(e.rating) || e.brief}` : `${shortDay(at)}${e ? `, ${e.to}°` : ''}`;
+    return `<li>${horizonIcon(key, age)}<b>${at12(at)}</b><span>${name}</span>${way ? `<span class="way">${way}</span>` : ''}${e ? `<button class="open" type="button" data-sky="${key}" data-day="${i}"><span class="unseen">More about ${name.toLowerCase()}</span></button>` : ''}</li>`;
   };
   fill('rises', rise('Sunrise', d.rise) + rise('Sunset', d.set) + rise('Moonrise', d.moon.rise, moonAt(d.moon.rise).age) + rise('Moonset', d.moon.set, moonAt(d.moon.set).age));
   // The other day, small: press it to swap.
