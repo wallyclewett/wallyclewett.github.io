@@ -12,7 +12,8 @@ A number that has stopped moving is worse than no number. So:
 - **It never freezes.** Each update brings the pictures for every moment from now to the end of tomorrow, and the watch face moves on through them by itself. If no more updates came, the wind would still be within 3 knots about 85% of the time, three hours on or twelve. A frozen number is down to 73% after three hours and 46% after twelve. That's from a year of readings at the airport. Waves are kinder: half a year at the Caloundra buoy says they'd be within 20 cm more than nine times in ten, a whole day on. (Both used the forecasts Open-Meteo has on file, which are the freshest for each hour, so a real day ahead will be a little worse.)
 - **It warns of a southerly up to eight hours ahead,** from the forecast it already has, so it doesn't need the app open. Over the same year there were 48 warnings. The southerly was here by the hour named nine times out of ten, and within three hours more in all but one. They gave about half of all the southerlies, and eight in ten of those that reached 15 knots.
 - **"Now" means now.** When you lower your wrist the watch stops the app but leaves it on show, so "Now" changes to the time it's from, such as "At 2:05 pm".
-- **When it runs out, it says so:** "Open to refresh", never a guess.
+- **What it says is still true.** A new picture comes up the minute a reading turns an hour old, the tide turns or the sun sets, so a time that has passed doesn't stay on your wrist.
+- **When it runs out, it says so:** "Tap to refresh", never a guess.
 - **A press opens the app,** which gets the latest there and then.
 - **It keeps its own score.** The app's last page has how many updates came in the last day, and the longest wait for one.
 
@@ -69,9 +70,9 @@ The tide never pushes in. You can also pin any card, so it stays put.
 An app that's shut [can't use the internet](https://developer.apple.com/videos/play/wwdc2020/10049/). It can [book downloads](https://developer.apple.com/documentation/clockkit/keeping-your-complications-up-to-date), which the watch fetches when it suits, and Apple calls four an hour safe while one of its complications is on your watch face. So:
 
 1. **It looks at a quarter past and a quarter to,** just after the airport's half-hourly report comes out. From 9 pm to 4 am it's once an hour.
-2. **Each look books the next.** That's the airport's wind and whatever else has waited longest: never more than four downloads an hour, and about 90 a day.
+2. **Each look books the next.** That's the airport's wind and whatever else has waited longest: four downloads an hour at most, and about 90 a day. (After a spell with no internet, the late ones can land together.)
 3. **When they land, the watch wakes the app.** It reads them, books the next look, then draws your complications, in that order, because it only gets a few seconds.
-4. **It checks 20 minutes after each look that something came,** and goes ahead with whatever has. If nothing has, it books the next look anyway, and anything late can still come.
+4. **It checks 20 minutes after each look that something came,** and goes ahead with whatever has. If nothing has, it books the next look anyway. The looks take turns in two sessions, so one that's running late still gets here, and never holds up the next.
 5. **A service that's down can't hold up the rest.** Anything that didn't come waits behind the others for three hours.
 6. **If the app has missed a look, the complications ask for themselves.**
 7. **While the app is open,** it asks for whatever is due, once a minute.

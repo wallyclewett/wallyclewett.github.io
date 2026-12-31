@@ -10,11 +10,13 @@ const { sin, cos, PI, max, min, ceil } = Math;
 export const [LOW, HIGH] = [SAIL_RANGE[0] - .5, SAIL_RANGE[1] + .5]; // the wind you like, as it rounds
 export const sails = m => m.acts.includes('sail'), liked = (m, kn) => sails(m) && kn != null && kn >= LOW && kn < HIGH, wayOf = v => v?.speed >= 1 && v.dir != null ? compass(v.dir) : ''; // light air has no direction to speak of
 export const zones = (m, foot, top, stop) => [foot, top, sails(m) ? [[0, 'wind'], [stop(LOW), 'wind'], [stop(LOW), 'go'], [stop(HIGH), 'go'], [stop(HIGH), 'wind'], [1, 'wind']] : [[0, 'wind'], [1, 'wind']]]; // the wind's line: green in the wind you like, unless sailing's off
+const BRIEF = { 'Cloudy here and further out': 'Cloudy all round', 'High cloud to catch the light': 'High cloud to colour', 'Cloud to catch the light': 'Cloud to colour' };
+export const skyOf = e => BRIEF[e.head] ?? e.head; // what the clouds do for a sunrise or sunset, in fewer words where the page's would come out too small
 export const count = p => MANY[p?.rating] ?? 0, nameOf = a => NAMES[a] ?? { walk: 'Dog walk' }[a] ?? outing({ activity: a })[0];
 export const bare = t => clock(Math.round(t / 60) * 60).replace(/\s?[ap]m$/, ''), short = t => at12(t).replace(/\u00a0[ap]m$/, ''); // 6:44, and 6 or 6:30
 
 // Words at `x`, `y`: size, weight, colour, and where x falls (0 at the start, .5 in the middle, 1 at the end).
-export const say = (id, x, y, s, z, w, f, a = .5) => words(id, x, y, s, z, { w, f, a });
+export const say = (id, x, y, s, z, w, f, a = .5) => s !== '' && words(id, x, y, s, z, { w, f, a });
 export const into = (id, x, y, s, room, z, w, f, a = .5, least = 9) => say(id, x, y, s, fit(s, room, z, w, least).z, w, f, a); // smaller if there isn't room
 
 export const at = (cx, cy, r, deg) => [cx + r * sin(deg * PI / 180), cy - r * cos(deg * PI / 180)]; // clockwise from the top, like a compass

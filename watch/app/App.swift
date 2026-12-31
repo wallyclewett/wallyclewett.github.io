@@ -11,7 +11,7 @@ import WatchKit
     let model = Model()
     private lazy var post = Post { [weak self] in Task { await self?.arrived() } }
     /// What the watch has woken the app for, and is waiting to hear is done. It allows about 15 seconds, and 4 of its processor's.
-    private var woken: Set<WKRefreshBackgroundTask> = [], reading: Task<Bool, Never>?
+    private var woken: Set<WKRefreshBackgroundTask> = [], reading: Task<Bool, Never>?, booking: Task<Void, Never>?
 
     func applicationDidFinishLaunching() { _ = post } // to hear what came while it was shut
 
@@ -34,7 +34,7 @@ import WatchKit
                 case is WKURLSessionRefreshBackgroundTask: // something that was booked has come. If the rest is slow, this goes without it
                     await pause(); if woken.contains(task) { await read() }
                 case is WKApplicationRefreshBackgroundTask: // it's 20 minutes after something was due. If none of it has come, the watch may only be running late, so the next look is booked beside it
-                    await pause(); if await !read() { await book(patience: 3600) }
+                    await pause(); if await !read() { await book() }
                 default: break
                 }
                 done(task)
@@ -59,9 +59,15 @@ import WatchKit
     }
 
     /// Books the next look, and asks to be woken 20 minutes after it, to see that it came. Each of those takes the place of the last, so if all goes well it never happens.
-    private func book(patience: Double = 900) async {
-        guard !Brain.pretending, let next: Double = await model.brain.ask("next"), let feeds: [[String]] = await model.brain.ask("wanted", next) else { return }
-        let date = Date(timeIntervalSince1970: next); await post.book(feeds, for: date, patience: patience); check(after: date)
+    private func book() async {
+        guard !Brain.pretending else { return }
+        let last = booking, this = Task {
+            await last?.value; let next: Double? = await model.brain.ask("next"); var date = next.map { Date(timeIntervalSince1970: $0) } ?? .now // if it can't say, it still gets another go
+            if let sooner = await post.booked(before: date) { date = sooner } // a late one landed just before the next was due, so that one stays
+            else if let next, let feeds: [[String]] = await model.brain.ask("wanted", next) { await post.book(feeds, for: date) }
+            check(after: date)
+        }
+        booking = this; await this.value
     }
     private func check(after date: Date) { WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: date + 20 * 60, userInfo: nil) { _ in } }
 }

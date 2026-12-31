@@ -62,7 +62,7 @@ actor News {
             began = .now; round = nil // the last brain goes before the next one comes
             round = Task {
                 let brain = Brain(); if asking { await brain.gather(patience: 12) }
-                let glance: Brain.Glance? = await brain.ask("glance"); if asking, let glance, let news = glance.news, glance.made - news < 60 { Looks.add(); began = .now }
+                let glance: Brain.Glance? = await brain.ask("glance"); if asking, let glance, let news = glance.news, glance.made - news < 60 { Looks.add(); began = .now; await brain.weigh() }
                 return brain
             }
         }

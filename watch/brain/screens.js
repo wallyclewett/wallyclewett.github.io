@@ -5,7 +5,7 @@ import { atOnce, outing } from '../../wallyweather/words.js';
 import { HOUR, DAY, at12, num, speed, unit, span, shortDay, midnight } from '../../wallyweather/format.js';
 import { group, box, dot, line, wide, curve } from '../../apple-tv/brain/scene.js';
 import { trace } from '../../apple-tv/brain/graph.js';
-import { LOW, HIGH, WIDE, sails, liked, zones, wayOf, count, nameOf, short, say, into, at, arc, ring, soon, arrow, way, stars, disc, tideAt } from './parts.js';
+import { LOW, HIGH, WIDE, sails, liked, zones, wayOf, count, nameOf, short, say, into, at, arc, ring, soon, arrow, way, stars, disc, tideAt, skyOf } from './parts.js';
 import { pick, sunny, flow, heave, face, spoken as windy, coming, ride, swell, rolling, surfing } from './faces.js';
 
 const HALF = HOUR / 2, [W, H] = [198, 242], { max, min, ceil } = Math;
@@ -18,7 +18,7 @@ const head = m => live(m) ? [into('title', 10, 27, 'Now', 118, 20, 600, 'lit', 0
 const rose = ([x, y, r], arrows, sure, c, ticks = [0, 45, 90, 135, 180, 225, 270, 315]) => [
   ticks.map(d => { const [x1, y1] = at(x, y, r - 7, d), [x2, y2] = at(x, y, r - (d % 90 ? 9.5 : 11.5), d); return arrows.some(q => Math.abs((d - q.dir + 540) % 360 - 180) < 15) ? null : line(`tick ${d}`, `M${x1} ${y1}L${x2} ${y2}`, { c: d % 90 ? 'rule' : 'ring', w: 2 }); }),
   ring(x, y, r, arrows.map(q => q.dir), 13, { c, w: 5, ...(!sure && { dash: [.01, 9] }) }), arrows.map(q => arrow(q.id, ...at(x, y, r - 2, q.dir), q.dir, q.f, q.s))];
-const hours = (day, px, foot) => [3, 6, 9, 12, 15, 18, 21].map(q => say(`hour ${q}`, px(day.start + q * HOUR), foot + 11, short(day.start + q * HOUR), 10.5, 500, 'soft'));
+const hours = (day, px, foot) => [3, 6, 9, 12, 15, 18, 21].map(q => say(`hour ${q}`, px(day.start + q * HOUR), foot + 10.8, short(day.start + q * HOUR), 12, 500, 'soft'));
 
 /* ---------- The wind ---------- */
 function wind(m) {
@@ -41,7 +41,7 @@ function wind(m) {
 function waves(m) {
   const v = m.live.wave, [x, y, r] = [W / 2, 88, 47], start = m.kin.days[0].start, L = 8, R = W - 8;
   if (!v) return [head(m), say('none', x, y + 6, 'No forecast yet', 17, 600, 'soft')];
-  const q = heave(m, [start, start + 2 * DAY], [L, R, 178, 216], { z: 10.5, dash: 4.4, w: [2.4, 2.2], r: 4 }), warm = m.felt.findLast(o => o.sst != null && m.now - o.t < DAY)?.sst, { a: does, dark, n } = ride(m), high = num(v.h, 1), long = wide(high, 37, 600), mid = x - 8.5, name = n == null ? '' : dark ? 'Dawn' : nameOf(does); // the number moves left to fit its unit: there's room, because the swell comes from the east here (of 8,603 readings at the buoy, none were from the west)
+  const q = heave(m, [start, start + 2 * DAY], [L, R, 178, 216], { dash: 4.4, w: [2.4, 2.2], r: 4 }), warm = m.felt.findLast(o => o.sst != null && m.now - o.t < DAY)?.sst, { a: does, dark, n } = ride(m), high = num(v.h, 1), long = wide(high, 37, 600), mid = x - 8.5, name = n == null ? '' : dark ? 'Dawn' : nameOf(does); // the number moves left to fit its unit: there's room, because the swell comes from the east here (of 8,603 readings at the buoy, none were from the west)
   return [
     head(m), rose([x, y, r], v.dir == null ? [] : [{ id: 'way', dir: v.dir, f: 'up', s: 1.2 }], m.wet, 'swell', [0, 45, 135, 180, 225, 315]), // no mark either side of the number: on its left it would read as a minus
      say('high', mid, y + 8, high, 37, 600, 'ink'), say('unit', mid + long / 2 + 2, y + 8, 'm', 13.5, 600, 'soft', 0), say('swell', x, y + 25.5, swell(v), 14, 600, 'ink'),
@@ -70,12 +70,12 @@ export function about(m, a) {
   const full = lost(p) ? 'No forecast right now' : p.say ?? atOnce(p, on, turns), few = lost(p) ? full : p.few ?? p.say ?? atOnce(p, on, turns, true), over = i => !i && dark > on.last;
   const why = [full, full.replace(/ (?:at \d+ s|waves)\. (.)/, (_, c) => `, ${c.toLowerCase()}`), full.split('. ')[0]].find(s => wide(s, 12, 500) <= R - L) ?? few; // the full reason if there's room, else how big the waves are with what the wind does to them, or the first half
   return { say: `${nameOf(a)}, ${starry(p)}. ${dark ? `At sunrise, ${at12(dark)}. ` : ''}${full}`, k: [disc('disc', a, 32, 62, 44, count(p)), into('name', 63, 54, nameOf(a), W - 73, 19.5, 600, 'ink', 0), into('place', 63, 68.5, place, W - 71, 12.5, 500, 'soft', 0), !lost(p) && stars('stars', 63, place ? 74.5 : 64, 11, count(p)), into('why', L, 103, dark ? `At sunrise, ${at12(dark)}` : why, R - L, 13, 500, 'soft', 0, 10),
-    rows.map(({ i, name, s, list }, k) => { const step = (R - L) / list.length, y = foot[k], px = t => L + (t - list[0].t) / HALF * step, half = wide(at12(m.now), 11, 600) / 2, mark = min(max(px(m.now), L + half), R - half); // the time you've turned to goes under its line, and so does the time it's from once it isn't now
+    rows.map(({ i, name, s, list }, k) => { const step = (R - L) / list.length, y = foot[k], px = t => L + (t - list[0].t) / HALF * step, half = wide(at12(m.now), 12, 600) / 2, mark = min(max(px(m.now), L + half), R - half); // the time you've turned to goes under its line, and so does the time it's from once it isn't now
       const best = (key, words, f) => into(`${key} ${i}`, R, y - tall - 4.5, words, R - L - wide(name, 12.5, 600) - 8, 12.5, 600, f, 1), none = list.every(q => q.lost) ? 'No forecast' : !s || over(i) ? `No more ${m.last ? 'tomorrow' : 'today'}` : s.none ? 'Give it a miss' : '', then = `At ${at12(m.now)}`;
       return [say(`day ${i}`, L, y - tall - 4.5, name, 12.5, 600, 'ink', 0), none ? best('best', none, 'soft') : s.now ? live(m) ? [best('best', 'Now', 'litgo'), best('best then', then, 'low')] : best('best', then, 'go') : best('best', !i && s.from <= m.now ? `Until ${at12(s.to)}` : span(s.from, s.to), 'go'),
         list.map(({ t, n }, j) => box(`bar ${i} ${j}`, L + j * step + .5, y - (n ? tall * n / 3 : 1.6), step - 1, n ? tall * n / 3 : 1.6, n ? 1.4 : .8, n ? `bar${min(n, 2)}` : 'rule', { ...(!i && t + HALF <= m.now && { o: .35 }) })),
-        !i && m.now > list[0].t && m.now < list.at(-1).t + HALF && box('now', px(m.now) - .9, y - tall - 2, 1.8, tall + 2, .9, 'ink'), !i && say('at', mark, y + 11.4, at12(m.now), 11, 600, live(m) ? 'low' : 'wind'),
-        [6, 9, 12, 15, 18].map(q => { const at = px(m.days[i].start + q * HOUR), near = !i && Math.abs(at - mark) < half + 14; return (!near || live(m)) && say(`hour ${i} ${q}`, at, y + 11, short(m.days[i].start + q * HOUR), 10, 500, near ? 'litsoft' : 'soft'); })]; })] };
+        !i && m.now > list[0].t && m.now < list.at(-1).t + HALF && box('now', px(m.now) - .9, y - tall - 2, 1.8, tall + 2, .9, 'ink'), !i && say('at', mark, y + 11.4, at12(m.now), 12, 600, live(m) ? 'low' : 'wind'),
+        [6, 9, 12, 15, 18].map(q => { const at = px(m.days[i].start + q * HOUR), near = !i && Math.abs(at - mark) < half + 15; return (!near || live(m)) && say(`hour ${i} ${q}`, at, y + 11, short(m.days[i].start + q * HOUR), 12, 500, near ? 'litsoft' : 'soft'); })]; })] };
 }
 
 /* ---------- The tide and the sun ---------- */
@@ -87,7 +87,7 @@ function tide(m) {
     head(m), say('level', 10, 66, num(s.v, 1), 40, 600, 'ink', 0), say('unit', 14 + wide(num(s.v, 1), 40, 600), 66, 'm', 17, 600, 'soft', 0), way('way', W - 17, 48, s.up, 'up', 1.9), say('turn', W - 30, 54, s.up ? 'High' : 'Low', 14, 600, 'ink', 1), say('at', W - 10, 71, at12(s.next.t), 14, 600, 'soft', 1),
     q.k, turns.map((n, i) => say(`turn ${i}`, clear(min(max(q.x(n.t), 15), W - 15), wide(short(n.t), 10.5, 600) / 2), n.high ? q.y(n.h) - 6 : min(q.y(n.h) + 15, foot + 5), short(n.t), 10.5, 600, n.high ? 'soft' : 'ink')),
     line('line', `M${x} ${top - 6}V${foot + 8}`, { c: 'ink', w: 1.4, o: .7 }), dot('dot', x, q.y(s.v), 4.2, 'ink', { edge: ['back', 1.6] }),
-    e && [dot('sun', 21, 206, 9, 'sun'), box('low', 8, 206, 26, 12, 0, 'back'), box('sea', 10, 208, 22, 1.8, .9, 'soft'), way('rise', 21, 217, e.name === 'Sunrise', 'soft', .95), into('event', 42, 206, `${e.name} ${at12(e.t)}`, W - 52, 15, 600, 'ink', 0), e.rating ? [stars('sunstars', 42, 212, 10.5, count(e), 'star', 'unlit'), into('sunwhy', 86, 221.5, e.head, W - 94, 11.5, 500, 'soft', 0)] : null],
+    e && [dot('sun', 21, 206, 9, 'sun'), box('low', 8, 206, 26, 12, 0, 'back'), box('sea', 10, 208, 22, 1.8, .9, 'soft'), way('rise', 21, 217, e.name === 'Sunrise', 'soft', .95), into('event', 41, 205, `${e.name} ${at12(e.t)}`, W - 51 - (e.rating ? 42 : 0), 15, 600, 'ink', 0), e.rating && [stars('sunstars', W - 10 - 10.5 * WIDE, 195.2, 10.5, count(e), 'star', 'unlit'), into('sunwhy', 41, 221.5, skyOf(e), W - 51, 12.5, 500, 'soft', 0)]],
   ];
 }
 

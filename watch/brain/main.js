@@ -29,7 +29,7 @@ globalThis.wally = {
   read: async () => { settings(); recall(); await read(); return 'true'; }, // what the complications got for themselves is on the shelf too
   // Looks at what has come, before anything's drawn from it: { made, end, news, list }. `end` is as far ahead as it goes, and `news` is when the latest of it came, or nothing if there's none. The tide tables aren't news, because they come with the app.
   async glance() {
-    settings(); if (!start) recall(); await tables(due); start = now(); then = world(data, start, likes.beaches(), likes.off);
+    settings(); if (!start) recall(); await tables(due); start = now(); then = world(data, start, likes.beaches(), new Set(likes.off)); // a switch pressed from here on waits for the next look
     return JSON.stringify({ made: start, end: midnight(start) + 2 * DAY, news: data.wind || data.airport ? Math.max(...Object.entries(status).map(([k, s]) => k === 'tide' ? 0 : s.at ?? 0)) : null, list: LIST });
   },
   // Then one of the list at a time, to be easy on the memory: { made, next, list: [{ at, say, label, behind, k }, …] }. A drawing is a string, so the app only unpacks the one it's showing, and one that's the same as the last isn't sent.

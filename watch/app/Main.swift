@@ -58,12 +58,12 @@ struct Switches: View {
         List {
             Section("Show") { ForEach(model.switches.dropLast()) { toggle($0) } }
             Section("Wind") { ForEach(model.switches.suffix(1)) { toggle($0) } }
-            if let looks = model.looks {
-                Section("Keeping up") {
+            Section {
+                if let looks = model.looks {
                     LabeledContent("Updates in the last day", value: "\(looks.count)")
                     LabeledContent("Longest wait", value: "\(looks.longest) min")
                 }
-            }
+            } header: { Text("Keeping up") } footer: { Text("A solid ring or line has been measured. A dotted one is the forecast.") }
         }
     }
     private func toggle(_ it: Model.Switch) -> some View { Toggle(it.name, isOn: Binding(get: { it.on }, set: { _ in model.flip(it.k) })) }

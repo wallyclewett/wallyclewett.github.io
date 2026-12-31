@@ -14,7 +14,7 @@ import XCTest
             let made = await brain.draw(name), drawn = try XCTUnwrap(made, "There's no \(name)"), first = try XCTUnwrap(drawn.left(glance.made).first), last = try XCTUnwrap(drawn.list.last), wordy = name.hasSuffix("inline")
             XCTAssertNotNil(Drawn.sample(name), "Nothing to show for \(name) where you pick it"); XCTAssertLessThanOrEqual(first.at, glance.made + 1, "\(name) starts late")
             XCTAssertTrue(wordy || drawn.list.allSatisfy { !$0.nodes.isEmpty }, "\(name) is sometimes blank"); XCTAssertTrue(drawn.list.allSatisfy { !$0.say.isEmpty }, "\(name) sometimes says nothing")
-            XCTAssertTrue(last.say.contains("No forecast") || last.say == "Open to refresh", "\(name) ends by saying “\(last.say)”"); XCTAssertGreaterThan(last.at, glance.end - 7 * 3600, "\(name) stops too soon")
+            XCTAssertTrue(last.say.contains("No forecast") || last.say == "Tap to refresh", "\(name) ends by saying “\(last.say)”"); XCTAssertGreaterThan(last.at, glance.end - 7 * 3600, "\(name) stops too soon")
             now.append(Cell(name: name, face: first))
             for hours in [1.0, 4, 9, 20] { if let face = drawn.left(glance.made + hours * 3600).first { later.append(Cell(name: name, face: face, when: "in \(Int(hours)) h")) } }
             later.append(Cell(name: name, face: last, when: "run out"))

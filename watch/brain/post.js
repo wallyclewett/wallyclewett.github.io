@@ -36,7 +36,7 @@ export async function wanted(t) {
   tv.keep('tried', JSON.stringify(tried)); return list;
 }
 // What has landed: `land` each of them, then `read` the lot. A `state` of 0 is one that never made it. A slow one can come with the next, so the newest goes first, and an older one only counts if that's no good.
-export function land(k, state, body, retry) { landed.set(k, [{ status: state, ok: state >= 200 && state < 300, headers: { get: h => h.toLowerCase() === 'retry-after' ? retry : null }, text: async () => body, json: async () => JSON.parse(body), arrayBuffer: async () => body }, ...landed.get(k) ?? []]); }
+export function land(k, state, body, retry) { if (LOAD[k]) landed.set(k, [{ status: state, ok: state >= 200 && state < 300, headers: { get: h => h.toLowerCase() === 'retry-after' ? retry : null }, text: async () => body, json: async () => JSON.parse(body), arrayBuffer: async () => body }, ...landed.get(k) ?? []]); }
 export async function read() {
   net.onLine = false; // so the feeds don't wait their turn
   try { for (const [k, all] of landed) for (got of all) { shut = k; free(k); await refresh(() => {}, (s, name) => name === k); if (!status[k].error) break; } } finally { shut = ''; net.onLine = true; landed.clear(); }
