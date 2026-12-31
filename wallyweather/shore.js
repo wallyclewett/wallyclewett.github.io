@@ -71,7 +71,7 @@ const PARTS = {
 export const SHORE = Object.keys(PARTS);
 export const NAMES = { run: 'Run', bike: 'Bike', play: 'Play', boat: 'Boat', fish: 'Fish' };
 const LIGHT = { run: ['first', 'last'], bike: ['first', 'last'], play: ['rise', 'set'], boat: ['rise', 'set'], fish: ['first', 'last'], walk: ['first', 'last'] };
-const LONG = { run: 1, bike: 1.5, play: 1.5, boat: 3, fish: 2, walk: 1 }; // hours you'd want for it
+const LONG = { run: [1], bike: [1.5, 1], play: [1.5, 1], boat: [3, 2, 1.5, 1], fish: [2, 1.5, 1], walk: [1] }; // hours you'd want for it, longest first. A shorter one only wins with more stars
 const ready = (a, h) => [h.speed, h.dir, h.feels ?? h.temp, h.uv, a === 'boat' ? h.gust : 0].every(v => v != null); // never a guess at the sun, or at a boat's gusts
 
 // A moment with what these need besides: how fast the tide's moving, in metres an hour, and how much it has rained in the two hours before.
@@ -96,8 +96,12 @@ export function shoreNow(a, h, day) {
 export function best(a, day, now, rated, fair = FAIR) {
   const [from, to] = LIGHT[a], steps = [];
   for (let t = Math.max(Math.ceil(day[from] / HALF), Math.floor(now / HALF)) * HALF; t <= day[to]; t += HALF) { const s = rated(t); if (s) steps.push({ t, ...s }); }
-  const n = Math.min(LONG[a] * 2, steps.length - 1); let top = null; if (n < 1) return null;
-  for (let i = 0; i + n < steps.length; i++) { const l = steps.slice(i, i + n + 1).map(s => s.score), v = .6 * mean(l) + .4 * Math.min(...l); if (!top || v > top.v + 1e-6) top = { v, i, j: i + n }; }
+  const earns = v => [fair, GOOD, GREAT].filter(least => v >= least).length; let top = null; if (steps.length < 2) return null;
+  for (const hours of LONG[a]) {
+    const n = Math.min(hours * 2, steps.length - 1); let most = null;
+    for (let i = 0; i + n < steps.length; i++) { const l = steps.slice(i, i + n + 1).map(s => s.score), v = .6 * mean(l) + .4 * Math.min(...l); if (!most || v > most.v + 1e-6) most = { v, i, j: i + n }; }
+    if (!top || earns(most.v) > earns(top.v)) top = most;
+  }
   let { v, i, j } = top; const rating = word(v, fair), least = { Great: GREAT, Good: GOOD, Fair: fair }[rating] ?? 2;
   while (steps[i - 1]?.score >= least) i--; while (steps[j + 1]?.score >= least) j++;
   if (least < 1) { while (j - i > 1 && steps[i].score < least) i++; while (j - i > 1 && steps[j].score < least) j--; } // and a weak end isn't part of it

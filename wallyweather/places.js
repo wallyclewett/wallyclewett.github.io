@@ -72,7 +72,7 @@ export const SPOTS = {
 // East and south of here the marine park allows fewer rods: 100 m out from high water, so it's only as exact as the sand.
 export const EDGE = [[-2207, 3616], [-1760, 3616], [-1287, 3767], [-702, 2336], [-750, 1182], [-662, 379], [-512, 66], [-182, -308], [78, -308], [176, -122], [176, 120]];
 // Words out on the water, in amber.
-export const NOTES = { boat: [[330, 1160, 'The bar', ['always dangerous,', 'so never rated'], 1, 0, 0]], fish: [[-560, 1560, 'Past this line', ['two rods and', 'two hooks each'], 1, 0, 0], [-700, 3560, 'No fishing zone', ['starts 6 km south', 'of Military Jetty ↓'], 1, 0, -14]] };
+export const NOTES = { boat: [[330, 1160, 'The bar', ['always dangerous,', 'so never rated'], 1, 0, 0]], fish: [[-560, 1560, 'Past this line', ['two rods and', 'two hooks in all'], 1, 0, 0], [-700, 3560, 'No fishing zone', ['starts 6 km south', 'of Military Jetty ↓'], 1, 0, -14]] };
 
 export const GYM = '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-linecap="round" aria-hidden="true"><path d="M15 24h18" stroke-width="3.4"/><path d="M14.4 16.4v15.2M33.6 16.4v15.2" stroke-width="4.6"/><path d="M9.2 19.8v8.4M38.8 19.8v8.4" stroke-width="3.8"/></svg>';
 
