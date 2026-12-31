@@ -2273,16 +2273,17 @@
   var far = (m, p) => p.from - m.now >= DAY2;
   var starts = (m, p) => `${far(m, p) ? `${shortDay(p.from)} ` : ""}${at12(p.from)}`;
   var when = (p) => p.on ? `Now to ${at12(p.to)}` : p.tomorrow ? `Tomorrow from ${at12(p.from)}` : span(p.from, p.to);
-  function dial(m, [w, h], { big = 23, thick = 3.2, from: from2 = true } = {}) {
+  function dial(m, [w, h], { big = 20.5, thick = 3.2, from: from2 = true } = {}) {
     const v = m.live.wind;
     if (!v) return none([w, h]);
-    const [x, y] = [w / 2, h / 2], r = w / 2 - 2.6, blow2 = wayOf(v), good3 = liked(m, v.speed), next2 = soon(m), late2 = m.change && at12(m.change.by);
+    const [x, y] = [w / 2, h / 2], r = w / 2 - 2.6, k = 0.55 * w / 50, out = Math.sqrt((w / 2 - 0.4) ** 2 - (6.8 * k) ** 2) - 7.4 * k;
+    const blow2 = wayOf(v), good3 = liked(m, v.speed), next2 = soon(m), late2 = m.change && at12(m.change.by), foot2 = y + (from2 && (blow2 || late2) ? 0.16 : 0.36) * big;
     return { k: [
       ring(x, y, r, [blow2 ? v.dir : null, next2].filter((d) => d != null), 27, { c: good3 ? "go" : "ring", w: thick, ...!m.sure && { dash: [0.01, thick * 1.8] }, ...good3 && { tint: 1 } }),
-      next2 && arrow2("soon", x, y + r - 0.2, next2, "warn", 0.68 * w / 50, { tint: 1 }),
-      blow2 && arrow2("way", ...at(x, y, r - 0.2, v.dir), v.dir, "wind", 0.68 * w / 50, { tint: 1 }),
-      say("knots", x, y + (from2 && (blow2 || late2) ? 0.19 : 0.36) * big, speed(v.speed), big, 600, "ink"),
-      from2 && (late2 ? into("from", x, y + 0.19 * big + 10, late2, 27, 10, 600, "warn") : blow2 && say("from", x, y + 0.19 * big + 10.4, blow2, 10, 600, "soft"))
+      next2 && arrow2("soon", x, y + out, next2, "warn", k, { tint: 1 }),
+      blow2 && arrow2("way", ...at(x, y, out, v.dir), v.dir, "wind", k, { tint: 1 }),
+      say("knots", x, foot2, speed(v.speed), big, 600, "ink"),
+      from2 && (late2 ? into("from", x, foot2 + 9.6, late2, 27, 10, 600, "warn") : blow2 && say("from", x, foot2 + 10, blow2, 10, 600, "soft"))
     ], say: `${spoken(v, m.sure)}${coming(m)}` };
   }
   function tide2(m, [w, h]) {
@@ -2312,9 +2313,9 @@
   function best2(m, [w, h]) {
     const p = pick(m);
     if (!p) return none([w, h]);
-    const d = 28, high = 7.4;
+    const d = 26.4, high = 7;
     return {
-      k: [disc("disc", p.a, w / 2, d / 2 + 0.5, d, p.n), stars("stars", (w - high * WIDE6) / 2, d + 2.6, high, p.n), into("when", w / 2, h - 2.6, p.on ? `to ${short(p.to)}` : far(m, p) ? shortDay(p.from) : short(p.from), 30, 10, 600, p.on ? "go" : "ink")],
+      k: [disc("disc", p.a, w / 2, d / 2 + 0.5, d, p.n), stars("stars", (w - high * WIDE6) / 2, d + 1.9, high, p.n), into("when", w / 2, h - 5.7, p.on ? `to ${short(p.to)}` : far(m, p) ? shortDay(p.from) : short(p.from), 26.5, 9.6, 600, p.on ? "go" : "ink")],
       say: `${nameOf2(p.a)}, ${p.n} out of 3 stars. ${when(p)}`
     };
   }
@@ -2415,7 +2416,7 @@
   var corner = {
     wind: (m, size) => {
       const v = m.live.wind, g = m.live.gust;
-      return { ...dial(m, size, { big: 20, thick: 2.8, from: false }), label: !v ? "No forecast" : m.change ? `Southerly ${at12(m.change.by)}` : `${wayOf(v) || "Light"}${g == null ? "" : ` gusts ${speed(g)}`}` };
+      return { ...dial(m, size, { big: 18.5, thick: 2.8, from: false }), label: !v ? "No forecast" : m.change ? `Southerly ${at12(m.change.by)}` : `${wayOf(v) || "Light"}${g == null ? "" : ` gusts ${speed(g)}`}` };
     },
     tide: (m, size) => {
       const [w, h] = size, s = tideAt(m), d = tide2(m, size);

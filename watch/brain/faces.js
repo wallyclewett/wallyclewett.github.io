@@ -37,14 +37,15 @@ const when = p => p.on ? `Now to ${at12(p.to)}` : p.tomorrow ? `Tomorrow from ${
 /* ---------- Round ---------- */
 // The wind as on every other screen: the number, with an arrow coming in from where it blows. The ring goes green in the wind you like. With a southerly on its
 // way, a second arrow waits at the bottom, and when to expect it takes the place of where the wind's from.
-function dial(m, [w, h], { big = 23, thick = 3.2, from = true } = {}) {
+function dial(m, [w, h], { big = 20.5, thick = 3.2, from = true } = {}) {
   const v = m.live.wind; if (!v) return none([w, h]);
-  const [x, y] = [w / 2, h / 2], r = w / 2 - 2.6, blow = wayOf(v), good = liked(m, v.speed), next = soon(m), late = m.change && at12(m.change.by);
+  const [x, y] = [w / 2, h / 2], r = w / 2 - 2.6, k = .55 * w / 50, out = Math.sqrt((w / 2 - .4) ** 2 - (6.8 * k) ** 2) - 7.4 * k; // the arrows' tails stay inside the circle, because the watch cuts off anything past it
+  const blow = wayOf(v), good = liked(m, v.speed), next = soon(m), late = m.change && at12(m.change.by), foot = y + (from && (blow || late) ? .16 : .36) * big;
   return { k: [
     ring(x, y, r, [blow ? v.dir : null, next].filter(d => d != null), 27, { c: good ? 'go' : 'ring', w: thick, ...(!m.sure && { dash: [.01, thick * 1.8] }), ...(good && { tint: 1 }) }),
-    next && arrow('soon', x, y + r - .2, next, 'warn', .68 * w / 50, { tint: 1 }),
-    blow && arrow('way', ...at(x, y, r - .2, v.dir), v.dir, 'wind', .68 * w / 50, { tint: 1 }),
-    say('knots', x, y + (from && (blow || late) ? .19 : .36) * big, speed(v.speed), big, 600, 'ink'), from && (late ? into('from', x, y + .19 * big + 10, late, 27, 10, 600, 'warn') : blow && say('from', x, y + .19 * big + 10.4, blow, 10, 600, 'soft')),
+    next && arrow('soon', x, y + out, next, 'warn', k, { tint: 1 }),
+    blow && arrow('way', ...at(x, y, out, v.dir), v.dir, 'wind', k, { tint: 1 }),
+    say('knots', x, foot, speed(v.speed), big, 600, 'ink'), from && (late ? into('from', x, foot + 9.6, late, 27, 10, 600, 'warn') : blow && say('from', x, foot + 10, blow, 10, 600, 'soft')),
   ], say: `${spoken(v, m.sure)}${coming(m)}` };
 }
 // The tide: water as high as the sea is, then which way it's going and when it turns.
@@ -64,8 +65,8 @@ function sunset(m, [w, h]) {
 }
 // The best thing to do, and until when. Before it starts, from when.
 function best(m, [w, h]) {
-  const p = pick(m); if (!p) return none([w, h]); const d = 28, high = 7.4;
-  return { k: [disc('disc', p.a, w / 2, d / 2 + .5, d, p.n), stars('stars', (w - high * WIDE) / 2, d + 2.6, high, p.n), into('when', w / 2, h - 2.6, p.on ? `to ${short(p.to)}` : far(m, p) ? shortDay(p.from) : short(p.from), 30, 10, 600, p.on ? 'go' : 'ink')],
+  const p = pick(m); if (!p) return none([w, h]); const d = 26.4, high = 7;
+  return { k: [disc('disc', p.a, w / 2, d / 2 + .5, d, p.n), stars('stars', (w - high * WIDE) / 2, d + 1.9, high, p.n), into('when', w / 2, h - 5.7, p.on ? `to ${short(p.to)}` : far(m, p) ? shortDay(p.from) : short(p.from), 26.5, 9.6, 600, p.on ? 'go' : 'ink')],
     say: `${nameOf(p.a)}, ${p.n} out of 3 stars. ${when(p)}` };
 }
 
@@ -130,7 +131,7 @@ const rated = n => '★'.repeat(n) + '☆'.repeat(3 - n); // where there's only 
 /* ---------- Corners ---------- */
 // The watch bends a corner's label round the edge of its face, in its own type.
 const corner = {
-  wind: (m, size) => { const v = m.live.wind, g = m.live.gust; return { ...dial(m, size, { big: 20, thick: 2.8, from: false }), label: !v ? 'No forecast' : m.change ? `Southerly ${at12(m.change.by)}` : `${wayOf(v) || 'Light'}${g == null ? '' : ` gusts ${speed(g)}`}` }; },
+  wind: (m, size) => { const v = m.live.wind, g = m.live.gust; return { ...dial(m, size, { big: 18.5, thick: 2.8, from: false }), label: !v ? 'No forecast' : m.change ? `Southerly ${at12(m.change.by)}` : `${wayOf(v) || 'Light'}${g == null ? '' : ` gusts ${speed(g)}`}` }; },
   tide: (m, size) => { const [w, h] = size, s = tideAt(m), d = tide(m, size); return s ? { ...d, k: [d.k[0], say('level', w / 2, h / 2 + 6, num(s.v, 1), 17, 600, 'ink')], label: `${s.up ? 'High' : 'Low'} ${at12(s.next.t)}` } : { ...d, label: 'No tide' }; },
   sun: (m, size) => { const [w, h] = size, e = sunny(m); return e ? { k: [sky(size, h * .6, w * .2, e.name === 'Sunrise'), e.rating && stars('stars', (w - 6.4 * WIDE) / 2, h * .68, 6.4, count(e), 'bright', 'bright')], say: sunset(m, SIZES.circle).say, label: `${e.name} ${bare(e.t)}` } : { ...none(size), label: 'No forecast' }; },
   best: (m, size) => { const p = pick(m); return p ? { k: [disc('disc', p.a, size[0] / 2, size[1] / 2, size[0], p.n)], say: best(m, SIZES.circle).say, label: `${rated(p.n)} ${p.on ? `to ${at12(p.to)}` : starts(m, p)}` } : { ...none(size), label: 'No forecast' }; },
