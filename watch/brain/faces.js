@@ -9,7 +9,8 @@ import { trace } from '../../apple-tv/brain/graph.js';
 import { LASTS, ROLLS } from './then.js';
 import { LOW, HIGH, WIDE, sails, liked, zones, wayOf, count, nameOf, bare, short, say, into, at, ring, soon, arrow, way, water, stars, disc, tideAt } from './parts.js';
 
-const HALF = HOUR / 2, LATE = HOUR / 4, { max, min, ceil, floor } = Math;
+export const LATE = HOUR / 4; // a sunset is still the one to look at for this long after
+const HALF = HOUR / 2, { max, min, ceil, floor } = Math;
 export const SIZES = { circle: [50, 50], corner: [38, 38], wide: [193, 82] };
 const none = ([w, h]) => ({ k: w > 2 * h ? [say('none', w / 2, h / 2 - 1, 'No forecast', 17, 600, 'soft'), say('press', w / 2, h / 2 + 17, 'Tap to refresh', 14, 500, 'soft')] : [say('none', w / 2, h / 2 + 7, '–', 22, 600, 'soft')], say: 'No forecast. Tap to refresh.' });
 export const blank = shape => shape === 'inline' ? { say: 'Open to refresh', k: [] } : { ...none(SIZES[shape]), ...(shape !== 'wide' && { label: 'Open to refresh' }) }; // when there's nothing left to go by
@@ -191,9 +192,17 @@ export function times(kind, start, m) {
   for (const [hours, minutes] of STEPS[kind] ?? STEPS.wind) for (const step = 60 * minutes, end = start + hours * HOUR; ;) { const n = (floor(t / step) + 1) * step; if (n > end) break; t = n; if (t - start > 300 && !(old && Math.abs(t - old) < 300)) list.push(t); }
   return old ? [...list, old].sort((a, b) => a - b) : list;
 }
-// A circle has its corner's label too, for the one face that bends words round it. `score` is how much each is worth seeing just then, from 0 to 3, for the watch's own pile of widgets.
+// The colour behind a wide one, where it's a card in the watch's own pile of them: `good` while it's good right now, two stars or more, and `swing` with a southerly on
+// its way. Otherwise it's plain, or the colour of water, or of the sky.
+export const mood = {
+  wind: m => { if (m.change) return 'swing'; const { all, dark } = ratedAt(m); return sails(m) && !dark && count(its(all, 'sail')) > 1 ? 'good' : ''; },
+  waves: m => { const { dark, n } = ride(m); return !dark && n > 1 ? 'good' : ''; },
+  best: m => pick(m)?.on ? 'good' : '',
+  all: m => m.change ? 'swing' : mood.best(m),
+};
+const PLAIN = { waves: 'deep', tide: 'deep', sun: 'evening' }, card = (kind, m) => mood[kind]?.(m) || (kind === 'sun' && sunny(m)?.name === 'Sunrise' ? 'morning' : PLAIN[kind] ?? 'slate');
+// A circle has its corner's label too, for the one face that bends words round it.
 export function face(kind, shape, m) {
   if (shape === 'inline') { const say = FACES[kind].inline(m); return say ? { say, k: [] } : blank(shape); }
-  const it = FACES[kind][shape](m, SIZES[shape]), e = kind === 'sun' && sunny(m), score = kind === 'best' ? pick(m)?.on ? pick(m).n : 0 : kind === 'sun' ? e && e.t - m.now < 2 * HOUR ? max(1, count(e)) : 0 : kind === 'tide' ? 0 : kind === 'waves' ? (r => r.n > 1 && !r.dark ? r.n : 0)(ride(m)) : liked(m, m.live.wind?.speed) ? 2 : 0;
-  return { ...it, ...(shape === 'circle' && { label: corner[kind](m, SIZES.corner).label }), score };
+  return { ...FACES[kind][shape](m, SIZES[shape]), ...(shape === 'circle' && { label: corner[kind](m, SIZES.corner).label }), ...(shape === 'wide' && { behind: card(kind, m) }) };
 }

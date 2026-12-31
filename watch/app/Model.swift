@@ -51,6 +51,7 @@ import WidgetKit
     /// The one drawn longest ago goes first, and any there's no time for draw themselves.
     private func complications(while able: () -> Bool = { true }) async {
         for name in await Drawn.worn().sorted(by: { Shelf.made($0) < Shelf.made($1) }) where able() { await brain.draw(name) }
+        if able() { await brain.weigh() }
         WidgetCenter.shared.reloadAllTimelines()
     }
     /// Thinks again about what has come, and draws it. If nothing ever has, it waits until the internet's had a go.

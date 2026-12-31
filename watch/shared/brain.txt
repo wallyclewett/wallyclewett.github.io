@@ -1352,14 +1352,14 @@
     const lists = Object.values(all2).map(({ out }) => [...out].sort((a, b) => b.worth - a.worth));
     const hope = lists.map((_, i) => lists.slice(i).reduce((s, l) => s + (l[0]?.worth ?? 0), 0));
     let top2 = { worth: -1, list: [] };
-    const mix2 = (i, list2, worth) => {
-      if (worth + (hope[i] ?? 0) <= top2.worth + 1e-9) return;
+    const mix2 = (i, list2, worth2) => {
+      if (worth2 + (hope[i] ?? 0) <= top2.worth + 1e-9) return;
       if (i === lists.length) {
-        top2 = { worth, list: list2 };
+        top2 = { worth: worth2, list: list2 };
         return;
       }
-      for (const s of lists[i]) if (!list2.some((o) => clash(o, s))) mix2(i + 1, [...list2, s], worth + s.worth);
-      mix2(i + 1, list2, worth);
+      for (const s of lists[i]) if (!list2.some((o) => clash(o, s))) mix2(i + 1, [...list2, s], worth2 + s.worth);
+      mix2(i + 1, list2, worth2);
     };
     mix2(0, [], 0);
     const done2 = (s) => s.to - HALF2 <= now4, keep = top2.list.filter((s) => !done2(s));
@@ -2245,8 +2245,8 @@
   }
 
   // watch/brain/faces.js
-  var HALF5 = HOUR2 / 2;
   var LATE2 = HOUR2 / 4;
+  var HALF5 = HOUR2 / 2;
   var { max: max6, min: min6, ceil: ceil2, floor: floor3 } = Math;
   var SIZES = { circle: [50, 50], corner: [38, 38], wide: [193, 82] };
   var none = ([w, h]) => ({ k: w > 2 * h ? [say("none", w / 2, h / 2 - 1, "No forecast", 17, 600, "soft"), say("press", w / 2, h / 2 + 17, "Tap to refresh", 14, 500, "soft")] : [say("none", w / 2, h / 2 + 7, "–", 22, 600, "soft")], say: "No forecast. Tap to refresh." });
@@ -2534,13 +2534,27 @@
     }
     return old ? [...list, old].sort((a, b) => a - b) : list;
   }
+  var mood = {
+    wind: (m) => {
+      if (m.change) return "swing";
+      const { all: all2, dark } = ratedAt(m);
+      return sails(m) && !dark && count(its(all2, "sail")) > 1 ? "good" : "";
+    },
+    waves: (m) => {
+      const { dark, n } = ride(m);
+      return !dark && n > 1 ? "good" : "";
+    },
+    best: (m) => pick(m)?.on ? "good" : "",
+    all: (m) => m.change ? "swing" : mood.best(m)
+  };
+  var PLAIN2 = { waves: "deep", tide: "deep", sun: "evening" };
+  var card = (kind, m) => mood[kind]?.(m) || (kind === "sun" && sunny2(m)?.name === "Sunrise" ? "morning" : PLAIN2[kind] ?? "slate");
   function face(kind, shape, m) {
     if (shape === "inline") {
       const say2 = FACES[kind].inline(m);
       return say2 ? { say: say2, k: [] } : blank(shape);
     }
-    const it = FACES[kind][shape](m, SIZES[shape]), e = kind === "sun" && sunny2(m), score2 = kind === "best" ? pick(m)?.on ? pick(m).n : 0 : kind === "sun" ? e && e.t - m.now < 2 * HOUR2 ? max6(1, count(e)) : 0 : kind === "tide" ? 0 : kind === "waves" ? ((r) => r.n > 1 && !r.dark ? r.n : 0)(ride(m)) : liked(m, m.live.wind?.speed) ? 2 : 0;
-    return { ...it, ...shape === "circle" && { label: corner[kind](m, SIZES.corner).label }, score: score2 };
+    return { ...FACES[kind][shape](m, SIZES[shape]), ...shape === "circle" && { label: corner[kind](m, SIZES.corner).label }, ...shape === "wide" && { behind: card(kind, m) } };
   }
 
   // watch/brain/screens.js
@@ -2675,6 +2689,30 @@
     tide: (m) => `${moment2(m)}${tideAt(m) ? face("tide", "circle", m).say : "No tide yet"}. ${face("sun", "circle", m).say}`
   };
 
+  // watch/brain/worth.js
+  var HALF7 = HOUR2 / 2;
+  var AHEAD = HOUR2;
+  var { floor: floor4, max: max8 } = Math;
+  var WHY = { wind: mood.wind, waves: mood.waves, best: (m) => {
+    const p = pick(m);
+    return p?.on && p.n > 2 ? "good" : "";
+  } };
+  var CARDS = Object.keys(WHY);
+  function worth(start2, then2) {
+    const list = Object.fromEntries(CARDS.map((k) => [k, []]));
+    for (let t = start2, m = then2(t), next2; m; t = next2, m = then2(t)) {
+      next2 = (floor4(t / HALF7) + 1) * HALF7;
+      for (const k of CARDS) {
+        const why = WHY[k](m), last4 = list[k].at(-1);
+        if (!why) continue;
+        if (last4?.why === why && t - AHEAD <= last4.to) last4.to = next2;
+        else list[k].push({ why, from: t, to: next2 });
+      }
+    }
+    const now4 = then2(start2), times2 = (all2) => all2.sort((a, b) => (b.why === "swing") - (a.why === "swing")).map((q) => ({ from: max8(start2, q.from - AHEAD), to: q.to }));
+    return { ...Object.fromEntries(CARDS.map((k) => [k, times2(list[k])])), sun: now4 ? suns(now4).filter((e) => count(e) > 1 && e.t + LATE2 > start2).map((e) => ({ from: max8(start2, e.t - AHEAD), to: e.t + LATE2 })) : [] };
+  }
+
   // watch/brain/post.js
   var MINUTE2 = 60;
   var asleep = (t) => hourOf2(t) >= 21 || hourOf2(t) < 4;
@@ -2804,17 +2842,19 @@
       then = world(data, start, beaches(), off);
       return JSON.stringify({ made: start, end: midnight(start) + 2 * DAY2, news: data.wind || data.airport ? Math.max(...Object.entries(status).map(([k, s]) => k === "tide" ? 0 : s.at ?? 0)) : null, list: LIST2 });
     },
-    // Then one of the list at a time, to be easy on the memory: { made, next, list: [{ at, say, label, score, k }, …] }. A drawing is a string, so the app only unpacks the one it's showing, and one that's the same as the last isn't sent.
+    // Then one of the list at a time, to be easy on the memory: { made, next, list: [{ at, say, label, behind, k }, …] }. A drawing is a string, so the app only unpacks the one it's showing, and one that's the same as the last isn't sent.
     // It goes to the end of tomorrow, then says that it doesn't know: an old picture must never look like a new one.
     face(name) {
       const [kind, shape] = name.split(" "), list = [], add = (at2, { k, ...more }) => {
         const e = { at: at2, ...more, k: JSON.stringify(k.flat(3).filter(Boolean)) }, was = list.at(-1);
-        if (!was || was.k !== e.k || was.say !== e.say || was.label !== e.label) list.push(e);
+        if (!was || was.k !== e.k || was.say !== e.say || was.label !== e.label || was.behind !== e.behind) list.push(e);
       };
       for (const m of times(kind, start, then(start)).map(then).filter(Boolean)) add(m.now, face(kind, shape, m));
       add(midnight(start) + 2 * DAY2, blank(shape));
       return JSON.stringify({ made: start, next: next(start), list });
     },
+    worth: () => JSON.stringify(worth(start, then)),
+    // when each card should come up by itself, once there's been a glance
     // One of the app's screens at `t`, which is any time from now to the end of tomorrow, or nothing for right now: { made, size, k, say, spots }. `spots` are what can be pressed. `glance` comes first.
     screen(name, t) {
       const m = then(t ?? start) ?? then(start);

@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -16,15 +17,12 @@ struct Everything: Widget { var body: some WidgetConfiguration { complication("a
 
 @MainActor private func complication(_ kind: String, _ name: LocalizedStringKey, _ about: LocalizedStringKey, _ families: [WidgetFamily] = shapes) -> some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: Times(kind: kind)) { moment in
-        Complication(face: moment.face).widgetURL(URL(string: "wally://\(kind)")).containerBackground(.black, for: .widget)
+        Complication(face: moment.face).widgetURL(URL(string: "wally://\(kind)")).containerBackground(Inks.colour(moment.face?.behind ?? "#000000", "colour"), for: .widget)
     }
     .configurationDisplayName(name).description(about).supportedFamilies(families)
 }
 
-struct Moment: TimelineEntry {
-    let date: Date, face: Drawn.Face?
-    var relevance: TimelineEntryRelevance? { face?.score.map { TimelineEntryRelevance(score: $0, duration: 0) } }
-}
+struct Moment: TimelineEntry { let date: Date, face: Drawn.Face? }
 
 struct Times: TimelineProvider {
     let kind: String
@@ -47,6 +45,8 @@ struct Times: TimelineProvider {
             completion(Timeline(entries: moments.isEmpty ? [Moment(date: now, face: nil)] : moments, policy: .after(again)))
         }
     }
+    /// When to bring this one to the top of the watch's own pile of cards. The watch asks now and then, and whenever the app has worked it out again.
+    @available(watchOS 11.0, *) func relevance() async -> WidgetRelevance<Void> { WidgetRelevance(Worth.times(kind).map { WidgetRelevanceAttribute(context: .date(from: $0.from, to: $0.to)) }) }
 }
 
 /// The complications' own way of getting the news, or of drawing what the app got but had no time to draw. However many ask at about the same time, it only goes round once.

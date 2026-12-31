@@ -43,6 +43,27 @@ With a free account the app stops opening after 7 days, until you press Run agai
 
 The first five come in each of the watch's shapes: round, in a corner, large, and as a line of words.
 
+### The cards under any face
+
+Turn the crown on any watch face and there's a pile of cards. Each large one above is a card there too, on a colour that means something:
+
+| Colour | What it means |
+| --- | --- |
+| Green | It's good right now: two stars or more |
+| Orange | A southerly is on its way |
+| Blue | Waves and tide |
+| Purple or morning blue | Sunset or sunrise |
+| Dark grey | Nothing to shout about |
+
+With watchOS 11 or later, the right one comes to the top by itself, from an hour ahead. After each update the app [tells the watch when each card matters](https://developer.apple.com/documentation/widgetkit/timelineprovider/relevance()):
+
+- the wind, while it's good for a sail or a southerly is on its way
+- the waves, while they're good for a surf
+- the best thing to do, when it has three stars
+- sunset or sunrise, when it should be a good one.
+
+The tide never pushes in. You can also pin any card, so it stays put.
+
 ## How it keeps up
 
 An app that's shut [can't use the internet](https://developer.apple.com/videos/play/wwdc2020/10049/). It can [book downloads](https://developer.apple.com/documentation/clockkit/keeping-your-complications-up-to-date), which the watch fetches when it suits, and Apple calls four an hour safe while one of its complications is on your watch face. So:
@@ -62,6 +83,7 @@ Later on, one small file made for the watch by a server would beat all of this, 
 - How late the watch really lets the downloads run. Apple says it slows them down to save the battery.
 - Whether two downloads booked together count as one of the four an hour. No page of Apple's says.
 - Whether the complications may ask the internet for themselves. If they can't, they still draw from what the app has.
+- How often the watch brings a card to the top. The app says when each one matters, but [the watch decides](https://developer.apple.com/documentation/widgetkit/widget-suggestions-in-smart-stacks), and it limits how often.
 - How long the sums take on your watch's chip. A shut app gets [4 seconds of the processor's time](https://developer.apple.com/documentation/clockkit/keeping-your-complications-up-to-date), so it stops drawing at about 2 and leaves the rest to the complications.
 
 After a day on your wrist, the "Keeping up" numbers on the app's last page answer most of that.

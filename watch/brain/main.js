@@ -9,6 +9,7 @@ import { world } from './then.js';
 import { FACES, times, face, blank } from './faces.js';
 import { SCREEN, SCREENS, SPOTS, spoken, about, FULL } from './screens.js';
 import { nameOf } from './parts.js';
+import { worth } from './worth.js';
 import { next, wanted, land, read, tables } from './post.js';
 
 const MINUTE = 60, now = () => Date.now() / 1000;
@@ -31,13 +32,14 @@ globalThis.wally = {
     settings(); if (!start) recall(); await tables(due); start = now(); then = world(data, start, likes.beaches(), likes.off);
     return JSON.stringify({ made: start, end: midnight(start) + 2 * DAY, news: data.wind || data.airport ? Math.max(...Object.entries(status).map(([k, s]) => k === 'tide' ? 0 : s.at ?? 0)) : null, list: LIST });
   },
-  // Then one of the list at a time, to be easy on the memory: { made, next, list: [{ at, say, label, score, k }, …] }. A drawing is a string, so the app only unpacks the one it's showing, and one that's the same as the last isn't sent.
+  // Then one of the list at a time, to be easy on the memory: { made, next, list: [{ at, say, label, behind, k }, …] }. A drawing is a string, so the app only unpacks the one it's showing, and one that's the same as the last isn't sent.
   // It goes to the end of tomorrow, then says that it doesn't know: an old picture must never look like a new one.
   face(name) {
-    const [kind, shape] = name.split(' '), list = [], add = (at, { k, ...more }) => { const e = { at, ...more, k: JSON.stringify(k.flat(3).filter(Boolean)) }, was = list.at(-1); if (!was || was.k !== e.k || was.say !== e.say || was.label !== e.label) list.push(e); };
+    const [kind, shape] = name.split(' '), list = [], add = (at, { k, ...more }) => { const e = { at, ...more, k: JSON.stringify(k.flat(3).filter(Boolean)) }, was = list.at(-1); if (!was || was.k !== e.k || was.say !== e.say || was.label !== e.label || was.behind !== e.behind) list.push(e); };
     for (const m of times(kind, start, then(start)).map(then).filter(Boolean)) add(m.now, face(kind, shape, m));
     add(midnight(start) + 2 * DAY, blank(shape)); return JSON.stringify({ made: start, next: next(start), list });
   },
+  worth: () => JSON.stringify(worth(start, then)), // when each card should come up by itself, once there's been a glance
   // One of the app's screens at `t`, which is any time from now to the end of tomorrow, or nothing for right now: { made, size, k, say, spots }. `spots` are what can be pressed. `glance` comes first.
   screen(name, t) { const m = then(t ?? start) ?? then(start); return JSON.stringify({ made: start, size: SCREEN, k: SCREENS[name](m).flat(4).filter(Boolean), say: spoken[name](m), ...(name === 'good' && { spots: SPOTS(m) }) }); },
   about(a, t) { const { k, say } = about(then(t ?? start) ?? then(start), a) ?? {}; return k && JSON.stringify({ made: start, size: SCREEN, k: k.flat(4).filter(Boolean), say }); },

@@ -12,6 +12,7 @@ const TABLE = {
   air: ['#0b2839', .13, '#06151f'], sea: ['#1a7dba', .36, '#0f5078'], foam: ['#58b1e6', .7, '#3f86b0'], up: ['#8fd0f5', 1, '#5fa3c9'],
   dusk: ['#2b2350', .1, '#15112a'], dusk2: ['#a04a62', .2, '#4d2230'], dusk3: ['#ff9f55', .3, '#a85f2c'], 
   dawn: ['#274a78', .1, '#122438'], dawn2: ['#8f7fa8', .2, '#443c50'], dawn3: ['#ffc58a', .3, '#a87f56'], night: ['#123a5c', .22, '#0a2134'],
+  slate: ['#14232d', 0, '#0a1217'], deep: ['#0a2a45', 0, '#051522'], evening: ['#2a1f48', 0, '#150f24'], morning: ['#183453', 0, '#0c1a2a'], good: ['#0a3f33', 0, '#051f1a'], swing: ['#54280f', 0, '#2a1408'], // behind a card, where there is one
 };
 const white = o => `#ffffff${Math.round(o * 255).toString(16).padStart(2, '0')}`;
 export const INKS = { colour: {}, tint: {}, dim: {}, old: {} };
