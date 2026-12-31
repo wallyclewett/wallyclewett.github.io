@@ -277,10 +277,10 @@ export function board(box, look, turn) {
     for (const n of all('.strongest')) {
       const q = n.getBBox(), half = q.width / 2, mid = q.x + half, dot = n.classList.contains('blow') ? +n.getAttribute('y') : null, rise = +n.getAttribute('y') - q.y, page = mid < wide ? 0 : wide, least = page + .3 * r + half, last = page + wide - .3 * r - half, from = Math.min(Math.max(mid, least), last);
       // They go under their own line if there's room, else above it. The biggest wave's can also squeeze in under its line, as the numbers are just above.
-      const [own, floor, roof, drop, tight] = n.classList.contains('most') ? [tops, line, [[0, waveT - .3 * r]], 1.25 * r, 1.15 * r] : n.classList.contains('rough') ? [chop, [[0, waveB]], line, 1.05 * r] : [blow, [[0, windB]], [[nx - 1, windT], ...puffs], 1.45 * r]; // gusts are only drawn from now on
+      const [own, floor, roof, drop, tight, foot = .27 * r] = n.classList.contains('most') ? [tops, line, [[0, waveT - .3 * r]], ...(framed ? [.58 * q.height + .3 * r, 1.15 * r, .53 * r] : [1.25 * r, 1.15 * r])] : n.classList.contains('rough') ? [chop, [[0, waveB]], line, 1.05 * r] : [blow, [[0, windB]], [[nx - 1, windT], ...puffs], 1.45 * r]; // gusts are only drawn from now on
       const sit = (px, high) => {
         const [[up, down], [below], [, above]] = [own, floor, roof].map(l => reach(l, px - half, px + half)), gap = high ? 0 : below - down;
-        return gap > drop + .27 * r ? down + drop : up - above > 1.45 * r ? up - .42 * r : gap > tight ? down + gap / 2 + .43 * r : null;
+        return gap > drop + foot ? down + drop : up - above > 1.45 * r ? up - .42 * r : gap > tight ? down + gap / 2 + .43 * r : null;
       };
       let to; // the nearest place that's free. The strongest wind can go either side of its line, and off a phone it keeps clear of Cape Moreton's arrows if it can
       for (const clear of dot != null && !two && ways.length ? [true, false] : [false]) for (let by = 0; !to && by < half + 1.2 * r; by += .25 * r) for (const px of [from - by, from + by]) for (const high of dot != null ? [false, true] : [false]) {
