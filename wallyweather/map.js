@@ -27,7 +27,7 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
 
   function skeleton() {
     marks.innerHTML = `<g class="rose">${dial(rem)}
-      <text class="breeze" y="${(R + 2) * rem}"></text><text class="source" y="${(R + 3.25) * rem}"></text></g><g class="names"></g>`;
+      <text class="breeze" y="${(R + 2) * rem}"></text><text class="source" y="${(R + 3.25) * rem}"></text></g><g class="ways"></g><g class="names"></g>`;
   }
 
   /* ---------- Its photos ---------- */
@@ -108,8 +108,12 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
     put('.source', !w ? '' : w.seen ? `Airport, ${at12(w.seen.t)}` : w.gust ? `Gusts to ${speed(w.gust)}` : 'Forecast');
     if (!still) return; // the rest waits until it's there
 
+    const ways = marks.querySelector('.ways'), way = s.path && at < 2 ? `M${s.path.map(([x, y]) => `${X(x).toFixed(1)} ${Y(y).toFixed(1)}`).join('L')}` : ''; // the path for running and riding
+    if (ways.was !== way) ways.innerHTML = (ways.was = way) && `<path class="bed" d="${way}"/><path d="${way}"/>`;
     const busy = new Map(), list = placesOn(at, s.beaches);
-    for (const p of s.pins ?? []) if (p.beach?.x != null) busy.set(p.beach.name, [...(busy.get(p.beach.name) ?? []), p]);
+    for (const p of s.pins ?? []) { // at its beach, or for something that isn't at one, the first place it's near that's on the map
+      const name = p.near ? p.near.find(n => list.some(b => b.name === n)) : p.beach?.x != null && p.beach.name; if (name) busy.set(name, [...(busy.get(name) ?? []), p]);
+    }
     if (at > 1) for (const [name, l] of busy) busy.set(name, [l.reduce((a, b) => BEST.indexOf(b.rating) > BEST.indexOf(a.rating) ? b : a)]); // from further out there's only room for one
     // What the wind does at each. Further out, each place has its own.
     const shore = b => {
@@ -162,7 +166,7 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
   new ResizeObserver(resize).observe(box);
   resize(); Promise.all([500, 600].map(w => document.fonts.load(`${w} 16px Barlow`))).then(resize, () => {}); // names are measured, so do it again once their font arrives
   return { draw, move, cloud, refresh: soon => sky?.refresh(soon), know: f => { facts = f; sky?.know(f); }, tint: () => { gust = getComputedStyle(box).getPropertyValue('--gust') || '#fff'; },
-    zoom: go, level: () => goal, see: b => { const sees = i => placesOn(i, s.beaches).some(o => o.name === b.name), to = LEVELS.findIndex((_, i) => sees(i)); if (to >= 0 && !sees(goal)) go(to); }, // moves out only as far as it takes to show that beach
+    zoom: go, level: () => goal, see: names => { const sees = i => placesOn(i, s.beaches).some(b => names.includes(b.name)), to = LEVELS.findIndex((_, i) => sees(i)); if (to >= 0 && !sees(goal)) go(to); }, // moves out only as far as it takes to show one of these beaches
     warm: () => LEVELS.forEach((_, i) => photo(i)), // `warm` has every level's photo ready
     files: () => LEVELS.flatMap((l, i) => [imgs[i]?.src || `${l.photo}.avif`, `${l.photo}-water.webp`]) };
 }

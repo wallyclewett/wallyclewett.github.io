@@ -80,11 +80,13 @@ export function moment(h, at) {
   return { ...h, flow: a == null || b == null ? null : (b - a) * 2, wet: [0, .5, 1, 1.5].reduce((sum, back) => sum + (at(h.t - back * HOUR).mm ?? 0) / 2, 0) };
 }
 const score = (a, h, day) => { const worst = Object.entries(PARTS[a](h, day)).sort((x, y) => x[1] - y[1]); return { score: worst.reduce((x, y) => x * y[1], 1), part: worst[0][0], worst }; };
-const placed = (a, h) => { const [where, ...near] = PLACES[a](h); return { what: NAMES[a], where, near }; };
+const BRIEF = { 'Golden Beach to Bulcock': 'Golden Beach path', 'Kings Beach to Moffat': 'Kings to Moffat', 'Power Boat Club ramp': 'Power Boat Club', 'Maloja Avenue ramp': 'Maloja Avenue' }; // for a narrow column
+const LINK = { run: '', bike: 'the', play: 'at', boat: 'from', fish: 'at' }; // "Bike the Golden Beach path"
+const placed = (a, h) => { const [where, ...near] = PLACES[a](h); return { what: NAMES[a], link: LINK[a], where, brief: BRIEF[where], near }; }, nowhere = a => ({ activity: a, what: NAMES[a], link: '', where: '', near: [], none: true });
 
 // How it rates at a moment. `h` comes from `moment`, and `day` has `first` and `last` light, `rise` and `set`.
 export function shoreNow(a, h, day) {
-  if (!ready(h)) return { activity: a, what: NAMES[a], where: '', near: [], none: true };
+  if (!ready(h)) return nowhere(a);
   const [from, to] = LIGHT[a], dark = h.t < day[from] || h.t > day[to], s = { ...score(a, h, day), ...(dark && { score: 0, part: 'dark' }) };
   const p = { activity: a, ...placed(a, h), ...s, rating: word(s.score), steps: [h] };
   return { ...p, say: words(p, day), few: words(p, day, true) };
@@ -98,11 +100,13 @@ export function best(a, day, now, rated, fair = FAIR) {
   for (let i = 0; i + n < steps.length; i++) { const l = steps.slice(i, i + n + 1).map(s => s.score), v = .6 * mean(l) + .4 * Math.min(...l); if (!top || v > top.v + 1e-6) top = { v, i, j: i + n }; }
   let { v, i, j } = top; const rating = word(v, fair), least = { Great: GREAT, Good: GOOD, Fair: fair }[rating] ?? 2;
   while (steps[i - 1]?.score >= least) i--; while (steps[j + 1]?.score >= least) j++;
+  if (least < 1) { while (j - i > 1 && steps[i].score < least) i++; while (j - i > 1 && steps[j].score < least) j--; } // and a weak end isn't part of it
   const run = steps.slice(i, j + 1), low = run.reduce((x, y) => y.score < x.score ? y : x), { t, h, score, ...why } = low;
   return { activity: a, rating, none: rating === 'Poor', from: run[0].t, to: run.at(-1).t, all: now < day[from] && run.length === steps.length, steps: run.map(s => s.h), low: low.h, ...why, score: v };
 }
-export function shoreBest(a, day, at, now = 0) {
-  const p = best(a, day, now, t => { const h = moment(at(t), at); return ready(h) && { h, ...score(a, h, day) }; }); if (!p) return { activity: a, what: NAMES[a], where: '', near: [], none: true, rating: 'Poor', steps: [] };
+// `live` is what it's like right now, for the half hour we're in: it's been measured, so it beats the forecast.
+export function shoreBest(a, day, at, now = 0, live = null) {
+  const p = best(a, day, now, t => { const h = moment(live && t <= now ? live : at(t), at); return ready(h) && { h, ...score(a, h, day) }; }); if (!p) return { ...nowhere(a), rating: 'Poor', steps: [] };
   Object.assign(p, placed(a, p.none ? p.low : middle(p.steps)));
   return { ...p, say: words(p, day), few: words(p, day, true) };
 }
