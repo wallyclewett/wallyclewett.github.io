@@ -30,19 +30,20 @@ import WidgetKit
         if left.timeIntervalSinceNow < -120 { turned = 0; path = [] }
         if left.timeIntervalSinceNow < -45 * 60 { screens = [:] }
         for name in Self.pages where screens[name] == nil { screens[name] = Shelf.read("screen \(name)", within: 45 * 60).flatMap { try? JSONDecoder().decode(Screen.self, from: $0) } }
-        switches = await brain.ask("switches") ?? []; looks = Looks.sum(); await look()
+        let presses = flips, all: [Switch] = await brain.ask("switches") ?? []; if presses == flips { switches = all } // one you've pressed since is already right
+        looks = Looks.sum(); await look()
     }
     /// Asks the internet for whatever is due, while the app is open, and draws it. It says whether anything came.
     func ask() async -> Bool { await brain.gather(patience: 20); left = .now; return await show() }
-    /// Draws what has come: this app's screens, then the complications on your watch face if there's anything new.
-    @discardableResult func show() async -> Bool {
+    /// Draws what has come: this app's screens, then the complications on your watch face if there's anything new. If the watch woke the app for it, there are only a few seconds.
+    @discardableResult func show(since woke: Work? = nil) async -> Bool {
         guard let glance = await look(anyway: true), isNew(glance) else { return false }
-        await complications(); return true
+        await complications { woke?.early ?? true }; return true
     }
     /// While the app is shut there are only a few seconds, so it's just the complications.
     func hurry(since woke: Work) async {
         guard let glance: Brain.Glance = await brain.ask("glance"), isNew(glance) else { return }
-        await complications { woke.time < 8 && woke.effort < 2.2 } // which leaves room for the last one it starts
+        await complications { woke.early }
     }
     private func isNew(_ glance: Brain.Glance) -> Bool {
         guard let news = glance.news, news > drawn + 5 else { return false } // a copy on the shelf can say it's a moment newer
@@ -94,4 +95,6 @@ struct Work {
     private let start = Date.now, used = clock()
     var time: Double { -start.timeIntervalSinceNow }
     var effort: Double { Double(clock() &- used) / Double(CLOCKS_PER_SEC) }
+    /// There's still time to start another picture, and to finish it.
+    var early: Bool { time < 8 && effort < 2.2 }
 }

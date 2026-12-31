@@ -17,13 +17,13 @@ const EVERY = { wind: 240, weather: 240, rain: 180, gauge: 180, buoy: 60, sea: 3
 const told = (k, t) => status[k]?.error && t < status[k].next, late = (k, t) => status[k]?.at ? (t - status[k].at) / ((EVERY[k] - 5) * MINUTE) : 1e6 - NAMES.indexOf(k); // told to wait, and 1 or more is due
 
 const open = globalThis.fetch, wait = globalThis.setTimeout, landed = new Map();
-let shut = '', asked; // `shut` is the feed being read, while nothing may go out
-globalThis.fetch = async url => { if (!shut) return open(url); asked ??= url; const got = landed.get(shut); if (!got) throw new Error('not here'); return got; };
+let shut = '', asked, got; // `shut` is the feed being read, while nothing may go out, and `got` is what came for it
+globalThis.fetch = async url => { if (!shut) return open(url); asked ??= url; if (!got) throw new Error('not here'); return got; };
 globalThis.setTimeout = (job, ms) => shut ? void Promise.resolve().then(job) : wait(job, ms); // there's nothing to wait for either
 
 // A feed's address, found by letting it ask and not answering.
 const LOAD = { airport: loadAirport, month: loadMonth, wind: loadWind, weather: loadWeather, rain: loadRain, gauge: loadGauge, buoy: loadBuoy, sea: loadSea, far: loadFar };
-async function address(k) { shut = k; asked = null; try { await LOAD[k](); } catch { /* as it would */ } finally { shut = ''; } return asked; }
+async function address(k) { shut = k; asked = got = null; try { await LOAD[k](); } catch { /* as it would */ } finally { shut = ''; } return asked; }
 // What to book for a look at `t`: [[name, address], …]. The airport's month of readings has the last few hours in it too, and its service won't take two requests at once, so once a night that goes in its place.
 // One that was booked and didn't come waits behind the others for three hours, or a service that's down would hold them all up. `tried` is when each was last booked for. It's kept on the shelf, because the watch often starts the app afresh.
 let tried;
@@ -35,11 +35,11 @@ export async function wanted(t) {
   for (const k of [first, ...due.filter(k => k !== 'month')].filter(k => !told(k, t)).slice(0, asleep(t) ? 4 : 2)) { const url = await address(k); if (url) { list.push([k, url]); tried[k] = t; } }
   tv.keep('tried', JSON.stringify(tried)); return list;
 }
-// What has landed: `land` each of them, then `read` the lot. A `state` of 0 is one that never made it.
-export function land(k, state, body, retry) { landed.set(k, { status: state, ok: state >= 200 && state < 300, headers: { get: h => h.toLowerCase() === 'retry-after' ? retry : null }, text: async () => body, json: async () => JSON.parse(body), arrayBuffer: async () => body }); }
+// What has landed: `land` each of them, then `read` the lot. A `state` of 0 is one that never made it. A slow one can come with the next, so the newest goes first, and an older one only counts if that's no good.
+export function land(k, state, body, retry) { landed.set(k, [{ status: state, ok: state >= 200 && state < 300, headers: { get: h => h.toLowerCase() === 'retry-after' ? retry : null }, text: async () => body, json: async () => JSON.parse(body), arrayBuffer: async () => body }, ...landed.get(k) ?? []]); }
 export async function read() {
   net.onLine = false; // so the feeds don't wait their turn
-  try { for (const k of landed.keys()) { shut = k; free(k); await refresh(() => {}, (s, name) => name === k); } } finally { shut = ''; net.onLine = true; landed.clear(); }
+  try { for (const [k, all] of landed) for (got of all) { shut = k; free(k); await refresh(() => {}, (s, name) => name === k); if (!status[k].error) break; } } finally { shut = ''; net.onLine = true; landed.clear(); }
 }
 // The tide tables come with the app, so they only need reading. The watch can start the app afresh at any time, so every look makes sure they're there.
 export async function tables(due) { net.onLine = false; try { await refresh(() => {}, (s, k) => k === 'tide' && due(s, k)); } finally { net.onLine = true; } }

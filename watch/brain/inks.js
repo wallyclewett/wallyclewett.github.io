@@ -4,7 +4,7 @@ const TABLE = {
   ink: ['#ffffff', 1, '#e8eef1'], soft: ['#a9bfcc', .72, '#8295a1'], back: ['#000000', 0, '#000000'],
   go: ['#35d3a2', 1, '#2aa680'], wind: ['#ff914f', .8, '#c4713f'], warn: ['#ffa36b', 1, '#cc8256'], sun: ['#ffd166', .9, '#c79a43'],
   ring: ['#5f7886', .42, '#46586480'], rule: ['#3b4d59', .3, '#2a3740'], band: ['#35d3a238', .2, '#35d3a226'], under: ['#ffffff1c', .1, '#ffffff10'],
-  lit: ['#ffffff', 1, '#e8eef100', '#ffffff00'], litsoft: ['#a9bfcc', .72, '#8295a100', '#a9bfcc00'], low: ['#ffffff00', 0, '#e8eef1', '#ffffff'], // the first two only show while it's now, and the last once it isn't
+  lit: ['#ffffff', 1, '#e8eef100', '#ffffff00'], litsoft: ['#a9bfcc', .72, '#8295a100', '#a9bfcc00'], litgo: ['#35d3a2', 1, '#2aa68000', '#35d3a200'], low: ['#ffffff00', 0, '#e8eef1', '#ffffff'], // the first three only show while it's now, and the last once it isn't
   star: ['#ffbd3e', 1, '#cc9732'], unlit: ['#8a7750', .5, '#5f5238'], bright: ['#ffffff', 1, '#d9dfe2'],
   disc0: ['#2b3c49', .16, '#1b2730'], disc1: ['#2a6a58', .26, '#1b4539'], disc2: ['#0c8a68', .36, '#0a5f49'], figure: ['#ffffff', 1, '#d9e4e0'], idle: ['#9fb2be', .6, '#6f828e'],
   bar1: ['#3f8f78', .5, '#2a5f50'], bar2: ['#35d3a2', 1, '#2aa680'],

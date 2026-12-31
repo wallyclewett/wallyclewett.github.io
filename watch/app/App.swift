@@ -32,15 +32,17 @@ import WatchKit
             Task {
                 switch task {
                 case is WKURLSessionRefreshBackgroundTask: // something that was booked has come. If the rest is slow, this goes without it
-                    try? await Task.sleep(nanoseconds: 3_000_000_000); if woken.contains(task) { await read() }
-                case is WKApplicationRefreshBackgroundTask: // it's 20 minutes after something was due. If none of it has come, keep waiting, and book again once it's been an hour
-                    if await !read() { if let due = await post.waiting(), due.timeIntervalSinceNow > -3600 { check(after: max(.now, due)) } else { await book() } }
+                    await pause(); if woken.contains(task) { await read() }
+                case is WKApplicationRefreshBackgroundTask: // it's 20 minutes after something was due. If none of it has come, the watch may only be running late, so the next look is booked beside it
+                    await pause(); if await !read() { await book(patience: 3600) }
                 default: break
                 }
                 done(task)
             }
         }
     }
+    /// Long enough to hear about whatever has already come, if the watch has only just started the app.
+    private func pause() async { try? await Task.sleep(nanoseconds: 3_000_000_000) }
     private func arrived() async { let these = woken; await read(); these.forEach(done) }
     private func done(_ task: WKRefreshBackgroundTask) { if woken.remove(task) != nil { task.setTaskCompletedWithSnapshot(false) } }
 
@@ -50,16 +52,16 @@ import WatchKit
         let this: Task<Bool, Never> = Task {
             _ = await last?.value; let all = await post.take(); if all.isEmpty { return false }
             await model.brain.read(all); await book()
-            if WKApplication.shared().applicationState == .background { await model.hurry(since: woke) } else { await model.show() }
+            switch WKApplication.shared().applicationState { case .active: await model.show(); case .background: await model.hurry(since: woke); default: await model.show(since: woke) } // with your wrist down the screen's still there, but the watch is as strict
             return true
         }
         reading = this; return await this.value
     }
 
     /// Books the next look, and asks to be woken 20 minutes after it, to see that it came. Each of those takes the place of the last, so if all goes well it never happens.
-    private func book() async {
+    private func book(patience: Double = 900) async {
         guard !Brain.pretending, let next: Double = await model.brain.ask("next"), let feeds: [[String]] = await model.brain.ask("wanted", next) else { return }
-        let date = Date(timeIntervalSince1970: next); await post.book(feeds, for: date); check(after: date)
+        let date = Date(timeIntervalSince1970: next); await post.book(feeds, for: date, patience: patience); check(after: date)
     }
     private func check(after date: Date) { WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: date + 20 * 60, userInfo: nil) { _ in } }
 }

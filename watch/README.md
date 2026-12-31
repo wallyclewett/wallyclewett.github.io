@@ -71,7 +71,7 @@ An app that's shut [can't use the internet](https://developer.apple.com/videos/p
 1. **It looks at a quarter past and a quarter to,** just after the airport's half-hourly report comes out. From 9 pm to 4 am it's once an hour.
 2. **Each look books the next.** That's the airport's wind and whatever else has waited longest: never more than four downloads an hour, and about 90 a day.
 3. **When they land, the watch wakes the app.** It reads them, books the next look, then draws your complications, in that order, because it only gets a few seconds.
-4. **It checks 20 minutes after each look that something came,** and goes ahead with whatever has. If nothing comes for an hour, it books again.
+4. **It checks 20 minutes after each look that something came,** and goes ahead with whatever has. If nothing has, it books the next look anyway, and anything late can still come.
 5. **A service that's down can't hold up the rest.** Anything that didn't come waits behind the others for three hours.
 6. **If the app has missed a look, the complications ask for themselves.**
 7. **While the app is open,** it asks for whatever is due, once a minute.
