@@ -2,6 +2,7 @@
 // It takes a picture every ten minutes, saved about fifteen minutes later, and sees 1 km to a dot. So the satellite says where the cloud
 // is, how thick, and which way it's going, and this draws puffs to match, about the size real ones are.
 import { COAST, CELL, NX, NY, COARSE, EVERY, PX, PY, TILE } from './coast.js';
+import { aside } from './aside.js';
 import { calm } from './calm.js';
 import { clock } from './format.js';
 import { sunWay } from './model.js';
@@ -12,16 +13,7 @@ const { min, max, abs, floor, hypot } = Math, ease = (a, b, v) => { const u = mi
 export const canCloud = [globalThis.Worker, globalThis.DecompressionStream, globalThis.OffscreenCanvas, globalThis.WebGL2RenderingContext].every(Boolean);
 
 /* ---------- The helper that reads the pictures ---------- */
-let helper, asked = 0;
-const waiting = new Map();
-function ask(...job) {
-  if (!helper) {
-    helper = new Worker(new URL('satellite.js', import.meta.url), { type: 'module' });
-    helper.onmessage = ({ data: [id, answer, wrong] }) => { const [yes, no] = waiting.get(id); waiting.delete(id); wrong ? no(new Error(wrong)) : yes(answer); };
-    helper.onerror = e => { helper.terminate(); helper = null; for (const [, no] of waiting.values()) no(new Error(e.message ?? 'the helper would not start')); waiting.clear(); };
-  }
-  return new Promise((yes, no) => { waiting.set(++asked, [yes, no]); helper.postMessage([asked, ...job]); });
-}
+const ask = aside(new URL('satellite.js', import.meta.url));
 // Which way the clouds near the beaches went, in metres each ten minutes: the closer an answer, the more it counts.
 function settle(raws) {
   let u = 0, v = 0, n = 1e-9;

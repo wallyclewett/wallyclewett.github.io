@@ -330,7 +330,7 @@ function tell() { // again whenever something changes
     $('all-on').hidden = !off.size;
     for (const i of $('card').querySelectorAll('.flick:has(.disc) input')) put(i.parentElement.querySelector('small'), i.checked && !goes(i.name) ? 'Its beaches are off' : '');
   }
-  if (shown === 'radar') put($('card-name').querySelector('span'), radarSays());
+  if (shown === 'radar') { put($('card-name').querySelector('span'), radarSays()); rainy.tell(); }
   if (shown === 'sky') return drawSky();
   if (!shown || PLAIN[shown]) return;
   const { p, rated, rows } = story(shown);
@@ -338,13 +338,14 @@ function tell() { // again whenever something changes
   if ($('card-facts')) fill('card-facts', known(shown, p));
   if ($('card-map')) fill('card-map', spots(shown, p.where, p.steps && shown === 'bike' ? heading(p.steps) : ''));
 }
-const radarSays = () => m.wet.long || (coming('radar') ? 'Loading' : navigator.onLine ? 'Not available right now' : 'No internet'), rainy = radar($('card'));
+const rainy = radar($('card'), { level: +store.get('radar-zoom', 0) ? 1 : 0, keep: n => store.set('radar-zoom', n), heard: () => { if (shown === 'radar') tell(); }, coming: () => coming('radar') });
+const radarSays = () => /^No rain/.test(m.wet.long) && rainy.says() || m.wet.long || (coming('radar') ? 'Loading' : navigator.onLine ? 'Not available right now' : 'No internet'); // the card's pictures reach twice as far
 const PLAIN = { app: ['Send feedback'], radar: ['Rain radar', ' '], likes: ['Activities and beaches', 'Switch off what you don’t want to see'], nudges: ['Nudges', 'An hour ahead, or the evening before'] }; // the cards that aren't about one activity
 function open(a) {
   look(null); shown = a;
   const app = a === 'app', plain = PLAIN[a], { what, where, rated } = plain ? { what: plain[0], where: plain[1] } : story(a), times = app ? [[0]] : plain || rated === 'none' ? [] : moments(); // with no rating there's nothing to ask about
   $('card').className = `card ${plain ? a : mapped(a) ? 'mapped' : ''}`;
-  $('card').innerHTML = `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name">${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'likes' ? switches() : a === 'nudges' ? bells() : a === 'radar' ? view() : app ? '' : `<ul id="card-rows"></ul>${mapped(a) ? '<figure id="card-map" class="spots"></figure>' : ''}${FACTS[a] ? '<ul id="card-facts"></ul>' : ''}`}${phone.inApp && CAN.includes(a) ? `<div class="bells one">${phone.bell(a, 'Nudge me when it’s good')}${phone.barred}</div>` : ''}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
+  $('card').innerHTML = `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name" tabindex="-1" autofocus>${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'likes' ? switches() : a === 'nudges' ? bells() : a === 'radar' ? view() : app ? '' : `<ul id="card-rows"></ul>${mapped(a) ? '<figure id="card-map" class="spots"></figure>' : ''}${FACTS[a] ? '<ul id="card-facts"></ul>' : ''}`}${phone.inApp && CAN.includes(a) ? `<div class="bells one">${phone.bell(a, 'Nudge me when it’s good')}${phone.barred}</div>` : ''}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
   tell(); nudge(); if ($('ask')) ask($('ask'), a, times, t => facts(a, t)); if ($('card-map')) listen($('card-map'), a);
   const p = !plain && its(ratings(null).all, a), at = p && (p.near ?? (p.beach?.x == null ? [] : [p.beach.name])); if (at?.length && phone.onShow('map')) map.see(at); // so its beach is on the map
   $('card').showModal(); phone.card(true); if (a === 'radar') rainy.open();
@@ -357,7 +358,7 @@ const telling = () => typing(shown === 'sky' ? sky.key : shown); // halfway thro
 function openSky(key, i) {
   look(null); shown = 'sky'; sky = { key, i };
   $('card').className = 'card';
-  $('card').innerHTML = `<div class="sheet"><header><span id="sky-icon" class="disc"></span><h2 id="card-name"></h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${VIEW}<ul id="card-rows" class="told-3"></ul><ul id="suns" class="suns"></ul><div id="sky-bell"></div><div id="sky-ask" class="ask" hidden></div></div>`;
+  $('card').innerHTML = `<div class="sheet"><header><span id="sky-icon" class="disc"></span><h2 id="card-name" tabindex="-1" autofocus></h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${VIEW}<ul id="card-rows" class="told-3"></ul><ul id="suns" class="suns"></ul><div id="sky-bell"></div><div id="sky-ask" class="ask" hidden></div></div>`;
   tell(); $('card').showModal(); phone.card(true); drawSky();
 }
 function drawSky() {

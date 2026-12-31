@@ -32,6 +32,7 @@ export function pictures(square, follow = track) {
       await Promise.all([1, 2, 3].map(async () => { while (wanted() && next.length) { try { await shot(next.shift()); came(); } catch (e) { console.warn('radar', e); } } }));
     },
     ready: () => list.map(p => shots.get(p.time)).filter(Boolean), // what's here so far, oldest first
+    offered: () => ({ host, past: list }), // what the feed has, oldest first
     before: s => shots.get(s.t - STEP)?.d,
     get go() { return now?.go ?? { x: 0, y: 0 }; },
   };

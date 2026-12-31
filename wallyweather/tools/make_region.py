@@ -8,7 +8,7 @@ first has the land, the second the islands and the sea to the east.
 
 It's cut and stretched to sit exactly on the radar's own tiles (Web Mercator, zoom 7, 512 dots a tile), from WEST to
 EAST and NORTH to SOUTH in dots from the top left of tile 118/73. radar.js has the same corner and size, and so does
-the TV app's own radar.js for the second one.
+the TV app's own radar.js for the second one. The page's other map, further out, is make_region_wide.py's.
 
     pip install rasterio pillow numpy
     python make_region.py ../region.webp

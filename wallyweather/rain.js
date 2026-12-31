@@ -34,7 +34,7 @@ function sums(d, of) {
   return (x0, y0, x1, y1) => { x0 = max(x0, 0); y0 = max(y0, 0); x1 = min(x1, WIDE); y1 = min(y1, h); return x1 > x0 && y1 > y0 ? s[y1 * w + x1] - s[y0 * w + x1] - s[y1 * w + x0] + s[y0 * w + x0] : 0; };
 }
 // Every patch of echo, as a list of its dots.
-function patches(d) {
+export function patches(d) {
   const seen = new Uint8Array(d.length), out = [];
   for (let i = 0; i < d.length; i++) if (d[i] && !seen[i]) {
     const list = [i]; seen[i] = 1;

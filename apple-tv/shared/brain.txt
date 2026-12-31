@@ -917,6 +917,8 @@
       },
       ready: () => list2.map((p) => shots2.get(p.time)).filter(Boolean),
       // what's here so far, oldest first
+      offered: () => ({ host, past: list2 }),
+      // what the feed has, oldest first
       before: (s2) => shots2.get(s2.t - STEP2)?.d,
       get go() {
         return now3?.go ?? { x: 0, y: 0 };

@@ -282,6 +282,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .card { width: min(33rem, 100% - 2rem); max-width: none; max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 0; border-radius: 1.8rem; color: var(--ink); background: var(--paper); box-shadow: 0 1.5rem 5rem rgba(0, 14, 28, .5); overscroll-behavior: contain; } .card::backdrop { background: rgba(2, 20, 36, .5); }
 .sheet { padding: 1.4rem 1.5rem 1.5rem; }
 .sheet header { display: flex; align-items: center; gap: 1rem; } .sheet .disc { width: 4rem; height: 4rem; } .sheet h2 { flex: 1; font-size: 1.9rem; font-weight: 600; line-height: 1.05; letter-spacing: -.01em; } .sheet h2 span { display: block; margin-top: .15rem; font-size: 1.25rem; font-weight: 500; line-height: 1.2; letter-spacing: 0; color: var(--ink-2); }
+.sheet h2:focus { outline: none; } /* the card's name has the focus as it opens, so nothing's ringed until you use the keys */
 .close { display: grid; place-items: center; align-self: start; width: max(2.6rem, 44px); height: max(2.6rem, 44px); margin: -.4rem -.5rem 0 0; border-radius: 50%; } .close svg { width: 1.5rem; height: 1.5rem; color: var(--ink-2); } .close:active { background: var(--press); }
 #card-rows { margin-top: 1rem; } #card-rows li { display: grid; grid-template: "part tag" auto "says tag" auto / minmax(0, 1fr) 4.6rem; column-gap: .8rem; align-items: center; padding: .75rem 0 .8rem; border-top: 1px solid var(--line); font-size: 1.15rem; line-height: 1.3; } #card-rows li:last-child { padding-bottom: 0; }
 #card-rows h3 { grid-area: part; font-size: 1.05rem; font-weight: 500; color: var(--ink-2); } #card-rows p { grid-area: says; text-wrap: pretty; } #card-rows p b { display: block; font-size: 1.25rem; font-weight: 600; }
@@ -312,19 +313,27 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .flick { display: flex; align-items: center; gap: .9rem; min-height: max(3.5rem, 44px); border-top: 1px solid var(--line); font-size: 1.2rem; line-height: 1.2; cursor: pointer; } .flick .disc { width: 2.6rem; height: 2.6rem; } .flick > span:not(.disc) { flex: 1; } .flick b { font-weight: 500; } .flick small { display: block; font-size: 1rem; color: var(--ink-2); } .flick small:empty { display: none; } .flick:not(:has(:checked)) { color: var(--ink-2); } .flick:not(:has(:checked)) .disc { background: var(--disc-none); }
 .flick input { appearance: none; -webkit-appearance: none; flex: none; width: 3.3rem; height: 2rem; border-radius: 1rem; background: var(--axis); cursor: pointer; transition: background .2s; } .flick input::before { content: ""; display: block; width: 1.7rem; height: 1.7rem; margin: .15rem; border-radius: 50%; background: #fff; box-shadow: 0 .1rem .3rem rgba(0, 20, 36, .3); transition: translate .2s; } .flick input:checked { background: var(--disc); } .flick input:checked::before { translate: 1.3rem 0; }
 #all-on { width: 100%; margin-top: 1.3rem; }
-/* The rain radar: a dark map in both themes, so the rain stands out. */
-.region { position: relative; overflow: hidden; height: clamp(15rem, min(100dvh - 18.5rem, 100vw), 40rem); container: region / inline-size; margin-top: 1.1rem; border-radius: 1.2rem; color: #fff; background: #07202f; text-shadow: 0 0 .3rem #021622, 0 0 .15rem #021622; }
-.ground { position: absolute; left: 50%; top: 50%; width: max(104%, 38rem); aspect-ratio: 416 / 400; translate: var(--x) var(--y); } .ground > :is(img, canvas, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ground circle { fill: none; stroke: rgba(255, 255, 255, .42); stroke-width: max(1px, .08rem); stroke-dasharray: .3rem .35rem; vector-effect: non-scaling-stroke; } .far { position: absolute; translate: -50% -50%; font-size: max(.88rem, 11px); font-weight: 500; color: #d5e6ef; }
-.town { position: absolute; translate: 0 -50%; padding-left: .55rem; font-size: 1rem; font-weight: 500; line-height: 1; white-space: nowrap; } .town.left { translate: -100% -50%; padding: 0 .55rem 0 0; }
+/* The rain radar: a dark map in both themes, so the rain stands out. `--km` is how long one is at this zoom, and `--out` how far out it is: 0 is close in, 1 further out. */
+.region { --km: 1px; --out: 0; position: relative; overflow: hidden; height: clamp(15rem, min(100dvh - 20rem, 100vw), 40rem); margin-top: 1.1rem; border-radius: 1.2rem; color: #fff; background: #07202f; text-shadow: 0 0 .3rem #021622, 0 0 .15rem #021622; touch-action: pan-y; }
+.region > :is(canvas, svg, div), .towns { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .ground { position: absolute; left: 0; top: 0; aspect-ratio: 416 / 400; transform-origin: 0 0; }
+.region circle { fill: none; stroke: rgba(255, 255, 255, .42); stroke-width: max(1px, .08rem); stroke-dasharray: .3rem .35rem; } .region :is(circle, .far):first-child { opacity: calc(1 - 2.5 * var(--out)); }
+.far, .town { position: absolute; left: calc(50% + var(--x) * var(--km)); top: calc(50% + var(--y) * var(--km)); white-space: nowrap; } .far { translate: -50% -50%; font-size: max(.88rem, 11px); font-weight: 500; color: #d5e6ef; }
+.towns { opacity: calc(1 - 2.5 * var(--out)); } .towns + .towns { opacity: calc(2.5 * var(--out) - 1.5); }
+.town { translate: 0 -50%; padding-left: .55rem; font-size: 1rem; font-weight: 500; line-height: 1; } .town.left { translate: -100% -50%; padding: 0 .55rem 0 0; }
 .town::before { content: ""; position: absolute; left: 0; top: 50%; translate: -50% -50%; width: .4rem; height: .4rem; border-radius: 50%; background: #fff; box-shadow: 0 0 .25rem #021622; } .town.left::before { left: 100%; }
-@container region (max-width: 40rem) { .town.out { translate: -100% -50%; padding: 0 .55rem 0 0; } .town.out::before { left: 100%; } .town.off { display: none; } } /* the map's narrower, so these names would run off it */
 .town.here { padding-left: .9rem; font-size: 1.2rem; font-weight: 600; } .town.here::before { width: .95rem; height: .95rem; border: .2rem solid #fff; background: var(--wind); }
-.taken { position: absolute; left: .7rem; top: .7rem; padding: .55rem .9rem .6rem; border-radius: .9rem; background: rgba(4, 30, 54, .72); text-shadow: none; } .taken b { display: block; font: 600 2.4rem/1 "Barlow Semi", sans-serif; letter-spacing: -.015em; font-variant-numeric: tabular-nums; } .taken span { font-size: 1.1rem; font-weight: 500; }
-.player { display: flex; align-items: center; gap: .9rem; margin-top: .7rem; } .player button { display: grid; place-items: center; flex: none; width: max(2.8rem, 44px); height: max(2.8rem, 44px); border-radius: 50%; color: var(--on-go); background: var(--go); } .player button:active { opacity: .8; } .player button svg { width: 1.6rem; height: 1.6rem; }
-.player input { flex: 1; min-width: 0; height: 44px; margin: 0; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; } .player :disabled { opacity: .4; cursor: default; }
-.player input::-webkit-slider-runnable-track { height: .5rem; border-radius: .25rem; background: linear-gradient(90deg, var(--go) var(--done, 100%), var(--axis) 0); } .player input::-moz-range-track { height: .5rem; border-radius: .25rem; background: linear-gradient(90deg, var(--go) var(--done, 100%), var(--axis) 0); }
-.player input::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5rem; height: 1.5rem; margin-top: -.5rem; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 .1rem .4rem rgba(0, 20, 36, .4), 0 0 0 max(1px, .07rem) rgba(0, 20, 36, .12); } .player input::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 .1rem .4rem rgba(0, 20, 36, .4); }
+.taken { position: absolute; left: .7rem; top: .7rem; padding: .55rem .9rem .6rem; min-width: 10.6rem; border-radius: .9rem; background: rgba(27, 56, 80, .8); text-shadow: none; pointer-events: none; } .taken b { display: block; font: 600 2.4rem/1 "Barlow Semi", sans-serif; letter-spacing: -.015em; font-variant-numeric: tabular-nums; } .taken b:empty { display: none; } .taken span { font-size: 1.1rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.region .zoom.layer { position: absolute; right: .7rem; top: .7rem; background: rgba(27, 56, 80, .8); text-shadow: none; }
+.beyond:not([hidden]) { position: absolute; display: flex; align-items: center; gap: .35rem; height: 2.5rem; padding: 0 1rem 0 .7rem; border-radius: 1.25rem; font-size: 1.1rem; font-weight: 600; white-space: nowrap; color: #fff; background: rgba(27, 56, 80, .86); text-shadow: none; } .beyond::after { content: ""; position: absolute; inset: min(0px, (2.5rem - 44px) / 2) 0; } .beyond:active { background: rgba(4, 30, 54, .9); } .beyond svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.player { display: flex; gap: .9rem; margin-top: .7rem; } #reel { position: relative; display: grid; place-items: center; flex: none; width: max(2.8rem, 44px); height: max(2.8rem, 44px); border-radius: 50%; color: var(--on-go); background: var(--go); } #reel:active { opacity: .8; } #reel svg { width: 1.6rem; height: 1.6rem; } .player :disabled { opacity: .4; cursor: default; }
+#reel.waiting::after { content: ""; position: absolute; inset: -.3rem; border: .2rem solid var(--go); border-right-color: transparent; border-radius: 50%; animation: enter-round .9s linear infinite; }
+/* The bar is solid for what's been measured and striped for the hour that's only likely. `--from` is where the pictures begin so far, `--new` the newest, `--t` the moment on show. */
+.track { --from: 100%; --new: 100%; --t: .75rem; position: relative; flex: 1; min-width: 0; padding-bottom: 1.3rem; }
+.track::before { content: ""; position: absolute; inset: calc(max(2.8rem, 44px) / 2 - .25rem) 0 auto; height: .5rem; border-radius: .25rem; background: linear-gradient(90deg, var(--go) var(--t), var(--axis) 0); mask: linear-gradient(90deg, rgba(0, 0, 0, .4) var(--from), #000 0 var(--new), transparent 0), repeating-linear-gradient(115deg, #000 0 .28rem, transparent 0 .56rem) right / calc(100% - var(--new)) 100% no-repeat; }
+.track:not(.sure)::before { mask: linear-gradient(90deg, rgba(0, 0, 0, .4) var(--from), #000 0 var(--new), rgba(0, 0, 0, .25) 0); }
+.track input { position: relative; display: block; width: 100%; height: max(2.8rem, 44px); margin: 0; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; touch-action: pan-y; }
+.track input::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5rem; height: 1.5rem; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 .1rem .4rem rgba(0, 20, 36, .4), 0 0 0 max(1px, .07rem) rgba(0, 20, 36, .12); } .track input::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 .1rem .4rem rgba(0, 20, 36, .4); }
+#radar-marks > * { position: absolute; top: calc(max(2.8rem, 44px) / 2 + .95rem); translate: -50% 0; font-size: max(1rem, 12px); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink-2); } #radar-marks b { font-weight: 600; color: var(--ink); }
 .radar-foot p { text-wrap: balance; } .radar-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem 1.5rem; margin-top: .3rem; font-size: max(.95rem, 11px); color: var(--ink-2); } .key { display: flex; align-items: center; } .key i { width: 2.2rem; height: .75rem; } .key span:first-child { margin-right: .6rem; } .key span:last-child { margin-left: .6rem; } .key span:first-child + i { border-radius: .4rem 0 0 .4rem; } .key i:has(+ span) { border-radius: 0 .4rem .4rem 0; }
 /* Asking how we went. */
 .ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 1.15rem; line-height: 1.3; }
@@ -339,7 +348,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 /* ---------- A phone: how it rates comes first ---------- */
 @media (max-width: 659px) {
   .now { --over: 30.4; --solid: 16.6; } .glance { display: block; padding-top: .9rem; } .now:has(.glance[hidden]) { --over: 20.5; --solid: 6.7; }
-  .zoom.layer { position: absolute; width: 1px; min-width: 0; height: 1px; clip-path: inset(50%); } /* fingers pinch: these are for VoiceOver */
+  .layers .zoom { position: absolute; width: 1px; min-width: 0; height: 1px; clip-path: inset(50%); } /* fingers pinch: these are for VoiceOver */
   #stale:not(:empty) { display: block; } #date:has(+ #stale:not(:empty)) { display: none; } /* old readings matter more than the date */
   .card { width: 100%; margin: auto 0 0; border-radius: 1.8rem 1.8rem 0 0; } .sheet { padding-bottom: calc(1.8rem + var(--home)); }
   .which { gap: .75rem; } .rates { display: contents; } .rates .which { order: -3; margin-bottom: -.4rem; } .rates ul { order: -2; margin-bottom: .8rem; } .gold { order: 1; } .gold:is(.lit, .soon) { order: -4; } .other { order: 2; } /* it goes on top when it's nearly time */
@@ -415,7 +424,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 }
 @media (min-width: 1000px) and (min-aspect-ratio: 5/4) and (hover: hover) {
   .idle { cursor: none; }
-  .idle .menu:not([open], :focus-within), .idle .layer:not(.on, :focus-visible) { opacity: 0; }
+  .idle .menu:not([open], :focus-within), .idle .layers .layer:not(.on, :focus-visible) { opacity: 0; }
   :is(.open, .close, .suns button):hover { background: var(--press); }
 }
 /* Fingers need bigger buttons than a pointer does. */
@@ -504,7 +513,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 @keyframes enter-up { from { transform: translateY(3rem); opacity: 0; } } @keyframes enter-fade { from { opacity: 0; } }
 @keyframes wait { 50% { opacity: .45; } }
 @keyframes pulse { 0% { transform: none; opacity: .5; } 70%, 100% { transform: scale(3.6); opacity: 0; } }
-@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin { to { transform: rotate(360deg); } } @keyframes enter-round { to { transform: rotate(360deg); } } /* called "enter" so an open card doesn't hold it still */
 @keyframes glow { 50% { transform: scale(1.07); opacity: .5; } }
 @keyframes glint { 50% { opacity: .3; } }
 @keyframes sway { 50% { transform: rotate(-8deg); } }
