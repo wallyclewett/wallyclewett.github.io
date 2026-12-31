@@ -129,7 +129,7 @@ export function pill(m, t = m.now) {
   const event = (day, key) => day < 2 ? skies(m, day).find(e => e.key === key) : null, rated = event(gold.day, gold.key), today = m.days.findLast(d => t >= d.start) ?? m.days[0];
   const wins = e => e.t < gold.from || e.day === gold.day && gold.key === 'sunset' && (rank(e) > rank(rated) || rank(e) === rank(rated) && e.t < gold.to);
   const big = [0, 1].map(day => ({ ...event(day, 'moonrise'), day })).find(e => e.big && e.rating !== 'Poor' && e.t + UP > t && wins(e));
-  const lit = on ? on.name.toLowerCase() : null, wait = (at, ends) => { const min = Math.ceil((at - t) / 60); return t !== m.now ? at < today.start + DAY ? '' : weekday(at) : ends ? `${lasts(min)} left` : min > 0 ? `In ${lasts(min)}` : 'Up now'; };
+  const lit = on ? on.name.toLowerCase() : null, wait = (at, ends) => { const min = Math.ceil((at - t) / 60); return t !== m.now ? at < today.start + DAY ? '' : weekday(at) : ends ? `${lasts(min)} left` : min > 0 ? `In ${lasts(min < 180 ? min : Math.round(min / 60) * 60)}` : 'Up now'; };
   if (big) return { key: 'moonrise', day: big.day, from: big.t, to: big.t + UP, name: big.supermoon ? 'Supermoon' : 'Big moonrise', when: at12(big.t), lit, wait: wait(big.t), rating: big.rating, line: big.rating ? `${big.rating} moonrise` : skyWords(m, big.t) };
   const e = event(g.day, g.key), rating = e?.rating ?? null;
   return { key: e ? g.key : 'sunset', day: Math.min(g.day, 1), from: g.from, to: g.to, name: `${g.name} hour`, when: on ? `Until ${at12(g.to)}` : span(g.from, g.to), lit, wait: wait(on ? g.to : g.from, on), rating, line: rating ? `${rating} ${g.key}` : skyWords(m, (g.from + g.to) / 2) };

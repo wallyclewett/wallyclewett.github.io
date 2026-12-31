@@ -5,6 +5,7 @@ import { SAIL_RANGE, surface } from './rules.js';
 import { nearest, reading } from './local.js';
 import { weatherIcon, dropIcon, sockIcon, tideIcon, waveIcon, moonFace } from './icons.js';
 import { activityIcon, play } from './action.js';
+import { starsAt, WIDE } from './stars.js';
 import { calm } from './calm.js';
 import { tabbed } from './phone.js';
 import { HOUR, DAY, at12, clock, hourOf, span, compass, num, speed, toUnit, unit, units } from './format.js';
@@ -66,9 +67,9 @@ export function board(box, look, turn) {
     }
     // Golden hours: the sun's path turns gold while the sun is low.
     const glows = days.flatMap((d, i) => d.golden.map((g, n) => [...g, i, m.skies[i].find(e => e.key === (n ? 'sunset' : 'sunrise'))])).map(([a, b, i, e]) => {
-      const p = []; for (let i = 0; i <= 8; i++) { const t = a + (b - a) * i / 8; p.push([x(t), arcY(sunHeight(t))]); }
+      const p = [], good = /Good|Great/.test(e?.rating); for (let i = 0; i <= 8; i++) { const t = a + (b - a) * i / 8; p.push([x(t), arcY(sunHeight(t))]); }
       out.push(`<path d="${curve(p)}" class="gilt"/>`);
-      return { a, b, at: within(x((a + b) / 2), a, 3.6), y: arcY(6), name: /Good|Great/.test(e?.rating) ? `${e.rating} ${e.key}` : 'Golden hour', more: e ? ` data-sky="${e.key}" data-day="${i}"` : '' };
+      return { a, b, at: within(x((a + b) / 2), a, 3.6), y: arcY(6), name: good ? e.name : 'Golden hour', more: e ? ` data-sky="${e.key}" data-day="${i}"` : '', rated: good ? ` data-stars="${e.rating}"` : '' };
     });
     let prior = -Infinity;
     const tides = turns.filter(e => e.t >= t0 && e.t < t1).map(e => {
@@ -86,7 +87,7 @@ export function board(box, look, turn) {
         out.push(`<g transform="translate(${f1(mx)} ${f1(my)}) rotate(-18)" opacity="${(.3 + .7 * shade(o.t)).toFixed(2)}"><circle r="${.95 * r}" fill="#25395a"/>${moonFace(.95 * r, o.age)}</g>`);
       }
     }
-    if (!two && !squat) for (const { a, b, at, y, name, more } of glows) { put(at, y - 2.5 * r, name, 'glow big', 'middle', more); put(at, y - 1.45 * r, span(a, b), 'glow', 'middle', more); } // press them for the card
+    if (!two && !squat) for (const { a, b, at, y, name, more, rated } of glows) { put(at, y - 2.5 * r, name, 'glow big', 'middle', more + rated); put(at, y - 1.45 * r, span(a, b), 'glow', 'middle', more); } // press them for the card
     // The sea turns bright while it runs into Currimundi Lake by day, with the times beside the high tide's.
     if (!two && swims && beaches.some(b => b.lake)) for (const { from, to } of tide?.lake.fills ?? []) {
       const e = tides.find(q => q.high && q.t > from && q.t < to), d = days.find(q => to > q.rise && from < q.set);
@@ -242,10 +243,14 @@ export function board(box, look, turn) {
       <path class="hours high"/><path class="hours"/>${beams.join('')}${out.join('')}
       <path class="now-line"/>${here}
       <g class="cursor" visibility="hidden"><path d="M0 ${f1(top)}V${f1(skyB + .2 * r)}m0 ${f1(3.1 * r)}V${H}"/>${['tide', 'wind', 'gust', 'wave', 'most'].map(k => `<circle r="${.36 * r}" class="${k}"/><text class="big ${k}"></text>`).join('')}<g class="hour"><rect x="${-2.6 * r}" y="${skyB + .15 * r}" width="${5.2 * r}" height="${1.45 * r}" rx="${.72 * r}"/><text y="${skyB + 1.22 * r}" text-anchor="middle"></text></g></g>`;
-    // Every other name keeps clear of the line for now and its values. If one can't stay close to what it names, it goes.
     const all = c => [...svg.querySelectorAll(c)], box4 = n => { const q = n.getBBox(); return [q.x, q.y, q.x + q.width, q.y + q.height]; };
+    for (const n of all('[data-stars]')) { // a good sunset's stars go after its name, with the pair centred on it
+      const { x: left, width } = n.getBBox(), high = .92 * r, room = .4 * r, back = (room + WIDE * high) / 2, { stars, sky, day } = n.dataset; n.setAttribute('x', f1(+n.getAttribute('x') - back));
+      n.insertAdjacentHTML('afterend', `<g class="starry" data-sky="${sky}" data-day="${day}">${starsAt(stars, left - back + width + room, +n.getAttribute('y') + .06 * r, high)}</g>`);
+    }
+    // Every other name keeps clear of the line for now and its values. If one can't stay close to what it names, it goes.
     const hits = (list, b, by = .3 * r) => list.some(q => q[0] < b[2] + by && q[2] > b[0] - by && q[1] < b[3] && q[3] > b[1]);
-    const half = (squat ? 1.1 : 1.2) * r, round = d => [d.at - half, d.y - half, d.at + half, d.y + half], sky = all('.on-sea, .glow').map(box4);
+    const half = (squat ? 1.1 : 1.2) * r, round = d => [d.at - half, d.y - half, d.at + half, d.y + half], sky = all('.on-sea, .glow, .starry').map(box4);
     if (squat) discs.forEach((d, i) => { // each in the nearest spot that's clear of the tide's names: a little to one side, or down in the sea
       const { at, y } = d, taken = [...sky, ...discs.slice(0, i).map(round)], spots = [0, .5, -.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5, 3, -3].flatMap(k => [[Math.abs(k), at + k * r, y], [Math.abs(k) + 1.2, at + k * r, skyB - 1.2 * r]]).sort((a, b) => a[0] - b[0]);
       const free = spots.find(([, at, y]) => !hits(taken, round({ at, y }), 0)); if (free) [, d.at, d.y] = free;
@@ -294,7 +299,7 @@ export function board(box, look, turn) {
       if (!tries.some(([dx, to, y]) => { level.setAttribute('x', f1(nx + dx)); level.setAttribute('text-anchor', to); level.setAttribute('y', f1(y)); const b = box4(level); return !hits(sky, b) && b[0] > 0 && b[2] < wide && b[1] > top - .2 * r; })) level.remove();
     }
     // Lines down the page for now and for each hour named at the top. They skip the numbers, and step around any words and arrows in their way.
-    const words = [...svg.querySelectorAll(':scope > text')].map(n => n.getBBox()).concat(arrows).sort((p, q) => p.y - q.y);
+    const words = [...svg.querySelectorAll(':scope > :is(text, .starry)')].map(n => n.getBBox()).concat(arrows).sort((p, q) => p.y - q.y);
     const down = (px, from, to) => {
       const piece = (a, b) => b - a > .2 * r ? `M${f1(px)} ${f1(a)}V${f1(b)}` : ''; // no crumbs between two words
       let path = '';
@@ -306,7 +311,7 @@ export function board(box, look, turn) {
     rule('.hours.high', lines.map(px => down(px, top, skyB)));
     rule('.hours:not(.high)', lines.flatMap(px => [down(px, windT, windB), down(px, waveT, waveB + (surfs ? 1.65 : 0) * r)]));
     const row = (at, icon, name) => `<p class="row" style="top:${f1(at)}px">${icon}<b>${name}</b></p>`;
-    names.innerHTML = row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(wordsT - (stack ? .1 : .9) * r, waveIcon(), 'Waves') + axis.join('');
+    names.innerHTML = row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising, '-graph'), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(wordsT - (stack ? .1 : .9) * r, waveIcon(), 'Waves') + axis.join('');
     if (page !== m.day) jump(m.day); // changed while the table was showing
     mark(m.cursor);
   }

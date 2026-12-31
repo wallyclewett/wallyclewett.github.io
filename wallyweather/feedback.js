@@ -3,13 +3,19 @@
 const HELPER = ''; // the helper's address, ending in /feedback. While it's empty the page never asks
 export const asking = !!HELPER;
 
-const WAYS = { better: 'Better', worse: 'Worse', lighter: 'Lighter', windier: 'Windier', gusty: 'Gustier', rough: 'Rougher', flat: 'Flatter', small: 'Smaller waves', big: 'Bigger waves', shallow: 'Too shallow', deep: 'Too deep', shade: 'No shade yet', sun: 'Too hot', cold: 'Too cold', busy: 'Too crowded', cloud: 'Cloud in the way', plain: 'Not much colour' };
+const WAYS = { better: 'Better', worse: 'Worse', lighter: 'Lighter', windier: 'Windier', gusty: 'Gustier', rough: 'Rougher', flat: 'Flatter', small: 'Smaller waves', big: 'Bigger waves', shallow: 'Too shallow', deep: 'Too deep', shade: 'No shade yet', sun: 'Too hot', cold: 'Too cold', busy: 'Too crowded', cloud: 'Cloud in the way', plain: 'Not much colour', wet: 'Too wet', soft: 'Soft sand', bites: 'Nothing biting' };
 const CHOICES = {
   surf: ['better', 'worse', 'small', 'big', 'windier', 'busy'],
   swim: ['better', 'worse', 'rough', 'flat', 'windier', 'busy'],
   paddle: ['better', 'worse', 'windier', 'rough', 'shallow', 'busy'],
   sail: ['better', 'worse', 'lighter', 'windier', 'gusty', 'rough'],
   bank: ['better', 'worse', 'shallow', 'deep', 'windier', 'busy'],
+  boat: ['better', 'worse', 'windier', 'gusty', 'rough', 'shallow'],
+  fish: ['better', 'worse', 'bites', 'windier', 'sun', 'busy'],
+  run: ['better', 'worse', 'sun', 'windier', 'wet', 'busy'],
+  bike: ['better', 'worse', 'windier', 'gusty', 'sun', 'busy'],
+  play: ['better', 'worse', 'sun', 'wet', 'windier', 'busy'],
+  walk: ['better', 'worse', 'soft', 'sun', 'windier', 'busy'],
   pool: ['shade', 'sun', 'cold', 'busy'],
   sunrise: ['better', 'worse', 'cloud', 'plain'],
   sunset: ['better', 'worse', 'cloud', 'plain'],

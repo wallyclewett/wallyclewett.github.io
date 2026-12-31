@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const home = join(dirname(fileURLToPath(import.meta.url)), '..'), page = join(home, 'index.html'), found = [];
 (function walk(name) {
-  for (const [, next] of readFileSync(join(home, name), 'utf8').matchAll(/^(?:import|export)\b[^;]*?from '\.\/([\w-]+\.js)'/gm)) if (next !== 'app.js' && !found.includes(next)) { found.push(next); walk(next); }
+  for (const [, next] of readFileSync(join(home, name), 'utf8').matchAll(/^(?:import|export\b[^;]*?from|import\b[^;]*?from) '\.\/([\w-]+\.js)'/gm)) if (next !== 'app.js' && !found.includes(next)) { found.push(next); walk(next); }
 })('app.js');
 const was = readFileSync(page, 'utf8'), list = found.sort().map(f => `<link rel="modulepreload" href="${f}">`).join('\n');
 const now = was.replace(/(<!-- scripts -->\n)[\s\S]*?(<!-- \/scripts -->)/, `$1${list}\n$2`);

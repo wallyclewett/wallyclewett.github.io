@@ -11,21 +11,21 @@
   font-size: clamp(11px, 3.59vw, 22px); /* 28 rem across a phone */
   --notch-l: env(safe-area-inset-left, 0px); --notch-r: env(safe-area-inset-right, 0px); --notch-t: env(safe-area-inset-top, 0px); --home: env(safe-area-inset-bottom, 0px); /* what the hardware covers */
   --paper: #f5f9fa; --ink: #0a2233; --ink-2: #48616f; --line: #d9e4e8; --axis: #a3b6c0;
-  --wind: #d9521c; --strong: #b3261e; --water: #1678b3; --go: #08775b; --go-ink: #066049; --on-go: #fff; --disc: #08775b; --disc-fair: #559c86; --disc-none: #9fb1bc; --fair: #dcebe6; --card: #e6f0f5; --card-2: #d8e7ef;
+  --wind: #d9521c; --strong: #b3261e; --water: #1678b3; --go: #08775b; --go-ink: #066049; --on-go: #fff; --disc: #08775b; --disc-fair: #559c86; --disc-none: #9fb1bc; --card: #e6f0f5; --card-2: #d8e7ef;
   --l-wind: #d44a12; --l-go: #008060; --l-strong: #b3261e; --l-water: #1678b3; /* lines, told apart by colour-blind eyes too */
   --beam: rgba(8, 119, 91, .13); --press: rgba(10, 60, 90, .09); --soon: var(--line);
   --gust: #fff; --deep: 4, 38, 66;
-  --gold: #fdeecf; --gold-ink: #6b3f00; --gold-ink-2: #7a5a24;
+  --warn: #9a5200; --gold: #fdeecf; --gold-ink: #6b3f00; --gold-ink-2: #7a5a24; --star: #f0a21c; --star-edge: #d98a08; --star-off: #b98a2c;
   --i-sun: #ffb01f; --i-sun-2: #ffc857; --i-moon: #7f93b8; --i-cloud: #9db4c3; --i-cloud-2: #c5d4dc; --i-rain: #2b8fd8; --i-sock: #bccdd6; --i-well: #dbe7ec; --i-hot: #e5484d;
 }
 .uv-none { --uv: #6d8796; --uv-ink: #fff; } .uv-low { --uv: #2e8534; --uv-ink: #fff; } .uv-mid { --uv: #f5c400; --uv-ink: #2f2500; } .uv-high { --uv: #f7821b; --uv-ink: #331700; } .uv-very { --uv: #dc2f38; --uv-ink: #fff; } .uv-extreme { --uv: #8f45c9; --uv-ink: #fff; }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #07131c; --ink: #e9f1f4; --ink-2: #93a9b6; --line: #162937; --axis: #38505f;
-  --wind: #ff8a4a; --strong: #ff6b5e; --water: #55b0ea; --go: #2fc796; --go-ink: #2fc796; --on-go: #04261b; --disc: #0c8a68; --disc-fair: #2c6353; --disc-none: #2b3c49; --fair: #12352d; --card: #0f2432; --card-2: #163040;
+  --wind: #ff8a4a; --strong: #ff6b5e; --water: #55b0ea; --go: #2fc796; --go-ink: #2fc796; --on-go: #04261b; --disc: #0c8a68; --disc-fair: #2c6353; --disc-none: #2b3c49; --card: #0f2432; --card-2: #163040;
   --l-wind: #ee7135; --l-go: #1fa88a; --l-strong: #cc3a4a; --l-water: #3996d3;
   --beam: rgba(47, 199, 150, .15); --press: rgba(160, 210, 240, .1);
-  --gold: #2b2415; --gold-ink: #ffd27d; --gold-ink-2: #d9c39a;
+  --warn: #ffc46b; --gold: #2b2415; --gold-ink: #ffd27d; --gold-ink-2: #d9c39a; --star: #ffbd3e; --star-edge: #ffbd3e; --star-off: #94804f;
   --gust: #dcefff; --deep: 3, 17, 30;
   --i-moon: #d9dfee; --i-cloud: #7f97a7; --i-cloud-2: #4d6474; --i-rain: #55b0ea; --i-sock: #fdf1ea; --i-well: #1c3342;
 }
@@ -45,7 +45,10 @@ svg { display: block; overflow: hidden; }
 .now { --over: 20.3; --under: 2.2; --solid: 7.3; --span: 38; position: relative; overflow: hidden; display: flex; flex-direction: column; height: calc((var(--over) + var(--under) + 3 + var(--span)) * 1rem + var(--notch-t)); color: #fff; background: rgb(var(--deep)); isolation: isolate; --i-cloud: #fff; --i-cloud-2: #bcd6e6; --i-moon: #fff; --i-rain: #9fd8ff; --i-sock: #fff; --i-well: rgba(255, 255, 255, .24); --water: #7fd0ff; --i-hot: #ff7a6b; --wind: #ff6f2e; --soon: rgba(255, 255, 255, .18); }
 #map, #map > * { position: absolute; }
 #map { inset: 0; z-index: -1; padding: var(--notch-t) var(--notch-r) 0 var(--notch-l); }
-#map > :not(img) { inset: 0; width: 100%; height: 100%; } .veil { opacity: 0; transition: opacity .7s, filter 1.5s; } .cloudy .veil { opacity: 1; }
+#map > * { inset: 0; width: 100%; height: 100%; } .veil { opacity: 0; transition: opacity .7s, filter 1.5s; } .cloudy .veil { opacity: 1; }
+/* Zooming: two photos melt into each other while the names, pins and waves clear off, then settle. The map takes the pinch, and leaves the page its scroll. */
+#map { touch-action: pan-y; } .photos { isolation: isolate; } .photos img { position: absolute; transform-origin: 0 0; } .zooming .photos img { will-change: transform, opacity; }
+#map :is(.pins, .names, .ways) { transition: opacity .35s; } .swell { transition: opacity .6s; } #map .swell.dry { opacity: 0; transition: opacity .15s; } #map.zooming :is(.pins, .names, .ways, .veil) { opacity: 0; transition: opacity .12s; }
 [data-theme="dark"] #map .swell { opacity: .55; }
 #map img { max-width: none; transition: filter 1.5s; }
 [data-theme="dark"] #map img { filter: brightness(.46) saturate(.82) contrast(1.06); } [data-theme="dark"] .veil { filter: brightness(.6) hue-rotate(180deg) sepia(.4) hue-rotate(180deg); } /* moonlit: a little blue */
@@ -55,6 +58,7 @@ svg { display: block; overflow: hidden; }
 #map text { font: 600 1.05rem Barlow, sans-serif; fill: #fff; paint-order: stroke; stroke: rgba(2, 22, 38, .62); stroke-width: .24rem; stroke-linejoin: round; }
 #map .say { font-weight: 500; font-size: .95rem; fill: #d5ecf7; }
 #map .spot { fill: #fff; stroke: rgba(2, 22, 38, .55); stroke-width: .16rem; }
+.ways path, .land > svg path { fill: none; stroke: #ffcf6b; stroke-linecap: round; stroke-linejoin: round; } .ways path { stroke-width: .17rem; } .ways .bed { stroke: rgba(2, 22, 38, .5); stroke-width: .36rem; } /* the path along the water */
 :is(#map, .big-rose) .rose text { text-anchor: middle; stroke: none; }
 #map .dial { fill: rgba(var(--deep), .42); }
 :is(#map, .big-rose) .ticks { stroke: rgba(255, 255, 255, .8); }
@@ -103,18 +107,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .more span { color: #cfe4ef; font-weight: 500; }
 /* The radar and cloud buttons sit above the readings. The clouds' shows the time of the picture once they're on. */
 .layers { position: absolute; right: 0; bottom: calc((var(--under) + .3) * 1rem); display: grid; gap: .45rem; }
+.zoom.layer { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 0; overflow: hidden; } .zoom.layer:is(:hover, :active) { background: rgba(4, 30, 54, .62); scale: none; } .zoom button { display: grid; place-items: center; width: 3.1rem; height: 100%; } .zoom button + button { box-shadow: -1px 0 rgba(255, 255, 255, .22); } .zoom button:hover { background: rgba(255, 255, 255, .14); } .zoom button:active { background: rgba(255, 255, 255, .3); } .zoom button:disabled { background: none; cursor: default; } .zoom :disabled svg { opacity: .35; }
 .layer { display: grid; justify-items: center; align-content: center; min-width: 4rem; height: 3.3rem; padding: .3rem .5rem .35rem; border-radius: 1rem; background: rgba(4, 30, 54, .62); transition: opacity .5s; } .layer:hover { background: rgba(4, 30, 54, .9); } .layer:active { scale: .96; }
 .layer svg { width: 1.4rem; height: 1.4rem; } .layer b { font-size: 1rem; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
-.photo-credit { position: absolute; inset: auto auto .6rem 0; font-size: max(.72rem, 10px); color: #b9d2df; white-space: nowrap; } .layers:not(:has(.on)) ~ .photo-credit span { display: none; }
+.photo-credit { position: absolute; inset: auto auto .6rem 0; font-size: max(.7rem, 9px); line-height: 1.15; color: #b9d2df; white-space: nowrap; } .layers:not(:has(.on)) ~ .photo-credit span { display: none; } .photo-credit small { display: block; font-size: inherit; } :root:not([data-level="1"]) .photo-credit small { display: none; }
 
 /* ---------- Activities ---------- */
+/* How good something is, in three stars: see stars.js. */
+.stars { display: inline-block; width: 3.52em; height: 1em; vertical-align: -.1em; fill: none; stroke: var(--star-off); stroke-width: 1.9; stroke-linejoin: round; overflow: visible; } .stars .on { fill: var(--star); stroke: var(--star-edge); }
 /* At the top of a phone: each one, and a word for it. */
 .glance { display: none; }
 .glance h2 { font-size: 1.12rem; font-weight: 600; line-height: 1.1; }
 .glance ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 6.75rem); margin: .5rem -.75rem 0; }
 .glance button { display: grid; justify-items: center; width: 100%; padding: .2rem 0 .3rem; border-radius: 1.1rem; font-size: 1rem; line-height: 1.2; } .glance button:active { background: rgba(255, 255, 255, .12); }
 .glance .disc { width: 3.1rem; height: 3.1rem; margin-bottom: .4rem; box-shadow: 0 0 0 .16rem #fff; } .glance .disc.none { color: #bcd6e6; background: rgba(255, 255, 255, .17); box-shadow: none; }
-.glance b { font-weight: 600; } .glance .word { font-weight: 500; color: #cfe4ef; } .glance :is(.great, .good) .word { color: #6fe8bf; font-weight: 600; }
+.glance b { font-weight: 600; } .glance .word { color: #cfe4ef; } .glance .stars { margin-top: .35rem; font-size: .92em; }
 /* Words on their way: a soft bar, so nothing jumps and nothing says it's missing. */
 .wait, .waiting :is(.why, .few, .word) { justify-self: start; color: transparent !important; background: var(--soon); border-radius: .4rem; user-select: none; -webkit-user-select: none; } .waiting .word { justify-self: center; }
 .disc { width: 2.6rem; height: 2.6rem; border-radius: 50%; flex: none; color: #fff; background: var(--disc); }
@@ -144,7 +151,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .rises li { position: relative; display: grid; justify-items: center; line-height: 1.15; white-space: nowrap; } .rises .open { inset: -.45rem -.2rem; } .rises .way { color: var(--ink); }
 .rises .icon { width: 2.3rem; height: 2.3rem; margin-bottom: .1rem; }
 .rises b { font-size: 1.12rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.rises span { color: var(--ink-2); font-weight: 500; }
+.rises span { color: var(--ink-2); font-weight: 500; } .rises .stars { margin-left: .1em; font-size: .8em; vertical-align: -.05em; }
 .other { display: grid; grid-template: "icon head temps" auto "icon blow temps" auto "disc best best" auto / auto minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 0 .8rem; width: 100%; height: auto; padding: .7rem 1.1rem .8rem .8rem; font: 500 1.05rem/1.2 Barlow, sans-serif; text-align: left; white-space: nowrap; color: var(--ink); background: var(--card); border-radius: 1.4rem; transition: background .2s; --soon: var(--card-2); }
 .other:hover { background: var(--card-2); } .other:active { scale: .985; }
 .other .head { grid-area: head; justify-self: stretch; display: flex; align-items: center; gap: .3rem; }
@@ -155,9 +162,13 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .other .temps { grid-area: temps; font-size: 2.5rem; }
 .other > .sock { display: none; justify-self: center; } .other .sock .icon { width: 1.6rem; height: 1.6rem; } .other .blow { grid-area: blow; }
 .other .disc { grid-area: disc; justify-self: center; } .other :is(.disc, .best) { margin-top: .6rem; }
-.other .best { grid-area: best; } .other .best b { display: block; font-weight: 600; } .other .best span { color: var(--ink-2); }
+.other .best { grid-area: best; } .other .best b { display: block; font-weight: 600; } .other .best .stars { margin-left: .15em; } .other .best span { color: var(--ink-2); }
 .other .best.none { grid-column: 1 / -1; color: var(--ink-2); padding: .5rem 0 .3rem .3rem; }
 .uv { font: 600 .85rem/1 Barlow, sans-serif; background: var(--uv); color: var(--uv-ink); border-radius: .3rem; padding: .28rem .38rem; }
+/* Water or shore: which six are on show. */
+.which { display: flex; align-items: center; gap: .4rem; } .which :is(h2, h3) { min-width: 5.2em; white-space: nowrap; } /* room for "At 12:45 pm", so the switch holds still */ .sets { display: flex; flex: none; padding: .14rem; border-radius: 1.2rem; background: var(--card-2); }
+.sets button::after { content: ""; position: absolute; inset: -.75rem -.2rem; } .sets button { position: relative; padding: .22rem .8rem .26rem; border-radius: 1rem; font-size: 1.02rem; font-weight: 600; line-height: 1.2; color: var(--ink-2); } .sets [aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 .06rem .25rem rgba(4, 38, 66, .22); } [data-theme="dark"] .sets [aria-pressed="true"] { background: #35566a; color: #fff; }
+.glance .sets { background: rgba(255, 255, 255, .15); } .glance .sets button { color: #cfe4ef; } .glance .sets [aria-pressed="true"] { background: #fff; color: #0a2233; }
 /* How each activity rates: its place, its conditions and a word. */
 .rates { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); align-items: center; gap: .7rem 1rem; }
 .rates h3 { font-size: 1.35rem; font-weight: 600; line-height: 1.1; }
@@ -166,17 +177,16 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .rates .disc { grid-area: disc; }
 .rates .name { grid-area: name; font-size: 1.3rem; font-weight: 600; line-height: 1.15; }
 .rates .do, .rates .at { white-space: nowrap; } .rates .at i { font-style: normal; }
-.rates :is(.why, .few) { grid-area: why; color: var(--ink-2); font-weight: 500; line-height: 1.25; } .few { display: none; }
+.rates :is(.why, .few) { grid-area: why; color: var(--ink-2); font-weight: 500; line-height: 1.25; } :is(.few, .brief) { display: none; }
 .rates .when { grid-area: when; font-size: 1.15rem; font-weight: 600; white-space: nowrap; }
-.tag { grid-area: tag; padding: .28rem 0; border-radius: 1rem; font-size: 1.2rem; font-weight: 600; line-height: 1.2; text-align: center; color: var(--ink-2); }
-.great .tag { background: var(--go); color: var(--on-go); } .good .tag { background: var(--fair); color: var(--go-ink); } .fair .tag { box-shadow: inset 0 0 0 .1rem var(--axis); }
+.tag { grid-area: tag; justify-self: end; display: grid; font-size: 1.2rem; }
 .poor .name, .none .name { color: var(--ink-2); font-weight: 500; }
 .rates li { position: relative; } .open { position: absolute; inset: -.3rem -.5rem; border-radius: 1.1rem; } .open:active { background: var(--press); }
 .rates .empty { display: block; font-size: 1.15rem; color: var(--ink-2); } .empty button { display: block; min-height: max(2.6rem, 40px); margin-top: .7rem; padding: 0 1.2rem; border-radius: 1.4rem; font-weight: 600; color: var(--ink); background: var(--card); } .empty button:hover { background: var(--card-2); }
 /* Golden hour: quiet until it's on, then it turns gold. Blue hour turns it blue. */
 .gold { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: 2.4rem 1fr auto auto; align-items: center; gap: .8rem; padding: .35rem .7rem .35rem .45rem; border-radius: 2rem; line-height: 1.2; white-space: nowrap; text-align: left; background: var(--gold); } .gold::after { content: ""; position: absolute; inset: -.35rem 0; } .gold:active { scale: .985; } .gold i svg { width: 1.3rem; height: 1.3rem; margin-left: -.35rem; color: var(--gold-ink-2); transition: translate .2s; } .gold:hover i svg { translate: .15rem 0; }
-.gold.lit { --gold-ink: #331800; --gold-ink-2: #331800; background: linear-gradient(90deg, #ffc65f, #ff8d3f); }
-.gold.blue { --gold-ink: #07163a; --gold-ink-2: #07163a; background: linear-gradient(90deg, #8dbbff, #5f80e6); }
+.gold.lit { --gold-ink: #331800; --gold-ink-2: #331800; --star: #4a2400; --star-edge: #4a2400; --star-off: #7a3f08; background: linear-gradient(90deg, #ffc65f, #ff8d3f); }
+.gold.blue { --gold-ink: #07163a; --gold-ink-2: #07163a; --star: #0b1c49; --star-edge: #0b1c49; --star-off: #22377c; background: linear-gradient(90deg, #8dbbff, #5f80e6); }
 .gold .icon { width: 2.4rem; height: 2.4rem; }
 .gold span > :is(b, span) { display: block; } .gold b { font-size: 1.15rem; font-weight: 600; color: var(--gold-ink); } .gold b:empty { display: none; } .gold span { color: var(--gold-ink-2); font-weight: 500; }
 #glow-wait { text-align: right; }
@@ -208,7 +218,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .plot .on-sea.big { font-size: 1.2rem; }
 .plot .lake { fill: #a8f8ec; } .plot .fills { stroke: #5fe9d6; stroke-width: .3rem; stroke-linecap: round; fill: none; }
 .plot .gilt { stroke: #ffcf6b; stroke-width: .26rem; stroke-linecap: round; fill: none; }
-.plot .glow { fill: #fff; paint-order: stroke; stroke: rgba(44, 24, 20, .66); stroke-width: .32rem; stroke-linejoin: round; } .plot .glow.big { font-size: 1.1rem; fill: #ffe3a3; } .plot [data-sky] { cursor: pointer; }
+.plot .glow { fill: #fff; paint-order: stroke; stroke: rgba(44, 24, 20, .66); stroke-width: .32rem; stroke-linejoin: round; } .plot .glow.big { font-size: 1.1rem; fill: #ffe3a3; } .plot [data-sky] { cursor: pointer; } .starry { --star: #ffe3a3; --star-edge: #ffe3a3; --star-off: #ffe3a3; } .starry .edge { fill: rgba(44, 24, 20, .5); stroke: rgba(44, 24, 20, .5); stroke-width: 6; stroke-linejoin: round; }
 .plot .over { paint-order: stroke; stroke: rgba(4, 30, 54, .8); stroke-width: .3rem; stroke-linejoin: round; }
 .plot .speed { font: 600 1.45rem "Barlow Semi", sans-serif; fill: var(--ink); }
 .plot .speed.in { fill: var(--go); }
@@ -281,8 +291,19 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 #card-rows.told-3 { margin-top: .4rem; } #card-rows.told-3 li { min-height: 5.35rem; padding: .6rem 0 .65rem; } #card-rows.told-3 li:first-child { border-top: 0; } #card-rows.told-3 li:not(:has(.tag)) p { grid-column: 1 / -1; }
 .suns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .3rem; margin: 0 -.5rem; padding-top: .7rem; position: relative; } .suns::before { content: ""; position: absolute; inset: 0 .5rem auto; border-top: 1px solid var(--line); }
 .suns button { display: grid; align-content: start; justify-items: center; width: 100%; height: 100%; padding: .55rem 0 .6rem; border-radius: 1.1rem; font-size: 1rem; font-weight: 500; line-height: 1.2; white-space: nowrap; color: var(--ink-2); } .suns .icon { width: 2.3rem; height: 2.3rem; margin-bottom: .15rem; } .suns b { font-size: 1.12rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; } .suns .way { color: var(--ink); }
-.suns em { min-height: 1.2em; font-style: normal; font-weight: 600; } .suns em:is(.great, .good) { color: var(--go); } .suns button:active { background: var(--press); } .suns [aria-pressed="true"] { background: var(--on, var(--card)); }
+.suns em { min-height: 1.2em; } .suns .stars { margin-top: .15em; } .suns button:active { background: var(--press); } .suns [aria-pressed="true"] { background: var(--on, var(--card)); }
 /* Switches for what shows. */
+/* What's worth knowing about an activity, and the map of where to do it. */
+#card-facts { margin-top: .75rem; } #card-facts li { padding: .7rem 0 .75rem; border-top: 1px solid var(--line); font-size: 1.12rem; line-height: 1.3; } #card-facts li:last-child { padding-bottom: 0; } #card-facts h3 { font-size: 1.05rem; font-weight: 500; color: var(--ink-2); } #card-facts p { text-wrap: pretty; } #card-facts b { display: block; font-size: 1.2rem; font-weight: 600; } #card-facts a { white-space: nowrap; color: var(--go-ink); }
+#card-facts .warn b { color: var(--warn); }
+.spots { container-type: inline-size; margin-top: 1.1rem; } .land { position: relative; aspect-ratio: 450 / var(--high); border-radius: 1.2rem; font-size: calc(100cqw * 16 / 450); line-height: 1.2; color: #fff; background: #0b3a58; cursor: default; }
+.land picture { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; } .land picture img { position: absolute; left: 0; max-width: none; } /* only the photo is clipped: a moving icon inside two rounded clips smears the card's corners */ [data-theme="dark"] .land picture img { filter: brightness(.72) saturate(.9); } .land svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.land text { font: 600 16px Barlow, sans-serif; fill: #fff; paint-order: stroke; stroke: rgba(2, 22, 38, .82); stroke-width: 4px; stroke-linejoin: round; } .land .say { font-size: 14.5px; font-weight: 500; fill: #dcecf5; } .land .note { fill: #ffd37a; }
+.land > svg circle { fill: #fff; stroke: rgba(2, 22, 38, .7); stroke-width: 2.4; } .land > svg path { stroke-width: 3.6; } .land > svg .bed { stroke: rgba(2, 22, 38, .6); stroke-width: 7; } .land > svg .rest { stroke-width: 2.2; stroke: #f3dfb0; } .land > svg .edge { stroke: #ffd37a; stroke-width: 2.4; stroke-dasharray: 7 6; stroke-linecap: butt; } .land > svg .arrow { fill: #ffcf6b; stroke: #042642; stroke-width: 1.8; paint-order: stroke; }
+.spots .disc { --disc: #08775b; } .spots .part { --disc: #5b9f3a; } .spots .none { --disc: #c4781a; background: var(--disc); color: #fff; } .spots .gym { --disc: #d9521c; } .spots .ride { --disc: #1678b3; }
+.land .disc { position: absolute; translate: -50% -50%; width: 1.7em; height: 1.7em; box-shadow: 0 0 0 .15em #fff, 0 .2em .55em rgba(0, 20, 36, .5); transition: scale .2s; } .land .disc :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; } .land .chosen { z-index: 1; width: 2.6em; height: 2.6em; } .play .disc { width: 1.4em; height: 1.4em; } .play .chosen { width: 2em; height: 2em; } .land .on { z-index: 2; scale: 1.18; }
+.tip { position: absolute; z-index: 3; width: max-content; max-width: 15.5em; padding: .55em .8em .65em; border-radius: .85em; background: rgba(4, 30, 54, .92); line-height: 1.25; text-wrap: pretty; pointer-events: none; } .tip b { display: block; font-weight: 600; font-size: 1.08em; }
+.spots figcaption { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin-top: .65rem; font-size: 1.02rem; color: var(--ink-2); } .spots figcaption span { display: flex; align-items: center; gap: .4rem; } .spots figcaption i { flex: none; } .spots figcaption .disc { width: .95rem; height: .95rem; } .spots .way:is(i) { width: 1.4rem; height: .3rem; border-radius: .2rem; background: #e0a52b; } .spots .edge:is(i) { width: 1.4rem; border-top: .18rem dashed #c98d14; } .spots .arrow:is(i) { font-style: normal; color: #d1941c; }
 .flicks { display: grid; gap: 1.2rem 2.4rem; margin-top: 1.2rem; } .flicks fieldset { border: 0; min-width: 0; } .flicks legend { padding: 0 0 .3rem; font-size: 1.05rem; font-weight: 500; color: var(--ink-2); }
 .flick { display: flex; align-items: center; gap: .9rem; min-height: max(3.5rem, 44px); border-top: 1px solid var(--line); font-size: 1.2rem; line-height: 1.2; cursor: pointer; } .flick .disc { width: 2.6rem; height: 2.6rem; } .flick > span:not(.disc) { flex: 1; } .flick b { font-weight: 500; } .flick small { display: block; font-size: 1rem; color: var(--ink-2); } .flick small:empty { display: none; } .flick:not(:has(:checked)) { color: var(--ink-2); } .flick:not(:has(:checked)) .disc { background: var(--disc-none); }
 .flick input { appearance: none; -webkit-appearance: none; flex: none; width: 3.3rem; height: 2rem; border-radius: 1rem; background: var(--axis); cursor: pointer; transition: background .2s; } .flick input::before { content: ""; display: block; width: 1.7rem; height: 1.7rem; margin: .15rem; border-radius: 50%; background: #fff; box-shadow: 0 .1rem .3rem rgba(0, 20, 36, .3); transition: translate .2s; } .flick input:checked { background: var(--disc); } .flick input:checked::before { translate: 1.3rem 0; }
@@ -313,14 +334,17 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 
 /* ---------- A phone: how it rates comes first ---------- */
 @media (max-width: 659px) {
-  .now { --over: 29.6; --solid: 15.8; } .glance { display: block; padding-top: 1rem; } .now:has(.glance[hidden]) { --over: 20.5; --solid: 6.7; }
+  .now { --over: 30.4; --solid: 16.6; } .glance { display: block; padding-top: .9rem; } .now:has(.glance[hidden]) { --over: 20.5; --solid: 6.7; }
+  .zoom.layer { position: absolute; width: 1px; min-width: 0; height: 1px; clip-path: inset(50%); } /* fingers pinch: these are for VoiceOver */
   #stale:not(:empty) { display: block; } #date:has(+ #stale:not(:empty)) { display: none; } /* old readings matter more than the date */
   .card { width: 100%; margin: auto 0 0; border-radius: 1.8rem 1.8rem 0 0; } .sheet { padding-bottom: calc(1.8rem + var(--home)); }
-  .rates { display: contents; } .rates h3 { order: -3; margin-bottom: -.4rem; } .rates ul { order: -2; margin-bottom: .8rem; } .gold { order: 1; } .gold:is(.lit, .soon) { order: -4; } .other { order: 2; } /* it goes on top when it's nearly time */
+  .which { gap: .75rem; } .rates { display: contents; } .rates .which { order: -3; margin-bottom: -.4rem; } .rates ul { order: -2; margin-bottom: .8rem; } .gold { order: 1; } .gold:is(.lit, .soon) { order: -4; } .other { order: 2; } /* it goes on top when it's nearly time */
   .board { grid-template-columns: 3.4rem minmax(0, 1fr); margin: 0 -1rem 0 -.8rem; } .row { width: 3.4rem; }
   .tick span { font-size: .92rem; } .tick .icon { width: 2.1rem; height: 2.1rem; }
   footer { font-size: .9rem; }
 }
+
+@media (max-width: 659px) { .rates li:has([data-do="boat"]) .full { display: none; } .rates li:has([data-do="boat"]) .brief { display: inline; } } /* so "Boat from Power Boat Club" keeps to a line */
 
 /* ---------- Anything bigger ---------- */
 @media (min-width: 660px) {
@@ -333,23 +357,26 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   /* Two columns of three: what, where, then why. Tomorrow shows its best time in place of the why. */
   .rates ul { grid-template: repeat(3, 1fr) / repeat(2, minmax(0, 1fr)); gap: 0 1.1rem; } .rates ul:not(:has(> :nth-child(4))) { grid-template-columns: minmax(0, 1fr); } /* three or fewer have a line each */
   .rates .empty { grid-area: 1 / 1 / -1 / -1; } .rates li:not(.empty) { grid-template: "disc do tag" auto "disc at at" auto "disc why why" auto / auto minmax(0, 1fr) auto; column-gap: .65rem; min-height: 4.15rem; } .rates .disc { width: 2.9rem; height: 2.9rem; }
-  .rates .name { display: contents; } .rates .do { grid-area: do; font-size: 1.22rem; line-height: 1.15; } .rates .at { grid-area: at; font-size: 1rem; line-height: 1.18; } .rates .at i { display: none; } .rates .at span { display: block; } .rates .at span::first-letter { text-transform: uppercase; }
+  .rates .name { display: contents; } .rates .do { grid-area: do; font-size: 1.22rem; line-height: 1.15; } .rates .at { grid-area: at; font-size: 1rem; line-height: 1.18; } .rates .at i { display: none; } .rates .at .full { display: block; } .rates .at span::first-letter { text-transform: uppercase; }
   .rates :is(.do, .at, .why, .few) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rates :is(.why, .few, .when) { font-size: 1rem; line-height: 1.18; }
-  .rates .tag { font-size: 1rem; padding: .12rem .6rem; } .poor .tag { padding-right: 0; }
+  .rates .tag { font-size: 1.03rem; }
   ul:not(.best) .when { display: none; } .best .when { grid-area: why; } .best li:not(:has(.when:empty)) :is(.why, .few) { display: none; }
   .gold { z-index: 1; grid-column: auto; justify-self: end; grid-template-columns: repeat(4, auto); gap: .5rem; padding: .12rem .45rem .12rem .2rem; font-size: 1.02rem; } .gold .icon { width: 1.75rem; height: 1.75rem; } .gold i svg { width: 1.15rem; height: 1.15rem; margin-left: -.4rem; }
   .gold::after { inset: -1rem -.5rem -.45rem; } /* it's slim here, so a thumb gets more to hit */
   .gold span > :is(b, span) { display: inline; } .gold b { font-size: inherit; } #glow-when span { margin-left: .4rem; } #glow-wait { margin-left: .3rem; } #glow-wait span { margin-left: .8rem; font-weight: 600; color: var(--gold-ink); } .gold:not(.rated) #glow-wait span { display: none; }
   .board { --lead: 0; --strip: 7.1; } .strip .name { display: none; }
-  .card.radar { width: min(62rem, 100% - 2rem); } .card.likes { width: min(60rem, 100% - 2rem); } .flicks { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } .flicks .places { display: grid; grid-auto-flow: column; grid-template: repeat(7, auto) / 1fr 1fr; column-gap: 2.4rem; } #all-on { width: auto; padding: 0 1.8rem; }
+  .card.mapped { width: min(62rem, 100% - 2rem); } .mapped .sheet { display: grid; grid-template: "head head" auto "rows map" auto "facts map" 1fr / minmax(0, 1fr) minmax(20rem, 26rem); column-gap: 1.8rem; } .mapped header { grid-area: head; } .mapped #card-rows { grid-area: rows; } .mapped .spots { grid-area: map; } .mapped #card-facts { grid-area: facts; } .mapped .ask { grid-column: 1 / -1; }
+  .card.radar { width: min(62rem, 100% - 2rem); } .card.likes { width: min(66rem, 100% - 2rem); } .flicks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .flicks .places { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-template: repeat(7, auto) / 1fr 1fr; column-gap: 2.4rem; } #all-on { width: auto; padding: 0 1.8rem; }
   .tick .icon { width: 2.8rem; height: 2.8rem; } .tick b { font-size: 1.4rem; }
 }
-@container rates (max-width: 40rem) { #glow-when span { display: none; } } /* the graph gives the times */
-@container rates (max-width: 30rem) { .rated:not(.lit) #glow-wait b, .rated.lit #glow-wait span { display: none; } .rated:not(.lit) #glow-wait span { margin-left: 0; } } /* and there's room for one more thing: how good it'll be, then how long is left */
-@container rates (max-width: 28rem) { #moment span { display: none; } }
-@container rates (max-width: 33rem) { /* narrow columns say why in a few words */
-  .rates .why { display: none; } .rates .few { display: block; }
-  .rates ul { column-gap: .8rem; } .rates li { column-gap: .45rem; } .rates .disc { width: 2.6rem; height: 2.6rem; } .rates .do { font-family: "Barlow Semi", sans-serif; font-size: 1.16rem; } .rates .tag { font-size: .95rem; padding: .1rem .4rem; } .rates .poor .tag { padding-right: 0; }
+@container rates (max-width: 47rem) { #moment span, #glow-when span { display: none; } } /* the graph gives the times */
+@container rates (max-width: 36rem) { .rates .sets button { padding-inline: .66rem; } .gold { gap: .36rem; } #glow-wait { margin-left: .2rem; } #glow-wait span { margin-left: .55rem; } }
+@container rates (max-width: 35rem) { #glow-when b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #glow-when { margin-right: -.36rem; } } /* the picture says which hour it is */
+@container rates (max-width: 30rem) { .rates .sets button { padding-inline: .6rem; } .rated:not(.lit) #glow-wait b, .rated.lit #glow-wait span { display: none; } .rated:not(.lit) #glow-wait span { margin-left: 0; } } /* and there's room for one more thing: how good it'll be, then how long is left */
+@container rates (max-width: 25.3rem) { .rates .sets button { padding-inline: .45rem; font-size: .95rem; } }
+@container rates (max-width: 33rem) { /* narrow columns say where and why in a few words */
+  .rates :is(.why, .at .full) { display: none; } .rates :is(.few, .at .brief) { display: block; }
+  .rates ul { column-gap: .8rem; } .rates li { column-gap: .45rem; } .rates .disc { width: 2.6rem; height: 2.6rem; } .rates .do { font-family: "Barlow Semi", sans-serif; font-size: 1.16rem; } .rates .tag { font-size: .92rem; }
 }
 
 /* ---------- A tablet upright, or a phone on its side: the map beside the day, and the graphs below ---------- */
@@ -368,11 +395,11 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 @media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
   :root { font-size: clamp(9px, min(1vw, 1.5873vh), 48px); }
   body { display: grid; grid-template-columns: calc(27rem + var(--notch-l)) minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
-  #map { padding-right: 0; } .now { --over: 10.9; --under: 15.2; --solid: 3.9; height: auto; } .view > :not(#map), .stats { margin-inline: calc(1.5rem + var(--notch-l)) 1.5rem; }
+  #map { padding-right: 0; } .now { --over: 10.9; --under: 15.5; --solid: 3.9; height: auto; } .view > :not(#map), .stats { margin-inline: calc(1.5rem + var(--notch-l)) 1.5rem; }
   .brand { padding-top: calc(1.1rem + var(--notch-t)); }
   .clock { align-items: flex-start; padding-top: .7rem; } .clock time { font-size: 4.5rem; } .clock p { font-size: 1.3rem; margin-top: .3rem; }
   #sky-now { flex-direction: column; gap: .1rem; font-size: 1rem; text-align: center; width: 7.1rem; } #sky-now .icon { width: 4.8rem; height: 4.8rem; }
-  .stats { grid-template-columns: minmax(0, 1fr); gap: .4rem; margin-top: auto; padding: 0 0 2rem; }
+  .stats { grid-template-columns: minmax(0, 1fr); gap: .22rem; margin-top: auto; padding: 0 0 calc(2.3 * max(.7rem, 9px) + .9rem); } /* clear of the photo's credit, which is two lines up close */
   .stat { grid-template-columns: 2.9rem 6.9rem minmax(0, 1fr); column-gap: .9rem; } .stat .icon { width: 2.9rem; height: 2.9rem; } .stat .more { grid-column: auto; line-height: 1.3; }
   .value { font-size: 3.05rem; } .more b { font-size: 1.2rem; }
   main { grid-template-rows: auto minmax(0, 1fr) auto; gap: .9rem; padding: calc(1.2rem + var(--notch-t)) var(--notch-r) max(.55rem, var(--home)) 0; height: 100vh; height: 100dvh; }
@@ -389,7 +416,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 }
 /* Fingers need bigger buttons than a pointer does. */
 @media (pointer: coarse) {
-  .pick label span { min-width: 44px; height: max(2.2rem, 44px); } .last button { height: max(2.6rem, 44px); } .layer { min-width: max(4rem, 44px); height: max(3.3rem, 44px); }
+  .pick label span { min-width: 44px; height: max(2.2rem, 44px); } .last button { height: max(2.6rem, 44px); } .layer { min-width: max(4rem, 44px); height: max(3.3rem, 44px); } .zoom button { width: max(3.1rem, 44px); }
 }
 
 .saver { cursor: none; } .saver :is(.menu, .layer:not(.on), .gold i) { display: none; }
@@ -398,7 +425,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 /* ---------- The iPhone app: four screens out of the same parts (see phone.js) ---------- */
 /* The app draws the bar along the bottom, and --bar reaches up to the top of it. First, what each screen leaves out. */
 .probe { position: fixed; bottom: 0; height: var(--home); visibility: hidden; }
-[data-tab] :is(.brand > :not(.menu), #time, .stats), [data-tab]:not(.aimed) .glance, [data-tab]:not([data-tab="now"]) :is(.brand, .clock, .hero, .gold, .other), [data-tab="map"] main, [data-tab="now"] :is(#about, #rises, .board, .hours, footer), [data-tab="today"] :is(#moment, #rates) { display: none !important; }
+[data-tab] :is(.brand > :not(.menu), #time, .stats), [data-tab]:not(.aimed) .glance, [data-tab]:not([data-tab="now"]) :is(.brand, .clock, .hero, .gold, .other), [data-tab="map"] main, [data-tab="now"] :is(#about, #rises, .board, .hours, footer), [data-tab="today"] :is(.rates .which, #rates), .aimed[data-tab] .glance .sets { display: none !important; }
 [data-tab]:not([data-tab="map"]) :is(#map, .layers, .photo-credit) { visibility: hidden; }
 .hero { display: none; } [data-tab] .day > *, [data-tab] .day > .rates > * { animation: none; } /* a new screen doesn't slide in */
 .in-app { -webkit-touch-callout: none; } .in-app body :not(input, textarea) { -webkit-user-select: none; user-select: none; }
@@ -423,7 +450,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .four { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); margin: .5rem -.6rem 0 -.1rem; } .four li { display: grid; justify-items: center; line-height: 1.15; white-space: nowrap; font-size: .98rem; font-weight: 500; color: #cfe4ef; } .four .icon { width: 2.2rem; height: 2.2rem; } .four b { font: 600 2.15rem/1.1 "Barlow Semi", sans-serif; letter-spacing: -.015em; color: #fff; } .four small { margin-left: .1rem; font: 500 1.15rem Barlow, sans-serif; letter-spacing: 0; }
 [data-tab] main { position: relative; display: flex; flex-direction: column; gap: 0; min-height: 60dvh; padding: 0 1.2rem calc(var(--bar) + 1.2rem); background: var(--paper); } [data-tab="now"] main { margin-top: -1.5rem; padding-top: 1.1rem; border-radius: 1.6rem 1.6rem 0 0; }
 [data-tab] :is(.top, .day, .day > header) { display: contents; }
-[data-tab] .rates h3 { margin: 0 0 .5rem; } [data-tab="now"] .rates ul { gap: .42rem; } [data-tab] .gold { margin: .4rem 0 .9rem; }
+[data-tab] .rates .which { margin: 0 0 .5rem; } [data-tab="now"] .rates ul { gap: .42rem; } [data-tab] .gold { margin: .4rem 0 .9rem; }
 /* Today and tomorrow: the day in brief, then its graphs down to the bar. */
 [data-tab] #about { --ink: #fff; --ink-2: #cfe4ef; --i-cloud: #fff; --i-cloud-2: #bcd6e6; --i-moon: #fff; --i-rain: #9fd8ff; --i-sock: #fff; --i-well: rgba(255, 255, 255, .24); --i-hot: #ff7a6b; --wind: #ff6f2e; --water: #7fd0ff; position: relative; order: -5; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; margin: 0 -1.2rem; padding: calc(var(--notch-t) + .7rem) 1.2rem 2.4rem; color: #fff; background: rgb(var(--deep)); }
 [data-tab] #about::after { content: ""; position: absolute; inset: auto 0 -1px; height: 1.5rem; border-radius: 1.6rem 1.6rem 0 0; background: var(--paper); }

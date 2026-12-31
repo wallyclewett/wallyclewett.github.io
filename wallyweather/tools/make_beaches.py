@@ -9,12 +9,15 @@ Ballinger Beach is where the council's directory puts it, by Ann Street. Bulcock
 moved onto the sand, and Diamond Head is the middle of the foreshore the council calls by that name, from Lamerough
 Canal to the June Street boat ramp.
 
+The places on the map's outer levels, in levels.js, are the nearest bit of shore to each beach's coordinates. They're
+measured on those levels' own masks (from make_outer.py, beside the first): the way the sea lies, averaged over 350 m.
+
     pip install numpy pillow pyarrow shapely
     python make_beaches.py ../photo-water.webp 2026-12-16.0
 """
 import math, os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 PHOTO, RELEASE = sys.argv[1:3]
 WEST, EAST, NORTH, SOUTH = -2700, 4500, -9000, 7400  # the photo, as in make_photo.py
@@ -64,6 +67,22 @@ def middles(x, y, reach):
 for name, ((x, y), at, straight) in MARKED.items():
     ways = [along(*straight, *INSIDE.get(name, ())), *(middles(*(at or (x, y)), reach) for reach in (600, 300))]
     print(f"  {{ name: '{name}', x: {x}, y: {y}, faces: {sum(ways) / 3:.0f} }},")
+
+# ---------- Further out ----------
+AWAY = {
+    "north": ((-9500, -27000, 20), 350, {"Maroochydore": (-26.6600, 153.1040), "Cotton Tree": (-26.6525, 153.1005), "Alexandra Headland": (-26.6715, 153.1110),
+                                         "Mooloolaba": (-26.6815, 153.1200), "Kawana": (-26.7010, 153.1350), "Bokarina": (-26.7390, 153.1345)}),
+    "coast": ((-24000, -66000, 50), 500, {"Noosa": (-26.3850, 153.0890), "Peregian": (-26.4800, 153.0985), "Coolum": (-26.5290, 153.0905), "Marcoola": (-26.5930, 153.1005)}),
+}
+for which, ((west, north, dot), reach, places) in AWAY.items():
+    mask = Image.open(PHOTO.replace("-water", f"-{which}-water")).convert("RGBA").getchannel("A")
+    soft = np.asarray(Image.fromarray((np.asarray(mask) > 127).astype("u1") * 255).filter(ImageFilter.GaussianBlur(reach / dot)), "f4") / 255
+    south, east = np.gradient(soft)
+    ex, ey = np.meshgrid(west + (np.arange(soft.shape[1]) + .5) * dot, north + (np.arange(soft.shape[0]) + .5) * dot)
+    for name, (lat, lon) in places.items():
+        off = np.hypot(ex - (lon - 153.13) * 99350, ey - (-26.81 - lat) * 110800)
+        i = np.unravel_index(np.argmin(np.where(abs(soft - .5) < .07, off, np.inf)), off.shape)
+        print(f"  {{ name: '{name}', x: {ex[i]:.0f}, y: {ey[i]:.0f}, faces: {bearing(east[i], south[i]):.0f} }},")
 
 # ---------- OpenStreetMap ----------
 import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as fs, shapely

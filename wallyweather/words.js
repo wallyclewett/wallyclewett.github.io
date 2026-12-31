@@ -11,25 +11,25 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 const top = (list, key) => list.reduce((a, b) => a == null || b[key] > a[key] ? b : a, null);
 
 /* ---------- The day ---------- */
-const cover = (c, night) => { const fine = night ? 'clear' : 'sunny'; return [fine, `mostly ${fine}`, 'partly cloudy', 'cloudy'][cloudCode(c)]; };
-// By day this covers what's left of 6 am to 6 pm. From 5 pm it covers the evening.
+const cover = (c, late) => { const fine = late ? 'clear' : 'sunny'; return [fine, `mostly ${fine}`, 'partly cloudy', 'cloudy'][cloudCode(c)]; };
+// By day this covers what's left of 6 am to 6 pm. From 5 pm it covers the evening, which isn't night until the sun's down.
 export function describe(day, hours, now = 0) {
   const between = (a, b) => hours.filter(h => h.t >= day.start + a * HOUR && h.t < day.start + b * HOUR), known = l => l.filter(h => h.temp != null);
   const all = known(between(0, 24));
-  const night = now > day.start + 17 * HOUR && now < day.start + 24 * HOUR, spell = night ? [17, 24] : [6, 18];
+  const late = now > day.start + 17 * HOUR && now < day.start + 24 * HOUR, night = late && now > day.set, spell = late ? [17, 24] : [6, 18];
   const full = known(between(...spell)), left = full.filter(h => h.t > now - HOUR / 2), span = left.length > 1 ? left : full;
   if (all.length < 18 || !span.length) return {};
-  const cloud = l => cover(mean(l.map(h => h.cloud)), night), am = span.filter(h => h.t < day.start + 12 * HOUR), pm = span.filter(h => h.t >= day.start + 12 * HOUR);
-  const sky = am.length > 1 && pm.length > 1 && cloud(am) !== cloud(pm) ? `${cap(cloud(am))} morning, ${cloud(pm)} afternoon` : cap(cloud(span)) + (night ? ' night' : '');
+  const cloud = l => cover(mean(l.map(h => h.cloud)), late), am = span.filter(h => h.t < day.start + 12 * HOUR), pm = span.filter(h => h.t >= day.start + 12 * HOUR);
+  const sky = am.length > 1 && pm.length > 1 && cloud(am) !== cloud(pm) ? `${cap(cloud(am))} morning, ${cloud(pm)} afternoon` : cap(cloud(span)) + (late ? night ? ' night' : ' evening' : '');
   const rain = rainDay(span.map(h => h.rain)), wettest = top(span, 'rain');
   const heavy = wettest.rain - mean(span.map(h => h.rain)) > .1; // is there a clear worst time?
   const when = heavy ? ` around ${at12(wettest.t)}` : '';
   const wet = rain > .7 ? `Rain likely${when}` : rain > .45 ? `Showers about${heavy ? `, mainly${when}` : ''}` : rain > .22 ? `Slight chance of a shower${when}` : rain > .075 ? 'Probably dry' : 'Dry';
-  const storms = known(between(night ? 17 : 6, 24)).filter(h => h.code >= 95 && h.t > now - HOUR), storm = storms[0], last = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR));
+  const storms = known(between(late ? 17 : 6, 24)).filter(h => h.code >= 95 && h.t > now - HOUR), storm = storms[0], last = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR));
   const stormy = storm && (last === storm ? `around ${at12(storm.t)}` : last.t >= day.start + 22 * HOUR ? `from ${at12(storm.t)}` : stretch(storm.t, last.t + HOUR));
   // The icon shows the usual sky, unless rain or a storm deserves the spot.
   const code = storm ? 95 : rain > .7 ? 63 : rain > .45 ? 80 : cloudCode(mean(span.map(h => h.cloud)));
-  return { sky: `${sky}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, night, max: Math.max(...all.map(h => h.temp)), min: Math.min(...all.map(h => h.temp)), uv: top(known(between(6, 18)), 'uvTop')?.uvTop };
+  return { sky: `${sky}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, late, night, max: Math.max(...all.map(h => h.temp)), min: Math.min(...all.map(h => h.temp)), uv: top(known(between(6, 18)), 'uvTop')?.uvTop };
 }
 
 /* ---------- UV ---------- */
@@ -44,7 +44,7 @@ export function coverUp(t, at) {
 
 /* ---------- The plan ---------- */
 // What to do, and where: "Surf", "at", "Dicky Beach".
-const DO = { surf: ['Surf', 'at'], swim: ['Swim', 'at'], paddle: ['Paddle', 'to', 'Bribie Island'], sail: ['Sail', 'at'], bank: [BANK, '', 'off Golden Beach'], pool: ['Pool', '', 'at the resort'] };
+const DO = { surf: ['Surf', 'at'], swim: ['Swim', 'at'], paddle: ['Paddle', 'to', 'Bribie Island'], sail: ['Sail', 'at'], bank: [BANK, '', 'off Golden Beach'], pool: ['Pool', '', 'at the resort'], walk: ['Dog walk', 'at'] };
 export const outing = s => { const [what, link, where = s.beach?.name] = DO[s.activity]; return where ? [what, link, where] : [what, '', '']; };
 export const trip = s => `${s.rating} ${{ bank: 'at the sandbank', pool: 'pool swim' }[s.activity] ?? s.activity}`; // "Great sail"
 const SHORE = { onshore: 'Onshore', offshore: 'Offshore', cross: 'Cross-shore' };
@@ -72,6 +72,7 @@ const FOR = {
   },
   bank: (s, turns) => FOR.paddle(s, turns),
   pool: s => `In the shade, ${num(mean(s.steps.map(h => h.temp)))}°`,
+  walk: s => `Low tide ${at12(s.steps[0].walk.low)}`,
 };
 export const because = (s, turns) => FOR[s.activity](s, turns);
 // The same for one moment, where the tide's height says more than its next turn. `few` keeps it to three or four words.
@@ -81,6 +82,7 @@ export function atOnce(s, day, turns, few) {
   if (s.activity === 'sail') return few ? wind : `${wind}${gust}`;
   if (s.activity === 'pool') return h.pool.on ? because(s) : `Shade from ${at12(h.pool.from)}`;
   if (s.activity === 'bank') return few ? `Best until ${at12(h.bank.to)}` : `Tide up until ${at12(h.bank.to)}. ${wind}`;
+  if (s.activity === 'walk') return `${few ? 'Until' : 'Firm sand until'} ${at12(h.walk.to)}`;
   if (few) return s.activity === 'surf' ? `${num(h.wave, 1)} m, ${relation(h.dir, s.beach.faces).replace('cross', 'cross-shore')}` : s.activity === 'paddle' ? wind : because(s).split('. ')[0];
   return s.activity === 'paddle' ? `${windOf(s.steps)}${h.tide == null ? '' : `. Tide ${num(h.tide, 1)} m, ${turns?.find(e => e.t > h.t)?.high ? 'rising' : 'falling'}`}` : because(s);
 }
@@ -107,6 +109,11 @@ function reason(s, day, few) {
     const { t, tide, bank } = steps[0];
     return !one ? few ? 'No good high tide' : 'No good high tide by day' : tide > 1.45 ? 'Waves over the top' : bank && midnight(bank.from) === midnight(t) ? `${few ? 'Best' : 'Tide up'} from ${at12(bank.from)}` : `Tide too low${few ? '' : `, ${num(tide, 1)} m`}`;
   }
+  if (part === 'tide' && activity === 'walk') { // the firm sand is a few hours off, or gone for the day
+    const { t, walk } = steps[0], soon = one && walk && midnight(walk.from) === midnight(t);
+    return soon ? `${few ? 'From' : 'Firm sand from'} ${at12(walk.from)}` : one ? few ? 'High tide' : 'High tide, soft sand' : few ? 'No low tide' : 'No low tide by day';
+  }
+  if (part === 'warm') return `Sand too hot${few ? '' : `, ${num(Math.max(...steps.map(h => h.temp)))}°`}`;
   if (part === 'tide') return one ? `Tide too low, ${num(steps[0].tide, 1)} m` : few ? 'Tide too low' : 'Calm only at low tide';
   if (part === 'cold') return 'Too cold';
   if (part === 'swell') return `${compass(meanDir(steps, 'waveDir'))} swell misses ${one || few ? 'it' : 'the beaches'}`;
