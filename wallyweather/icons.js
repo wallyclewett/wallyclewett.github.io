@@ -37,11 +37,11 @@ export function sockIcon(knots) {
   return `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M9 5v40" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
     <g transform="translate(10 12) rotate(${drop.toFixed(0)})"><g class="i-flap" style="--beat:${beat}s">${part(0, 9, 6.5, 5.7, 'var(--wind)')}${part(9, 8, 5.7, 5, 'var(--i-sock)')}<g class="i-flap i-tail" style="--beat:${beat}s">${part(17, 8, 5, 4.3, 'var(--wind)')}${part(25, 7, 4.3, 3.7, 'var(--i-sock)')}</g></g></g></svg>`;
 }
-// A tide staff: `full` runs from 0 at today's low to 1 at today's high.
-export const tideIcon = (full, rising) => {
+// A tide staff: `full` runs from 0 at today's low to 1 at today's high. `own` tells one from another, since a picture can't use an outline that belongs to a hidden one.
+export const tideIcon = (full, rising, own = '') => {
   const y = 40 - 30 * Math.min(Math.max(full, 0), 1);
-  return `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="tide-clip"><rect x="7" y="5" width="22" height="38" rx="6"/></clipPath></defs>
-    <rect x="7" y="5" width="22" height="38" rx="6" fill="var(--i-well)"/><g clip-path="url(#tide-clip)"><path class="i-ripple" d="M-9 ${y}q4-3 8 0t8 0 8 0 8 0 8 0 8 0V50H-9z" fill="var(--water)"/></g>
+  return `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="tide-clip${own}"><rect x="7" y="5" width="22" height="38" rx="6"/></clipPath></defs>
+    <rect x="7" y="5" width="22" height="38" rx="6" fill="var(--i-well)"/><g clip-path="url(#tide-clip${own})"><path class="i-ripple" d="M-9 ${y}q4-3 8 0t8 0 8 0 8 0 8 0 8 0V50H-9z" fill="var(--water)"/></g>
     <g class="${rising ? 'i-rise' : 'i-fall'}"><path d="M39.5 ${rising ? 32 : 16}V${rising ? 17 : 31}M34 ${rising ? 22.5 : 25.5}l5.5 ${rising ? -6 : 6} 5.5 ${rising ? 6 : -6}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 };
 export const waveIcon = () => `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke-width="3.6" stroke-linecap="round">
@@ -69,7 +69,7 @@ const GLOW = {
   Blue: '<path d="M0 0h48v48H0z" fill="#2c4c9e"/><path d="M0 21h48v12H0z" fill="#6b93e6"/><path d="M0 27h48v6H0z" fill="#b9c4f0"/><g class="i-glint" fill="#fff"><circle cx="15" cy="13" r="1.5"/><circle cx="32" cy="10" r="1.8"/><circle cx="37" cy="18" r="1.1"/></g><path d="M0 31h48v17H0z" fill="#123a6b"/>',
 };
 export const glowIcon = name => `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="glow-clip"><circle cx="24" cy="24" r="21"/></clipPath></defs><g clip-path="url(#glow-clip)">${GLOW[name]}</g></svg>`;
-// `own` tells one set of them from another, since a picture can't use an outline that belongs to a hidden one.
+// `own` as above.
 export const horizonIcon = (name, age, own = '') => `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="hz-clip${own}"><circle cx="24" cy="24" r="21"/></clipPath></defs><g clip-path="url(#hz-clip${own})">${HORIZON[name](age)}<path d="M0 35h48v13H0z" fill="#1678b3"/></g></svg>`;
 export const uvIcon = band => `<svg class="icon uv-${band}" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(24 24)"><g class="i-rays" stroke="var(--uv)" stroke-width="3" stroke-linecap="round">${rays(12, 18, 21.5)}</g><circle r="14.5" fill="var(--uv)"/><text y="5" text-anchor="middle" fill="var(--uv-ink)">UV</text></g></svg>`;
 

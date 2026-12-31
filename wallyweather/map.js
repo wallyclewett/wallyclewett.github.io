@@ -49,7 +49,7 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
     at = u; const v = between(views, u), i = floor(u), f = u - i;
     imgs.forEach((img, j) => {
       const on = j === i || j === i + 1 && (f > 0 || !here(i)), l = LEVELS[j], r = views[j];
-      img.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
+      img.style.visibility = on ? '' : 'hidden'; if (!on) return;
       img.style.transform = j === u ? '' : `translate(${(v.x - r.x + l.west * (v.k - r.k)).toFixed(2)}px, ${(v.y - r.y + l.north * (v.k - r.k)).toFixed(2)}px) scale(${(v.k / r.k).toFixed(5)})`;
       img.style.opacity = j === i && f && here(i + 1) ? 1 - ease(.12, .8, f) : 1;
     });

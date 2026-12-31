@@ -6,6 +6,7 @@ import { R, rose, aim, calmAir } from './rose.js';
 import { streaks } from './streaks.js';
 import { calm } from './calm.js';
 import { nudges, coming } from './nudge.js';
+import { stars } from './stars.js';
 import { HOUR, at12, breeze, clock, compass, speed, unit, units } from './format.js';
 
 const app = window.webkit?.messageHandlers?.wally, root = document.documentElement, upright = matchMedia('(max-width: 659px)'), flat = matchMedia(Math.min(screen.width, screen.height) < 500 ? '(orientation: landscape) and (max-height: 500px)' : 'not all');
@@ -106,7 +107,7 @@ export const bell = (a, name, icon = '', ahead = 'An hour ahead, or the evening 
 export const barred = '<p class="barred" hidden>Notifications are off for Wally Weather.<button type="button">Open Settings</button></p>';
 // Under each switch, when the next one comes.
 function ring() {
-  for (const i of document.querySelectorAll('.bell input')) { const e = i.parentElement.querySelector('small'); put(e, !i.checked ? e.closest('.bells.one') ? i.dataset.ahead : '' : may === 'no' ? '' : coming(world, i.name, list, given)); }
+  for (const i of document.querySelectorAll('.bell input')) { const e = i.parentElement.querySelector('small'); put(e, !i.checked ? e.closest('.bells.one') ? i.dataset.ahead : '' : may === 'no' ? '' : coming(world, i.name, list, given).replace(/^(Great|Good|Fair)(?= )/, stars)); }
   for (const e of document.querySelectorAll('.barred')) e.hidden = may !== 'no' || !want.size;
 }
 document.addEventListener('change', ({ target }) => {
