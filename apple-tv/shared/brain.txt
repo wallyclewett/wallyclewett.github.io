@@ -1618,6 +1618,8 @@
     const d = apart(wind2, faces);
     return d < 60 ? "onshore" : d > 120 ? "offshore" : "cross";
   };
+  var pour = (h) => ramp(h.mm ?? 0, [2, 1], [6, 0.4]);
+  var GALE = 34;
   var below = (z) => {
     const t2 = 1 / (1 + 0.33267 * Math.abs(z)), p = Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) * t2 * (0.4361836 + t2 * (-0.1201676 + t2 * 0.937298));
     return z > 0 ? 1 - p : p;
@@ -1633,7 +1635,7 @@
     wind: ramp(h.speed, [8, 1], [14, 0.75], [20, 0.35]),
     cold: ramp(h.temp ?? 22, [12, 0.6], [20, 1]),
     sun: ramp(h.uv ?? 0, [7, 1], [12, 0.85]),
-    rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6])
+    rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6]) * pour(h)
   });
   var PARTS = {
     surf: (h, b) => ({
@@ -1659,7 +1661,7 @@
       guards: GUARDS[b.name] ?? NONE,
       cold: ramp(h.temp ?? 22, [12, 0.6], [20, 1]),
       sun: ramp(h.uv ?? 0, [7, 1], [12, 0.85]),
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6])
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6]) * pour(h)
     },
     sail: (h) => ({
       storm: +!h.storm,
@@ -1667,7 +1669,7 @@
       wind: Math.min(1, inRange(h) / 0.82),
       // .82 is as sure as a forecast gets
       tide: ramp(h.tide ?? 0.8, [0.1, 0.6], [0.6, 1]),
-      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.7])
+      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.7]) * pour(h)
     }),
     walk: (h) => ({
       storm: +!h.storm,
@@ -1675,9 +1677,9 @@
       warm: ramp(h.temp ?? 22, [28, 1], [35, 0.5]),
       // hot sand is hard on paws
       sun: ramp(h.uv ?? 0, [8, 1], [13, 0.8]),
-      wind: ramp(h.speed ?? 0, [15, 1], [25, 0.5]),
+      wind: ramp(h.speed ?? 0, [15, 1], [25, 0.5], [GALE, 0]),
       // blows the sand about
-      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.6])
+      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.6]) * pour(h)
     }),
     bank: (h, b) => ({
       // best with clear water all round, but not washing over it
@@ -1690,15 +1692,15 @@
       cold: ramp(h.temp ?? 22, [14, 0.5], [21, 1]),
       sun: ramp(h.uv ?? 0, [6, 1], [12, 0.75]),
       // there's no shade
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.5])
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.5]) * pour(h)
     }),
     pool: (h) => ({
       // once the building's shadow is over it
       storm: +!h.storm,
       shade: ramp(h.pool.share, [0.35, 0.2], [0.75, 0.9], [0.95, 1]),
       cold: ramp(h.temp ?? 25, [18, 0.4], [24, 1]),
-      wind: ramp(h.speed ?? 0, [13, 1], [25, 0.7]),
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.7])
+      wind: ramp(h.speed ?? 0, [13, 1], [25, 0.7], [GALE, 0]),
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.7]) * pour(h)
     }),
     paddle: (h, b) => ({
       // stand-up or kayak: flat water, with enough of it over the sandbanks
@@ -1709,7 +1711,7 @@
       // even the lowest tide leaves a channel
       cold: ramp(h.temp ?? 22, [11, 0.7], [18, 1]),
       sun: ramp(h.uv ?? 0, [6, 1], [12, 0.8]),
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6])
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6]) * pour(h)
     })
   };
   var product = (parts) => Object.values(parts).reduce((a, b) => a * b, 1);
@@ -1829,7 +1831,7 @@
     const rain2 = rainDay(span2.map((h) => h.rain)), wettest = top(span2, "rain");
     const heavy = wettest.rain - mean2(span2.map((h) => h.rain)) > 0.1;
     const when = heavy ? ` around ${at12(wettest.t)}` : "";
-    const wet = rain2 > 0.7 ? `Rain likely${when}` : rain2 > 0.45 ? `Showers about${heavy ? `, mainly${when}` : ""}` : rain2 > 0.22 ? `Slight chance of a shower${when}` : rain2 > 0.075 ? "Probably dry" : "Dry";
+    const wet = rain2 > 0.7 ? `${span2.some((h) => h.mm >= 4) ? "Heavy rain" : "Rain"} likely${when}` : rain2 > 0.45 ? `Showers about${heavy ? `, mainly${when}` : ""}` : rain2 > 0.22 ? `Slight chance of a shower${when}` : rain2 > 0.075 ? "Probably dry" : "Dry";
     const storms = known2(between(late ? 17 : 6, 24)).filter((h) => h.code >= 95 && h.t > now3 - HOUR2), storm = storms[0], last4 = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR2));
     const stormy = storm && (last4 === storm ? `around ${at12(storm.t)}` : last4.t >= day.start + 22 * HOUR2 ? `from ${at12(storm.t)}` : span(storm.t, last4.t + HOUR2));
     const code = storm ? 95 : rain2 > 0.7 ? 63 : rain2 > 0.45 ? 80 : cloudCode(mean2(span2.map((h) => h.cloud)));
@@ -1984,8 +1986,8 @@
       storm: +!h.storm,
       heat: ramp(heat(h), [22, 1], [27, 0.68], [32, 0.42], [37, 0.1]),
       sun: ramp(h.uv ?? 0, [3, 1], [8, 0.78], [12, 0.55]),
-      wind: ramp(h.speed ?? 0, [15, 1], [28, 0.5]),
-      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.6])
+      wind: ramp(h.speed ?? 0, [15, 1], [28, 0.5], [GALE, 0]),
+      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.6]) * pour(h)
     }),
     bike: (h) => ({
       storm: +!h.storm,
@@ -1994,7 +1996,7 @@
       heat: ramp(heat(h), [27, 1], [32, 0.75], [38, 0.3]),
       // you make your own breeze
       sun: ramp(h.uv ?? 0, [3, 1], [8, 0.8], [12, 0.6]),
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.55])
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.55]) * pour(h)
     }),
     play: (h) => ({
       storm: +!h.storm,
@@ -2002,8 +2004,8 @@
       sun: ramp(h.uv ?? 0, [3, 1], [7, 0.82], [11, 0.55]),
       // a shade sail helps, but the sun still gets in round it
       cold: ramp(heat(h), [6, 0.5], [13, 0.85], [16, 1]),
-      wind: ramp(h.speed ?? 0, [14, 1], [25, 0.5]),
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.5]) * ramp(h.wet ?? 0, [0.4, 1], [2, 0.75])
+      wind: ramp(h.speed ?? 0, [14, 1], [25, 0.5], [GALE, 0]),
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.5]) * pour(h) * ramp(h.wet ?? 0, [0.4, 1], [2, 0.75])
       // and slides stay wet for a while
     }),
     // A small open boat on the Passage. The Bureau says over 15 knots doesn't suit small boats.
@@ -2013,7 +2015,7 @@
       gust: ramp(h.gust ?? 0, [17, 1], [23, 0.72], [30, 0.2]),
       tide: ramp(h.tide ?? 0.8, [0.15, 0.7], [0.6, 1]),
       // less water over the banks
-      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.65]),
+      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.65]) * pour(h),
       sun: ramp(h.uv ?? 0, [7, 1], [12, 0.85])
     }),
     // Moving water and low light are what anglers go by. Nobody has measured it here.
@@ -2023,7 +2025,7 @@
       light: ramp(Math.min(Math.abs(h.t - day.rise), Math.abs(h.t - day.set)) / HOUR2, [1.25, 1], [2.75, h.cloud > 65 ? 0.86 : 0.74]),
       wind: ramp(h.speed, [8, 1], [12, 0.82], [18, 0.4], [24, 0]),
       heat: ramp(heat(h), [30, 1], [37, 0.6]),
-      rain: ramp(h.rain ?? 0, [0.5, 1], [0.9, 0.7])
+      rain: ramp(h.rain ?? 0, [0.5, 1], [0.9, 0.7]) * pour(h)
     })
   };
   var SHORE2 = Object.keys(PARTS2);
@@ -2985,6 +2987,7 @@
   var WIND = "#ff8a4a";
   var L_WIND = "#ff7f3c";
   var L_GO = "#2fc796";
+  var L_STRONG = "#ea4c5c";
   var WATER3 = "#4fb6f3";
   var LAKE2 = "#5fe9d6";
   var GOLD = "#ffcf6b";
@@ -3165,13 +3168,14 @@
     return { x, y, roof, seen, next: next2, all, walls: walls(across(all, BASE2), WIDE8), cape, veil: cape.length > 1 ? [...walls(across(cape.map((o) => [o.x, o.y]), BASE2), WIDE8, 2).filter((q) => q[0] < last4), ...cape.filter((o) => o.arrow).map((o) => [o.x - 11, o.y - 11, o.x + 11, o.y + 11])] : [] };
   }
   var windPart = (m2, v, c) => {
-    const { d, slot } = v, { x, y, roof, seen, next: next2, all, cape } = c, stop = (q) => +(q / roof).toFixed(4), today = d.start === m2.t0, out = [], inside2 = (q) => q >= LOW3 && q <= HIGH3;
-    out.push(box("band", 0, y(HIGH3), WIDE8, y(LOW3) - y(HIGH3), 8, faint(L_GO, 0.15)));
+    const { d, slot } = v, { x, y, roof, seen, next: next2, all, cape } = c, stop = (q) => +(q / roof).toFixed(4), today = d.start === m2.t0, out = [], sails = m2.acts.includes("sail"), inside2 = (q) => sails && q >= LOW3 && q <= HIGH3;
+    const zones = (low, mid, high) => [BASE2, ROOF, sails ? [[0, faint(L_WIND, low)], [stop(LOW3), faint(L_WIND, mid)], [stop(LOW3), faint(L_GO, high)], [stop(HIGH3), faint(L_GO, high)], [stop(HIGH3), faint(L_STRONG, high)], [1, faint(L_STRONG, high)]] : [[0, faint(L_WIND, low)], [1, faint(L_WIND, high)]]];
+    if (sails) out.push(box("band", 0, y(HIGH3), WIDE8, y(LOW3) - y(HIGH3), 8, faint(L_GO, 0.15)));
     MARKS.forEach((h) => out.push(line(`rule ${h}`, `M${x(d.start + h * HOUR2)} ${ROOF - 6}V${BASE2}`, { c: "#ffffff2b", w: 1.6 })));
     if (slot) out.push(group("slot", 0, 0, [box("span", x(Math.max(slot.from, d.start)), y(HIGH3), x(slot.to) - x(slot.from), BASE2 - y(HIGH3), 0, faint(L_GO, 0.2))]));
     if (all.length) out.push(group("lines", 0, 0, [
-      line("fill", `${curve(all)}L${all.at(-1)[0]} ${BASE2}L${all[0][0]} ${BASE2}Z`, { ramp: [BASE2, ROOF, [[0, faint(L_WIND, 0.03)], [stop(LOW3), faint(L_WIND, 0.34)], [stop(LOW3), faint(L_GO, 0.6)], [1, faint(L_GO, 0.6)]]] }),
-      next2.length > 1 && line("next", curve(next2), { w: 7, ramp: [BASE2, ROOF, [[0, L_WIND], [stop(LOW3), L_WIND], [stop(LOW3), L_GO], [stop(HIGH3), L_GO], [stop(HIGH3), L_WIND], [1, L_WIND]]] }),
+      line("fill", `${curve(all)}L${all.at(-1)[0]} ${BASE2}L${all[0][0]} ${BASE2}Z`, { ramp: zones(0.03, 0.34, 0.6) }),
+      next2.length > 1 && line("next", curve(next2), { w: 7, ramp: zones(1, 1, 1) }),
       cape.length > 1 && line("cape", curve(cape.map((o) => [o.x, o.y])), { c: "#ffffff80", w: 2.6 }),
       // Cape Moreton, out to sea, with an arrow every second hour
       cape.filter((o) => o.arrow).map((o) => group(`cape ${Math.round((o.t - d.start) / HOUR2)}`, o.x, o.y, [line("arrow", "M0-9L6.5 7.5 0 4-6.5 7.5z", { f: "#dcebf3", c: "#04263f", w: 1.6 })], { s: 1.25, r: (o.dir + 180) % 360 })),

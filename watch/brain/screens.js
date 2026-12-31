@@ -6,7 +6,7 @@ import { SOON } from '../../wallyweather/local.js';
 import { HOUR, DAY, at12, num, speed, unit, span, shortDay, midnight } from '../../wallyweather/format.js';
 import { group, box, dot, line, wide, curve } from '../../apple-tv/brain/scene.js';
 import { trace } from '../../apple-tv/brain/graph.js';
-import { LOW, HIGH, WIDE, liked, wayOf, count, nameOf, short, say, into, at, arc, arrow, way, stars, disc, tideAt } from './parts.js';
+import { LOW, HIGH, WIDE, sails, liked, zones, wayOf, count, nameOf, short, say, into, at, arc, arrow, way, stars, disc, tideAt } from './parts.js';
 import { pick, sunny, swell, face, spoken as windy } from './faces.js';
 
 const HALF = HOUR / 2, [W, H] = [198, 242], { max, min, ceil } = Math;
@@ -16,17 +16,17 @@ const head = m => into('title', 10, 27, title(m), 118, 20, 600, m.now - m.start 
 
 /* ---------- The wind ---------- */
 function wind(m) {
-  const v = m.live.wind, [x, y, r] = [W / 2, 99, 58], day = m.days[0], [a, b] = [day.start, day.start + DAY], top = 178, foot = 216, L = 8, R = W - 8;
+  const v = m.live.wind, [x, y, r] = [W / 2, 95, 54], day = m.days[0], [a, b] = [day.start, day.start + DAY], top = 178, foot = 216, L = 8, R = W - 8;
   if (!v) return [head(m), say('none', x, y + 6, 'No forecast yet', 17, 600, 'soft')];
-  const blow = wayOf(v), good = liked(v.speed), gap = blow ? 13 : 0, gust = m.live.gust, l = trace(m, [a, b], m.measured, q => q.speed, v.speed, HOUR), got = l.fresh ? [...l.seen, ...l.here] : l.seen;
+  const blow = wayOf(v), good = liked(m, v.speed), gap = blow ? 13 : 0, gust = m.live.gust, l = trace(m, [a, b], m.measured, q => q.speed, v.speed, HOUR), got = l.fresh ? [...l.seen, ...l.here] : l.seen;
   const roof = max(20, 5 * ceil((max(0, ...[...got, ...l.next].map(q => q[1])) + .6) / 5)), px = t => L + (t - a) / (b - a) * (R - L), py = q => foot - q / roof * (foot - top), P = list => list.map(([t, q]) => [px(t), py(q)]), seen = P(got), next = P(l.next), stop = q => +(q / roof).toFixed(4);
   return [
     head(m), [0, 45, 90, 135, 180, 225, 270, 315].map(d => { const [x1, y1] = at(x, y, r - 7, d), [x2, y2] = at(x, y, r - (d % 90 ? 9.5 : 11.5), d); return blow && Math.abs((d - v.dir + 540) % 360 - 180) < 15 ? null : line(`tick ${d}`, `M${x1} ${y1}L${x2} ${y2}`, { c: d % 90 ? 'rule' : 'ring', w: 2 }); }),
     line('ring', arc(x, y, r, blow ? v.dir + gap : 0, blow ? v.dir + 360 - gap : 360), { c: good ? 'go' : 'ring', w: 5, ...(!m.sure && { dash: [.01, 9] }) }), blow && arrow('way', ...at(x, y, r - 2, v.dir), v.dir, 'wind', 1.35),
-    say('knots', x, y + 12, speed(v.speed), 53, 600, good ? 'go' : 'ink'), say('unit', x, y + 30.5, `${unit()}${blow ? ` ${blow}` : ''}`, 15, 600, 'ink'),
+    into('knots', x, y + 11, speed(v.speed), 1.55 * r, 51, 600, good ? 'go' : 'ink'), say('unit', x, y + 29.5, `${unit()}${blow ? ` ${blow}` : ''}`, 15, 600, 'ink'),
     say('gust', L, 170, m.change ? `Southerly by ${at12(m.change.t + SOON)}` : gust == null ? '' : `Gusts ${speed(gust)}`, 12.5, 600, m.change ? 'warn' : 'soft', 0), say('sure', R, 170, m.sure ? `Measured ${at12(m.live.wind.seen.t)}` : 'Forecast', 12.5, 600, 'soft', 1),
-    box('band', L, py(HIGH), R - L, py(LOW) - py(HIGH), 0, 'band'), group('lines', 0, 0, [seen.length + next.length > 1 && (all => line('under', `${curve(all)}L${all.at(-1)[0]} ${foot}L${all[0][0]} ${foot}Z`, { f: 'under' }))([...seen, ...next.slice(seen.length ? 1 : 0)]),
-      next.length > 1 && line('next', curve(next), { w: 2.4, dash: [.01, 4.4], ramp: [foot, top, [[0, 'wind'], [stop(LOW), 'wind'], [stop(LOW), 'go'], [stop(HIGH), 'go'], [stop(HIGH), 'wind'], [1, 'wind']]] }), seen.length > 1 && line('seen', curve(seen), { c: 'ink', w: 2.2 })], { clip: [L, top - 6, R - L, foot - top + 7, 0] }),
+    sails(m) && box('band', L, py(HIGH), R - L, py(LOW) - py(HIGH), 0, 'band'), group('lines', 0, 0, [seen.length + next.length > 1 && (all => line('under', `${curve(all)}L${all.at(-1)[0]} ${foot}L${all[0][0]} ${foot}Z`, { f: 'under' }))([...seen, ...next.slice(seen.length ? 1 : 0)]),
+      next.length > 1 && line('next', curve(next), { w: 2.4, dash: [.01, 4.4], ramp: zones(m, foot, top, stop) }), seen.length > 1 && line('seen', curve(seen), { c: 'ink', w: 2.2 })], { clip: [L, top - 6, R - L, foot - top + 7, 0] }),
     line('floor', `M${L} ${foot}H${R}`, { c: 'rule', w: 1 }), [3, 6, 9, 12, 15, 18, 21].map(q => say(`hour ${q}`, px(day.start + q * HOUR), foot + 11, short(day.start + q * HOUR), 10.5, 500, 'soft')),
     m.now >= a && m.now < b && [line('line', `M${px(m.now)} ${top - 2}V${foot}`, { c: 'ink', w: 1.4, o: .7 }), dot('dot', px(m.now), py(v.speed), 4, 'ink', { edge: ['back', 1.6] })],
   ];

@@ -211,9 +211,9 @@
     return { height, clear, age };
   }
   function moonLook(t) {
-    const d = days(t), { ra, dec, near } = moonPlace(d), way2 = arrow(dec, turned(d, ra)), [e, s, up] = way2, sun2 = sunWay(t), far = 6378.14 / Math.sin(near * rad), dot3 = (a) => dot(a, way2);
+    const d = days(t), { ra, dec, near } = moonPlace(d), way2 = arrow(dec, turned(d, ra)), [e, s, up] = way2, sun2 = sunWay(t), far2 = 6378.14 / Math.sin(near * rad), dot3 = (a) => dot(a, way2);
     const lean = (a) => Math.atan2(e * a[1] - s * a[0], a[2] - up * dot3(a)) / rad;
-    return { way: way2, far, wide: 2 * Math.asin(1737.4 / far) / rad, full: (1 - dot3(sun2)) / 2, tilt: lean(sun2), turn: lean(arrow(Math.PI / 2 - TILT, turned(d, -Math.PI / 2))) };
+    return { way: way2, far: far2, wide: 2 * Math.asin(1737.4 / far2) / rad, full: (1 - dot3(sun2)) / 2, tilt: lean(sun2), turn: lean(arrow(Math.PI / 2 - TILT, turned(d, -Math.PI / 2))) };
   }
   function fullMoon(t) {
     for (let i = 0; i < 9; i++) t += (0.5 - moonAt(t).age) * 29.53 * DAY;
@@ -1180,6 +1180,8 @@
     const d = apart(wind3, faces);
     return d < 60 ? "onshore" : d > 120 ? "offshore" : "cross";
   };
+  var pour = (h) => ramp(h.mm ?? 0, [2, 1], [6, 0.4]);
+  var GALE = 34;
   var below = (z) => {
     const t = 1 / (1 + 0.33267 * Math.abs(z)), p = Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) * t * (0.4361836 + t * (-0.1201676 + t * 0.937298));
     return z > 0 ? 1 - p : p;
@@ -1195,7 +1197,7 @@
     wind: ramp(h.speed, [8, 1], [14, 0.75], [20, 0.35]),
     cold: ramp(h.temp ?? 22, [12, 0.6], [20, 1]),
     sun: ramp(h.uv ?? 0, [7, 1], [12, 0.85]),
-    rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6])
+    rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6]) * pour(h)
   });
   var PARTS = {
     surf: (h, b) => ({
@@ -1221,7 +1223,7 @@
       guards: GUARDS[b.name] ?? NONE,
       cold: ramp(h.temp ?? 22, [12, 0.6], [20, 1]),
       sun: ramp(h.uv ?? 0, [7, 1], [12, 0.85]),
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6])
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6]) * pour(h)
     },
     sail: (h) => ({
       storm: +!h.storm,
@@ -1229,7 +1231,7 @@
       wind: Math.min(1, inRange(h) / 0.82),
       // .82 is as sure as a forecast gets
       tide: ramp(h.tide ?? 0.8, [0.1, 0.6], [0.6, 1]),
-      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.7])
+      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.7]) * pour(h)
     }),
     walk: (h) => ({
       storm: +!h.storm,
@@ -1237,9 +1239,9 @@
       warm: ramp(h.temp ?? 22, [28, 1], [35, 0.5]),
       // hot sand is hard on paws
       sun: ramp(h.uv ?? 0, [8, 1], [13, 0.8]),
-      wind: ramp(h.speed ?? 0, [15, 1], [25, 0.5]),
+      wind: ramp(h.speed ?? 0, [15, 1], [25, 0.5], [GALE, 0]),
       // blows the sand about
-      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.6])
+      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.6]) * pour(h)
     }),
     bank: (h, b) => ({
       // best with clear water all round, but not washing over it
@@ -1252,15 +1254,15 @@
       cold: ramp(h.temp ?? 22, [14, 0.5], [21, 1]),
       sun: ramp(h.uv ?? 0, [6, 1], [12, 0.75]),
       // there's no shade
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.5])
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.5]) * pour(h)
     }),
     pool: (h) => ({
       // once the building's shadow is over it
       storm: +!h.storm,
       shade: ramp(h.pool.share, [0.35, 0.2], [0.75, 0.9], [0.95, 1]),
       cold: ramp(h.temp ?? 25, [18, 0.4], [24, 1]),
-      wind: ramp(h.speed ?? 0, [13, 1], [25, 0.7]),
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.7])
+      wind: ramp(h.speed ?? 0, [13, 1], [25, 0.7], [GALE, 0]),
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.7]) * pour(h)
     }),
     paddle: (h, b) => ({
       // stand-up or kayak: flat water, with enough of it over the sandbanks
@@ -1271,7 +1273,7 @@
       // even the lowest tide leaves a channel
       cold: ramp(h.temp ?? 22, [11, 0.7], [18, 1]),
       sun: ramp(h.uv ?? 0, [6, 1], [12, 0.8]),
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6])
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6]) * pour(h)
     })
   };
   var product = (parts) => Object.values(parts).reduce((a, b) => a * b, 1);
@@ -1490,7 +1492,7 @@
       r.pool = pool(t);
       return r;
     };
-    const out = by(data2.far), far = (t) => {
+    const out = by(data2.far), far2 = (t) => {
       const h = Math.floor(t / HOUR5) * HOUR5, a = out.get(h), b = out.get(h + HOUR5), at3 = (p, q) => p == null || q == null ? null : mix(p, q, (t - h) / HOUR5) / 100;
       const clear = (k) => {
         const l = (a?.[k] ?? []).map(([low, mid], i) => (1 - at3(low, b?.[k][i][0])) * (1 - at3(mid, b?.[k][i][1])));
@@ -1498,7 +1500,7 @@
       };
       return { up: clear("up"), down: clear("down"), sea: at3(a?.sea, b?.sea) };
     };
-    return { hours, at: at2, far, tuned: !!tune?.tuned };
+    return { hours, at: at2, far: far2, tuned: !!tune?.tuned };
   }
   function peak(day, hours, seen) {
     const within = (l) => (l ?? []).filter((p) => p.speed != null && p.t >= day.start + 5 * HOUR5 && p.t <= day.start + 20 * HOUR5);
@@ -1563,7 +1565,7 @@
     const rain = rainDay(span2.map((h) => h.rain)), wettest = top(span2, "rain");
     const heavy = wettest.rain - mean2(span2.map((h) => h.rain)) > 0.1;
     const when2 = heavy ? ` around ${at12(wettest.t)}` : "";
-    const wet = rain > 0.7 ? `Rain likely${when2}` : rain > 0.45 ? `Showers about${heavy ? `, mainly${when2}` : ""}` : rain > 0.22 ? `Slight chance of a shower${when2}` : rain > 0.075 ? "Probably dry" : "Dry";
+    const wet = rain > 0.7 ? `${span2.some((h) => h.mm >= 4) ? "Heavy rain" : "Rain"} likely${when2}` : rain > 0.45 ? `Showers about${heavy ? `, mainly${when2}` : ""}` : rain > 0.22 ? `Slight chance of a shower${when2}` : rain > 0.075 ? "Probably dry" : "Dry";
     const storms = known2(between(late2 ? 17 : 6, 24)).filter((h) => h.code >= 95 && h.t > now4 - HOUR2), storm = storms[0], last4 = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR2));
     const stormy = storm && (last4 === storm ? `around ${at12(storm.t)}` : last4.t >= day.start + 22 * HOUR2 ? `from ${at12(storm.t)}` : span(storm.t, last4.t + HOUR2));
     const code = storm ? 95 : rain > 0.7 ? 63 : rain > 0.45 ? 80 : cloudCode(mean2(span2.map((h) => h.cloud)));
@@ -1683,8 +1685,8 @@
       storm: +!h.storm,
       heat: ramp(heat(h), [22, 1], [27, 0.68], [32, 0.42], [37, 0.1]),
       sun: ramp(h.uv ?? 0, [3, 1], [8, 0.78], [12, 0.55]),
-      wind: ramp(h.speed ?? 0, [15, 1], [28, 0.5]),
-      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.6])
+      wind: ramp(h.speed ?? 0, [15, 1], [28, 0.5], [GALE, 0]),
+      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.6]) * pour(h)
     }),
     bike: (h) => ({
       storm: +!h.storm,
@@ -1693,7 +1695,7 @@
       heat: ramp(heat(h), [27, 1], [32, 0.75], [38, 0.3]),
       // you make your own breeze
       sun: ramp(h.uv ?? 0, [3, 1], [8, 0.8], [12, 0.6]),
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.55])
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.55]) * pour(h)
     }),
     play: (h) => ({
       storm: +!h.storm,
@@ -1701,8 +1703,8 @@
       sun: ramp(h.uv ?? 0, [3, 1], [7, 0.82], [11, 0.55]),
       // a shade sail helps, but the sun still gets in round it
       cold: ramp(heat(h), [6, 0.5], [13, 0.85], [16, 1]),
-      wind: ramp(h.speed ?? 0, [14, 1], [25, 0.5]),
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.5]) * ramp(h.wet ?? 0, [0.4, 1], [2, 0.75])
+      wind: ramp(h.speed ?? 0, [14, 1], [25, 0.5], [GALE, 0]),
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.5]) * pour(h) * ramp(h.wet ?? 0, [0.4, 1], [2, 0.75])
       // and slides stay wet for a while
     }),
     // A small open boat on the Passage. The Bureau says over 15 knots doesn't suit small boats.
@@ -1712,7 +1714,7 @@
       gust: ramp(h.gust ?? 0, [17, 1], [23, 0.72], [30, 0.2]),
       tide: ramp(h.tide ?? 0.8, [0.15, 0.7], [0.6, 1]),
       // less water over the banks
-      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.65]),
+      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.65]) * pour(h),
       sun: ramp(h.uv ?? 0, [7, 1], [12, 0.85])
     }),
     // Moving water and low light are what anglers go by. Nobody has measured it here.
@@ -1722,7 +1724,7 @@
       light: ramp(Math.min(Math.abs(h.t - day.rise), Math.abs(h.t - day.set)) / HOUR2, [1.25, 1], [2.75, h.cloud > 65 ? 0.86 : 0.74]),
       wind: ramp(h.speed, [8, 1], [12, 0.82], [18, 0.4], [24, 0]),
       heat: ramp(heat(h), [30, 1], [37, 0.6]),
-      rain: ramp(h.rain ?? 0, [0.5, 1], [0.9, 0.7])
+      rain: ramp(h.rain ?? 0, [0.5, 1], [0.9, 0.7]) * pour(h)
     })
   };
   var SHORE2 = Object.keys(PARTS2);
@@ -2138,9 +2140,9 @@
     return { spot: spot ?? `Over ${view}`, from: spot ? l[0].name : null, over };
   }
   function event(m, i, key, t) {
-    const d = m.days[i], moony = /moon/.test(key), at2 = key === "sunrise" ? t - COLOUR : key === "sunset" ? t + COLOUR : t, h = m.f.at(at2), far = m.f.far(at2), gone = t < m.now, part = (v) => v == null ? null : v / 100;
+    const d = m.days[i], moony = /moon/.test(key), at2 = key === "sunrise" ? t - COLOUR : key === "sunset" ? t + COLOUR : t, h = m.f.at(at2), far2 = m.f.far(at2), gone = t < m.now, part = (v) => v == null ? null : v / 100;
     const look = moony ? moonLook(t) : null, to = Math.round(bearing(...look?.way ?? sunWay(t))) % 360, { late: late2, near, big = false } = key === "moonrise" ? rises(t, d.set) : {};
-    const s = { low: part(h.low), mid: part(h.mid), high: part(h.high), gap: key === "sunrise" ? far.up : key === "sunset" ? far.down : near && far.sea != null ? 1 - far.sea : null, rain: h.rain, wet: h.code >= 51 || h.storm, sun: sunHeight(t) };
+    const s = { low: part(h.low), mid: part(h.mid), high: part(h.high), gap: key === "sunrise" ? far2.up : key === "sunset" ? far2.down : near && far2.sea != null ? 1 - far2.sea : null, rain: h.rain, wet: h.code >= 51 || h.storm, sun: sunHeight(t) };
     if (look) for (const k of ["full", "tilt", "turn", "wide"]) s[k] = look[k];
     const known2 = s.low != null && s.mid != null && s.high != null, r = !known2 ? null : !moony ? colour(s) : near ? moonup({ ...s, sea: s.gap == null ? null : 1 - s.gap }) : null;
     const [head2, more] = !known2 ? ["No word on the cloud", ""] : moony ? moonWords(r, s, h, key, late2, gone) : sunWords(r, s, h, gone);
@@ -2182,8 +2184,10 @@
   // watch/brain/parts.js
   var { sin, cos: cos2, PI: PI2, max: max5, min: min5, ceil } = Math;
   var [LOW2, HIGH2] = [SAIL_RANGE[0] - 0.5, SAIL_RANGE[1] + 0.5];
-  var liked = (kn) => kn != null && kn >= LOW2 && kn < HIGH2;
+  var sails = (m) => m.acts.includes("sail");
+  var liked = (m, kn) => sails(m) && kn != null && kn >= LOW2 && kn < HIGH2;
   var wayOf = (v) => v?.speed >= 1 && v.dir != null ? compass(v.dir) : "";
+  var zones = (m, foot2, top2, stop) => [foot2, top2, sails(m) ? [[0, "wind"], [stop(LOW2), "wind"], [stop(LOW2), "go"], [stop(HIGH2), "go"], [stop(HIGH2), "wind"], [1, "wind"]] : [[0, "wind"], [1, "wind"]]];
   var count = (p) => MANY[p?.rating] ?? 0;
   var nameOf2 = (a) => NAMES2[a] ?? { walk: "Dog walk" }[a] ?? outing({ activity: a })[0];
   var bare3 = (t) => clock(Math.round(t / 60) * 60).replace(/\s?[ap]m$/, "");
@@ -2243,11 +2247,13 @@
     const r = min6(1.4, w / 2, h);
     return `M${x} ${foot2}V${foot2 - h + r}Q${x} ${foot2 - h} ${x + r} ${foot2 - h}H${x + w - r}Q${x + w} ${foot2 - h} ${x + w} ${foot2 - h + r}V${foot2}Z`;
   };
+  var far = (m, p) => p.from - m.now >= DAY2;
+  var starts = (m, p) => `${far(m, p) ? `${shortDay(p.from)} ` : ""}${at12(p.from)}`;
   var when = (p) => p.on ? `Now to ${at12(p.to)}` : p.tomorrow ? `Tomorrow from ${at12(p.from)}` : span(p.from, p.to);
   function dial(m, [w, h], { big = 23, ring = 3.2, from: from2 = true } = {}) {
     const v = m.live.wind;
     if (!v) return none([w, h]);
-    const [x, y] = [w / 2, h / 2], r = w / 2 - 2.6, blow2 = wayOf(v), good3 = liked(v.speed), gap = blow2 ? 27 : 0;
+    const [x, y] = [w / 2, h / 2], r = w / 2 - 2.6, blow2 = wayOf(v), good3 = liked(m, v.speed), gap = blow2 ? 27 : 0;
     return { k: [
       line("ring", arc2(x, y, r, blow2 ? v.dir + gap : 0, blow2 ? v.dir + 360 - gap : 360), { c: good3 ? "go" : "ring", w: ring, ...!m.sure && { dash: [0.01, ring * 1.8] }, ...good3 && { tint: 1 } }),
       blow2 && arrow2("way", ...at(x, y, r - 0.2, v.dir), v.dir, "wind", 0.68 * w / 50, { tint: 1 }),
@@ -2284,7 +2290,7 @@
     if (!p) return none([w, h]);
     const d = 28, high = 7.4;
     return {
-      k: [disc("disc", p.a, w / 2, d / 2 + 0.5, d, p.n), stars("stars", (w - high * WIDE6) / 2, d + 2.6, high, p.n), into("when", w / 2, h - 2.6, `${p.on ? "to " : ""}${short(p.on ? p.to : p.from)}`, 30, 10, 600, p.on ? "go" : "ink")],
+      k: [disc("disc", p.a, w / 2, d / 2 + 0.5, d, p.n), stars("stars", (w - high * WIDE6) / 2, d + 2.6, high, p.n), into("when", w / 2, h - 2.6, p.on ? `to ${short(p.to)}` : far(m, p) ? shortDay(p.from) : short(p.from), 30, 10, 600, p.on ? "go" : "ink")],
       say: `${nameOf2(p.a)}, ${p.n} out of 3 stars. ${when(p)}`
     };
   }
@@ -2312,13 +2318,13 @@
     const l = trace(m, [a, b], m.measured, (q) => q.speed, v.speed, HOUR2), got = l.fresh ? [...l.seen, ...l.here] : l.seen, most2 = max6(0, ...[...got, ...l.next].map((q) => q[1])), roof = max6(20, 5 * ceil2((most2 + 0.6) / 5)), x = (t) => (t - a) / (b - a) * w, y = (q) => foot2 - q / roof * (foot2 - top2), P = (list) => list.map(([t, q]) => [x(t), y(q)]), seen = P(got), next2 = P(l.next), all2 = [...seen, ...next2.slice(seen.length ? 1 : 0)];
     const n = speed(v.speed), big = wide(n, 22, 600), blow2 = `${unit()}${wayOf(v) ? ` ${wayOf(v)}` : ""}`, on = m.now > a && m.now < b, stop = (q) => +(q / roof).toFixed(4), gust = m.live.gust, note = m.change && !late2 ? `Southerly by ${at12(m.change.t + SOON)}` : late2 ? "Tomorrow" : gust == null ? "" : `Gusts ${speed(gust)}`, from2 = big + 3.5 + wide(blow2, 14, 600);
     return { k: [
-      say("knots", 0, 17, n, 22, 600, liked(v.speed) ? "go" : "ink", 0),
+      say("knots", 0, 17, n, 22, 600, liked(m, v.speed) ? "go" : "ink", 0),
       say("blow", big + 3.5, 17, blow2, 14, 600, "ink", 0),
       note && into("note", w, 17, note, w - from2 - 8, 13, 600, m.change && !late2 ? "warn" : "soft", 1),
-      box("band", 0, y(HIGH2), w, y(LOW2) - y(HIGH2), 0, "band", { tint: 1 }),
+      sails(m) && box("band", 0, y(HIGH2), w, y(LOW2) - y(HIGH2), 0, "band", { tint: 1 }),
       group("lines", 0, 0, [
         all2.length > 1 && line("under", `${curve(all2)}L${all2.at(-1)[0]} ${foot2}L${all2[0][0]} ${foot2}Z`, { f: "under" }),
-        next2.length > 1 && line("next", curve(next2), { w: 2.6, dash: [0.01, 4.6], ramp: [foot2, top2, [[0, "wind"], [stop(LOW2), "wind"], [stop(LOW2), "go"], [stop(HIGH2), "go"], [stop(HIGH2), "wind"], [1, "wind"]]], tint: 1 }),
+        next2.length > 1 && line("next", curve(next2), { w: 2.6, dash: [0.01, 4.6], ramp: zones(m, foot2, top2, stop), tint: 1 }),
         seen.length > 1 && line("seen", curve(seen), { c: "ink", w: 2.2 })
       ], { clip: [0, top2 - 4, w, foot2 - top2 + 5, 0] }),
       line("floor", `M0 ${foot2}H${w}`, { c: "rule", w: 1 }),
@@ -2376,9 +2382,9 @@
     const x = 27, z = 17, line1 = v && `${speed(v.speed)} ${unit()}${wayOf(v) ? ` ${wayOf(v)}` : ""}`, gust = m.live.gust, high = 11.5, long = high * WIDE6, rows2 = [17.5, 45.5, 73.5];
     const right = (id, y, text, from2, f = "soft") => text && w - x - from2 > wide(text, 13, 600) + 6 && say(id, w, y, text, 13, 600, f, 1), low = s && `${s.up ? "High" : "Low"} ${at12(s.next.t)}`, does = p && nameOf2(p.a);
     return { k: [
-      !v ? [dot2("still", 10, rows2[0] - 6, 3, "soft"), say("wind", x, rows2[0], "No wind forecast", z, 600, "soft", 0)] : [wayOf(v) ? arrow2("way", 10, rows2[0] - 6, v.dir, "wind", 1, { tint: 1 }) : dot2("still", 10, rows2[0] - 6, 3, "wind"), say("wind", x, rows2[0], line1, z, 600, liked(v.speed) ? "go" : "ink", 0), right("gust", rows2[0], gust == null ? "" : `Gusts ${speed(gust)}`, wide(line1, z, 600))],
+      !v ? [dot2("still", 10, rows2[0] - 6, 3, "soft"), say("wind", x, rows2[0], "No wind forecast", z, 600, "soft", 0)] : [wayOf(v) ? arrow2("way", 10, rows2[0] - 6, v.dir, "wind", 1, { tint: 1 }) : dot2("still", 10, rows2[0] - 6, 3, "wind"), say("wind", x, rows2[0], line1, z, 600, liked(m, v.speed) ? "go" : "ink", 0), right("gust", rows2[0], gust == null ? "" : `Gusts ${speed(gust)}`, wide(line1, z, 600))],
       s && [way("turn", 10, rows2[1] - 5.4, s.up, "up", 2), say("tide", x, rows2[1], low, z, 600, "ink", 0), right("level", rows2[1], `${num(s.v, 1)} m`, wide(low, z, 600))],
-      p && [disc("disc", p.a, 10, rows2[2] - 5.8, 21, p.n), stars("stars", w - long, rows2[2] - 11, high, p.n), into("best", x, rows2[2], `${does} ${p.on ? `to ${short(p.to)}` : at12(p.from)}`, w - x - long - 6, z, 600, p.on ? "go" : "ink", 0, 12)]
+      p && [disc("disc", p.a, 10, rows2[2] - 5.8, 21, p.n), stars("stars", w - long, rows2[2] - 11, high, p.n), into("best", x, rows2[2], `${does} ${p.on ? `to ${short(p.to)}` : starts(m, p)}`, w - x - long - 6, z, 600, p.on ? "go" : "ink", 0, 12)]
     ], say: [v ? spoken(v, m.sure) : "No wind forecast", s && `Tide ${num(s.v, 1)} metres, ${low}`, p && `${does}, ${p.n} out of 3 stars. ${when(p)}`].filter(Boolean).join(". ") };
   }
   var rated2 = (n) => "★".repeat(n) + "☆".repeat(3 - n);
@@ -2397,7 +2403,7 @@
     },
     best: (m, size) => {
       const p = pick(m);
-      return p ? { k: [disc("disc", p.a, size[0] / 2, size[1] / 2, size[0], p.n)], say: best2(m, SIZES.circle).say, label: `${rated2(p.n)} ${p.on ? "to " : ""}${at12(p.on ? p.to : p.from)}` } : { ...none(size), label: "No forecast" };
+      return p ? { k: [disc("disc", p.a, size[0] / 2, size[1] / 2, size[0], p.n)], say: best2(m, SIZES.circle).say, label: `${rated2(p.n)} ${p.on ? `to ${at12(p.to)}` : starts(m, p)}` } : { ...none(size), label: "No forecast" };
     }
   };
   var inline = {
@@ -2415,7 +2421,7 @@
     },
     best: (m) => {
       const p = pick(m);
-      return p ? `${nameOf2(p.a)} ${rated2(p.n)} ${p.on ? `to ${at12(p.to)}` : at12(p.from)}` : "";
+      return p ? `${nameOf2(p.a)} ${rated2(p.n)} ${p.on ? `to ${at12(p.to)}` : starts(m, p)}` : "";
     }
   };
   var FACES = { wind: { circle: dial, corner: corner.wind, wide: graph, inline: inline.wind }, tide: { circle: tide2, corner: corner.tide, wide: tides, inline: inline.tide }, best: { circle: best2, corner: corner.best, wide: now2, inline: inline.best }, sun: { circle: sunset, corner: corner.sun, wide: golden, inline: inline.sun }, all: { wide: all } };
@@ -2437,7 +2443,7 @@
       const say2 = FACES[kind].inline(m);
       return say2 ? { say: say2, k: [] } : blank(shape);
     }
-    const it = FACES[kind][shape](m, SIZES[shape]), e = kind === "sun" && sunny2(m), score2 = kind === "best" ? pick(m)?.on ? pick(m).n : 0 : kind === "sun" ? e && e.t - m.now < 2 * HOUR2 ? max6(1, count(e)) : 0 : kind === "tide" ? 0 : liked(m.live.wind?.speed) ? 2 : 0;
+    const it = FACES[kind][shape](m, SIZES[shape]), e = kind === "sun" && sunny2(m), score2 = kind === "best" ? pick(m)?.on ? pick(m).n : 0 : kind === "sun" ? e && e.t - m.now < 2 * HOUR2 ? max6(1, count(e)) : 0 : kind === "tide" ? 0 : liked(m, m.live.wind?.speed) ? 2 : 0;
     return { ...it, ...shape === "circle" && { label: corner[kind](m, SIZES.corner).label }, score: score2 };
   }
 
@@ -2449,9 +2455,9 @@
   var title = (m) => m.now - m.start < 60 ? "Now" : `${midnight(m.now) > midnight(m.start) ? `${shortDay(m.now)} ` : ""}${at12(m.now)}`;
   var head = (m) => into("title", 10, 27, title(m), 118, 20, 600, m.now - m.start < 60 ? "ink" : "wind", 0);
   function wind2(m) {
-    const v = m.live.wind, [x, y, r] = [W2 / 2, 99, 58], day = m.days[0], [a, b] = [day.start, day.start + DAY2], top2 = 178, foot2 = 216, L = 8, R = W2 - 8;
+    const v = m.live.wind, [x, y, r] = [W2 / 2, 95, 54], day = m.days[0], [a, b] = [day.start, day.start + DAY2], top2 = 178, foot2 = 216, L = 8, R = W2 - 8;
     if (!v) return [head(m), say("none", x, y + 6, "No forecast yet", 17, 600, "soft")];
-    const blow2 = wayOf(v), good3 = liked(v.speed), gap = blow2 ? 13 : 0, gust = m.live.gust, l = trace(m, [a, b], m.measured, (q) => q.speed, v.speed, HOUR2), got = l.fresh ? [...l.seen, ...l.here] : l.seen;
+    const blow2 = wayOf(v), good3 = liked(m, v.speed), gap = blow2 ? 13 : 0, gust = m.live.gust, l = trace(m, [a, b], m.measured, (q) => q.speed, v.speed, HOUR2), got = l.fresh ? [...l.seen, ...l.here] : l.seen;
     const roof = max7(20, 5 * ceil3((max7(0, ...[...got, ...l.next].map((q) => q[1])) + 0.6) / 5)), px = (t) => L + (t - a) / (b - a) * (R - L), py = (q) => foot2 - q / roof * (foot2 - top2), P = (list) => list.map(([t, q]) => [px(t), py(q)]), seen = P(got), next2 = P(l.next), stop = (q) => +(q / roof).toFixed(4);
     return [
       head(m),
@@ -2461,14 +2467,14 @@
       }),
       line("ring", arc2(x, y, r, blow2 ? v.dir + gap : 0, blow2 ? v.dir + 360 - gap : 360), { c: good3 ? "go" : "ring", w: 5, ...!m.sure && { dash: [0.01, 9] } }),
       blow2 && arrow2("way", ...at(x, y, r - 2, v.dir), v.dir, "wind", 1.35),
-      say("knots", x, y + 12, speed(v.speed), 53, 600, good3 ? "go" : "ink"),
-      say("unit", x, y + 30.5, `${unit()}${blow2 ? ` ${blow2}` : ""}`, 15, 600, "ink"),
+      into("knots", x, y + 11, speed(v.speed), 1.55 * r, 51, 600, good3 ? "go" : "ink"),
+      say("unit", x, y + 29.5, `${unit()}${blow2 ? ` ${blow2}` : ""}`, 15, 600, "ink"),
       say("gust", L, 170, m.change ? `Southerly by ${at12(m.change.t + SOON)}` : gust == null ? "" : `Gusts ${speed(gust)}`, 12.5, 600, m.change ? "warn" : "soft", 0),
       say("sure", R, 170, m.sure ? `Measured ${at12(m.live.wind.seen.t)}` : "Forecast", 12.5, 600, "soft", 1),
-      box("band", L, py(HIGH2), R - L, py(LOW2) - py(HIGH2), 0, "band"),
+      sails(m) && box("band", L, py(HIGH2), R - L, py(LOW2) - py(HIGH2), 0, "band"),
       group("lines", 0, 0, [
         seen.length + next2.length > 1 && ((all2) => line("under", `${curve(all2)}L${all2.at(-1)[0]} ${foot2}L${all2[0][0]} ${foot2}Z`, { f: "under" }))([...seen, ...next2.slice(seen.length ? 1 : 0)]),
-        next2.length > 1 && line("next", curve(next2), { w: 2.4, dash: [0.01, 4.4], ramp: [foot2, top2, [[0, "wind"], [stop(LOW2), "wind"], [stop(LOW2), "go"], [stop(HIGH2), "go"], [stop(HIGH2), "wind"], [1, "wind"]]] }),
+        next2.length > 1 && line("next", curve(next2), { w: 2.4, dash: [0.01, 4.4], ramp: zones(m, foot2, top2, stop) }),
         seen.length > 1 && line("seen", curve(seen), { c: "ink", w: 2.2 })
       ], { clip: [L, top2 - 6, R - L, foot2 - top2 + 7, 0] }),
       line("floor", `M${L} ${foot2}H${R}`, { c: "rule", w: 1 }),

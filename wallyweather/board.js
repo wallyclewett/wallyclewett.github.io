@@ -107,7 +107,7 @@ export function board(box, look, turn) {
     }
 
     // An arrow showing which way the wind or waves are heading.
-    const arrows = [], arrow = (cx, cy, dir, cls) => { if (dir != null) arrows.push({ x: cx - .6 * r, y: cy - .6 * r, width: 1.2 * r, height: 1.2 * r }) && out.push(`<path transform="translate(${f1(cx)} ${f1(cy)}) rotate(${Math.round(dir + 180)}) scale(${.066 * r})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="way${cls}"/>`); };
+    const arrows = [], arrow = (cx, cy, dir, cls, size = 1) => { if (dir != null) arrows.push({ x: cx - .6 * r, y: cy - .6 * r, width: 1.2 * r, height: 1.2 * r }) && out.push(`<path transform="translate(${f1(cx)} ${f1(cy)}) rotate(${Math.round(dir + 180)}) scale(${.066 * size * r})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="way${cls}"/>`); };
 
     /* ---------- Wind ---------- */
     const seen = inside(m.airport), cape = inside(m.cape).filter(o => o.t <= now), wind = hours.filter(h => h.speed != null), ahead = wind.filter(h => h.t > now), stop = seen.at(-1)?.t ?? now;
@@ -153,7 +153,7 @@ export function board(box, look, turn) {
         if (h?.speed == null) continue;
         const cy = skyB + 2.8 * r, gone = t < now ? ' gone' : '';
         put(x(t) - .15 * r, cy, speed(h.speed), `speed${gone}${sails && h.speed >= SAIL_RANGE[0] - .5 && h.speed <= SAIL_RANGE[1] + .5 ? ' in' : ''}`, 'end');
-        if (h.speed >= 1) arrow(x(t) + .85 * r, cy - .46 * r, h.dir ?? hours.find(p => p.t === t)?.dir, gone);
+        if (h.speed >= 1) arrow(x(t) + (stack ? .57 : .85) * r, cy - .46 * r, h.dir ?? hours.find(p => p.t === t)?.dir, gone, stack ? .9 : 1); // on a phone it keeps close, or it reads as the next number's
       }
     } else put(1.5 * r, (windT + windB) / 2, 'Wind not available right now', 'ink', 'start');
 

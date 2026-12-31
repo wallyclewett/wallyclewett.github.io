@@ -8,7 +8,8 @@ import { group, dot, line, act, words, fit } from '../../apple-tv/brain/scene.js
 
 const { sin, cos, PI, max, min, ceil } = Math;
 export const [LOW, HIGH] = [SAIL_RANGE[0] - .5, SAIL_RANGE[1] + .5]; // the wind you like, as it rounds
-export const liked = kn => kn != null && kn >= LOW && kn < HIGH, wayOf = v => v?.speed >= 1 && v.dir != null ? compass(v.dir) : ''; // light air has no direction to speak of
+export const sails = m => m.acts.includes('sail'), liked = (m, kn) => sails(m) && kn != null && kn >= LOW && kn < HIGH, wayOf = v => v?.speed >= 1 && v.dir != null ? compass(v.dir) : ''; // light air has no direction to speak of
+export const zones = (m, foot, top, stop) => [foot, top, sails(m) ? [[0, 'wind'], [stop(LOW), 'wind'], [stop(LOW), 'go'], [stop(HIGH), 'go'], [stop(HIGH), 'wind'], [1, 'wind']] : [[0, 'wind'], [1, 'wind']]]; // the wind's line: green in the wind you like, unless sailing's off
 export const count = p => MANY[p?.rating] ?? 0, nameOf = a => NAMES[a] ?? { walk: 'Dog walk' }[a] ?? outing({ activity: a })[0];
 export const bare = t => clock(Math.round(t / 60) * 60).replace(/\s?[ap]m$/, ''), short = t => at12(t).replace(/\u00a0[ap]m$/, ''); // 6:44, and 6 or 6:30
 

@@ -24,7 +24,7 @@ export function describe(day, hours, now = 0) {
   const rain = rainDay(span.map(h => h.rain)), wettest = top(span, 'rain');
   const heavy = wettest.rain - mean(span.map(h => h.rain)) > .1; // is there a clear worst time?
   const when = heavy ? ` around ${at12(wettest.t)}` : '';
-  const wet = rain > .7 ? `Rain likely${when}` : rain > .45 ? `Showers about${heavy ? `, mainly${when}` : ''}` : rain > .22 ? `Slight chance of a shower${when}` : rain > .075 ? 'Probably dry' : 'Dry';
+  const wet = rain > .7 ? `${span.some(h => h.mm >= 4) ? 'Heavy rain' : 'Rain'} likely${when}` : rain > .45 ? `Showers about${heavy ? `, mainly${when}` : ''}` : rain > .22 ? `Slight chance of a shower${when}` : rain > .075 ? 'Probably dry' : 'Dry';
   const storms = known(between(late ? 17 : 6, 24)).filter(h => h.code >= 95 && h.t > now - HOUR), storm = storms[0], last = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR));
   const stormy = storm && (last === storm ? `around ${at12(storm.t)}` : last.t >= day.start + 22 * HOUR ? `from ${at12(storm.t)}` : stretch(storm.t, last.t + HOUR));
   // The icon shows the usual sky, unless rain or a storm deserves the spot.

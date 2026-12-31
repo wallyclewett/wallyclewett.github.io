@@ -18,7 +18,7 @@ import * as likes from './likes.js';
 import * as radar from './radar.js';
 import * as horizon from './horizon.js';
 
-const INK = '#ffffff', SOFT = '#a9c3d2', PALE = '#cfe4ef', GO = '#35d3a0', DARK = '#0a2233', WIND = '#ff8a4a', L_WIND = '#ff7f3c', L_GO = '#2fc796', WATER = '#4fb6f3', LAKE = '#5fe9d6', GOLD = '#ffcf6b';
+const INK = '#ffffff', SOFT = '#a9c3d2', PALE = '#cfe4ef', GO = '#35d3a0', DARK = '#0a2233', WIND = '#ff8a4a', L_WIND = '#ff7f3c', L_GO = '#2fc796', L_STRONG = '#ea4c5c', WATER = '#4fb6f3', LAKE = '#5fe9d6', GOLD = '#ffcf6b';
 const LEFT = 736, WIDE = 1104, TALL = 1080, HALO = [faint('#041e34', .82), 7];
 const [LOW, HIGH] = [SAIL_RANGE[0] - .5, SAIL_RANGE[1] + .5]; // the wind you like, as it rounds
 export const UV = { low: ['#2e8534', '#ffffff'], mid: ['#f5c400', '#2f2500'], high: ['#f7821b', '#331700'], very: ['#dc2f38', '#ffffff'], extreme: ['#8f45c9', '#ffffff'] };
@@ -139,13 +139,14 @@ export function windShape(m, d) {
   const cape = out.map((o, i) => ({ ...o, x: x(o.t), y: y(o.speed), arrow: o.dir != null && (out.length - 1 - i) % 2 === 0 })), last = cape.at(-1)?.x; return { x, y, roof, seen, next, all, walls: walls(across(all, BASE), WIDE), cape, veil: cape.length > 1 ? [...walls(across(cape.map(o => [o.x, o.y]), BASE), WIDE, 2).filter(q => q[0] < last), ...cape.filter(o => o.arrow).map(o => [o.x - 11, o.y - 11, o.x + 11, o.y + 11])] : [] };
 }
 const windPart = (m, v, c) => {
-  const { d, slot } = v, { x, y, roof, seen, next, all, cape } = c, stop = q => +(q / roof).toFixed(4), today = d.start === m.t0, out = [], inside = q => q >= LOW && q <= HIGH;
-  out.push(box('band', 0, y(HIGH), WIDE, y(LOW) - y(HIGH), 8, faint(L_GO, .15)));
+  const { d, slot } = v, { x, y, roof, seen, next, all, cape } = c, stop = q => +(q / roof).toFixed(4), today = d.start === m.t0, out = [], sails = m.acts.includes('sail'), inside = q => sails && q >= LOW && q <= HIGH;
+  const zones = (low, mid, high) => [BASE, ROOF, sails ? [[0, faint(L_WIND, low)], [stop(LOW), faint(L_WIND, mid)], [stop(LOW), faint(L_GO, high)], [stop(HIGH), faint(L_GO, high)], [stop(HIGH), faint(L_STRONG, high)], [1, faint(L_STRONG, high)]] : [[0, faint(L_WIND, low)], [1, faint(L_WIND, high)]]]; // as on the page: too light, the wind you like, too strong. With sailing off, it's just wind
+  if (sails) out.push(box('band', 0, y(HIGH), WIDE, y(LOW) - y(HIGH), 8, faint(L_GO, .15)));
   MARKS.forEach(h => out.push(line(`rule ${h}`, `M${x(d.start + h * HOUR)} ${ROOF - 6}V${BASE}`, { c: '#ffffff2b', w: 1.6 })));
   if (slot) out.push(group('slot', 0, 0, [box('span', x(Math.max(slot.from, d.start)), y(HIGH), x(slot.to) - x(slot.from), BASE - y(HIGH), 0, faint(L_GO, .2))]));
   if (all.length) out.push(group('lines', 0, 0, [
-    line('fill', `${curve(all)}L${all.at(-1)[0]} ${BASE}L${all[0][0]} ${BASE}Z`, { ramp: [BASE, ROOF, [[0, faint(L_WIND, .03)], [stop(LOW), faint(L_WIND, .34)], [stop(LOW), faint(L_GO, .6)], [1, faint(L_GO, .6)]]] }),
-    next.length > 1 && line('next', curve(next), { w: 7, ramp: [BASE, ROOF, [[0, L_WIND], [stop(LOW), L_WIND], [stop(LOW), L_GO], [stop(HIGH), L_GO], [stop(HIGH), L_WIND], [1, L_WIND]]] }),
+    line('fill', `${curve(all)}L${all.at(-1)[0]} ${BASE}L${all[0][0]} ${BASE}Z`, { ramp: zones(.03, .34, .6) }),
+    next.length > 1 && line('next', curve(next), { w: 7, ramp: zones(1, 1, 1) }),
     cape.length > 1 && line('cape', curve(cape.map(o => [o.x, o.y])), { c: '#ffffff80', w: 2.6 }), // Cape Moreton, out to sea, with an arrow every second hour
     cape.filter(o => o.arrow).map(o => group(`cape ${Math.round((o.t - d.start) / HOUR)}`, o.x, o.y, [line('arrow', 'M0-9L6.5 7.5 0 4-6.5 7.5z', { f: '#dcebf3', c: '#04263f', w: 1.6 })], { s: 1.25, r: (o.dir + 180) % 360 })),
     seen.length > 1 && line('seen', curve(seen), { c: INK, w: 5 }),

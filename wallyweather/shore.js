@@ -1,7 +1,7 @@
 // Running, riding, playgrounds, boats and fishing: how each rates at any moment, the best time for it, and the words for both. They go by a path, a park,
 // a ramp or a jetty, not a beach, so they're kept apart from rules.js. Scores run from 0 to 1, as there, and every threshold is here.
 // The cut-offs were set on two years of past hours at Caloundra, from December 2024 to December 2026, so each number of stars turns up in every season.
-import { ramp, relation } from './rules.js';
+import { ramp, relation, pour, GALE } from './rules.js';
 import { uvBand } from './words.js';
 import { meanDir } from './local.js';
 import { HOUR, at12, compass, num, speed, unit } from './format.js';
@@ -30,8 +30,8 @@ const PARTS = {
     storm: +!h.storm,
     heat: ramp(heat(h), [22, 1], [27, .68], [32, .42], [37, .1]),
     sun: ramp(h.uv ?? 0, [3, 1], [8, .78], [12, .55]),
-    wind: ramp(h.speed ?? 0, [15, 1], [28, .5]),
-    rain: ramp(h.rain ?? 0, [.4, 1], [.8, .6]),
+    wind: ramp(h.speed ?? 0, [15, 1], [28, .5], [GALE, 0]),
+    rain: ramp(h.rain ?? 0, [.4, 1], [.8, .6]) * pour(h),
   }),
   bike: h => ({
     storm: +!h.storm,
@@ -39,15 +39,15 @@ const PARTS = {
     gust: ramp(h.gust ?? 0, [22, 1], [34, .4]),
     heat: ramp(heat(h), [27, 1], [32, .75], [38, .3]), // you make your own breeze
     sun: ramp(h.uv ?? 0, [3, 1], [8, .8], [12, .6]),
-    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .55]),
+    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .55]) * pour(h),
   }),
   play: h => ({
     storm: +!h.storm,
     heat: ramp(heat(h), [27, 1], [31, .76], [36, .35]),
     sun: ramp(h.uv ?? 0, [3, 1], [7, .82], [11, .55]), // a shade sail helps, but the sun still gets in round it
     cold: ramp(heat(h), [6, .5], [13, .85], [16, 1]),
-    wind: ramp(h.speed ?? 0, [14, 1], [25, .5]),
-    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .5]) * ramp(h.wet ?? 0, [.4, 1], [2, .75]), // and slides stay wet for a while
+    wind: ramp(h.speed ?? 0, [14, 1], [25, .5], [GALE, 0]),
+    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .5]) * pour(h) * ramp(h.wet ?? 0, [.4, 1], [2, .75]), // and slides stay wet for a while
   }),
   // A small open boat on the Passage. The Bureau says over 15 knots doesn't suit small boats.
   boat: h => ({
@@ -55,7 +55,7 @@ const PARTS = {
     wind: ramp(h.speed, [7, 1], [10, .82], [13, .58], [15, .37], [19, 0]),
     gust: ramp(h.gust ?? 0, [17, 1], [23, .72], [30, .2]),
     tide: ramp(h.tide ?? .8, [.15, .7], [.6, 1]), // less water over the banks
-    rain: ramp(h.rain ?? 0, [.4, 1], [.8, .65]),
+    rain: ramp(h.rain ?? 0, [.4, 1], [.8, .65]) * pour(h),
     sun: ramp(h.uv ?? 0, [7, 1], [12, .85]),
   }),
   // Moving water and low light are what anglers go by. Nobody has measured it here.
@@ -65,7 +65,7 @@ const PARTS = {
     light: ramp(Math.min(Math.abs(h.t - day.rise), Math.abs(h.t - day.set)) / HOUR, [1.25, 1], [2.75, h.cloud > 65 ? .86 : .74]),
     wind: ramp(h.speed, [8, 1], [12, .82], [18, .4], [24, 0]),
     heat: ramp(heat(h), [30, 1], [37, .6]),
-    rain: ramp(h.rain ?? 0, [.5, 1], [.9, .7]),
+    rain: ramp(h.rain ?? 0, [.5, 1], [.9, .7]) * pour(h),
   }),
 };
 export const SHORE = Object.keys(PARTS);

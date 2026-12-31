@@ -41,6 +41,9 @@ export const ramp = (v, ...pts) => {
 const apart = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 export const relation = (wind, faces) => { const d = apart(wind, faces); return d < 60 ? 'onshore' : d > 120 ? 'offshore' : 'cross'; };
 
+// How much of the shine a real downpour takes off, over and above the chance of rain: a few millimetres in the hour and you'd stay in. `GALE` is where the Bureau's gale warnings start.
+export const pour = h => ramp(h.mm ?? 0, [2, 1], [6, .4]), GALE = 34;
+
 // The chance the wind lands inside the sailing range, given how far out the forecast tends to be.
 const below = z => { // normal distribution, good to three places
   const t = 1 / (1 + .33267 * Math.abs(z)), p = Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) * t * (.4361836 + t * (-.1201676 + t * .937298));
@@ -60,7 +63,7 @@ const LAKE = h => ({
   wind: ramp(h.speed, [8, 1], [14, .75], [20, .35]),
   cold: ramp(h.temp ?? 22, [12, .6], [20, 1]),
   sun: ramp(h.uv ?? 0, [7, 1], [12, .85]),
-  rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]),
+  rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]) * pour(h),
 });
 // What matters for each activity. The score is the product of the parts.
 const PARTS = {
@@ -84,22 +87,22 @@ const PARTS = {
     guards: GUARDS[b.name] ?? NONE,
     cold: ramp(h.temp ?? 22, [12, .6], [20, 1]),
     sun: ramp(h.uv ?? 0, [7, 1], [12, .85]),
-    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]),
+    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]) * pour(h),
   }),
   sail: h => ({
     storm: +!h.storm,
     gust: +!(h.gust > 30),
     wind: Math.min(1, inRange(h) / .82), // .82 is as sure as a forecast gets
     tide: ramp(h.tide ?? .8, [.1, .6], [.6, 1]),
-    rain: ramp(h.rain ?? 0, [.4, 1], [.8, .7]),
+    rain: ramp(h.rain ?? 0, [.4, 1], [.8, .7]) * pour(h),
   }),
   walk: h => ({
     storm: +!h.storm,
     tide: h.walk?.on ? ramp(Math.abs(h.t - h.walk.low) / HOUR, [1, 1], [2, .75]) : 0,
     warm: ramp(h.temp ?? 22, [28, 1], [35, .5]), // hot sand is hard on paws
     sun: ramp(h.uv ?? 0, [8, 1], [13, .8]),
-    wind: ramp(h.speed ?? 0, [15, 1], [25, .5]), // blows the sand about
-    rain: ramp(h.rain ?? 0, [.4, 1], [.8, .6]),
+    wind: ramp(h.speed ?? 0, [15, 1], [25, .5], [GALE, 0]), // blows the sand about
+    rain: ramp(h.rain ?? 0, [.4, 1], [.8, .6]) * pour(h),
   }),
   bank: (h, b) => ({ // best with clear water all round, but not washing over it
     storm: +!h.storm,
@@ -108,14 +111,14 @@ const PARTS = {
     fun: ramp(h.wave ?? 1, [.4, .9], [.9, 1], [2, 1], [3, .85]), // a bit of swell should send in some baby waves
     cold: ramp(h.temp ?? 22, [14, .5], [21, 1]),
     sun: ramp(h.uv ?? 0, [6, 1], [12, .75]), // there's no shade
-    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .5]),
+    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .5]) * pour(h),
   }),
   pool: h => ({ // once the building's shadow is over it
     storm: +!h.storm,
     shade: ramp(h.pool.share, [.35, .2], [.75, .9], [.95, 1]),
     cold: ramp(h.temp ?? 25, [18, .4], [24, 1]),
-    wind: ramp(h.speed ?? 0, [13, 1], [25, .7]),
-    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .7]),
+    wind: ramp(h.speed ?? 0, [13, 1], [25, .7], [GALE, 0]),
+    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .7]) * pour(h),
   }),
   paddle: (h, b) => ({ // stand-up or kayak: flat water, with enough of it over the sandbanks
     storm: +!h.storm,
@@ -123,7 +126,7 @@ const PARTS = {
     tide: ramp(h.tide ?? .7, [.15, .7], [.7, 1]), // even the lowest tide leaves a channel
     cold: ramp(h.temp ?? 22, [11, .7], [18, 1]),
     sun: ramp(h.uv ?? 0, [6, 1], [12, .8]),
-    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]),
+    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]) * pour(h),
   }),
 };
 // What the wind is doing to the surf at the best of the beaches, from 0 for a mess to 1 for glass.
