@@ -46,6 +46,6 @@
   tv.ask = (id, url) => wally.answered(id, 200, made(url), '');
   tv.picture = (id, url) => { const [, t, y] = url.match(/radar\/(\d+)\/512\/7\/118\/(\d+)\//); wally.answered(id, 200, square(+t, (y - 73) * 512), ''); };
   const show = tv.show; tv.show = text => show(text.replaceAll('"play":1,', '')); // the radar says that it's playing but keeps still, because the tests wait until nothing moves
-  let off = null; // what's switched off, while the test runs
-  tv.saved = () => off; tv.save = (k, v) => { off = v; }; tv.kept = () => null; tv.keep = () => {}; // it leaves nothing behind for the real weather, and sees nothing left from before
+  const own = {}; // the settings, while the test runs
+  tv.saved = k => own[k] ?? null; tv.save = (k, v) => { own[k] = v; }; tv.kept = () => null; tv.keep = () => {}; // it leaves nothing behind for the real weather, and sees nothing left from before
 }

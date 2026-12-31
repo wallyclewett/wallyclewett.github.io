@@ -26,6 +26,19 @@ final class Brain: @unchecked Sendable { // everything in it is only touched on 
     }
     private func gathered() { busy = false; let all = waiting; waiting = [:]; all.values.forEach { $0.resume() } }
 
+    /// One of the feeds that was booked while the app was shut. A status of 0 is one that never made it.
+    struct Landed: Sendable { let feed: String, status: Int, body: Data, retry: String }
+    /// Has the brain read what was booked, now that it has come.
+    func read(_ all: [Landed]) async {
+        await withCheckedContinuation { done in
+            queue.async { [self] in
+                if let wally = open() { for it in all { Brain.lend(it.body) { wally_landed(wally, it.feed, Int32(it.status), $0, it.body.count, $1, it.retry) } }; call("read") }
+                done.resume()
+            }
+        }
+    }
+    private static func lend(_ body: Data, to use: (UnsafePointer<CChar>?, Int32) -> Void) { let packed: Int32 = String(data: body, encoding: .utf8) == nil ? 1 : 0; body.withUnsafeBytes { use($0.bindMemory(to: CChar.self).baseAddress, packed) } }
+
     /// What the brain says to one of the questions at the foot of brain/main.js, as JSON.
     func say(_ name: String, _ things: Any?...) async -> Data? { await withCheckedContinuation { done in queue.async { [self] in done.resume(returning: call(name, things)) } } }
     func ask<Answer: Decodable>(_ name: String, _ things: Any?...) async -> Answer? {
@@ -42,12 +55,20 @@ final class Brain: @unchecked Sendable { // everything in it is only touched on 
         return Data(bytesNoCopy: out, count: strlen(out), deallocator: .free)
     }
 
+    /// For tests: whether there's a script to run first, which can set the clock and answer in place of the internet. See tests/.
+    static var pretending: Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "WallyPrelude") != nil
+        #else
+        false
+        #endif
+    }
+
     /// Starts it, the first time it's wanted. The watch hands out memory sparingly, and the brain needs about 6 MB, so 12 is plenty.
     private func open() -> OpaquePointer? {
         if let wally { return wally }
         guard var code = try? String(contentsOf: Shelf.carried("brain.txt"), encoding: .utf8) else { log.fault("The brain is missing"); return nil }
         #if DEBUG
-        // For tests: a script that can set the clock, or answer in place of the internet. See tests/.
         if let path = UserDefaults.standard.string(forKey: "WallyPrelude"), let day = try? String(contentsOfFile: path, encoding: .utf8) { code = "\(day)\n\(code)" }
         #endif
         // What the brain asks of the app: `tv`, in ../apple-tv/brain/host.js.
@@ -74,8 +95,7 @@ final class Brain: @unchecked Sendable { // everything in it is only touched on 
             queue.async { [weak self] in
                 guard let self, let wally = self.wally else { return }
                 guard let answer = answer as? HTTPURLResponse, let data else { self.call("failed", [id, error?.localizedDescription ?? "no answer"]); return }
-                let body = 200..<300 ~= answer.statusCode ? data : Data(), packed = String(data: body, encoding: .utf8) == nil
-                body.withUnsafeBytes { wally_answered(wally, Int32(id), Int32(answer.statusCode), $0.bindMemory(to: CChar.self).baseAddress, body.count, packed ? 1 : 0, answer.value(forHTTPHeaderField: "Retry-After") ?? "") }
+                Brain.lend(data) { wally_answered(wally, Int32(id), Int32(answer.statusCode), $0, data.count, $1, answer.value(forHTTPHeaderField: "Retry-After") ?? "") }
             }
         }.resume()
     }

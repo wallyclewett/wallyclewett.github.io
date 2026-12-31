@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-/// The complications. The app draws them each time it gets the news (see app/Keeper.swift), and they only have to show the right one for the time. If the app hasn't been able to for a while, they get the news themselves.
+/// The complications. The app draws them each time it gets the news (see app/App.swift), and they only have to show the right one for the time. If the app has missed a look, they get the news themselves.
 @main struct Faces: WidgetBundle {
     var body: some Widget { Wind(); Tide(); Best(); Sun(); Everything() }
 }
@@ -36,26 +36,33 @@ struct Times: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<Moment>) -> Void) {
         let name = Drawn.name(kind, context.family)
         Task {
-            var drawn = Drawn.read(name); let late = (drawn?.made ?? 0) < Date.now.timeIntervalSince1970 - 25 * 60
-            if late, let fresh = await News.shared.draw(name) { drawn = fresh }
-            let now = Date.now, faces = drawn?.left(now.timeIntervalSince1970) ?? []
+            var drawn = Drawn.read(name)
+            // The app looks first. If it hasn't managed to by ten minutes after, this does.
+            let late = drawn.map { $0.due.addingTimeInterval(9 * 60) < .now } ?? true, asking = late && Looks.last.timeIntervalSinceNow < -20 * 60
+            if asking || Looks.last > Shelf.made(name), let fresh = await News.shared.draw(name, asking: asking) { drawn = fresh }
+            let now = Date.now, faces = drawn?.left(now.timeIntervalSince1970) ?? [], again = max(drawn?.due.addingTimeInterval(10 * 60) ?? now, now.addingTimeInterval(15 * 60))
             let moments = faces.enumerated().map { i, face in Moment(date: i == 0 ? now : Date(timeIntervalSince1970: face.at), face: face) }
-            // The app looks first. This is a few minutes later, in case it couldn't.
-            let again = max(Date(timeIntervalSince1970: (drawn?.next ?? 0) + 5 * 60), now.addingTimeInterval(15 * 60))
             completion(Timeline(entries: moments.isEmpty ? [Moment(date: now, face: nil)] : moments, policy: .after(again)))
         }
     }
 }
 
-/// The complications' own way of getting the news. However many ask at about the same time, it only goes round once.
+/// The complications' own way of getting the news, or of drawing what the app got but had no time to draw. However many ask at about the same time, it only goes round once.
 actor News {
     static let shared = News()
-    private var round: Task<Brain, Never>?, began = Date.distantPast
+    private var round: Task<Brain, Never>?, began = Date.distantPast, busy = 0
 
-    func draw(_ name: String) async -> Drawn? {
-        if round == nil || began.timeIntervalSinceNow < -5 * 60 {
+    func draw(_ name: String, asking: Bool) async -> Drawn? {
+        // The watch stops a complication that takes too much time or memory, and it can't say so. It leaves this mark behind if that happens, and then the next two hours are up to the app.
+        if busy == 0 { guard Shelf.read("trying", within: 2 * 3600) == nil else { return nil }; Shelf.write(Data(), "trying") }
+        busy += 1; defer { busy -= 1; if busy == 0 { Shelf.clear("trying") } }
+        if round == nil || began.timeIntervalSinceNow < (asking ? -5 * 60 : Looks.last.timeIntervalSinceNow) {
             began = .now; round = nil // the last brain goes before the next one comes
-            round = Task { let brain = Brain(); await brain.gather(patience: 12); _ = await brain.say("glance"); return brain }
+            round = Task {
+                let brain = Brain(); if asking { await brain.gather(patience: 12) }
+                let glance: Brain.Glance? = await brain.ask("glance"); if asking, let glance, let news = glance.news, glance.made - news < 60 { Looks.add(); began = .now }
+                return brain
+            }
         }
         return await round?.value.draw(name)
     }

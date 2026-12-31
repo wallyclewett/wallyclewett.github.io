@@ -4,26 +4,28 @@ import './dates.js';                                                       // fi
 import { answered, failed, rang } from '../../apple-tv/brain/host.js'; // and this stands in for the browser
 import { data, status, recall, refresh } from '../../apple-tv/brain/feeds.js';
 import * as likes from '../../apple-tv/brain/likes.js';
-import { HOUR, DAY, midnight, hourOf, units } from '../../wallyweather/format.js';
+import { DAY, midnight, units } from '../../wallyweather/format.js';
 import { world } from './then.js';
 import { FACES, times, face, blank } from './faces.js';
 import { SCREEN, SCREENS, SPOTS, spoken, about, FULL } from './screens.js';
 import { nameOf } from './parts.js';
+import { next, wanted, land, read } from './post.js';
 
 const MINUTE = 60, now = () => Date.now() / 1000;
 // Minutes before each feed is worth asking for again. Only the wind goes off quickly: the airport reports every half hour. Forecasts are redone every few hours, and a watch has a small battery.
 const GOOD = { airport: 11, cape: 50, buoy: 50, gauge: 110, wind: 170, weather: 170, rain: 110, sea: 350, far: 350, month: 24 * 60, tide: 24 * 60 };
 const due = (s, k) => k in GOOD && (s.error ? now() >= s.next : now() - (s.at ?? 0) >= GOOD[k] * MINUTE);
 
-// The airport's reports are on the hour and the half hour, and turn up about 13 minutes later. So ask at a quarter past and a quarter to: two of the four or so looks an hour that Apple allows. Overnight, once an hour.
-export function next(t) { const hour = Math.floor(t / HOUR) * HOUR, asleep = hourOf(t) >= 21 || hourOf(t) < 4; return [15, 45, 75].filter(q => q !== 45 || !asleep).map(q => hour + q * MINUTE).find(q => q - t > 4 * MINUTE); }
-
 const LIST = Object.entries(FACES).flatMap(([kind, shapes]) => Object.keys(shapes).map(shape => `${kind} ${shape}`));
 let start, then;
 const settings = () => { likes.recall(); units.knots = tv.saved('unit') !== 'kmh'; };
 globalThis.wally = {
   gather() { settings(); recall(); refresh(() => {}, due).then(() => tv.gathered()); },
-  next: () => String(next(now())), // when to look again
+  // While the app is shut (see post.js): when to look next, and what to book for then, as [[name, address], …]. Then `landed` for each that comes, and `read` once they all have.
+  next: () => String(next(now())),
+  wanted: async t => { settings(); if (!start) recall(); return JSON.stringify(await wanted(t)); },
+  landed(k, state, body, retry) { land(k, state, body, retry); },
+  read: async () => { settings(); recall(); await read(); return 'true'; }, // what the complications got for themselves is on the shelf too
   // Looks at what has come, before anything's drawn from it: { made, end, news, list }. `end` is as far ahead as it goes, and `news` is when the latest of it came, or nothing if there's none.
   glance() {
     settings(); if (!start) recall(); start = now(); then = world(data, start, likes.beaches(), likes.off);

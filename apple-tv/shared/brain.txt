@@ -1325,6 +1325,7 @@
   var isDue = (s2, k) => s2.error ? now() >= s2.next : now() - (s2.at ?? 0) >= SOURCES[k][2] * 60 - 5;
   var airport2 = Promise.resolve();
   var inTurn = (job) => {
+    if (!net.onLine) return job();
     const go = airport2.then(job, job), rest = () => pause2(2500);
     airport2 = go.then(rest, rest);
     return go;

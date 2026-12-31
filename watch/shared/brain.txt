@@ -20,7 +20,7 @@
     waiting.set(++last, { good: good3, bad });
     ask(last);
   });
-  var answer = (status2, body, wait = "") => ({ status: status2, ok: status2 >= 200 && status2 < 300, headers: { get: (k) => k.toLowerCase() === "retry-after" ? wait : null }, body, text: async () => body, json: async () => JSON.parse(body), arrayBuffer: async () => body });
+  var answer = (status2, body, wait2 = "") => ({ status: status2, ok: status2 >= 200 && status2 < 300, headers: { get: (k) => k.toLowerCase() === "retry-after" ? wait2 : null }, body, text: async () => body, json: async () => JSON.parse(body), arrayBuffer: async () => body });
   var net = { onLine: true };
   Object.defineProperty(globalThis, "navigator", { value: net, configurable: true });
   globalThis.AbortSignal = { timeout: (ms) => ms };
@@ -48,7 +48,7 @@
     waiting.delete(id);
     return w;
   };
-  var answered = (id, status2, body, wait) => take(id)?.good(answer(status2, body, wait));
+  var answered = (id, status2, body, wait2) => take(id)?.good(answer(status2, body, wait2));
   var failed = (id, why) => take(id)?.bad(new Error(why));
   var rang = (id) => take(id)?.good();
 
@@ -278,7 +278,7 @@
   var QLD = "https://www.data.qld.gov.au/api/3/action/datastore_search";
   var WAVES = "2bbef99e-9974-49b9-a316-57402b00609c";
   var STORM_TIDE = "7afe7233-fae0-4024-bc98-3a72f05675bd";
-  async function get(url, read, tries = 3, more = {}) {
+  async function get(url, read2, tries = 3, more = {}) {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(2e4), cache: "no-cache", ...more });
       if (res.status === 429) {
@@ -286,11 +286,11 @@
         throw Object.assign(new Error("HTTP 429"), { why: daily ? "daily limit reached" : "too many requests", wait: +res.headers.get("retry-after") || (url.startsWith(AIRPORT) ? 60 : 300) });
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await read(res);
+      return await read2(res);
     } catch (e) {
       if (tries <= 1 || e.wait || !navigator.onLine) throw e;
       await new Promise((done2) => setTimeout(done2, 2e3));
-      return get(url, read, tries - 1, more);
+      return get(url, read2, tries - 1, more);
     }
   }
   var getJSON = (url) => get(url, (res) => res.json());
@@ -601,8 +601,8 @@
   }
   async function loadTide() {
     const now4 = Date.now() / 1e3, from2 = now4 - 8 * DAY3, to = now4 + 3 * DAY3;
-    const wanted = [.../* @__PURE__ */ new Set([yearOf(from2), yearOf(to)])];
-    const files = Object.fromEntries(await Promise.all(wanted.map(async (y) => [y, await getJSON(`tides/${y}.json`)])));
+    const wanted2 = [.../* @__PURE__ */ new Set([yearOf(from2), yearOf(to)])];
+    const files = Object.fromEntries(await Promise.all(wanted2.map(async (y) => [y, await getJSON(`tides/${y}.json`)])));
     const raw = [];
     for (let t = Math.ceil(from2 / STEP) * STEP; t <= to; t += STEP) raw.push([t, ...sample(files[yearOf(t)], t)]);
     return raw;
@@ -844,10 +844,10 @@
         return now4;
       },
       // The rest, from the newest back, for as long as they're `wanted`. `came` hears about each.
-      async more(wanted, came) {
+      async more(wanted2, came) {
         const next2 = [...list].reverse().filter((p) => !shots2.has(p.time));
         await Promise.all([1, 2, 3].map(async () => {
-          while (wanted() && next2.length) {
+          while (wanted2() && next2.length) {
             try {
               await shot(next2.shift());
               came();
@@ -1070,6 +1070,7 @@
   var isDue = (s, k) => s.error ? now() >= s.next : now() - (s.at ?? 0) >= SOURCES[k][2] * 60 - 5;
   var airport2 = Promise.resolve();
   var inTurn = (job) => {
+    if (!net.onLine) return job();
     const go = airport2.then(job, job), rest = () => pause(2500);
     airport2 = go.then(rest, rest);
     return go;
@@ -1083,8 +1084,8 @@
         if (!FRESH.test(k)) tv.keep(k, JSON.stringify({ v: COPY, at: now(), value: data[k] }));
       } catch (e) {
         console.warn(k, e);
-        const fails = (status[k]?.fails ?? 0) + 1, wait = Math.min(e.wait ?? 60 * 2 ** Math.min(fails - 1, 3), 1800);
-        status[k] = { error: true, at: status[k]?.at, fails, next: now() + wait, why: net.onLine ? e.why ?? "not available" : "no internet" };
+        const fails = (status[k]?.fails ?? 0) + 1, wait2 = Math.min(e.wait ?? 60 * 2 ** Math.min(fails - 1, 3), 1800);
+        status[k] = { error: true, at: status[k]?.at, fails, next: now() + wait2, why: net.onLine ? e.why ?? "not available" : "no internet" };
       } finally {
         busy.delete(k);
       }
@@ -1325,9 +1326,9 @@
     const all2 = Object.fromEntries(active(beaches2, off2).filter((k) => HOURS[k]).map((k) => [k, sessions(k, light(k, HOURS[k]), at2, spotsFor(k, beaches2).filter((b) => !b.lake))]));
     const noon = day.start + HOURS.swim[1] * HOUR4, lakes = beaches2.filter((b) => b.lake);
     if (all2.swim && lakes.length) {
-      const lake2 = sessions("swim", light("swim", AT_LAKE), at2, lakes), late = lake2.out.map((s) => s.to > noon ? { ...s, worth: s.worth * LATER } : s);
-      if (all2.swim.spots.length) all2.swim.out.push(...late);
-      else all2.swim = { ...lake2, out: late };
+      const lake2 = sessions("swim", light("swim", AT_LAKE), at2, lakes), late2 = lake2.out.map((s) => s.to > noon ? { ...s, worth: s.worth * LATER } : s);
+      if (all2.swim.spots.length) all2.swim.out.push(...late2);
+      else all2.swim = { ...lake2, out: late2 };
     }
     const lists = Object.values(all2).map(({ out }) => [...out].sort((a, b) => b.worth - a.worth));
     const hope = lists.map((_, i) => lists.slice(i).reduce((s, l) => s + (l[0]?.worth ?? 0), 0));
@@ -1535,26 +1536,26 @@
   var mean2 = (list) => list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
   var cap = (s) => s[0].toUpperCase() + s.slice(1);
   var top = (list, key) => list.reduce((a, b) => a == null || b[key] > a[key] ? b : a, null);
-  var cover = (c, late) => {
-    const fine = late ? "clear" : "sunny";
+  var cover = (c, late2) => {
+    const fine = late2 ? "clear" : "sunny";
     return [fine, `mostly ${fine}`, "partly cloudy", "cloudy"][cloudCode(c)];
   };
   function describe(day, hours, now4 = 0) {
     const between = (a, b) => hours.filter((h) => h.t >= day.start + a * HOUR2 && h.t < day.start + b * HOUR2), known = (l) => l.filter((h) => h.temp != null);
     const all2 = known(between(0, 24));
-    const late = now4 > day.start + 17 * HOUR2 && now4 < day.start + 24 * HOUR2, night = late && now4 > day.set, spell = late ? [17, 24] : [6, 18];
+    const late2 = now4 > day.start + 17 * HOUR2 && now4 < day.start + 24 * HOUR2, night = late2 && now4 > day.set, spell = late2 ? [17, 24] : [6, 18];
     const full = known(between(...spell)), left2 = full.filter((h) => h.t > now4 - HOUR2 / 2), span2 = left2.length > 1 ? left2 : full;
     if (all2.length < 18 || !span2.length) return {};
-    const cloud = (l) => cover(mean2(l.map((h) => h.cloud)), late), am = span2.filter((h) => h.t < day.start + 12 * HOUR2), pm = span2.filter((h) => h.t >= day.start + 12 * HOUR2);
-    const sky2 = am.length > 1 && pm.length > 1 && cloud(am) !== cloud(pm) ? `${cap(cloud(am))} morning, ${cloud(pm)} afternoon` : cap(cloud(span2)) + (late ? night ? " night" : " evening" : "");
+    const cloud = (l) => cover(mean2(l.map((h) => h.cloud)), late2), am = span2.filter((h) => h.t < day.start + 12 * HOUR2), pm = span2.filter((h) => h.t >= day.start + 12 * HOUR2);
+    const sky2 = am.length > 1 && pm.length > 1 && cloud(am) !== cloud(pm) ? `${cap(cloud(am))} morning, ${cloud(pm)} afternoon` : cap(cloud(span2)) + (late2 ? night ? " night" : " evening" : "");
     const rain = rainDay(span2.map((h) => h.rain)), wettest = top(span2, "rain");
     const heavy = wettest.rain - mean2(span2.map((h) => h.rain)) > 0.1;
     const when2 = heavy ? ` around ${at12(wettest.t)}` : "";
     const wet = rain > 0.7 ? `Rain likely${when2}` : rain > 0.45 ? `Showers about${heavy ? `, mainly${when2}` : ""}` : rain > 0.22 ? `Slight chance of a shower${when2}` : rain > 0.075 ? "Probably dry" : "Dry";
-    const storms = known(between(late ? 17 : 6, 24)).filter((h) => h.code >= 95 && h.t > now4 - HOUR2), storm = storms[0], last4 = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR2));
+    const storms = known(between(late2 ? 17 : 6, 24)).filter((h) => h.code >= 95 && h.t > now4 - HOUR2), storm = storms[0], last4 = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR2));
     const stormy = storm && (last4 === storm ? `around ${at12(storm.t)}` : last4.t >= day.start + 22 * HOUR2 ? `from ${at12(storm.t)}` : span(storm.t, last4.t + HOUR2));
     const code = storm ? 95 : rain > 0.7 ? 63 : rain > 0.45 ? 80 : cloudCode(mean2(span2.map((h) => h.cloud)));
-    return { sky: `${sky2}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, late, night, max: Math.max(...all2.map((h) => h.temp)), min: Math.min(...all2.map((h) => h.temp)), uv: top(known(between(6, 18)), "uvTop")?.uvTop };
+    return { sky: `${sky2}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, late: late2, night, max: Math.max(...all2.map((h) => h.temp)), min: Math.min(...all2.map((h) => h.temp)), uv: top(known(between(6, 18)), "uvTop")?.uvTop };
   }
   var UV = [[3, "Low", "low"], [6, "Moderate", "mid"], [8, "High", "high"], [11, "Very high", "very"], [Infinity, "Extreme", "extreme"]];
   var uvBand = (v) => {
@@ -2062,8 +2063,8 @@
     return last4 && s.noon - last4.noon > 2 * 365 * DAY2 ? `Closest full moon since ${MONTHS2[new Date(last4.noon * 1e3).getUTCMonth()]} ${last4.year}` : SUPER.some((q) => q.year === s.year && q.km < s.km) ? `One of the closest of ${s.year}` : `Closest full moon of ${s.year}`;
   }
   function rises(t, set) {
-    const late = (t - set) / MINUTE, near = moonLook(t).full > NEARLY && late > -65 && late < 100;
-    return { late, near, big: near && late > -25 && late < 50 };
+    const late2 = (t - set) / MINUTE, near = moonLook(t).full > NEARLY && late2 > -65 && late2 < 100;
+    return { late: late2, near, big: near && late2 > -25 && late2 < 50 };
   }
   var LONG2 = { N: "north", E: "east", S: "south", W: "west" };
   var NAMES3 = { sunrise: "Sunrise", sunset: "Sunset", moonrise: "Moonrise", moonset: "Moonset" };
@@ -2094,9 +2095,9 @@
     }[why];
     return [head2, s.gap == null ? UNKNOWN : more];
   }
-  function moonWords(r, s, h, key, late, gone) {
+  function moonWords(r, s, h, key, late2, gone) {
     if (!r) return [s.wet ? rainy(s, h, gone) : h.code > 3 ? skyName(h.code) : ["A clear sky", "Mostly clear", "Partly cloudy", "Cloudy"][cloudCode(h.cloud)], `It ${key === "moonrise" ? "comes up" : "goes down"} ${s.sun > 0 ? "by day, so it’s pale" : "in the dark"}`];
-    const view = 1 - (s.gap ?? 1 - s.low) * (1 - s.mid), over = Math.max(view, 1 - (1 - s.low) * (1 - s.mid)), min8 = Math.round(Math.abs(late)), up = min8 < 3 ? "Up just as the sun sets" : late < 0 ? `Up ${lasts(min8)} before sunset, so it starts pale` : `Up ${lasts(min8)} after sunset, ${s.sun > -4 ? "in good light" : s.sun > -12 ? "in the last light" : "in the dark"}`;
+    const view = 1 - (s.gap ?? 1 - s.low) * (1 - s.mid), over = Math.max(view, 1 - (1 - s.low) * (1 - s.mid)), min8 = Math.round(Math.abs(late2)), up = min8 < 3 ? "Up just as the sun sets" : late2 < 0 ? `Up ${lasts(min8)} before sunset, so it starts pale` : `Up ${lasts(min8)} after sunset, ${s.sun > -4 ? "in good light" : s.sun > -12 ? "in the last light" : "in the dark"}`;
     const head2 = { wet: rainy(s, h, gone), sea: s.gap == null ? "Low cloud overhead" : "Low cloud out to sea", low: "Low cloud overhead", over: "Cloud right across", some: ["Some cloud about", "Some cloud about", "Partly cloudy", "Cloudy"][much(over)], pale: "Up before dark, so it’s pale", clear: much(view) > 1 ? "Partly cloudy" : `${much(view) ? "Mostly clear" : "Clear"} ${s.gap == null ? "here" : "out to sea"}` }[r.why];
     return [head2, s.gap == null ? "No word on the cloud out to sea" : { sea: "So it shows late, once it clears the cloud", low: "It slips behind that as it climbs", over: "It may not show through", some: much(over) > 2 && "It may not show through", pale: `${much(view) ? "Mostly clear" : "Clear out to sea"}, and better as it darkens`, clear: much(s.low) > 1 && "Low cloud overhead, so catch it early" }[r.why] || up];
   }
@@ -2123,11 +2124,11 @@
   }
   function event(m, i, key, t) {
     const d = m.days[i], moony = /moon/.test(key), at2 = key === "sunrise" ? t - COLOUR : key === "sunset" ? t + COLOUR : t, h = m.f.at(at2), far = m.f.far(at2), gone = t < m.now, part = (v) => v == null ? null : v / 100;
-    const look = moony ? moonLook(t) : null, to = Math.round(bearing(...look?.way ?? sunWay(t))) % 360, { late, near, big = false } = key === "moonrise" ? rises(t, d.set) : {};
+    const look = moony ? moonLook(t) : null, to = Math.round(bearing(...look?.way ?? sunWay(t))) % 360, { late: late2, near, big = false } = key === "moonrise" ? rises(t, d.set) : {};
     const s = { low: part(h.low), mid: part(h.mid), high: part(h.high), gap: key === "sunrise" ? far.up : key === "sunset" ? far.down : near && far.sea != null ? 1 - far.sea : null, rain: h.rain, wet: h.code >= 51 || h.storm, sun: sunHeight(t) };
     if (look) for (const k of ["full", "tilt", "turn", "wide"]) s[k] = look[k];
     const known = s.low != null && s.mid != null && s.high != null, r = !known ? null : !moony ? colour(s) : near ? moonup({ ...s, sea: s.gap == null ? null : 1 - s.gap }) : null;
-    const [head2, more] = !known ? ["No word on the cloud", ""] : moony ? moonWords(r, s, h, key, late, gone) : sunWords(r, s, h, gone);
+    const [head2, more] = !known ? ["No word on the cloud", ""] : moony ? moonWords(r, s, h, key, late2, gone) : sunWords(r, s, h, gone);
     const third = moony ? moonSize(look, t) : { label: "Golden hour", head: span(...d.golden[key === "sunset" ? 1 : 0]), more: `The best colour comes just ${key === "sunset" ? "after it sets" : "before it rises"}` };
     return {
       key,
@@ -2156,10 +2157,10 @@
   }
 
   // apple-tv/brain/graph.js
-  function trace(m, [a, b], list, value, live, late) {
+  function trace(m, [a, b], list, value, live, late2) {
     const said = m.f.hours.filter((h) => h.t >= a - HOUR2 && h.t <= b + HOUR2).map((h) => [h.t, value(h)]).filter((q) => q[1] != null);
     if (m.now < a) return { seen: [], next: said };
-    const seen = (list ?? []).filter((o) => o.t >= a - 1800 && o.t <= m.now).map((o) => [o.t, value(o)]), here = live == null ? [] : [[m.now, live]], last4 = seen.at(-1)?.[0] ?? -Infinity, fresh = m.now - last4 < late;
+    const seen = (list ?? []).filter((o) => o.t >= a - 1800 && o.t <= m.now).map((o) => [o.t, value(o)]), here = live == null ? [] : [[m.now, live]], last4 = seen.at(-1)?.[0] ?? -Infinity, fresh = m.now - last4 < late2;
     return { seen, here, fresh, next: [...fresh ? [] : [...seen.slice(-1), ...said.filter((h) => h[0] > last4 + 600 && h[0] < m.now - 600)], ...here, ...said.filter((h) => h[0] > m.now + 600)] };
   }
 
@@ -2291,14 +2292,14 @@
     ], say: `${nameOf2(p.a)}, ${p.n} out of 3 stars. ${when(p)}` };
   }
   function graph(m, [w, h]) {
-    const late = !m.last && m.now > m.days[0].set + HOUR2, d = m.days[late ? 1 : 0], [a, b] = [d.start + 5 * HOUR2, d.start + 20 * HOUR2], v = m.live.wind, top2 = 24, foot2 = h - 12;
+    const late2 = !m.last && m.now > m.days[0].set + HOUR2, d = m.days[late2 ? 1 : 0], [a, b] = [d.start + 5 * HOUR2, d.start + 20 * HOUR2], v = m.live.wind, top2 = 24, foot2 = h - 12;
     if (!v) return none([w, h]);
     const l = trace(m, [a, b], m.measured, (q) => q.speed, v.speed, HOUR2), got = l.fresh ? [...l.seen, ...l.here] : l.seen, most2 = max6(0, ...[...got, ...l.next].map((q) => q[1])), roof = max6(20, 5 * ceil2((most2 + 0.6) / 5)), x = (t) => (t - a) / (b - a) * w, y = (q) => foot2 - q / roof * (foot2 - top2), P = (list) => list.map(([t, q]) => [x(t), y(q)]), seen = P(got), next2 = P(l.next), all2 = [...seen, ...next2.slice(seen.length ? 1 : 0)];
-    const n = speed(v.speed), big = wide(n, 22, 600), blow2 = `${unit()}${wayOf(v) ? ` ${wayOf(v)}` : ""}`, on = m.now > a && m.now < b, stop = (q) => +(q / roof).toFixed(4), gust = m.live.gust, note = m.change && !late ? `Southerly by ${at12(m.change.t + SOON)}` : late ? "Tomorrow" : gust == null ? "" : `Gusts ${speed(gust)}`, from2 = big + 3.5 + wide(blow2, 14, 600);
+    const n = speed(v.speed), big = wide(n, 22, 600), blow2 = `${unit()}${wayOf(v) ? ` ${wayOf(v)}` : ""}`, on = m.now > a && m.now < b, stop = (q) => +(q / roof).toFixed(4), gust = m.live.gust, note = m.change && !late2 ? `Southerly by ${at12(m.change.t + SOON)}` : late2 ? "Tomorrow" : gust == null ? "" : `Gusts ${speed(gust)}`, from2 = big + 3.5 + wide(blow2, 14, 600);
     return { k: [
       say("knots", 0, 17, n, 22, 600, liked(v.speed) ? "go" : "ink", 0),
       say("blow", big + 3.5, 17, blow2, 14, 600, "ink", 0),
-      note && into("note", w, 17, note, w - from2 - 8, 13, 600, m.change && !late ? "warn" : "soft", 1),
+      note && into("note", w, 17, note, w - from2 - 8, 13, 600, m.change && !late2 ? "warn" : "soft", 1),
       box("band", 0, y(HIGH2), w, y(LOW2) - y(HIGH2), 0, "band", { tint: 1 }),
       group("lines", 0, 0, [
         all2.length > 1 && line("under", `${curve(all2)}L${all2.at(-1)[0]} ${foot2}L${all2[0][0]} ${foot2}Z`, { f: "under" }),
@@ -2527,15 +2528,73 @@
     tide: (m) => `${moment2(m)}${tideAt(m) ? face("tide", "circle", m).say : "No tide yet"}. ${face("sun", "circle", m).say}`
   };
 
-  // watch/brain/main.js
+  // watch/brain/post.js
   var MINUTE2 = 60;
+  var asleep = (t) => hourOf2(t) >= 21 || hourOf2(t) < 4;
+  function next(t) {
+    const hour = Math.floor(t / HOUR2) * HOUR2, at2 = (q) => hour + q * MINUTE2;
+    return [at2(15), ...asleep(at2(45)) ? [] : [at2(45)], at2(75)].find((q) => q - t > 4 * MINUTE2);
+  }
+  var EVERY = { wind: 240, weather: 240, rain: 180, gauge: 180, buoy: 60, sea: 360, far: 480, month: 24 * 60 };
+  var NAMES4 = Object.keys(EVERY);
+  var told = (k, t) => status[k]?.error && t < status[k].next;
+  var late = (k, t) => status[k]?.at ? (t - status[k].at) / ((EVERY[k] - 5) * MINUTE2) : 1e6 - NAMES4.indexOf(k);
+  var open = globalThis.fetch;
+  var wait = globalThis.setTimeout;
+  var landed = /* @__PURE__ */ new Map();
+  var shut = "";
+  var asked;
+  globalThis.fetch = async (url) => {
+    if (!shut) return open(url);
+    asked ??= url;
+    const got = landed.get(shut);
+    if (!got) throw new Error("not here");
+    return got;
+  };
+  globalThis.setTimeout = (job, ms) => shut ? void Promise.resolve().then(job) : wait(job, ms);
+  var LOAD = { airport: loadAirport, month: loadMonth, wind: loadWind, weather: loadWeather, rain: loadRain, gauge: loadGauge, buoy: loadBuoy, sea: loadSea, far: loadFar };
+  async function address(k) {
+    shut = k;
+    asked = null;
+    try {
+      await LOAD[k]();
+    } catch {
+    } finally {
+      shut = "";
+    }
+    return asked;
+  }
+  async function wanted(t) {
+    const due2 = NAMES4.filter((k) => late(k, t) >= 1).sort((a, b) => late(b, t) - late(a, t)), first = asleep(t) && due2.includes("month") ? "month" : "airport", list = [];
+    for (const k of [first, ...due2.filter((k2) => k2 !== "month")].filter((k2) => !told(k2, t)).slice(0, asleep(t) ? 4 : 2)) {
+      const url = await address(k);
+      if (url) list.push([k, url]);
+    }
+    return list;
+  }
+  function land2(k, state, body, retry) {
+    landed.set(k, { status: state, ok: state >= 200 && state < 300, headers: { get: (h) => h.toLowerCase() === "retry-after" ? retry : null }, text: async () => body, json: async () => JSON.parse(body), arrayBuffer: async () => body });
+  }
+  async function read() {
+    net.onLine = false;
+    try {
+      for (const k of landed.keys()) {
+        shut = k;
+        await refresh(() => {
+        }, (s, name) => name === k);
+      }
+    } finally {
+      shut = "";
+      net.onLine = true;
+      landed.clear();
+    }
+  }
+
+  // watch/brain/main.js
+  var MINUTE3 = 60;
   var now3 = () => Date.now() / 1e3;
   var GOOD4 = { airport: 11, cape: 50, buoy: 50, gauge: 110, wind: 170, weather: 170, rain: 110, sea: 350, far: 350, month: 24 * 60, tide: 24 * 60 };
-  var due = (s, k) => k in GOOD4 && (s.error ? now3() >= s.next : now3() - (s.at ?? 0) >= GOOD4[k] * MINUTE2);
-  function next(t) {
-    const hour = Math.floor(t / HOUR2) * HOUR2, asleep = hourOf2(t) >= 21 || hourOf2(t) < 4;
-    return [15, 45, 75].filter((q) => q !== 45 || !asleep).map((q) => hour + q * MINUTE2).find((q) => q - t > 4 * MINUTE2);
-  }
+  var due = (s, k) => k in GOOD4 && (s.error ? now3() >= s.next : now3() - (s.at ?? 0) >= GOOD4[k] * MINUTE3);
   var LIST2 = Object.entries(FACES).flatMap(([kind, shapes]) => Object.keys(shapes).map((shape) => `${kind} ${shape}`));
   var start;
   var then;
@@ -2550,8 +2609,23 @@
       refresh(() => {
       }, due).then(() => tv.gathered());
     },
+    // While the app is shut (see post.js): when to look next, and what to book for then, as [[name, address], …]. Then `landed` for each that comes, and `read` once they all have.
     next: () => String(next(now3())),
-    // when to look again
+    wanted: async (t) => {
+      settings();
+      if (!start) recall();
+      return JSON.stringify(await wanted(t));
+    },
+    landed(k, state, body, retry) {
+      land2(k, state, body, retry);
+    },
+    read: async () => {
+      settings();
+      recall();
+      await read();
+      return "true";
+    },
+    // what the complications got for themselves is on the shelf too
     // Looks at what has come, before anything's drawn from it: { made, end, news, list }. `end` is as far ahead as it goes, and `news` is when the latest of it came, or nothing if there's none.
     glance() {
       settings();

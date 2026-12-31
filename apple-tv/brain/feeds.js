@@ -35,7 +35,7 @@ export function recall() {
 }
 const busy = new Set(), isDue = (s, k) => s.error ? now() >= s.next : now() - (s.at ?? 0) >= SOURCES[k][2] * 60 - 5;
 let airport = Promise.resolve(); // its service refuses a second request within two seconds, so its two feeds take turns
-const inTurn = job => { const go = airport.then(job, job), rest = () => pause(2500); airport = go.then(rest, rest); return go; };
+const inTurn = job => { if (!net.onLine) return job(); const go = airport.then(job, job), rest = () => pause(2500); airport = go.then(rest, rest); return go; };
 
 export async function refresh(changed, which = isDue) {
   await Promise.all(Object.entries(SOURCES).filter(([k]) => !busy.has(k) && which(status[k] ?? {}, k)).map(async ([k, [, load]]) => {

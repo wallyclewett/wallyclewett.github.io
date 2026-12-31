@@ -24,9 +24,12 @@ typedef struct Wally Wally;
 /// Opens a brain and runs its code, which ends with a zero that `length` doesn't count. `room` is the most memory it may take. NULL if that isn't enough or the code won't run, and `note` hears why.
 Wally *wally_open(WallyHost host, const char *code, size_t length, size_t room);
 /// Calls something the brain offers (see main.js), with a list of things written as JSON. Gives back its words, to be freed with free(), or NULL for none.
+/// Something that has to wait for the app can't be called like this, but it may wait on things in the brain itself.
 char *wally_call(Wally *w, const char *name, const char *things);
 /// An answer from the internet, which can be too long to be worth writing as JSON. `packed` says it isn't words, so the brain gets its bytes.
 void wally_answered(Wally *w, int id, int status, const char *body, size_t length, int packed, const char *retry);
+/// The same, for one of the feeds that was booked while the app was shut.
+void wally_landed(Wally *w, const char *feed, int status, const char *body, size_t length, int packed, const char *retry);
 /// How much memory it holds now.
 size_t wally_room(Wally *w);
 void wally_close(Wally *w);

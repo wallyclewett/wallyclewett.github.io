@@ -50,6 +50,12 @@ static JSValue door(JSContext *c, JSValueConst self, int count, JSValueConst *v,
 static void settle(Wally *w) { JSContext *c; for (int left = 1; left; ) if ((left = JS_ExecutePendingJob(w->run, &c)) < 0) complain(w); } // whatever was waiting on what's just happened
 static char *finish(Wally *w, JSValue out) {
     char *text = NULL;
+    if (JS_IsPromise(out)) { // it waited on something else in here
+        settle(w);
+        JSPromiseStateEnum how = JS_PromiseState(w->c, out); JSValue said = JS_PromiseResult(w->c, out);
+        JS_FreeValue(w->c, out); out = how == JS_PROMISE_REJECTED ? JS_Throw(w->c, said) : said;
+        if (how == JS_PROMISE_PENDING) w->host.note(w->host.me, "It never finished, because it's waiting for the app");
+    }
     if (JS_IsException(out)) complain(w);
     else if (JS_IsString(out)) { size_t length; const char *s = JS_ToCStringLen(w->c, &length, out); if (s && (text = malloc(length + 1))) memcpy(text, s, length + 1); JS_FreeCString(w->c, s); }
     JS_FreeValue(w->c, out); settle(w);
@@ -84,11 +90,12 @@ char *wally_call(Wally *w, const char *name, const char *things) {
     JS_FreeValue(w->c, list);
     return finish(w, call(w, name, count, v));
 }
-void wally_answered(Wally *w, int id, int status, const char *body, size_t length, int packed, const char *retry) {
-    JS_UpdateStackTop(w->run);
-    JSValue v[] = { JS_NewInt32(w->c, id), JS_NewInt32(w->c, status), packed ? JS_NewUint8ArrayCopy(w->c, (const uint8_t *)body, length) : JS_NewStringLen(w->c, length ? body : "", length), JS_NewString(w->c, retry) };
-    free(finish(w, call(w, "answered", 4, v)));
+static void bring(Wally *w, const char *name, JSValue to, int status, const char *body, size_t length, int packed, const char *retry) {
+    JSValue v[] = { to, JS_NewInt32(w->c, status), packed ? JS_NewUint8ArrayCopy(w->c, (const uint8_t *)body, length) : JS_NewStringLen(w->c, length ? body : "", length), JS_NewString(w->c, retry) };
+    free(finish(w, call(w, name, 4, v)));
 }
+void wally_answered(Wally *w, int id, int status, const char *body, size_t length, int packed, const char *retry) { JS_UpdateStackTop(w->run); bring(w, "answered", JS_NewInt32(w->c, id), status, body, length, packed, retry); }
+void wally_landed(Wally *w, const char *feed, int status, const char *body, size_t length, int packed, const char *retry) { JS_UpdateStackTop(w->run); bring(w, "landed", JS_NewString(w->c, feed), status, body, length, packed, retry); }
 size_t wally_room(Wally *w) { JSMemoryUsage use; JS_ComputeMemoryUsage(w->run, &use); return (size_t)use.malloc_size; }
 void wally_close(Wally *w) {
     if (!w) return;

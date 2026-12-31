@@ -3,6 +3,7 @@ import SwiftUI
 /// Three screens, side by side: the wind, what's good, and the tide and sun. Turning the crown moves them all through today and tomorrow. The last one has the switches.
 struct Main: View {
     @ObservedObject var model: Model
+    let run: () async -> Void
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -15,7 +16,7 @@ struct Main: View {
             .navigationDestination(for: String.self) { _ in Sheet(name: "about", model: model) }
         }
         .onOpenURL { model.go(to: $0) }
-        .task(id: phase) { if phase == .active { await model.run() } }
+        .task(id: phase) { if phase == .active { await run() } }
     }
 }
 
@@ -47,7 +48,7 @@ struct Sheet: View {
     }
 }
 
-/// What you'd rather not see, and the units.
+/// What you'd rather not see, the units, and how well it's keeping up.
 struct Switches: View {
     @ObservedObject var model: Model
 
@@ -55,6 +56,12 @@ struct Switches: View {
         List {
             Section("Show") { ForEach(model.switches.dropLast()) { toggle($0) } }
             Section("Wind") { ForEach(model.switches.suffix(1)) { toggle($0) } }
+            if let looks = model.looks {
+                Section("Keeping up") {
+                    LabeledContent("Updates in the last day", value: "\(looks.count)")
+                    LabeledContent("Longest wait", value: "\(looks.longest) min")
+                }
+            }
         }
     }
     private func toggle(_ it: Model.Switch) -> some View { Toggle(it.name, isOn: Binding(get: { it.on }, set: { _ in Task { await model.flip(it.k) } })) }

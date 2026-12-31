@@ -12,6 +12,7 @@ import WidgetKit
     let brain = Brain()
     @Published private(set) var screens: [String: Screen] = [:]
     @Published private(set) var switches: [Switch] = []
+    @Published private(set) var looks: (count: Int, longest: Int)?
     /// How many quarter hours ahead the crown has been turned, and how many there are before the end of tomorrow.
     @Published var turned = 0 { didSet { if turned != oldValue { draw() } } }
     @Published private(set) var most = 1
@@ -23,31 +24,40 @@ import WidgetKit
     /// The time that's showing, or nothing for right now.
     private var time: Double? { turned == 0 ? nil : Double(begun + turned) * Self.quarter }
 
-    /// While the app is open: what was there last time straight away, then the news, then a look every minute at what's due.
-    func run() async {
+    /// What was there last time, straight away. It's back to right now if you've been gone for a couple of minutes.
+    func begin() async {
         if left.timeIntervalSinceNow < -120 { turned = 0; path = [] }
         for name in Self.pages where screens[name] == nil { screens[name] = Shelf.read("screen \(name)", within: 45 * 60).flatMap { try? JSONDecoder().decode(Screen.self, from: $0) } }
-        switches = await brain.ask("switches") ?? []
-        await look()
-        while !Task.isCancelled { await update(patience: 20); left = .now; try? await Task.sleep(nanoseconds: 60_000_000_000) }
+        switches = await brain.ask("switches") ?? []; looks = Looks.sum(); await look()
     }
-
-    /// Gets the news and draws from it: this app's screens, then the complications on your watch face.
-    func update(patience: TimeInterval) async {
-        await brain.gather(patience: patience)
-        guard let news = await look(), news > drawn else { return }
-        drawn = news; await complications()
+    /// Asks the internet for whatever is due, while the app is open, and draws it. It says whether anything came.
+    func ask() async -> Bool { await brain.gather(patience: 20); left = .now; return await show() }
+    /// Draws what has come: this app's screens, then the complications on your watch face if there's anything new.
+    @discardableResult func show() async -> Bool {
+        guard let glance = await look(anyway: true), isNew(glance) else { return false }
+        await complications(); return true
     }
-    private func complications() async {
-        for name in await Drawn.worn().sorted() { await brain.draw(name) }
+    /// While the app is shut there are only a few seconds, so it's just the complications. A shut app that uses more than 4 seconds of the watch's processor gets stopped.
+    func hurry() async {
+        let start = Date.now, spent = { Double(clock()) / 1_000_000 }, used = spent()
+        guard let glance: Brain.Glance = await brain.ask("glance"), isNew(glance) else { return }
+        await complications { Date.now < start + 8 && spent() - used < 2.5 }
+    }
+    private func isNew(_ glance: Brain.Glance) -> Bool {
+        guard let news = glance.news, news > drawn + 5 else { return false } // a copy on the shelf can say it's a moment newer
+        drawn = news; if glance.made - news < 60 { Looks.add() }; looks = Looks.sum(); return true
+    }
+    /// The one drawn longest ago goes first, and any there's no time for draw themselves.
+    private func complications(while able: () -> Bool = { true }) async {
+        for name in await Drawn.worn().sorted(by: { Shelf.made($0) < Shelf.made($1) }) where able() { await brain.draw(name) }
         WidgetCenter.shared.reloadAllTimelines()
     }
-    /// Thinks again about what has come, and draws it. It says when the latest of that came, or nothing if there's none yet.
-    @discardableResult private func look() async -> Double? {
-        guard let glance: Brain.Glance = await brain.ask("glance"), let news = glance.news else { return nil }
+    /// Thinks again about what has come, and draws it. If nothing ever has, it waits until the internet's had a go.
+    @discardableResult private func look(anyway: Bool = false) async -> Brain.Glance? {
+        guard let glance: Brain.Glance = await brain.ask("glance"), anyway || glance.news != nil else { return nil }
         let now = Int(glance.made / Self.quarter), on = turned > 0 ? now - begun : 0
         begun = now; most = max(1, Int(glance.end / Self.quarter) - now - 1); turned = min(max(turned - on, 0), most) // still the time you'd turned to
-        draw(); await drawing?.value; return news
+        draw(); await drawing?.value; return glance
     }
 
     /// Draws what's showing, then the screens beside it. If the crown has moved on by then, it starts again from where the crown is now.

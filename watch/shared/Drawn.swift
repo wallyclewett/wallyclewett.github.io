@@ -9,6 +9,8 @@ struct Drawn: Decodable {
         var nodes: [Node] { (try? JSONDecoder().decode([Node].self, from: Data(k.utf8))) ?? [] }
     }
     let made: Double, next: Double, list: [Face]
+    /// When it should be drawn again.
+    var due: Date { Date(timeIntervalSince1970: next) }
 
     /// The ones still to come, starting with the one for right now.
     func left(_ now: Double) -> [Face] { Array(list[(list.lastIndex { $0.at <= now } ?? 0)...]) }
