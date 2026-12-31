@@ -182,7 +182,7 @@ export function board(box, look, turn) {
         if (v == null) continue;
         const cx = x(t), cy = wordsT + 1.3 * r, gone = t < now ? ' gone' : '', dir = o?.dir ?? h?.waveDir, beat = o?.period ?? h?.period, period = beat == null ? '' : `${num(beat)} s`;
         if (stack) { put(cx, cy, num(v, 1), `speed${gone}`); arrow(cx - .72 * r, cy + .74 * r, dir, ` wet${gone}`); put(cx + .02 * r, cy + 1.06 * r, period, `beat${gone}`, 'start'); }
-        else { put(cx - .15 * r, cy, num(v, 1), `speed${gone}`, 'end'); arrow(cx + .85 * r, cy - .46 * r, dir, ` wet${gone}`); put(cx + 1.75 * r, cy, period, `beat${gone}`, 'start'); }
+        else { const snug = gap * hour < 6.2 * r ? .25 * r : 0; put(cx - .15 * r + snug, cy, num(v, 1), `speed${gone}`, 'end'); arrow(cx + .85 * r, cy - .46 * r, dir, ` wet${gone}`); put(cx + 1.75 * r - snug, cy, period, `beat${gone}`, 'start'); } // where it's tight, a long swell's 12 s would run into the next number
       }
       // Name the layers where you'd look first: just after now, or tomorrow morning.
       for (const d of days) {
