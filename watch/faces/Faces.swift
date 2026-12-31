@@ -3,11 +3,12 @@ import WidgetKit
 
 /// The complications. The app draws them each time it gets the news (see app/App.swift), and they only have to show the right one for the time. If the app has missed a look, they get the news themselves.
 @main struct Faces: WidgetBundle {
-    var body: some Widget { Wind(); Tide(); Best(); Sun(); Everything() }
+    var body: some Widget { Wind(); Waves(); Tide(); Best(); Sun(); Everything() }
 }
 
 private let shapes: [WidgetFamily] = [.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline]
 struct Wind: Widget { var body: some WidgetConfiguration { complication("wind", "Wind", "How hard it’s blowing, and where from. A solid ring has been measured in the last hour. A dotted one is the forecast.") } }
+struct Waves: Widget { var body: some WidgetConfiguration { complication("waves", "Waves", "How high they are, how many seconds apart, and where from. A solid ring has been measured in the last two hours. A dotted one is the forecast.") } }
 struct Tide: Widget { var body: some WidgetConfiguration { complication("tide", "Tide", "How high the tide is, and when it turns.") } }
 struct Best: Widget { var body: some WidgetConfiguration { complication("best", "Best thing to do", "What’s good right now, or what’s next, with its stars.") } }
 struct Sun: Widget { var body: some WidgetConfiguration { complication("sun", "Sunrise and sunset", "The next one, and how good the clouds should make it.") } }

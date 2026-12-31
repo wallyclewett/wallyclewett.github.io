@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Three screens, side by side: the wind, what's good, and the tide and sun. Turning the crown moves them all through today and tomorrow. The last one has the switches.
+/// Four screens, side by side: the wind, the waves, what's good, and the tide and sun. Turning the crown moves them all through today and tomorrow. The last one has the switches.
 struct Main: View {
     @ObservedObject var model: Model
     let run: () async -> Void

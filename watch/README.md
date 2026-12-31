@@ -1,6 +1,6 @@
 # Wally Weather for Apple Watch
 
-The wind, the tide, the best thing to do and the next sunrise or sunset, on your watch face. Turn the crown in the app to go through today and tomorrow. It does its sums with the same code as [the page](https://wallyclewett.github.io/wallyweather/), so the two always agree. It runs on the watch by itself, without the iPhone app, and needs watchOS 10 or later.
+The wind, the waves, the tide, the best thing to do and the next sunrise or sunset, on your watch face. Turn the crown in the app to go through today and tomorrow. It does its sums with the same code as [the page](https://wallyclewett.github.io/wallyweather/), so the two always agree. It runs on the watch by itself, without the iPhone app, and needs watchOS 10 or later.
 
 It hasn't been on a real watch yet. [What only a real watch can show](#what-only-a-real-watch-can-show) says what to look out for.
 
@@ -8,8 +8,8 @@ It hasn't been on a real watch yet. [What only a real watch can show](#what-only
 
 A number that has stopped moving is worse than no number. So:
 
-- **A solid ring was measured in the last hour. A dotted one is the forecast.** The tide, the sun and the pool's shade come from tables and sums, so they don't need updates.
-- **It never freezes.** Each update brings the pictures for every moment from now to the end of tomorrow, and the watch face moves on through them by itself. If no more updates came, the wind would still be within 3 knots about 85% of the time, three hours on or twelve. A frozen number is down to 73% after three hours and 46% after twelve. That's from a year of readings at the airport.
+- **A solid ring was measured in the last hour. A dotted one is the forecast.** Waves change slowly, so theirs counts for two hours. The tide, the sun and the pool's shade come from tables and sums, so they don't need updates.
+- **It never freezes.** Each update brings the pictures for every moment from now to the end of tomorrow, and the watch face moves on through them by itself. If no more updates came, the wind would still be within 3 knots about 85% of the time, three hours on or twelve. A frozen number is down to 73% after three hours and 46% after twelve. That's from a year of readings at the airport. Waves are kinder: half a year at the Caloundra buoy says they'd be within 20 cm more than nine times in ten, a whole day on. (Both used the forecasts Open-Meteo has on file, which are the freshest for each hour, so a real day ahead will be a little worse.)
 - **It warns of a southerly up to eight hours ahead,** from the forecast it already has, so it doesn't need the app open. Over the same year there were 48 warnings. The southerly was here by the hour named nine times out of ten, and within three hours more in all but one. They gave about half of all the southerlies, and eight in ten of those that reached 15 knots.
 - **"Now" means now.** When you lower your wrist the watch stops the app but leaves it on show, so "Now" changes to the time it's from, such as "At 2:05 pm".
 - **When it runs out, it says so:** "Open to refresh", never a guess.
@@ -35,12 +35,13 @@ With a free account the app stops opening after 7 days, until you press Run agai
 | | What it says |
 | --- | --- |
 | Wind | How hard it's blowing and where from. It turns green in good sailing wind. With a southerly on its way, a second arrow waits at the bottom with when to expect it by |
+| Waves | How high they are, how many seconds apart and where from. The large one shows today and tomorrow, with a green patch while they're good for a surf, or for a swim if you've switched surfing off |
 | Tide | How high the tide is, which way it's going and when it turns |
 | Best thing to do | What's good right now or what's next, with its stars |
 | Sunrise and sunset | When the next one is, and how good the clouds should make it |
 | Wind, tide and what's best | All three, in one of the large spots |
 
-The first four come in each of the watch's shapes: round, in a corner, large, and as a line of words.
+The first five come in each of the watch's shapes: round, in a corner, large, and as a line of words.
 
 ## How it keeps up
 
@@ -70,7 +71,7 @@ After a day on your wrist, the "Keeping up" numbers on the app's last page answe
 | Folder | What it holds |
 | --- | --- |
 | `brain` | What the watch shows, and what to download when. It's JavaScript, built on the page's own files in `../wallyweather` |
-| `app` | The app: three screens and the switches. `Post.swift` does the booking |
+| `app` | The app: four screens and the switches. `Post.swift` does the booking |
 | `faces` | The complications |
 | `shared` | What both of those use, with `brain` packed into one file, `brain.txt` |
 | `engine` | [QuickJS-ng](https://github.com/quickjs-ng/quickjs) 0.18.0, a small JavaScript engine, because a watch has none of its own. It's just as it comes in the `rquickjs-sys` 0.15.0 package, under the MIT licence. `wally.c` is the way in to it |

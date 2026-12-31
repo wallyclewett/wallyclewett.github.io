@@ -8,7 +8,7 @@ import WidgetKit
     /// Somewhere to press, and what for.
     struct Spot: Decodable, Identifiable { let a: String, say: String, x: CGFloat, y: CGFloat, d: CGFloat; var id: String { a } }
     struct Switch: Decodable, Identifiable { let k: String, name: String; var on: Bool; var id: String { k } }
-    static let pages = ["wind", "good", "tide"], quarter = 900.0
+    static let pages = ["wind", "waves", "good", "tide"], quarter = 900.0
 
     let brain = Brain()
     @Published private(set) var screens: [String: Screen] = [:]
@@ -85,7 +85,7 @@ import WidgetKit
     }
 
     /// A press on a complication opens the screen it's about.
-    func go(to url: URL) { page = ["best": "good", "tide": "tide", "sun": "tide"][url.host ?? ""] ?? "wind"; path = []; turned = 0 }
+    func go(to url: URL) { page = ["waves": "waves", "best": "good", "tide": "tide", "sun": "tide"][url.host ?? ""] ?? "wind"; path = []; turned = 0 }
 }
 
 /// How long something has taken, in seconds, and how much of the watch's processor. A shut app gets stopped if it takes more than about 15 seconds, or 4 of the processor's.

@@ -13,10 +13,13 @@ const kept = new WeakMap(), once = (m, key, work) => { const have = kept.get(m) 
 // The watch draws dozens of moments from one outlook, its `kin`, so they share the forecast's ratings.
 const rated = (m, t, day) => once(m.kin ?? m, `rated ${t}`, () => rate(m.f.at(t), day, m.beaches, m.off));
 
-// Everything that's on, at `t` or right now. After dark, right now is the next sunrise.
+// Everything that's on, at `t` or right now. After dark, right now is the next sunrise. Each is only worked out once.
 export function ratedAt(m, t = null) {
-  const [a, b] = m.days, dark = t != null ? null : m.now < a.first ? a.rise : m.now > a.set ? b.rise : null, at = t ?? dark ?? m.now, day = m.days.findLast(d => at >= d.start), h = asHour(reading(m, t ?? dark)), own = SHORE.filter(k => goes(m, k)), full = own.length && moment(h, m.f.at);
-  return { at, dark, day, all: [...rate(h, day, m.beaches, m.off), ...own.map(k => shoreNow(k, full, day))] };
+  const [a, b] = m.days, dark = t != null ? null : m.now < a.first ? a.rise : m.now > a.set ? b.rise : null, when = t ?? dark, at = when ?? m.now;
+  return { dark, ...once(when == null ? m : m.kin ?? m, `at ${when}`, () => {
+    const day = m.days.findLast(d => at >= d.start), h = asHour(reading(m, when)), own = SHORE.filter(k => goes(m, k)), full = own.length && moment(h, m.f.at);
+    return { at, day, all: [...rate(h, day, m.beaches, m.off), ...own.map(k => shoreNow(k, full, day))] };
+  }) };
 }
 // The day's best time for each of the shore's, and for a dog walk. The plan covers the rest. `i` is 0 for what's left of today, and 1 for tomorrow.
 export const tops = (m, i) => once(m, `tops ${i}`, () => {
@@ -43,7 +46,7 @@ export const topPick = (m, i) => once(m, `pick ${i}`, () => i ? m.plans[1].find(
 // Every half hour of a day, from first light to last, and how everything rates for the whole of it: the lesser of its two ends, so that a stretch stops where the
 // words say it does. The one we're in is how things are now.
 export const through = (m, i) => once(m, `through ${i}`, () => {
-  const d = m.days[i], at = t => once(m.kin ?? m, `at ${t}`, () => ratedAt(m, t).all), list = [];
+  const d = m.days[i], at = t => ratedAt(m, t).all, list = [];
   for (let t = Math.ceil(d.first / HALF) * HALF; t <= d.last; t += HALF) list.push({ t, all: !i && t <= m.now && m.now < t + HALF && m.now >= d.first && m.now <= d.set ? ratedAt(m).all : at(t).map(p => { const q = its(at(t + HALF), p.activity); return q && !lost(q) && above(p, q) ? q : p; }) });
   return list;
 });

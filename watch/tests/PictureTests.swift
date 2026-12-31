@@ -5,7 +5,7 @@ import XCTest
 
 /// Draws every complication with the watch's own letters, on a made-up day (see ../../apple-tv/tests/day.txt), and keeps the pictures. A test can't put one on a watch face, so this is how to see them all.
 @MainActor final class PictureTests: XCTestCase {
-    private static let kinds = ["wind", "tide", "best", "sun"], shapes = ["circle", "corner", "wide", "inline"], names = kinds.flatMap { kind in shapes.map { "\(kind) \($0)" } } + ["all wide"]
+    private static let kinds = ["wind", "waves", "tide", "best", "sun"], shapes = ["circle", "corner", "wide", "inline"], names = kinds.flatMap { kind in shapes.map { "\(kind) \($0)" } } + ["all wide"]
 
     /// Each starts now, moves on by itself to the end of tomorrow, and then says it has run out.
     func testEveryComplication() async throws {
