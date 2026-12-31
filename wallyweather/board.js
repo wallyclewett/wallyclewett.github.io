@@ -142,7 +142,7 @@ export function board(box, look, turn) {
       if (done.length > 1) out.push(`<path d="${curve([...done, ...carry])}" class="seen"/>`); // without a forecast, the last reading carries on to now
       // Cape Moreton's wind, out to sea: a fine line, with an arrow an hour, or every second one on a phone, pointing where it's going.
       if (cape.length) {
-        const flags = cape.filter((o, i) => o.dir != null && (!two || (cape.length - 1 - i) % 2 === 0)); ways = flags.map(o => at(o)).map(([a, b]) => [a - .4 * r, b - .4 * r, a + .4 * r, b + .4 * r]);
+        const flags = cape.filter((o, i) => o.dir != null && (!two || (cape.length - 1 - i) % 2 === 0) && !(framed && x(o.t) < .5 * r)); ways = flags.map(o => at(o)).map(([a, b]) => [a - .4 * r, b - .4 * r, a + .4 * r, b + .4 * r]);
         out.push(`<path d="${curve(cape.map(at))}" class="cape"/>`, ...flags.map(o => `<path transform="translate(${at(o).map(f1)}) rotate(${Math.round(o.dir + 180)}) scale(${(.05 * r).toFixed(2)})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="cape-way"/>`));
         const o = cape.at(-1); put(0, 0, `Cape Moreton <tspan class="big">${speed(o.speed)} ${unit()} ${compass(o.dir)}</tspan>${now - o.t > 1.5 * HOUR ? ` at ${at12(o.t)}` : ''}`, 'halo cape-name', 'end');
       }
