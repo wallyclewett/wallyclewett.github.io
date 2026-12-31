@@ -114,7 +114,7 @@ export function board(box, look, turn) {
     const most = Math.max(...wind.map(h => h.speed + (h.t > now ? h.margin * .7 : 0)), ...ahead.map(h => (h.gust ?? 0) + .5), ...seen.map(o => o.speed), ...cape.map(o => o.speed + 1), (live.gust ?? 0) / (1 - 1.5 * r / (windB - windT)), SAIL_RANGE[1] + 3); // with room for the words on the gusts right now
     const each = units.knots ? 10 : 20 / 1.852, max = Math.ceil(most / 2) * 2, y = v => windB - v / max * (windB - windT), axis = [];
     const [lo, hi] = SAIL_RANGE.map(y);
-    let blow = [], puffs = [];
+    let blow = [], puffs = [], ways = []; // the wind's line, the gusts', and where Cape Moreton's arrows are
     if (wind.length || seen.length) {
       if (sails) out.push(`<rect y="${f1(hi)}" width="${W}" height="${f1(lo - hi)}" class="range"/>`);
       for (let v = 0; v <= max; v += each) { out.push(`<path d="M0 ${f1(y(v))}H${W}" class="${v ? 'grid' : 'axis'}"/>`); axis.push(`<span class="num" style="top:${f1(y(v))}px">${Math.round(toUnit(v))}</span>`); }
@@ -133,7 +133,8 @@ export function board(box, look, turn) {
       if (done.length > 1) out.push(`<path d="${curve([...done, ...carry])}" class="seen"/>`); // without a forecast, the last reading carries on to now
       // Cape Moreton's wind, out to sea: a fine line, with an arrow an hour, or every second one on a phone, pointing where it's going.
       if (cape.length) {
-        out.push(`<path d="${curve(cape.map(at))}" class="cape"/>`, ...cape.filter((o, i) => !two || (cape.length - 1 - i) % 2 === 0).map(o => o.dir == null ? '' : `<path transform="translate(${at(o).map(f1)}) rotate(${Math.round(o.dir + 180)}) scale(${(.05 * r).toFixed(2)})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="cape-way"/>`));
+        const flags = cape.filter((o, i) => o.dir != null && (!two || (cape.length - 1 - i) % 2 === 0)); ways = flags.map(o => at(o)).map(([a, b]) => [a - .4 * r, b - .4 * r, a + .4 * r, b + .4 * r]);
+        out.push(`<path d="${curve(cape.map(at))}" class="cape"/>`, ...flags.map(o => `<path transform="translate(${at(o).map(f1)}) rotate(${Math.round(o.dir + 180)}) scale(${(.05 * r).toFixed(2)})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="cape-way"/>`));
         const o = cape.at(-1); put(0, 0, `Cape Moreton <tspan class="big">${speed(o.speed)} ${unit()} ${compass(o.dir)}</tspan>${now - o.t > 1.5 * HOUR ? ` at ${at12(o.t)}` : ''}`, 'halo cape-name', 'end');
       }
       // Name each day's strongest wind, unless it's now.
@@ -260,15 +261,15 @@ export function board(box, look, turn) {
     for (const n of all('.strongest')) {
       const q = n.getBBox(), half = q.width / 2, mid = q.x + half, dot = n.classList.contains('blow') ? +n.getAttribute('y') : null, rise = +n.getAttribute('y') - q.y, page = mid < wide ? 0 : wide, least = page + .3 * r + half, last = page + wide - .3 * r - half, from = Math.min(Math.max(mid, least), last);
       // They go under their own line if there's room, else above it. The biggest wave's can also squeeze in under its line, as the numbers are just above.
-      const [own, floor, roof, drop, tight] = n.classList.contains('most') ? [tops, line, [[0, waveT - .3 * r]], 1.25 * r, 1.15 * r] : n.classList.contains('rough') ? [chop, [[0, waveB]], line, 1.05 * r] : [blow, [[0, windB]], puffs.length ? puffs : [[0, 0]], 1.45 * r];
-      const sit = px => {
-        const [[up, down], [below], [, above]] = [own, floor, roof].map(l => reach(l, px - half, px + half)), gap = below - down;
+      const [own, floor, roof, drop, tight] = n.classList.contains('most') ? [tops, line, [[0, waveT - .3 * r]], 1.25 * r, 1.15 * r] : n.classList.contains('rough') ? [chop, [[0, waveB]], line, 1.05 * r] : [blow, [[0, windB]], [[nx - 1, windT], ...puffs], 1.45 * r]; // gusts are only drawn from now on
+      const sit = (px, high) => {
+        const [[up, down], [below], [, above]] = [own, floor, roof].map(l => reach(l, px - half, px + half)), gap = high ? 0 : below - down;
         return gap > drop + .27 * r ? down + drop : up - above > 1.45 * r ? up - .42 * r : gap > tight ? down + gap / 2 + .43 * r : null;
       };
-      let to; // the nearest place that's free
-      for (let by = 0; !to && by < half + 1.2 * r; by += .25 * r) for (const px of [from - by, from + by]) {
-        const at = !to && px >= least && px <= last ? sit(px) : null, b = at != null && [px - half, at - rise, px + half, at - rise + q.height];
-        if (b && !hits(taken, b) && !(dot != null && Math.max(b[1] - dot, dot - b[3]) > 1.6 * r)) { to = [px, at]; taken.push(b); } // any further from its dot and it'd name something else
+      let to; // the nearest place that's free. The strongest wind can go either side of its line, and off a phone it keeps clear of Cape Moreton's arrows if it can
+      for (const clear of dot != null && !two && ways.length ? [true, false] : [false]) for (let by = 0; !to && by < half + 1.2 * r; by += .25 * r) for (const px of [from - by, from + by]) for (const high of dot != null ? [false, true] : [false]) {
+        const at = !to && px >= least && px <= last ? sit(px, high) : null, b = at != null && [px - half, at - rise, px + half, at - rise + q.height];
+        if (b && !hits(taken, b, (dot != null ? .8 : .3) * r) && !(clear && hits(ways, b, 0)) && !(dot != null && Math.max(b[1] - dot, dot - b[3]) > 1.6 * r)) { to = [px, at]; taken.push(b); } // any further from its dot and it'd name something else
       }
       if (to) { n.setAttribute('x', f1(to[0])); n.setAttribute('y', f1(to[1])); } else n.remove();
     }
@@ -292,6 +293,7 @@ export function board(box, look, turn) {
       if (best) { for (const n of value.hasAttribute('x') ? [named, value] : [named]) n.setAttribute('x', f1(best.end)); named.setAttribute('y', f1(best.base)); taken.push(box4(named)); } else for (const n of all('[class*=cape]')) n.remove();
     }
     for (const n of all('.puff, .note')) if (hits(taken, box4(n))) n.remove();
+    const said = all('.halo, .note').map(box4).map(([a, b, c, d]) => [a, b + .2 * (d - b), c, d - .15 * (d - b)]); all('.cape-way').forEach((n, i) => { if (hits(said, ways[i], 0)) n.remove(); }); // an arrow behind words would poke out from under them
     // If words are in the way of the tide's value, it tries a little higher, under the line, then the other side.
     const level = svg.querySelector('.live.tide'); sky.push(...discs.map(round));
     if (level) {
