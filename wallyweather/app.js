@@ -164,7 +164,7 @@ function look(t) {
   if (!m || t === cursor) return;
   cursor = m.cursor = t; if (t != null) phone.feel('tick');
   document.documentElement.classList.toggle('aimed', t != null);
-  looking ??= requestAnimationFrame(() => { looking = null; drawNow(); chart.mark(cursor); });
+  looking ??= requestAnimationFrame(() => { looking = null; chart.hold(drawNow); chart.mark(cursor); });
 }
 
 /* ---------- Top right: the day, how each activity rates, and a card for the other day ---------- */
@@ -241,7 +241,7 @@ function drawDay() {
 // Swap days: press the card, slide the chart sideways, or walk along it with the arrow keys.
 function turn(n) {
   if (n === day || !m) return;
-  day = m.day = n;
+  day = m.day = n; if (cursor != null && cursor >= m.days[1].start !== !!n) { cursor = m.cursor = null; document.documentElement.classList.remove('aimed'); } // an hour of the day that's gone
   $('day').className = `day ${n ? 'from-right' : 'from-left'}`;
   drawDay(); drawNow(); drawTable();
 }
@@ -280,7 +280,7 @@ function draw() {
   m = think();
   map.know({ water: data.buoy?.findLast(o => o.sst != null)?.sst, air: reading(m, null).temp });
   $('day').className = 'day'; // it only slides in when the day changes
-  drawDay(); drawNow(); drawSources(); drawTable(); tell();
+  chart.hold(() => { drawDay(); drawNow(); drawSources(); drawTable(); }, .5); tell(); // if you're down at the graphs, new words above don't move them
   if ($('hours').hidden) chart.draw(m);
   nudge();
 }
@@ -450,12 +450,13 @@ wake();
 /* ---------- Movement ---------- */
 // One slow drum for everything: the wind, the swimmers and the rest move 30 times a second, the swell and the other icons 15.
 // Left to the browser the icons redraw 60 times, four times the work for a page that's open all day.
-let beat = 0, last = 0, rested = 0;
+let beat = 0, last = 0, rested = 0, lull = 0;
 (function drum(at = 0) {
   requestAnimationFrame(drum);
   const gone = Math.min(at - last, 100);
-  if (gone < 30) return play(last, true);
-  last = at; rested += gone;
+  if (gone < 30) return play(last - lull, true);
+  last = at; if (chart.sliding()) { lull += gone; return; } // on a phone it all holds still while the graphs slide past, so they slide smoothly
+  at -= lull; rested += gone;
   const full = beat++ % 2 === 0, front = shown && $('card'); // behind an open card everything holds still
   play(at, false, front); if (!front) { if (phone.onShow('map')) map.move(at, gone, full); phone.move(at, gone); }
   if (shown === 'radar') rainy.move(gone);

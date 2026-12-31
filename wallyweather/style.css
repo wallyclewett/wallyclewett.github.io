@@ -10,7 +10,7 @@
   color-scheme: light;
   font-size: clamp(11px, 3.59vw, 22px); /* 28 rem across a phone */
   --notch-l: env(safe-area-inset-left, 0px); --notch-r: env(safe-area-inset-right, 0px); --notch-t: env(safe-area-inset-top, 0px); --home: env(safe-area-inset-bottom, 0px); /* what the hardware covers */
-  --paper: #f5f9fa; --ink: #0a2233; --ink-2: #48616f; --line: #d9e4e8; --axis: #a3b6c0;
+  --paper: #f5f9fa; --under: var(--paper); --ink: #0a2233; --ink-2: #48616f; --line: #d9e4e8; --axis: #a3b6c0;
   --wind: #d9521c; --strong: #b3261e; --water: #1678b3; --go: #08775b; --go-ink: #066049; --on-go: #fff; --disc: #08775b; --disc-fair: #559c86; --disc-none: #9fb1bc; --card: #e6f0f5; --card-2: #d8e7ef;
   --l-wind: #d44a12; --l-go: #008060; --l-strong: #b3261e; --l-water: #1678b3; /* lines, told apart by colour-blind eyes too */
   --beam: rgba(8, 119, 91, .13); --press: rgba(10, 60, 90, .09); --soon: var(--line);
@@ -267,6 +267,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .row { position: absolute; left: 0; width: 4.5rem; display: grid; justify-items: center; text-align: center; line-height: 1.1; color: var(--ink); }
 .row b { font-weight: 600; font-size: 1.05rem; }
 .row .icon { width: 1.9rem; height: 1.9rem; }
+.days, .frames { display: none; } /* for a phone: see below */
 
 .hours { overflow: auto; height: 42rem; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
@@ -348,13 +349,33 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 /* ---------- A phone: how it rates comes first ---------- */
 @media (max-width: 659px) {
   .now { --over: 30.4; --solid: 16.6; } .glance { display: block; padding-top: .9rem; } .now:has(.glance[hidden]) { --over: 20.5; --solid: 6.7; }
-  .layers .zoom { position: absolute; width: 1px; min-width: 0; height: 1px; clip-path: inset(50%); } /* fingers pinch: these are for VoiceOver */
+  .layers { grid-template-rows: repeat(2, auto); grid-auto-flow: column; align-items: end; } .layers .zoom { grid-row: 1 / 3; grid-auto-flow: row; grid-auto-rows: 1fr; min-width: 0; height: 100%; } .layers .zoom button { width: max(3.3rem, 44px); min-height: 44px; } .layers .zoom svg { width: 1.7rem; height: 1.7rem; } .layers .zoom button + button { order: -1; box-shadow: 0 1px rgba(255, 255, 255, .22); } /* closer over further, beside the radar over the clouds */
   #stale:not(:empty) { display: block; } #date:has(+ #stale:not(:empty)) { display: none; } /* old readings matter more than the date */
   .card { width: 100%; margin: auto 0 0; border-radius: 1.8rem 1.8rem 0 0; } .sheet { padding-bottom: calc(1.8rem + var(--home)); }
   .which { gap: .75rem; } .rates { display: contents; } .rates .which { order: -3; margin-bottom: -.4rem; } .rates ul { order: -2; margin-bottom: .8rem; } .gold { order: 1; } .gold:is(.lit, .soon) { order: -4; } .other { order: 2; } /* it goes on top when it's nearly time */
-  .board { grid-template-columns: 3.4rem minmax(0, 1fr); margin: 0 -1rem 0 -.8rem; } .row { width: 3.4rem; }
-  .tick span { font-size: .92rem; } .tick .icon { width: 2.1rem; height: 2.1rem; }
   footer { font-size: .9rem; }
+}
+
+/* A card for each graph. The cards, their titles and the switch hold still while the lines slide from one day to the next. */
+@media (max-width: 659px) {
+  .board { --framed: 1; --lead: .6; --strip: 6.1; --dry: .8; --feet: 1.1; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); row-gap: .7rem; height: 48rem; height: clamp(46rem, 100svh - 4rem, 54rem); }
+  .board > :not(.days) { grid-area: 2 / 1; }
+  .days { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: .16rem; border-radius: 1.3rem; background: var(--card-2); }
+  .days i { position: absolute; inset: .16rem auto .16rem .16rem; width: calc(50% - .16rem); border-radius: 1.14rem; background: #fff; box-shadow: 0 .06rem .25rem rgba(4, 38, 66, .22); } [data-theme="dark"] .days i { background: #35566a; }
+  .days button { position: relative; height: 2.25rem; font-size: 1.12rem; font-weight: 600; color: var(--ink-2); transition: color .15s; } .days [aria-pressed="true"] { color: var(--ink); } .days button::after { content: ""; position: absolute; inset: -.5rem 0; }
+  .frames { position: relative; display: block; } .frames i { position: absolute; left: 0; right: 0; border-radius: 1.4rem; background: var(--card); }
+  .names { z-index: 1; pointer-events: none; }
+  .scroll, .names { --paper: var(--card); --line: #cddbe3; } [data-theme="dark"] :is(.scroll, .names) { --line: #1f3b4b; }
+  .title { position: absolute; left: 0; right: 0; display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: .45rem; padding: .62rem 1rem 0 .75rem; line-height: 1; white-space: nowrap; }
+  .title .icon { position: relative; top: .05rem; align-self: center; width: 1.8rem; height: 1.8rem; margin-block: -.2rem; } .title > b { font-size: 1.32rem; font-weight: 600; }
+  .title p { grid-area: 1 / 3; justify-self: end; display: flex; align-items: baseline; gap: .38rem; } .title :is(i, em) { font-style: normal; font-weight: 500; color: var(--ink-2); } .title em { margin-left: .3rem; }
+  .title p b { font: 600 1.62rem/1 "Barlow Semi", sans-serif; } .title small { font: 600 1.05rem Barlow, sans-serif; } .title span { font-size: 1.1rem; font-weight: 600; }
+  .corner { --r: calc(1.4rem + 1px); position: absolute; inset-inline: -1px; height: 1.4rem; margin-top: -1.4rem; background: radial-gradient(circle at var(--r) 0, transparent calc(1.4rem - .4px), var(--under) calc(1.4rem + .4px)) 0 0 / var(--r) 100% no-repeat, radial-gradient(circle at 0 0, transparent calc(1.4rem - .4px), var(--under) calc(1.4rem + .4px)) 100% 0 / var(--r) 100% no-repeat; } /* the sky's bottom corners, a dot past each side */
+  .num { right: auto; left: .6rem; translate: 0 -115%; text-shadow: 0 0 .2rem var(--paper), 0 0 .2rem var(--paper), 0 0 .1rem var(--paper); } .num.surf { translate: 0 -50%; }
+  .plot .foot { font-size: .9rem; }
+  .tick span { font-size: .92rem; } .tick .icon { width: 2.1rem; height: 2.1rem; } .strip .name { display: none; }
+  .labels .disc { width: 2.05rem; height: 2.05rem; }
+  .looking .plot > :is(.halo, .strongest, .note, .on-sea):not(.live) { opacity: 1; } .looking .plot > text.under { opacity: 0 !important; } .looking .plot > :is(.now-line, .dot, .pulse) { opacity: .25; } /* the hour you press has the one strong line, and only the words it runs into make way */
 }
 
 @media (max-width: 659px) { .rates li:has([data-do="boat"]) .full { display: none; } .rates li:has([data-do="boat"]) .brief { display: inline; } } /* so "Boat from Power Boat Club" keeps to a line */
@@ -468,7 +489,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 [data-tab] #about { --ink: #fff; --ink-2: #cfe4ef; --i-cloud: #fff; --i-cloud-2: #bcd6e6; --i-moon: #fff; --i-rain: #9fd8ff; --i-sock: #fff; --i-well: rgba(255, 255, 255, .24); --i-hot: #ff7a6b; --wind: #ff6f2e; --water: #7fd0ff; position: relative; order: -5; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; margin: 0 -1.2rem; padding: calc(var(--notch-t) + .7rem) 1.2rem 2.4rem; color: #fff; background: rgb(var(--deep)); }
 [data-tab] #about::after { content: ""; position: absolute; inset: auto 0 -1px; height: 1.5rem; border-radius: 1.6rem 1.6rem 0 0; background: var(--paper); }
 [data-tab] #about > .icon { width: 4.6rem; height: 4.6rem; margin: -.5rem .5rem -.4rem -.4rem; } [data-tab] .day h2 { font-size: 2.3rem; } [data-tab] .day h2 span { font-size: 1.25rem; } [data-tab] #about .temps { font-size: 3.2rem; } [data-tab] .day .words { margin-top: .5rem; font-size: 1.15rem; } [data-tab] .day .words br { display: none; } /* one line if it fits */
-[data-tab] :is(.board, .hours) { order: 1; margin: 0 -1.2rem 0 -.9rem; } [data-tab] .board { --lead: 0; --air: 8.3; --waves: 5.4; height: max(38rem, calc(100dvh - var(--head, 14rem) - var(--bar))); touch-action: pan-y; } [data-tab] .scroll { overflow: hidden; touch-action: pan-y; } [data-tab] .strip .name { display: none; }
+[data-tab] :is(.board, .hours) { order: 1; margin: 0 -.2rem; } [data-tab] .board { --feet: 0; height: max(40rem, calc(100dvh - var(--head, 14rem) - var(--bar) + .8rem)); margin-top: -.8rem; touch-action: pan-y; } [data-tab] .days { display: none; } [data-tab] .scroll { overflow: hidden; touch-action: pan-y; } [data-tab] .strip .name { display: none; }
 /* Drag along the graphs and the top says how everything rates at that hour. */
 .aimed[data-tab] .glance { display: block; position: fixed; z-index: 3; inset: 0 0 auto; margin-inline: 0 !important; padding: calc(var(--notch-t) + .7rem) 1.2rem .9rem; background: rgb(var(--deep)); } .aimed[data-tab="today"] .glance { height: calc(var(--head, 14rem) - 1.5rem); } .aimed[data-tab="tomorrow"] .glance { border-radius: 0 0 1.6rem 1.6rem; box-shadow: 0 .4rem 1.6rem rgba(2, 22, 38, .3); }
 [data-tab] .rises { order: 2; margin: 1.4rem 0 .4rem; } [data-tab] footer { order: 5; padding-top: 1.2rem; }
