@@ -2218,9 +2218,10 @@
     let s2 = q.over ? q.later : q;
     if (i || dark) return s2 ?? null;
     const at2 = (t2) => its(rated(m2, t2, day), a), run = good(p) && (lasting(p, m2.now, day, m2.f.at, m2.plans[0]) ?? { ...p, from: m2.now, to: day.set });
-    if (s2?.from <= m2.now && p.rating === "Poor") {
-      const from3 = s2.steps.find((h) => h.t > m2.now && at2(h.t).rating !== "Poor")?.t;
-      s2 = from3 < s2.to ? { ...s2, from: from3 } : null;
+    const poor = p.rating === "Poor";
+    if (s2?.from <= m2.now && (poor || !good(p) && above(s2, p))) {
+      const from3 = s2.steps.find((h) => h.t > m2.now && (poor ? at2(h.t).rating !== "Poor" : !above(s2, at2(h.t))))?.t;
+      s2 = from3 < s2.to ? { ...s2, from: from3, steps: s2.steps.filter((h) => h.t >= from3) } : poor ? null : { ...s2, rating: p.rating, score: p.score, part: p.part };
     }
     if (run && (!s2 || s2.none || s2.from <= m2.now || above(run, s2) || run.to >= s2.to && !above(s2, run))) s2 = run;
     if (!s2) for (let t2 = Math.ceil(m2.now / HALF4) * HALF4; t2 < day.set; t2 += HALF4) {

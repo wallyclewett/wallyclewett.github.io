@@ -34,7 +34,10 @@ export const finest = (m, a, i) => once(m, `${a} ${i}`, () => {
   if (land(a) || a === 'walk') { const s = its(tops(m, i), a); return !i && !dark && above(p, s) ? { ...p, now: true } : s; }
   const q = its(m.plans[i], a); let s = q.over ? q.later : q; if (i || dark) return s ?? null;
   const at = t => its(rated(m, t, day), a), run = good(p) && (lasting(p, m.now, day, m.f.at, m.plans[0]) ?? { ...p, from: m.now, to: day.set }); // good now, and until when
-  if (s?.from <= m.now && p.rating === 'Poor') { const from = s.steps.find(h => h.t > m.now && at(h.t).rating !== 'Poor')?.t; s = from < s.to ? { ...s, from } : null; } // it's begun, but it isn't worth it yet
+  const poor = p.rating === 'Poor'; if (s?.from <= m.now && (poor || !good(p) && above(s, p))) { // it's begun, but it isn't worth it yet, or only just
+    const from = s.steps.find(h => h.t > m.now && (poor ? at(h.t).rating !== 'Poor' : !above(s, at(h.t))))?.t;
+    s = from < s.to ? { ...s, from, steps: s.steps.filter(h => h.t >= from) } : poor ? null : { ...s, rating: p.rating, score: p.score, part: p.part };
+  }
   if (run && (!s || s.none || s.from <= m.now || above(run, s) || run.to >= s.to && !above(s, run))) s = run;
   if (!s) for (let t = Math.ceil(m.now / HALF) * HALF; t < day.set; t += HALF) { const r = at(t), n = good(r) && lasting(r, t, day, m.f.at, []); if (n && (!s || above(n, s))) s = n; } // the plan keeps to its usual hours, so once they're gone look through the rest of the day
   return s ?? null;

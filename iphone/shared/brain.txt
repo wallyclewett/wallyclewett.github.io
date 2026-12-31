@@ -1969,9 +1969,10 @@
     let s = q.over ? q.later : q;
     if (i || dark) return s ?? null;
     const at = (t) => its(rated(m, t, day), a), run = good(p) && (lasting(p, m.now, day, m.f.at, m.plans[0]) ?? { ...p, from: m.now, to: day.set });
-    if (s?.from <= m.now && p.rating === "Poor") {
-      const from2 = s.steps.find((h) => h.t > m.now && at(h.t).rating !== "Poor")?.t;
-      s = from2 < s.to ? { ...s, from: from2 } : null;
+    const poor = p.rating === "Poor";
+    if (s?.from <= m.now && (poor || !good(p) && above(s, p))) {
+      const from2 = s.steps.find((h) => h.t > m.now && (poor ? at(h.t).rating !== "Poor" : !above(s, at(h.t))))?.t;
+      s = from2 < s.to ? { ...s, from: from2, steps: s.steps.filter((h) => h.t >= from2) } : poor ? null : { ...s, rating: p.rating, score: p.score, part: p.part };
     }
     if (run && (!s || s.none || s.from <= m.now || above(run, s) || run.to >= s.to && !above(s, run))) s = run;
     if (!s) for (let t = Math.ceil(m.now / HALF4) * HALF4; t < day.set; t += HALF4) {
