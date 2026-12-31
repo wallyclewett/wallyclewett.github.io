@@ -33,26 +33,29 @@ export function recall() {
     if (v === COPY && now() - at < (LASTS[k] ?? DAY) && at <= now()) { data[k] = value; status[k] = { at }; }
   } catch { /* unreadable copy */ }
 }
-const busy = new Set(), isDue = (s, k) => s.error ? now() >= s.next : now() - (s.at ?? 0) >= SOURCES[k][2] * 60 - 5;
+const busy = new Map(), isDue = (s, k) => s.error ? now() >= s.next : now() - (s.at ?? 0) >= SOURCES[k][2] * 60 - 5;
 let airport = Promise.resolve(); // its service refuses a second request within two seconds, so its two feeds take turns
 const inTurn = job => { if (!net.onLine) return job(); const go = airport.then(job, job), rest = () => pause(2500); airport = go.then(rest, rest); return go; };
 
 export async function refresh(changed, which = isDue) {
   await Promise.all(Object.entries(SOURCES).filter(([k]) => !busy.has(k) && which(status[k] ?? {}, k)).map(async ([k, [, load]]) => {
-    busy.add(k);
+    const ask = {}, mine = () => busy.get(k) === ask; busy.set(k, ask);
     try {
-      data[k] = await (k === 'airport' || k === 'month' ? inTurn(() => load()) : load(data[k])); // some only fetch what they haven't got
-      status[k] = { at: now() };
+      const value = await (k === 'airport' || k === 'month' ? inTurn(() => load()) : load(data[k])); // some only fetch what they haven't got
+      if (!mine()) return;
+      data[k] = value; status[k] = { at: now() };
       if (!FRESH.test(k)) tv.keep(k, JSON.stringify({ v: COPY, at: now(), value: data[k] }));
     } catch (e) {
+      if (!mine()) return;
       console.warn(k, e);
       // Wait 1, 2, 4, then 8 minutes between tries, or as long as the feed asks, up to half an hour.
       const fails = (status[k]?.fails ?? 0) + 1, wait = Math.min(e.wait ?? 60 * 2 ** Math.min(fails - 1, 3), 1800);
       status[k] = { error: true, at: status[k]?.at, fails, next: now() + wait, why: net.onLine ? e.why ?? 'not available' : 'no internet' };
-    } finally { busy.delete(k); }
+    } finally { if (mine()) busy.delete(k); }
     changed(k);
   }));
 }
+export const free = k => busy.delete(k); // stop waiting for one, because the app was put to sleep before it answered. If it ever does, it's too old to use
 export const retry = changed => refresh(changed, (s, k) => s.error || isDue(s, k)); // as soon as the internet is back
 export const essentials = () => refresh(() => {}, (s, k) => !/cape|far|radar/.test(k) && isDue(s, k)); // for the home screen, where there's little memory
 export const lookout = which => refresh(() => {}, (s, k) => k === which && isDue(s, k)); // one of the others on its own

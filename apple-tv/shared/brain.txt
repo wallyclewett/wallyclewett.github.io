@@ -1333,7 +1333,7 @@
     } catch {
     }
   }
-  var busy2 = /* @__PURE__ */ new Set();
+  var busy2 = /* @__PURE__ */ new Map();
   var isDue = (s2, k) => s2.error ? now() >= s2.next : now() - (s2.at ?? 0) >= SOURCES[k][2] * 60 - 5;
   var airport2 = Promise.resolve();
   var inTurn = (job) => {
@@ -1344,17 +1344,21 @@
   };
   async function refresh(changed, which = isDue) {
     await Promise.all(Object.entries(SOURCES).filter(([k]) => !busy2.has(k) && which(status[k] ?? {}, k)).map(async ([k, [, load]]) => {
-      busy2.add(k);
+      const ask = {}, mine = () => busy2.get(k) === ask;
+      busy2.set(k, ask);
       try {
-        data[k] = await (k === "airport" || k === "month" ? inTurn(() => load()) : load(data[k]));
+        const value = await (k === "airport" || k === "month" ? inTurn(() => load()) : load(data[k]));
+        if (!mine()) return;
+        data[k] = value;
         status[k] = { at: now() };
         if (!FRESH.test(k)) tv.keep(k, JSON.stringify({ v: COPY, at: now(), value: data[k] }));
       } catch (e) {
+        if (!mine()) return;
         console.warn(k, e);
         const fails = (status[k]?.fails ?? 0) + 1, wait = Math.min(e.wait ?? 60 * 2 ** Math.min(fails - 1, 3), 1800);
         status[k] = { error: true, at: status[k]?.at, fails, next: now() + wait, why: net.onLine ? e.why ?? "not available" : "no internet" };
       } finally {
-        busy2.delete(k);
+        if (mine()) busy2.delete(k);
       }
       changed(k);
     }));

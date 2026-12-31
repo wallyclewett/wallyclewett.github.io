@@ -6,7 +6,7 @@ final class Post: NSObject, URLSessionDownloadDelegate, @unchecked Sendable { //
     private let arrived: @Sendable () -> Void
     private var web: URLSession!, landed: [Brain.Landed] = [], bodies: [Int: Data] = [:]
 
-    /// It says so once everything that was booked has come, or given up. Making a `Post` is enough to hear about what came while the app wasn't even running.
+    /// It says so once everything that's due has come, or given up. Making a `Post` is enough to hear about what came while the app wasn't even running.
     init(how: URLSessionConfiguration = .background(withIdentifier: "news"), arrived: @escaping @Sendable () -> Void) {
         self.arrived = arrived; super.init()
         how.requestCachePolicy = .reloadIgnoringLocalCacheData
@@ -14,12 +14,13 @@ final class Post: NSObject, URLSessionDownloadDelegate, @unchecked Sendable { //
         web = URLSession(configuration: how, delegate: self, delegateQueue: nil)
     }
 
-    /// Books feeds for a time, as [name, address], in place of whatever was booked before.
+    /// Books feeds for a time, as [name, address], in place of whatever was booked before. Anything that was due in the last quarter hour may only be slow, so that can still come.
     func book(_ feeds: [[String]], for date: Date) async {
         await withCheckedContinuation { done in
             web.getAllTasks { [self] old in
-                old.forEach { $0.cancel() }; landed = []
-                for feed in feeds where feed.count == 2 {
+                let slow = old.filter { $0.pending && (-900...0).contains($0.due.timeIntervalSinceNow) }
+                old.filter { !slow.contains($0) }.forEach { $0.cancel() }
+                for feed in feeds where feed.count == 2 && !slow.contains(where: { $0.taskDescription == feed[0] }) {
                     guard let url = URL(string: feed[1]) else { continue }
                     let task = web.downloadTask(with: url)
                     task.taskDescription = feed[0]; task.earliestBeginDate = date; task.countOfBytesClientExpectsToReceive = 40_000; task.resume()
@@ -29,7 +30,7 @@ final class Post: NSObject, URLSessionDownloadDelegate, @unchecked Sendable { //
         }
     }
     /// When what's still to come was booked for, or nothing if there isn't any.
-    func waiting() async -> Date? { await withCheckedContinuation { done in web.getAllTasks { left in done.resume(returning: left.filter(\.pending).map { $0.earliestBeginDate ?? .distantPast }.min()) } } }
+    func waiting() async -> Date? { await withCheckedContinuation { done in web.getAllTasks { left in done.resume(returning: left.filter(\.pending).map(\.due).min()) } } }
     /// What has come since the last time. Anything else is still on its way.
     func take() async -> [Brain.Landed] { await withCheckedContinuation { done in web.getAllTasks { [self] _ in done.resume(returning: landed); landed = [] } } }
 
@@ -39,9 +40,12 @@ final class Post: NSObject, URLSessionDownloadDelegate, @unchecked Sendable { //
         if (error as? URLError)?.code == .cancelled { return } // something else was booked in its place
         landed.append(Brain.Landed(feed: task.taskDescription ?? "", status: answer?.statusCode ?? 0, body: body, retry: answer?.value(forHTTPHeaderField: "Retry-After") ?? ""))
         session.getAllTasks { [self] left in
-            if !landed.isEmpty, !left.contains(where: { $0.pending && $0.taskIdentifier != task.taskIdentifier }) { arrived() }
+            if !landed.isEmpty, !left.contains(where: { $0.pending && $0.due <= .now && $0.taskIdentifier != task.taskIdentifier }) { arrived() }
         }
     }
 }
 
-private extension URLSessionTask { var pending: Bool { state == .running || state == .suspended } }
+private extension URLSessionTask {
+    var pending: Bool { state == .running || state == .suspended }
+    var due: Date { earliestBeginDate ?? .distantPast }
+}

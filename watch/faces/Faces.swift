@@ -28,10 +28,11 @@ struct Moment: TimelineEntry {
 struct Times: TimelineProvider {
     let kind: String
 
-    func placeholder(in context: Context) -> Moment { Moment(date: .now, face: Drawn.sample(Drawn.name(kind, context.family))) }
+    // The watch shows this while it's waiting, and to anyone who hides what's private. So it's only the sail: made-up numbers belong nowhere but the list you pick from.
+    func placeholder(in context: Context) -> Moment { Moment(date: .now, face: nil) }
     func getSnapshot(in context: Context, completion: @escaping (Moment) -> Void) {
         let name = Drawn.name(kind, context.family), now = Date.now
-        completion(Moment(date: now, face: Drawn.read(name)?.left(now.timeIntervalSince1970).first ?? Drawn.sample(name)))
+        completion(Moment(date: now, face: Drawn.read(name)?.left(now.timeIntervalSince1970).first ?? (context.isPreview ? Drawn.sample(name) : nil)))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<Moment>) -> Void) {
         let name = Drawn.name(kind, context.family)
@@ -74,10 +75,10 @@ struct Complication: View {
 
     var body: some View {
         let shape = Drawn.shape(family)
-        if shape == "inline" { Text(verbatim: face?.say ?? "Open Wally Weather") }
+        if shape == "inline" { Text(verbatim: face?.say ?? "Open Wally Weather").unredacted() }
         else if let face {
             let picture = Picture(nodes: face.nodes, size: Inks.size(shape)).accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: face.say))
             if let label = face.label { picture.widgetLabel { Text(verbatim: label) } } else { picture }
-        } else { Image("sail").resizable().renderingMode(.template).scaledToFit().accessibilityLabel("Open Wally Weather") }
+        } else { Image("sail").resizable().renderingMode(.template).scaledToFit().unredacted().accessibilityLabel("Open Wally Weather") }
     }
 }

@@ -9,7 +9,7 @@ import { world } from './then.js';
 import { FACES, times, face, blank } from './faces.js';
 import { SCREEN, SCREENS, SPOTS, spoken, about, FULL } from './screens.js';
 import { nameOf } from './parts.js';
-import { next, wanted, land, read } from './post.js';
+import { next, wanted, land, read, tables } from './post.js';
 
 const MINUTE = 60, now = () => Date.now() / 1000;
 // Minutes before each feed is worth asking for again. Only the wind goes off quickly: the airport reports every half hour. Forecasts are redone every few hours, and a watch has a small battery.
@@ -26,10 +26,10 @@ globalThis.wally = {
   wanted: async t => { settings(); if (!start) recall(); return JSON.stringify(await wanted(t)); },
   landed(k, state, body, retry) { land(k, state, body, retry); },
   read: async () => { settings(); recall(); await read(); return 'true'; }, // what the complications got for themselves is on the shelf too
-  // Looks at what has come, before anything's drawn from it: { made, end, news, list }. `end` is as far ahead as it goes, and `news` is when the latest of it came, or nothing if there's none.
-  glance() {
-    settings(); if (!start) recall(); start = now(); then = world(data, start, likes.beaches(), likes.off);
-    return JSON.stringify({ made: start, end: midnight(start) + 2 * DAY, news: data.wind || data.airport ? Math.max(...Object.values(status).map(s => s.at ?? 0)) : null, list: LIST });
+  // Looks at what has come, before anything's drawn from it: { made, end, news, list }. `end` is as far ahead as it goes, and `news` is when the latest of it came, or nothing if there's none. The tide tables aren't news, because they come with the app.
+  async glance() {
+    settings(); if (!start) recall(); await tables(due); start = now(); then = world(data, start, likes.beaches(), likes.off);
+    return JSON.stringify({ made: start, end: midnight(start) + 2 * DAY, news: data.wind || data.airport ? Math.max(...Object.entries(status).map(([k, s]) => k === 'tide' ? 0 : s.at ?? 0)) : null, list: LIST });
   },
   // Then one of the list at a time, to be easy on the memory: { made, next, list: [{ at, say, label, score, k }, …] }. A drawing is a string, so the app only unpacks the one it's showing, and one that's the same as the last isn't sent.
   // It goes to the end of tomorrow, then says that it doesn't know: an old picture must never look like a new one.
@@ -38,9 +38,9 @@ globalThis.wally = {
     for (const m of times(kind, start, then(start)).map(then).filter(Boolean)) add(m.now, face(kind, shape, m));
     add(midnight(start) + 2 * DAY, blank(shape)); return JSON.stringify({ made: start, next: next(start), list });
   },
-  // One of the app's screens at `t`, which is any time from now to the end of tomorrow, or nothing for right now: { size, k, say, spots }. `spots` are what can be pressed. `glance` comes first.
-  screen(name, t) { const m = then(t ?? start) ?? then(start); return JSON.stringify({ size: SCREEN, k: SCREENS[name](m).flat(4).filter(Boolean), say: spoken[name](m), ...(name === 'good' && { spots: SPOTS(m) }) }); },
-  about(a, t) { const { k, say } = about(then(t ?? start) ?? then(start), a) ?? {}; return k && JSON.stringify({ size: SCREEN, k: k.flat(4).filter(Boolean), say }); },
+  // One of the app's screens at `t`, which is any time from now to the end of tomorrow, or nothing for right now: { made, size, k, say, spots }. `spots` are what can be pressed. `glance` comes first.
+  screen(name, t) { const m = then(t ?? start) ?? then(start); return JSON.stringify({ made: start, size: SCREEN, k: SCREENS[name](m).flat(4).filter(Boolean), say: spoken[name](m), ...(name === 'good' && { spots: SPOTS(m) }) }); },
+  about(a, t) { const { k, say } = about(then(t ?? start) ?? then(start), a) ?? {}; return k && JSON.stringify({ made: start, size: SCREEN, k: k.flat(4).filter(Boolean), say }); },
   // What can be switched off, and the units: [{ k, name, on }, …]. `flip` is one of them, or 'kmh'.
   switches() { settings(); return JSON.stringify([...FULL.map(k => ({ k, name: nameOf(k), on: !likes.off.has(k) })), { k: 'kmh', name: 'Kilometres an hour', on: !units.knots }]); },
   flip(k) { settings(); if (k === 'kmh') tv.save('unit', units.knots ? 'kmh' : 'kn'); else likes.flip(k); },

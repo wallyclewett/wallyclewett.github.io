@@ -3,10 +3,11 @@ import WidgetKit
 
 /// What's on the app's screens, for whatever time you've turned to.
 @MainActor final class Model: ObservableObject {
-    struct Screen: Decodable { let size: [CGFloat], k: [Node], say: String, spots: [Spot]? }
+    /// `made` is when it was drawn, in seconds.
+    struct Screen: Decodable { let made: Double, size: [CGFloat], k: [Node], say: String, spots: [Spot]? }
     /// Somewhere to press, and what for.
     struct Spot: Decodable, Identifiable { let a: String, say: String, x: CGFloat, y: CGFloat, d: CGFloat; var id: String { a } }
-    struct Switch: Decodable, Identifiable { let k: String, name: String, on: Bool; var id: String { k } }
+    struct Switch: Decodable, Identifiable { let k: String, name: String; var on: Bool; var id: String { k } }
     static let pages = ["wind", "good", "tide"], quarter = 900.0
 
     let brain = Brain()
@@ -18,15 +19,16 @@ import WidgetKit
     @Published private(set) var most = 1
     /// The screen that's showing, and the activity that's been opened from it.
     @Published var page = "wind"
-    @Published var path: [String] = [] { didSet { if path != oldValue { screens["about"] = nil; draw() } } }
-    private var drawing: Task<Void, Never>?, again = false, begun = 0, drawn = 0.0, left = Date.distantPast
+    @Published var path: [String] = [] { didSet { if path != oldValue { if !path.isEmpty { screens["about"] = nil }; draw() } } }
+    private var drawing: Task<Void, Never>?, again = false, begun = 0, drawn = 0.0, left = Date.distantPast, flips = 0
 
     /// The time that's showing, or nothing for right now.
     private var time: Double? { turned == 0 ? nil : Double(begun + turned) * Self.quarter }
 
-    /// What was there last time, straight away. It's back to right now if you've been gone for a couple of minutes.
+    /// What was there last time, straight away, unless that's too long ago to be any use. It's back to right now if you've been gone for a couple of minutes.
     func begin() async {
         if left.timeIntervalSinceNow < -120 { turned = 0; path = [] }
+        if left.timeIntervalSinceNow < -45 * 60 { screens = [:] }
         for name in Self.pages where screens[name] == nil { screens[name] = Shelf.read("screen \(name)", within: 45 * 60).flatMap { try? JSONDecoder().decode(Screen.self, from: $0) } }
         switches = await brain.ask("switches") ?? []; looks = Looks.sum(); await look()
     }
@@ -75,7 +77,12 @@ import WidgetKit
         }
     }
 
-    func flip(_ k: String) async { _ = await brain.say("flip", k); switches = await brain.ask("switches") ?? switches; await look(); await complications() }
+    /// The switch moves straight away. Press a few in a row, and it only draws after the last.
+    func flip(_ k: String) {
+        if let i = switches.firstIndex(where: { $0.k == k }) { switches[i].on.toggle() }
+        flips += 1; let this = flips
+        Task { _ = await brain.say("flip", k); guard this == flips else { return }; await look(); await complications() }
+    }
 
     /// A press on a complication opens the screen it's about.
     func go(to url: URL) { page = ["best": "good", "tide": "tide", "sun": "tide"][url.host ?? ""] ?? "wind"; path = []; turned = 0 }

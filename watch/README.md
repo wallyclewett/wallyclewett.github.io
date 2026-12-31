@@ -11,6 +11,7 @@ A number that has stopped moving is worse than no number. So:
 - **A solid ring was measured in the last hour. A dotted one is the forecast.** The tide, the sun and the pool's shade come from tables and sums, so they don't need updates.
 - **It never freezes.** Each update brings the pictures for every moment from now to the end of tomorrow, and the watch face moves on through them by itself. If no more updates came, the wind would still be within 3 knots about 85% of the time, three hours on or twelve. A frozen number is down to 73% after three hours and 46% after twelve. That's from a year of readings at the airport.
 - **It warns of a southerly up to eight hours ahead,** from the forecast it already has, so it doesn't need the app open. Over the same year there were 48 warnings. The southerly was here by the hour named nine times out of ten, and within three hours more in all but one. They gave about half of all the southerlies, and eight in ten of those that reached 15 knots.
+- **"Now" means now.** When you lower your wrist the watch stops the app but leaves it on show, so "Now" changes to the time it's from, such as "At 2:05 pm".
 - **When it runs out, it says so:** "Open to refresh", never a guess.
 - **A press opens the app,** which gets the latest there and then.
 - **It keeps its own score.** The app's last page has how many updates came in the last day, and the longest wait for one.
@@ -48,9 +49,10 @@ An app that's shut [can't use the internet](https://developer.apple.com/videos/p
 1. **It looks at a quarter past and a quarter to,** just after the airport's half-hourly report comes out. From 9 pm to 4 am it's once an hour.
 2. **Each look books the next.** That's the airport's wind and whatever else has waited longest: never more than four downloads an hour, and about 90 a day.
 3. **When they land, the watch wakes the app.** It reads them, books the next look, then draws your complications, in that order, because it only gets a few seconds.
-4. **If a look is 20 minutes late, the app checks on it,** and after an hour it books again.
-5. **If the app has missed a look, the complications ask for themselves.**
-6. **While the app is open,** it asks for whatever is due, once a minute.
+4. **It checks 20 minutes after each look that something came,** and goes ahead with whatever has. If nothing comes for an hour, it books again.
+5. **A service that's down can't hold up the rest.** Anything that didn't come waits behind the others for three hours.
+6. **If the app has missed a look, the complications ask for themselves.**
+7. **While the app is open,** it asks for whatever is due, once a minute.
 
 Later on, one small file made for the watch by a server would beat all of this, and a server could push each change to the watch too. That takes the paid Apple Developer Program.
 

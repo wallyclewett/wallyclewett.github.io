@@ -9,18 +9,17 @@ import WatchKit
 /// Keeps the news coming, so the complications can be trusted. While the app is open it asks for what's due, every minute. While it's shut it lives by bookings (see Post.swift). Apple lets an app with a complication on your watch face have four things an hour, so there's a look just after each of the airport's reports.
 @MainActor final class Keeper: NSObject, WKApplicationDelegate {
     let model = Model()
-    private lazy var post = Post { [weak self] in Task { await self?.read() } }
+    private lazy var post = Post { [weak self] in Task { await self?.arrived() } }
     /// What the watch has woken the app for, and is waiting to hear is done. It allows about 15 seconds, and 4 of its processor's.
-    private var woken: [WKRefreshBackgroundTask] = []
-    private var open = 0, reading = 0
+    private var woken: Set<WKRefreshBackgroundTask> = [], reading: Task<Bool, Never>?
 
     func applicationDidFinishLaunching() { _ = post } // to hear what came while it was shut
 
     /// While the app is open.
     func run() async {
-        open += 1; defer { open -= 1 }
         await model.begin(); await book()
         while !Task.isCancelled {
+            await read() // what was booked goes first, so it can't take the place of anything newer
             if await model.ask() { await book() }
             try? await Task.sleep(nanoseconds: 60_000_000_000)
         }
@@ -28,28 +27,33 @@ import WatchKit
 
     func handle(_ tasks: Set<WKRefreshBackgroundTask>) {
         for task in tasks {
-            switch task {
-            case is WKURLSessionRefreshBackgroundTask: // something that was booked has come. If the rest is slow, `read` goes without it
-                woken.append(task); task.expirationHandler = { [weak self] in Task { @MainActor in self?.done() } }
-                Task { try? await Task.sleep(nanoseconds: 3_000_000_000); await read() }
-            case is WKApplicationRefreshBackgroundTask: // it hasn't come, 20 minutes on. After an hour, book it again
-                Task {
-                    if let due = await post.waiting(), due.timeIntervalSinceNow > -3600 { check(after: .now) } else { await book() }
-                    task.setTaskCompletedWithSnapshot(false)
+            if let shot = task as? WKSnapshotRefreshBackgroundTask { shot.setTaskCompleted(restoredDefaultState: true, estimatedSnapshotExpiration: .distantFuture, userInfo: nil); continue }
+            woken.insert(task); task.expirationHandler = { [weak self, weak task] in Task { @MainActor in if let task { self?.done(task) } } }
+            Task {
+                switch task {
+                case is WKURLSessionRefreshBackgroundTask: // something that was booked has come. If the rest is slow, this goes without it
+                    try? await Task.sleep(nanoseconds: 3_000_000_000); if woken.contains(task) { await read() }
+                case is WKApplicationRefreshBackgroundTask: // it's 20 minutes after something was due. If none of it has come, keep waiting, and book again once it's been an hour
+                    if await !read() { if let due = await post.waiting(), due.timeIntervalSinceNow > -3600 { check(after: max(.now, due)) } else { await book() } }
+                default: break
                 }
-            case let shot as WKSnapshotRefreshBackgroundTask: shot.setTaskCompleted(restoredDefaultState: true, estimatedSnapshotExpiration: .distantFuture, userInfo: nil)
-            default: task.setTaskCompletedWithSnapshot(false)
+                done(task)
             }
         }
     }
-    private func done() { woken.forEach { $0.setTaskCompletedWithSnapshot(false) }; woken = [] }
+    private func arrived() async { let these = woken; await read(); these.forEach(done) }
+    private func done(_ task: WKRefreshBackgroundTask) { if woken.remove(task) != nil { task.setTaskCompletedWithSnapshot(false) } }
 
-    /// Reads what has come, and books the next lot before it draws anything, in case that takes longer than the watch allows.
-    private func read() async {
-        reading += 1; defer { reading -= 1; if reading == 0 { done() } }
-        let woke = Work(), all = await post.take(); guard !all.isEmpty else { return }
-        await model.brain.read(all); await book()
-        if open > 0 { await model.show() } else { await model.hurry(since: woke) }
+    /// Reads what has come, and books the next lot before it draws anything, in case that takes longer than the watch allows. One at a time, so nothing's called done before it has been drawn. It says whether anything had come.
+    @discardableResult private func read() async -> Bool {
+        let woke = Work(), last = reading
+        let this: Task<Bool, Never> = Task {
+            _ = await last?.value; let all = await post.take(); if all.isEmpty { return false }
+            await model.brain.read(all); await book()
+            if WKApplication.shared().applicationState == .background { await model.hurry(since: woke) } else { await model.show() }
+            return true
+        }
+        reading = this; return await this.value
     }
 
     /// Books the next look, and asks to be woken 20 minutes after it, to see that it came. Each of those takes the place of the last, so if all goes well it never happens.

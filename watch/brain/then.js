@@ -16,7 +16,7 @@ export function world(data, start, beaches, off) {
   const done = new Map(), once = t => { if (!done.has(t)) done.set(t, moment(t)); return done.get(t); };
   const moment = t => {
     if (t >= after) return null;
-    const m = { ...(midnight(t) > o.t0 ? tomorrow : o), kin: o }, old = (list, most) => t - (list?.at(-1)?.t ?? 0) > most;
+    const m = { ...(midnight(t) > o.t0 ? tomorrow : o), kin: o }, old = (list, most) => t - (list?.at(-1)?.t ?? 0) >= most;
     m.now = t; m.start = start; m.last = t >= o.t0 + DAY; m.plans = [left(m.plans[0], t), m.plans[1]]; // `last` is the last day there's a plan for
     m.measured = o.airport; if (old(o.airport, LASTS)) m.airport = []; if (old(o.buoy, WAVES)) m.buoy = [];
     m.live = reading(m); m.sure = !!m.live.wind?.seen; // measured, not forecast

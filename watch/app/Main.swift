@@ -25,13 +25,15 @@ struct Sheet: View {
     let name: String
     @ObservedObject var model: Model
     @FocusState private var turning: Bool
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         let screen = model.screens[name], size = CGSize(width: screen?.size[0] ?? 198, height: screen?.size[1] ?? 242), front = name == (model.path.isEmpty ? model.page : "about")
+        let old = !Brain.pretending && (phase != .active || Date.now.timeIntervalSince1970 - (screen?.made ?? 0) > 120) // then it says what time it's from, not "Now"
         GeometryReader { room in
             let scale = min(room.size.width / size.width, room.size.height / size.height)
             ZStack {
-                Picture(nodes: screen?.k ?? [], size: size).accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: screen?.say ?? "")).accessibilityIdentifier(name)
+                Picture(nodes: screen?.k ?? [], size: size, old: old).accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: screen?.say ?? "")).accessibilityIdentifier(name)
                     .focusable().focused($turning) // the crown only turns what has the focus
                     .digitalCrownRotation(detent: $model.turned, from: 0, through: model.most, by: 1, sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
                 ForEach(screen?.spots ?? []) { spot in
@@ -64,5 +66,5 @@ struct Switches: View {
             }
         }
     }
-    private func toggle(_ it: Model.Switch) -> some View { Toggle(it.name, isOn: Binding(get: { it.on }, set: { _ in Task { await model.flip(it.k) } })) }
+    private func toggle(_ it: Model.Switch) -> some View { Toggle(it.name, isOn: Binding(get: { it.on }, set: { _ in model.flip(it.k) })) }
 }

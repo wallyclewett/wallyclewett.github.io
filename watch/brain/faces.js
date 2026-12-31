@@ -6,6 +6,7 @@ import { skies } from '../../wallyweather/skies.js';
 import { HOUR, DAY, at12, num, speed, unit, units, span, shortDay } from '../../wallyweather/format.js';
 import { group, box, dot, line, wide, curve } from '../../apple-tv/brain/scene.js';
 import { trace } from '../../apple-tv/brain/graph.js';
+import { LASTS } from './then.js';
 import { LOW, HIGH, WIDE, sails, liked, zones, wayOf, count, nameOf, bare, short, say, into, at, ring, soon, arrow, way, water, stars, disc, tideAt } from './parts.js';
 
 const HALF = HOUR / 2, LATE = HOUR / 4, { max, min, ceil, floor } = Math;
@@ -146,11 +147,12 @@ const inline = {
 export const FACES = { wind: { circle: dial, corner: corner.wind, wide: graph, inline: inline.wind }, tide: { circle: tide, corner: corner.tide, wide: tides, inline: inline.tide }, best: { circle: best, corner: corner.best, wide: now, inline: inline.best }, sun: { circle: sunset, corner: corner.sun, wide: golden, inline: inline.sun }, all: { wide: all } };
 // When each is drawn for. The next few hours matter most, so they have a picture every quarter hour. If the next update's late, or never comes, the watch still shows what's most likely, never an old number.
 const STEPS = { wind: [[3, 15], [12, 30], [48, 60]], tide: [[18, 15], [48, 30]], best: [[48, 30]] }; // how many hours from now, and the minutes between them
+// There's one for the minute the last reading turns an hour old, too, so the ring is never solid for longer than that. The watch wants five minutes between pictures, so any that are closer to it give way.
 export function times(kind, start, m) {
   if (kind === 'sun') return [start, ...suns(m).map(e => e.t + LATE).filter(t => t > start + 300)];
-  const list = [start]; let t = start;
-  for (const [hours, minutes] of STEPS[kind] ?? STEPS.wind) for (const step = 60 * minutes, end = start + hours * HOUR; ;) { const n = (floor(t / step) + 1) * step; if (n > end) break; t = n; if (t - start > 300) list.push(t); } // the watch wants five minutes between them
-  return list;
+  const list = [start], over = /wind|all/.test(kind) && m.measured?.at(-1)?.t + LASTS, old = over > start && max(over, start + 300); let t = start;
+  for (const [hours, minutes] of STEPS[kind] ?? STEPS.wind) for (const step = 60 * minutes, end = start + hours * HOUR; ;) { const n = (floor(t / step) + 1) * step; if (n > end) break; t = n; if (t - start > 300 && !(old && Math.abs(t - old) < 300)) list.push(t); }
+  return old ? [...list, old].sort((a, b) => a - b) : list;
 }
 // A circle has its corner's label too, for the one face that bends words round it. `score` is how much each is worth seeing just then, from 0 to 3, for the watch's own pile of widgets.
 export function face(kind, shape, m) {

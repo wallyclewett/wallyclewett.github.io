@@ -24,7 +24,7 @@ if (want('brain')) {
     ask() {}, wait: id => setTimeout(() => world.wally.rang(id), 0), file: name => readFileSync(join(ROOT, 'wallyweather', name), 'utf8'), keep() {}, kept: () => null, save() {}, saved: () => null, log: text => console.log('  the brain says:', text), measure: (s, z) => s.length * z * .55, gathered: () => done(),
   } });
   vm.runInContext(readFileSync(join(ROOT, 'apple-tv/tests/day.txt'), 'utf8'), world); vm.runInContext(code, world); world.wally.gather(); await ready;
-  save('shared/sample.json', JSON.stringify(Object.fromEntries(JSON.parse(world.wally.glance()).list.map(name => [name, JSON.parse(world.wally.face(name)).list[0]]))));
+  save('shared/sample.json', JSON.stringify(Object.fromEntries(JSON.parse(await world.wally.glance()).list.map(name => [name, JSON.parse(world.wally.face(name)).list[0]]))));
 }
 /* ---------- The icon ---------- */
 if (want('icon')) { mkdirSync(join(HOME, 'app/Assets.xcassets/AppIcon.appiconset'), { recursive: true }); copyFileSync(join(ROOT, 'iphone/app/Assets.xcassets/AppIcon.appiconset/icon.png'), join(HOME, 'app/Assets.xcassets/AppIcon.appiconset/icon.png')); list('app/Assets.xcassets/AppIcon.appiconset', { images: [{ filename: 'icon.png', idiom: 'universal', platform: 'watchos', size: '1024x1024' }] }); list('app/Assets.xcassets', {}); }

@@ -2,16 +2,17 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// Shows a drawing, as large as there's room for, in the colours that suit: all of them, only yours, or dimmed while your wrist is down.
+/// Shows a drawing, as large as there's room for, in the colours that suit: all of them, only yours, or dimmed while your wrist is down. An `old` one gives its time where it said "Now".
 struct Picture: View {
     let nodes: [Node], size: CGSize
+    var old = false
     @Environment(\.widgetRenderingMode) private var mode
     @Environment(\.isLuminanceReduced) private var down
 
     var body: some View {
         if mode == .accented { // a face of one colour. What takes yours has to be a view of its own, so this is a pile of them, in the order they're drawn
             ZStack { ForEach(0..<Painter.layers(nodes), id: \.self) { layer in canvas("tint", layer).widgetAccentable(layer % 2 == 1) } }
-        } else { canvas(down ? "dim" : "colour", nil) }
+        } else { canvas(down ? "dim" : old ? "old" : "colour", nil) }
     }
     private func canvas(_ look: String, _ layer: Int?) -> some View {
         Canvas { context, room in
@@ -72,7 +73,7 @@ struct Painter {
     private func fade(_ ramp: Node.Ramp) -> GraphicsContext.Shading { .linearGradient(Gradient(stops: ramp.stops.map { Gradient.Stop(color: Inks.colour($0.colour, look), location: $0.at) }), startPoint: CGPoint(x: 0, y: ramp.from), endPoint: CGPoint(x: 0, y: ramp.to)) }
 }
 
-/// Every colour the brain can name, in each of the three looks, and the size each complication is drawn at: see brain/inks.js.
+/// Every colour the brain can name, in each of the four looks, and the size each complication is drawn at: see brain/inks.js.
 struct Inks: Decodable {
     let inks: [String: [String: String]], sizes: [String: [CGFloat]]
     private static let all = (try? Data(contentsOf: Shelf.carried("inks.json"))).flatMap { try? JSONDecoder().decode(Inks.self, from: $0) }

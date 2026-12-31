@@ -3,7 +3,7 @@
 // whatever else has waited longest for its turn. The page's own code then reads what lands, as if it had only just asked.
 // https://developer.apple.com/documentation/clockkit/keeping-your-complications-up-to-date
 import { net } from '../../apple-tv/brain/host.js';
-import { status, refresh } from '../../apple-tv/brain/feeds.js';
+import { status, refresh, free } from '../../apple-tv/brain/feeds.js';
 import { loadAirport, loadMonth, loadWind, loadWeather, loadRain, loadGauge, loadBuoy, loadSea, loadFar } from '../../wallyweather/data.js';
 import { HOUR, hourOf } from '../../wallyweather/format.js';
 
@@ -25,14 +25,21 @@ globalThis.setTimeout = (job, ms) => shut ? void Promise.resolve().then(job) : w
 const LOAD = { airport: loadAirport, month: loadMonth, wind: loadWind, weather: loadWeather, rain: loadRain, gauge: loadGauge, buoy: loadBuoy, sea: loadSea, far: loadFar };
 async function address(k) { shut = k; asked = null; try { await LOAD[k](); } catch { /* as it would */ } finally { shut = ''; } return asked; }
 // What to book for a look at `t`: [[name, address], …]. The airport's month of readings has the last few hours in it too, and its service won't take two requests at once, so once a night that goes in its place.
+// One that was booked and didn't come waits behind the others for three hours, or a service that's down would hold them all up. `tried` is when each was last booked for. It's kept on the shelf, because the watch often starts the app afresh.
+let tried;
 export async function wanted(t) {
-  const due = NAMES.filter(k => late(k, t) >= 1).sort((a, b) => late(b, t) - late(a, t)), first = asleep(t) && due.includes('month') ? 'month' : 'airport', list = [];
-  for (const k of [first, ...due.filter(k => k !== 'month')].filter(k => !told(k, t)).slice(0, asleep(t) ? 4 : 2)) { const url = await address(k); if (url) list.push([k, url]); }
-  return list;
+  const now = Date.now() / 1000; try { tried ??= JSON.parse(tv.kept('tried')); } catch { /* unreadable */ }
+  tried = Object.fromEntries(Object.entries(tried ?? {}).filter(([, at]) => at <= now)); // a booking that hadn't come up yet makes way for this one
+  const missed = k => tried[k] > Math.max(status[k]?.at ?? 0, now - 3 * HOUR), due = NAMES.filter(k => late(k, t) >= 1).sort((a, b) => missed(a) - missed(b) || late(b, t) - late(a, t));
+  const first = asleep(t) && due.includes('month') && !missed('month') ? 'month' : 'airport', list = [];
+  for (const k of [first, ...due.filter(k => k !== 'month')].filter(k => !told(k, t)).slice(0, asleep(t) ? 4 : 2)) { const url = await address(k); if (url) { list.push([k, url]); tried[k] = t; } }
+  tv.keep('tried', JSON.stringify(tried)); return list;
 }
 // What has landed: `land` each of them, then `read` the lot. A `state` of 0 is one that never made it.
 export function land(k, state, body, retry) { landed.set(k, { status: state, ok: state >= 200 && state < 300, headers: { get: h => h.toLowerCase() === 'retry-after' ? retry : null }, text: async () => body, json: async () => JSON.parse(body), arrayBuffer: async () => body }); }
 export async function read() {
   net.onLine = false; // so the feeds don't wait their turn
-  try { for (const k of landed.keys()) { shut = k; await refresh(() => {}, (s, name) => name === k); } } finally { shut = ''; net.onLine = true; landed.clear(); }
+  try { for (const k of landed.keys()) { shut = k; free(k); await refresh(() => {}, (s, name) => name === k); } } finally { shut = ''; net.onLine = true; landed.clear(); }
 }
+// The tide tables come with the app, so they only need reading. The watch can start the app afresh at any time, so every look makes sure they're there.
+export async function tables(due) { net.onLine = false; try { await refresh(() => {}, (s, k) => k === 'tide' && due(s, k)); } finally { net.onLine = true; } }
