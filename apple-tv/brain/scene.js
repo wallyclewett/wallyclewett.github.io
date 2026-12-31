@@ -27,7 +27,12 @@ export const faint = (colour, o) => colour + Math.round(o * 255).toString(16).pa
 
 /* ---------- Paths, as straight lines and curves from fixed points ---------- */
 const SIZE = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
+const known = new Map(); let letters = 0; // the same shapes come round again and again, and a watch takes a while over each
 export function absolute(d) {
+  if (!known.has(d)) { if ((letters += d.length) > 1e5) { known.clear(); letters = d.length; } known.set(d, worked(d)); }
+  return known.get(d);
+}
+function worked(d) {
   const list = d.match(/[a-z]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/gi) ?? [], out = [];
   let i = 0, code = '', x = 0, y = 0, sx = 0, sy = 0, cx = null, cy = null, was = '';
   const put = (c, ...v) => out.push(c + v.map(tidy).join(' '));

@@ -29,7 +29,7 @@ final class Post: NSObject, URLSessionDownloadDelegate, @unchecked Sendable { //
         }
     }
     /// When what's still to come was booked for, or nothing if there isn't any.
-    func waiting() async -> Date? { await withCheckedContinuation { done in web.getAllTasks { left in done.resume(returning: left.filter { $0.state == .running }.map { $0.earliestBeginDate ?? .distantPast }.min()) } } }
+    func waiting() async -> Date? { await withCheckedContinuation { done in web.getAllTasks { left in done.resume(returning: left.filter(\.pending).map { $0.earliestBeginDate ?? .distantPast }.min()) } } }
     /// What has come since the last time. Anything else is still on its way.
     func take() async -> [Brain.Landed] { await withCheckedContinuation { done in web.getAllTasks { [self] _ in done.resume(returning: landed); landed = [] } } }
 
@@ -39,7 +39,9 @@ final class Post: NSObject, URLSessionDownloadDelegate, @unchecked Sendable { //
         if (error as? URLError)?.code == .cancelled { return } // something else was booked in its place
         landed.append(Brain.Landed(feed: task.taskDescription ?? "", status: answer?.statusCode ?? 0, body: body, retry: answer?.value(forHTTPHeaderField: "Retry-After") ?? ""))
         session.getAllTasks { [self] left in
-            if !landed.isEmpty, !left.contains(where: { $0.state == .running && $0.taskIdentifier != task.taskIdentifier }) { arrived() }
+            if !landed.isEmpty, !left.contains(where: { $0.pending && $0.taskIdentifier != task.taskIdentifier }) { arrived() }
         }
     }
 }
+
+private extension URLSessionTask { var pending: Bool { state == .running || state == .suspended } }

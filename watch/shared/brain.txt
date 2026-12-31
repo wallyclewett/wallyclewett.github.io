@@ -913,7 +913,19 @@
   };
   var faint = (colour2, o) => colour2 + Math.round(o * 255).toString(16).padStart(2, "0");
   var SIZE = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
+  var known = /* @__PURE__ */ new Map();
+  var letters = 0;
   function absolute(d) {
+    if (!known.has(d)) {
+      if ((letters += d.length) > 1e5) {
+        known.clear();
+        letters = d.length;
+      }
+      known.set(d, worked(d));
+    }
+    return known.get(d);
+  }
+  function worked(d) {
     const list = d.match(/[a-z]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/gi) ?? [], out = [];
     let i = 0, code = "", x = 0, y = 0, sx = 0, sy = 0, cx = null, cy = null, was = "";
     const put2 = (c, ...v) => out.push(c + v.map(tidy2).join(" "));
@@ -1285,7 +1297,7 @@
   function lasting(p, now4, day, at2, plan2) {
     let to = Math.floor(now4 / HALF2 + 1) * HALF2;
     if (!(p.score >= GOOD) || to > day.set) return null;
-    const known = ready[p.activity], good3 = (h) => known(h) && product(PARTS[p.activity](h, p.beach)) >= GOOD, soon = at2(to), steps = [known(soon) ? soon : p.steps[0]];
+    const known2 = ready[p.activity], good3 = (h) => known2(h) && product(PARTS[p.activity](h, p.beach)) >= GOOD, soon = at2(to), steps = [known2(soon) ? soon : p.steps[0]];
     while (to + HALF2 <= day.set && good3(steps.at(-1)) && good3(at2(to + HALF2))) steps.push(at2(to += HALF2));
     const on = plan2.find((s) => s.activity === p.activity && s.beach === p.beach && s.from <= now4 && s.to > to && s.score >= GOOD);
     return { ...p, from: now4, to: on?.to ?? to, steps: on?.steps ?? steps };
@@ -1541,10 +1553,10 @@
     return [fine, `mostly ${fine}`, "partly cloudy", "cloudy"][cloudCode(c)];
   };
   function describe(day, hours, now4 = 0) {
-    const between = (a, b) => hours.filter((h) => h.t >= day.start + a * HOUR2 && h.t < day.start + b * HOUR2), known = (l) => l.filter((h) => h.temp != null);
-    const all2 = known(between(0, 24));
+    const between = (a, b) => hours.filter((h) => h.t >= day.start + a * HOUR2 && h.t < day.start + b * HOUR2), known2 = (l) => l.filter((h) => h.temp != null);
+    const all2 = known2(between(0, 24));
     const late2 = now4 > day.start + 17 * HOUR2 && now4 < day.start + 24 * HOUR2, night = late2 && now4 > day.set, spell = late2 ? [17, 24] : [6, 18];
-    const full = known(between(...spell)), left2 = full.filter((h) => h.t > now4 - HOUR2 / 2), span2 = left2.length > 1 ? left2 : full;
+    const full = known2(between(...spell)), left2 = full.filter((h) => h.t > now4 - HOUR2 / 2), span2 = left2.length > 1 ? left2 : full;
     if (all2.length < 18 || !span2.length) return {};
     const cloud = (l) => cover(mean2(l.map((h) => h.cloud)), late2), am = span2.filter((h) => h.t < day.start + 12 * HOUR2), pm = span2.filter((h) => h.t >= day.start + 12 * HOUR2);
     const sky2 = am.length > 1 && pm.length > 1 && cloud(am) !== cloud(pm) ? `${cap(cloud(am))} morning, ${cloud(pm)} afternoon` : cap(cloud(span2)) + (late2 ? night ? " night" : " evening" : "");
@@ -1552,10 +1564,10 @@
     const heavy = wettest.rain - mean2(span2.map((h) => h.rain)) > 0.1;
     const when2 = heavy ? ` around ${at12(wettest.t)}` : "";
     const wet = rain > 0.7 ? `Rain likely${when2}` : rain > 0.45 ? `Showers about${heavy ? `, mainly${when2}` : ""}` : rain > 0.22 ? `Slight chance of a shower${when2}` : rain > 0.075 ? "Probably dry" : "Dry";
-    const storms = known(between(late2 ? 17 : 6, 24)).filter((h) => h.code >= 95 && h.t > now4 - HOUR2), storm = storms[0], last4 = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR2));
+    const storms = known2(between(late2 ? 17 : 6, 24)).filter((h) => h.code >= 95 && h.t > now4 - HOUR2), storm = storms[0], last4 = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR2));
     const stormy = storm && (last4 === storm ? `around ${at12(storm.t)}` : last4.t >= day.start + 22 * HOUR2 ? `from ${at12(storm.t)}` : span(storm.t, last4.t + HOUR2));
     const code = storm ? 95 : rain > 0.7 ? 63 : rain > 0.45 ? 80 : cloudCode(mean2(span2.map((h) => h.cloud)));
-    return { sky: `${sky2}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, late: late2, night, max: Math.max(...all2.map((h) => h.temp)), min: Math.min(...all2.map((h) => h.temp)), uv: top(known(between(6, 18)), "uvTop")?.uvTop };
+    return { sky: `${sky2}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, late: late2, night, max: Math.max(...all2.map((h) => h.temp)), min: Math.min(...all2.map((h) => h.temp)), uv: top(known2(between(6, 18)), "uvTop")?.uvTop };
   }
   var UV = [[3, "Low", "low"], [6, "Moderate", "mid"], [8, "High", "high"], [11, "Very high", "very"], [Infinity, "Extreme", "extreme"]];
   var uvBand = (v) => {
@@ -2127,8 +2139,8 @@
     const look = moony ? moonLook(t) : null, to = Math.round(bearing(...look?.way ?? sunWay(t))) % 360, { late: late2, near, big = false } = key === "moonrise" ? rises(t, d.set) : {};
     const s = { low: part(h.low), mid: part(h.mid), high: part(h.high), gap: key === "sunrise" ? far.up : key === "sunset" ? far.down : near && far.sea != null ? 1 - far.sea : null, rain: h.rain, wet: h.code >= 51 || h.storm, sun: sunHeight(t) };
     if (look) for (const k of ["full", "tilt", "turn", "wide"]) s[k] = look[k];
-    const known = s.low != null && s.mid != null && s.high != null, r = !known ? null : !moony ? colour(s) : near ? moonup({ ...s, sea: s.gap == null ? null : 1 - s.gap }) : null;
-    const [head2, more] = !known ? ["No word on the cloud", ""] : moony ? moonWords(r, s, h, key, late2, gone) : sunWords(r, s, h, gone);
+    const known2 = s.low != null && s.mid != null && s.high != null, r = !known2 ? null : !moony ? colour(s) : near ? moonup({ ...s, sea: s.gap == null ? null : 1 - s.gap }) : null;
+    const [head2, more] = !known2 ? ["No word on the cloud", ""] : moony ? moonWords(r, s, h, key, late2, gone) : sunWords(r, s, h, gone);
     const third = moony ? moonSize(look, t) : { label: "Golden hour", head: span(...d.golden[key === "sunset" ? 1 : 0]), more: `The best colour comes just ${key === "sunset" ? "after it sets" : "before it rises"}` };
     return {
       key,

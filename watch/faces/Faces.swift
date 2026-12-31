@@ -13,7 +13,7 @@ struct Best: Widget { var body: some WidgetConfiguration { complication("best", 
 struct Sun: Widget { var body: some WidgetConfiguration { complication("sun", "Sunrise and sunset", "The next one, and how good the clouds should make it.") } }
 struct Everything: Widget { var body: some WidgetConfiguration { complication("all", "Wind, tide and what’s best", "All three at once.", [.accessoryRectangular]) } }
 
-private func complication(_ kind: String, _ name: LocalizedStringKey, _ about: LocalizedStringKey, _ families: [WidgetFamily] = shapes) -> some WidgetConfiguration {
+@MainActor private func complication(_ kind: String, _ name: LocalizedStringKey, _ about: LocalizedStringKey, _ families: [WidgetFamily] = shapes) -> some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: Times(kind: kind)) { moment in
         Complication(face: moment.face).widgetURL(URL(string: "wally://\(kind)")).containerBackground(.black, for: .widget)
     }

@@ -37,11 +37,10 @@ import WidgetKit
         guard let glance = await look(anyway: true), isNew(glance) else { return false }
         await complications(); return true
     }
-    /// While the app is shut there are only a few seconds, so it's just the complications. A shut app that uses more than 4 seconds of the watch's processor gets stopped.
-    func hurry() async {
-        let start = Date.now, spent = { Double(clock()) / 1_000_000 }, used = spent()
+    /// While the app is shut there are only a few seconds, so it's just the complications.
+    func hurry(since woke: Work) async {
         guard let glance: Brain.Glance = await brain.ask("glance"), isNew(glance) else { return }
-        await complications { Date.now < start + 8 && spent() - used < 2.5 }
+        await complications { woke.time < 8 && woke.effort < 2.2 } // which leaves room for the last one it starts
     }
     private func isNew(_ glance: Brain.Glance) -> Bool {
         guard let news = glance.news, news > drawn + 5 else { return false } // a copy on the shelf can say it's a moment newer
@@ -80,4 +79,11 @@ import WidgetKit
 
     /// A press on a complication opens the screen it's about.
     func go(to url: URL) { page = ["best": "good", "tide": "tide", "sun": "tide"][url.host ?? ""] ?? "wind"; path = []; turned = 0 }
+}
+
+/// How long something has taken, in seconds, and how much of the watch's processor. A shut app gets stopped if it takes more than about 15 seconds, or 4 of the processor's.
+struct Work {
+    private let start = Date.now, used = clock()
+    var time: Double { -start.timeIntervalSinceNow }
+    var effort: Double { Double(clock() &- used) / Double(CLOCKS_PER_SEC) }
 }

@@ -31,7 +31,7 @@ struct Sheet: View {
         GeometryReader { room in
             let scale = min(room.size.width / size.width, room.size.height / size.height)
             ZStack {
-                Picture(nodes: screen?.k ?? [], size: size).accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: screen?.say ?? ""))
+                Picture(nodes: screen?.k ?? [], size: size).accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: screen?.say ?? "")).accessibilityIdentifier(name)
                     .focusable().focused($turning) // the crown only turns what has the focus
                     .digitalCrownRotation(detent: $model.turned, from: 0, through: model.most, by: 1, sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
                 ForEach(screen?.spots ?? []) { spot in

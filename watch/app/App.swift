@@ -47,9 +47,9 @@ import WatchKit
     /// Reads what has come, and books the next lot before it draws anything, in case that takes longer than the watch allows.
     private func read() async {
         reading += 1; defer { reading -= 1; if reading == 0 { done() } }
-        let all = await post.take(); guard !all.isEmpty else { return }
+        let woke = Work(), all = await post.take(); guard !all.isEmpty else { return }
         await model.brain.read(all); await book()
-        if open > 0 { await model.show() } else { await model.hurry() }
+        if open > 0 { await model.show() } else { await model.hurry(since: woke) }
     }
 
     /// Books the next look, and asks to be woken 20 minutes after it, to see that it came. Each of those takes the place of the last, so if all goes well it never happens.
