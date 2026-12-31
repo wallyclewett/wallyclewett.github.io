@@ -4,11 +4,11 @@ import './dates.js';                                                       // fi
 import { answered, failed, rang } from '../../apple-tv/brain/host.js'; // and this stands in for the browser
 import { data, status, recall, refresh } from '../../apple-tv/brain/feeds.js';
 import * as likes from '../../apple-tv/brain/likes.js';
-import { HOUR, hourOf, units } from '../../wallyweather/format.js';
+import { HOUR, DAY, midnight, hourOf, units } from '../../wallyweather/format.js';
 import { world } from './then.js';
-import { INKS } from './inks.js';
-import { FACES, SIZES, times, face } from './faces.js';
-import { SCREEN, SCREENS, SPOTS, about } from './screens.js';
+import { FACES, times, face, blank } from './faces.js';
+import { SCREEN, SCREENS, SPOTS, spoken, about, FULL } from './screens.js';
+import { nameOf } from './parts.js';
 
 const MINUTE = 60, now = () => Date.now() / 1000;
 // Minutes before each feed is worth asking for again. Only the wind goes off quickly: the airport reports every half hour. Forecasts are redone every few hours, and a watch has a small battery.
@@ -23,16 +23,24 @@ let start, then;
 const settings = () => { likes.recall(); units.knots = tv.saved('unit') !== 'kmh'; };
 globalThis.wally = {
   gather() { settings(); recall(); refresh(() => {}, due).then(() => tv.gathered()); },
-  // What the complications need to know before they're drawn: { made, heard, next, inks, sizes, list }. `heard` is when the wind was last measured.
-  glance() { start = now(); then = world(data, start, likes.beaches(), likes.off); return JSON.stringify({ made: start, heard: data.airport?.at(-1)?.t ?? null, next: next(start), inks: INKS, sizes: SIZES, list: LIST }); },
-  // Then one of the list at a time, to be easy on the memory: [{ at, say, label, k }, …]. A drawing is a string, so the app only unpacks the one it's showing, and one that's the same as the last isn't sent.
-  face(name) {
-    const [kind, shape] = name.split(' '), list = [];
-    for (const m of times(kind, start, then(start)).map(then).filter(Boolean)) { const { k, ...more } = face(kind, shape, m), e = { at: m.now, ...more, k: JSON.stringify(k.flat(3).filter(Boolean)) }, was = list.at(-1); if (!was || was.k !== e.k || was.say !== e.say || was.label !== e.label) list.push(e); }
-    return JSON.stringify(list);
+  next: () => String(next(now())), // when to look again
+  // Looks at what has come, before anything's drawn from it: { made, end, news, list }. `end` is as far ahead as it goes, and `news` is when the latest of it came, or nothing if there's none.
+  glance() {
+    settings(); if (!start) recall(); start = now(); then = world(data, start, likes.beaches(), likes.off);
+    return JSON.stringify({ made: start, end: midnight(start) + 2 * DAY, news: data.wind || data.airport ? Math.max(...Object.values(status).map(s => s.at ?? 0)) : null, list: LIST });
   },
-  // One of the app's screens at `t`, which is any time from now to the end of tomorrow, or nothing for right now: { k, spots }. `spots` are what can be pressed. `glance` comes first.
-  screen(name, t) { const m = then(t ?? start) ?? then(start); return JSON.stringify({ size: SCREEN, k: SCREENS[name](m).flat(4).filter(Boolean), ...(name === 'good' && { spots: SPOTS(m) }) }); },
-  about(a, t) { const k = about(then(t ?? start) ?? then(start), a); return k && JSON.stringify({ size: SCREEN, k: k.flat(4).filter(Boolean) }); },
+  // Then one of the list at a time, to be easy on the memory: { made, next, list: [{ at, say, label, score, k }, …] }. A drawing is a string, so the app only unpacks the one it's showing, and one that's the same as the last isn't sent.
+  // It goes to the end of tomorrow, then says that it doesn't know: an old picture must never look like a new one.
+  face(name) {
+    const [kind, shape] = name.split(' '), list = [], add = (at, { k, ...more }) => { const e = { at, ...more, k: JSON.stringify(k.flat(3).filter(Boolean)) }, was = list.at(-1); if (!was || was.k !== e.k || was.say !== e.say || was.label !== e.label) list.push(e); };
+    for (const m of times(kind, start, then(start)).map(then).filter(Boolean)) add(m.now, face(kind, shape, m));
+    add(midnight(start) + 2 * DAY, blank(shape)); return JSON.stringify({ made: start, next: next(start), list });
+  },
+  // One of the app's screens at `t`, which is any time from now to the end of tomorrow, or nothing for right now: { size, k, say, spots }. `spots` are what can be pressed. `glance` comes first.
+  screen(name, t) { const m = then(t ?? start) ?? then(start); return JSON.stringify({ size: SCREEN, k: SCREENS[name](m).flat(4).filter(Boolean), say: spoken[name](m), ...(name === 'good' && { spots: SPOTS(m) }) }); },
+  about(a, t) { const { k, say } = about(then(t ?? start) ?? then(start), a) ?? {}; return k && JSON.stringify({ size: SCREEN, k: k.flat(4).filter(Boolean), say }); },
+  // What can be switched off, and the units: [{ k, name, on }, …]. `flip` is one of them, or 'kmh'.
+  switches() { settings(); return JSON.stringify([...FULL.map(k => ({ k, name: nameOf(k), on: !likes.off.has(k) })), { k: 'kmh', name: 'Kilometres an hour', on: !units.knots }]); },
+  flip(k) { settings(); if (k === 'kmh') tv.save('unit', units.knots ? 'kmh' : 'kn'); else likes.flip(k); },
   answered, failed, rang,
 };

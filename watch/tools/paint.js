@@ -1,4 +1,4 @@
-// Draws the watch's instructions in a browser, to try them without a watch. The app's own painter is app/Painter.swift. Each kind of instruction: see apple-tv/brain/scene.js.
+// Draws the watch's instructions in a browser, to try them without a watch. The app's own painter is shared/Picture.swift. Each kind of instruction: see apple-tv/brain/scene.js.
 import { draw as pose, STILL } from '../../wallyweather/action.js';
 import '../../wallyweather/moves.js'; // the shore's five
 export const FACE = 'ui-rounded, "SF Pro Rounded", "Nunito Variable", system-ui, sans-serif';

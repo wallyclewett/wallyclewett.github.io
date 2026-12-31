@@ -7,7 +7,7 @@ import { HOUR, DAY, at12, num, speed, unit, span, shortDay, midnight } from '../
 import { group, box, dot, line, wide, curve } from '../../apple-tv/brain/scene.js';
 import { trace } from '../../apple-tv/brain/graph.js';
 import { LOW, HIGH, WIDE, liked, wayOf, count, nameOf, short, say, into, at, arc, arrow, way, stars, disc, tideAt } from './parts.js';
-import { pick, sunny, swell } from './faces.js';
+import { pick, sunny, swell, face, spoken as windy } from './faces.js';
 
 const HALF = HOUR / 2, [W, H] = [198, 242], { max, min, ceil } = Math;
 export const SCREEN = [W, H];
@@ -33,26 +33,27 @@ function wind(m) {
 }
 
 /* ---------- What's good ---------- */
-const FULL = ['surf', 'swim', 'paddle', 'sail', 'bank', 'boat', 'fish', 'run', 'bike', 'play', 'walk', 'pool']; // as on the page: Water, then Shore
-export const SPOTS = m => { const { all } = ratedAt(m), list = FULL.filter(a => its(all, a)), across = list.length > 9 ? 4 : 3, step = [W / across, list.length > 9 ? 51.5 : 53], d = list.length > 9 ? 36 : 37; return list.map((a, i) => ({ a, d, x: step[0] * (i % across + .5), y: 38 + d / 2 + Math.floor(i / across) * step[1] })); };
+export const FULL = ['surf', 'swim', 'paddle', 'sail', 'bank', 'boat', 'fish', 'run', 'bike', 'play', 'walk', 'pool']; // as on the page: Water, then Shore
+const starry = p => lost(p ?? {}) ? 'no forecast' : `${count(p)} out of 3 stars`;
+export const SPOTS = m => { const { all } = ratedAt(m), list = FULL.filter(a => its(all, a)), across = list.length > 9 ? 4 : 3, step = [W / across, list.length > 9 ? 51.5 : 53], d = list.length > 9 ? 36 : 37; return list.map((a, i) => ({ a, d, say: `${nameOf(a)}, ${starry(its(all, a))}`, x: step[0] * (i % across + .5), y: 38 + d / 2 + Math.floor(i / across) * step[1] })); };
 function good(m) {
   const { all, dark } = ratedAt(m), p = !dark && pick(m), high = 7.4, live = m.now - m.start < 60;
   return [
     head(m), SPOTS(m).map(({ a, x, y, d }) => { const q = its(all, a), n = count(q); return [disc(`disc ${a}`, a, x, y, d, n), lost(q ?? {}) ? say(`none ${a}`, x, y + d / 2 + 10, '–', 11, 600, 'soft') : stars(`stars ${a}`, x - high * WIDE / 2, y + d / 2 + 3, high, n)]; }),
     dark ? [into('best', W / 2, H - 35.5, `At sunrise, ${at12(dark)}`, W - 24, 15, 600, 'ink'), say('when', W / 2, H - 19, 'It’s dark until then', 13.5, 600, 'soft')]
-      : p && [into('best', W / 2, H - 35.5, `${nameOf(p.a)} is best`, W - 24, 15, 600, 'ink'), into('when', W / 2, H - 19, p.on ? `${live ? 'Now to' : 'Until'} ${at12(p.to)}` : p.tomorrow ? `Tomorrow from ${at12(p.from)}` : span(p.from, p.to), W - 40, 13.5, 600, p.on ? 'go' : 'soft')],
+      : p && [into('best', W / 2, H - 35.5, `${nameOf(p.a)} is best`, W - 24, 15, 600, 'ink'), into('when', W / 2, H - 19, p.on ? `${live ? 'Now to' : 'Until'} ${at12(p.to)}` : p.tomorrow ? `Tomorrow from ${at12(p.from)}` : span(p.from, p.to), W - 40, 13.5, 600, p.on ? 'go' : 'soft')] || into('best', W / 2, H - 27, all.every(lost) || !m.live.wind ? 'No forecast right now' : 'Nothing good until later', W - 24, 15, 600, 'soft'),
   ];
 }
 // One of them, after you press it: how it is now, when it's best, and its stars all day.
 export function about(m, a) {
-  const { all, dark } = ratedAt(m), p = its(all, a); if (!p) return null; const rows = [[0, m.last ? null : 'Today'], [1, m.last ? null : 'Tomorrow']].filter(q => q[1]).map(([i, name]) => ({ i, name, s: finest(m, a, i), list: through(m, i).map(q => ({ t: q.t, n: count(its(q.all, a)) })) }));
+  const { all, dark } = ratedAt(m), p = its(all, a); if (!p) return null; const rows = [[0, m.last ? null : 'Today'], [1, m.last ? null : 'Tomorrow']].filter(q => q[1]).map(([i, name]) => ({ i, name, s: finest(m, a, i), list: through(m, i).map(q => ({ t: q.t, n: count(its(q.all, a)), lost: lost(its(q.all, a) ?? {}) })) }));
   const foot = [151, 219], tall = 24, L = 10, R = W - 10, on = m.days[0], turns = m.tide?.turns ?? [], place = p.brief ?? p.where ?? outing(p)[2] ?? '';
   const why = lost(p) ? 'No forecast right now' : [p.say ?? atOnce(p, on, turns), p.few ?? p.say ?? atOnce(p, on, turns, true)].find((s, i) => i || wide(s ?? '', 13, 500) <= R - L) ?? ''; // the full reason if there's room
-  return [disc('disc', a, 32, 62, 44, count(p)), into('name', 63, 54, nameOf(a), W - 73, 19.5, 600, 'ink', 0), into('place', 63, 68.5, place, W - 71, 12.5, 500, 'soft', 0), stars('stars', 63, place ? 74.5 : 64, 11, count(p)), into('why', L, 103, dark ? `At sunrise, ${at12(dark)}` : why, R - L, 13, 500, 'soft', 0, 10),
+  return { say: `${nameOf(a)}, ${starry(p)}. ${why}`, k: [disc('disc', a, 32, 62, 44, count(p)), into('name', 63, 54, nameOf(a), W - 73, 19.5, 600, 'ink', 0), into('place', 63, 68.5, place, W - 71, 12.5, 500, 'soft', 0), !lost(p) && stars('stars', 63, place ? 74.5 : 64, 11, count(p)), into('why', L, 103, dark ? `At sunrise, ${at12(dark)}` : why, R - L, 13, 500, 'soft', 0, 10),
     rows.map(({ i, name, s, list }, k) => { const step = (R - L) / list.length, y = foot[k], px = t => L + (t - list[0].t) / HALF * step;
-      return [say(`day ${i}`, L, y - tall - 4.5, name, 12.5, 600, 'ink', 0), into(`best ${i}`, R, y - tall - 4.5, !s ? 'No more today' : s.none ? 'Give it a miss' : s.now ? 'Now' : !i && s.from <= m.now ? `Now to ${at12(s.to)}` : span(s.from, s.to), R - L - wide(name, 12.5, 600) - 8, 12.5, 600, !s || s.none ? 'soft' : 'go', 1),
+      return [say(`day ${i}`, L, y - tall - 4.5, name, 12.5, 600, 'ink', 0), into(`best ${i}`, R, y - tall - 4.5, list.every(q => q.lost) ? 'No forecast' : !s ? 'No more today' : s.none ? 'Give it a miss' : s.now ? 'Now' : !i && s.from <= m.now ? `Now to ${at12(s.to)}` : span(s.from, s.to), R - L - wide(name, 12.5, 600) - 8, 12.5, 600, !s || s.none || list.every(q => q.lost) ? 'soft' : 'go', 1),
         list.map(({ t, n }, j) => box(`bar ${i} ${j}`, L + j * step + .5, y - (n ? tall * n / 3 : 1.6), step - 1, n ? tall * n / 3 : 1.6, n ? 1.4 : .8, n ? `bar${min(n, 2)}` : 'rule', { ...(!i && t + HALF <= m.now && { o: .35 }) })),
-        !i && m.now > list[0].t && m.now < list.at(-1).t + HALF && box('now', px(m.now) - .9, y - tall - 2, 1.8, tall + 2, .9, 'ink'), [6, 9, 12, 15, 18].map(q => say(`hour ${i} ${q}`, px(m.days[i].start + q * HOUR), y + 11, short(m.days[i].start + q * HOUR), 10, 500, 'soft'))]; })];
+        !i && m.now > list[0].t && m.now < list.at(-1).t + HALF && box('now', px(m.now) - .9, y - tall - 2, 1.8, tall + 2, .9, 'ink'), [6, 9, 12, 15, 18].map(q => say(`hour ${i} ${q}`, px(m.days[i].start + q * HOUR), y + 11, short(m.days[i].start + q * HOUR), 10, 500, 'soft'))]; })] };
 }
 
 /* ---------- The tide and the sun ---------- */
@@ -68,3 +69,10 @@ function tide(m) {
 }
 
 export const SCREENS = { wind, good, tide };
+// What each says out loud, for people who have the watch read to them.
+const moment = m => m.now - m.start < 60 ? '' : `${title(m)}. `;
+export const spoken = {
+  wind: m => `${moment(m)}${m.live.wind ? `${windy(m.live.wind, m.sure)}${m.live.gust == null ? '' : `, gusts ${speed(m.live.gust)}`}` : 'No forecast yet'}`,
+  good: m => `${moment(m)}${pick(m) ? face('best', 'circle', m).say : 'No forecast yet'}`,
+  tide: m => `${moment(m)}${tideAt(m) ? face('tide', 'circle', m).say : 'No tide yet'}. ${face('sun', 'circle', m).say}`,
+};

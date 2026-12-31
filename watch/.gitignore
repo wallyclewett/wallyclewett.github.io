@@ -1,0 +1,5 @@
+# What Xcode and macOS leave behind
+xcuserdata/
+DerivedData/
+build/
+.DS_Store

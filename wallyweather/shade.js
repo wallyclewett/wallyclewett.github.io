@@ -4,6 +4,7 @@
 import { sunWay, sun } from './model.js';
 import { HOUR, midnight } from './format.js';
 
+const { max, min } = Math;
 const BLOCKS = [[-26.2, -9.9, 20], [-5.6, 34.9, 18.5]], WIDE = 7, TALL = 36; // where the middle of each is, and half its length. Then half their width, and their height
 const along = (e, s) => [.602 * e + .799 * s, .602 * s - .799 * e]; // the way they run, and across them
 const POINTS = [];
@@ -13,12 +14,13 @@ for (let i = -3; i <= 3; i++) for (let j = -2; j <= 2; j++) { // spread over the
 }
 // How much of the pool is in shade, from 0 to 1. A spot is shaded if the way to the sun runs into a block before it clears the roof.
 export function shaded(t) {
-  const [e, s, up] = sunWay(t), way = along(e, s);
+  const [e, s, up] = sunWay(t), [x, y] = along(e, s); let n = 0;
   if (up < .17) return +(e < 0); // the last of the sun, under 10 degrees, hardly counts
-  return POINTS.filter(blocks => blocks.some(([a, b, half]) => {
-    const [[p, q], [u, v]] = [[a, way[0], half], [b, way[1], WIDE]].map(([o, k, r]) => [(-r - o) / k, (r - o) / k].sort((x, y) => x - y));
-    return Math.min(q, v, TALL / up) > Math.max(p, u, 0);
-  })).length / POINTS.length;
+  for (const blocks of POINTS) for (const [a, b, half] of blocks) {
+    const p = (-half - a) / x, q = (half - a) / x, u = (-WIDE - b) / y, v = (WIDE - b) / y;
+    if (min(max(p, q), max(u, v), TALL / up) > max(min(p, q), min(u, v), 0)) { n++; break; }
+  }
+  return n / POINTS.length;
 }
 // The day's shade: from when three quarters of the pool has it, until sunset. A little sun gets between the blocks near the end.
 const days = new Map();

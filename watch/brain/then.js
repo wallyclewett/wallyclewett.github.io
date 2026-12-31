@@ -11,6 +11,7 @@ const left = (plan, t) => plan.map(p => p.none || p.over || p.to - HOUR / 2 > t 
 
 export function world(data, start, beaches, off) {
   const o = outlook(data, start, beaches, off), after = o.t0 + 2 * DAY, third = { start: after, ...sun(after), moon: moon(after) };
+  for (const k of ['airport', 'buoy']) o[k] = (o[k] ?? []).filter(r => r.t <= start + 600); // a station with its clock wrong must never look measured all day
   const tomorrow = { ...o, t0: o.t0 + DAY, days: [o.days[1], third], plans: [o.plans[1], []] };
   const done = new Map(), once = t => { if (!done.has(t)) done.set(t, moment(t)); return done.get(t); };
   const moment = t => {
