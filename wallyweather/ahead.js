@@ -17,7 +17,7 @@ const rated = (m, t, day) => once(m.kin ?? m, `rated ${t}`, () => rate(m.f.at(t)
 export function ratedAt(m, t = null) {
   const [a, b] = m.days, dark = t != null ? null : m.now < a.first ? a.rise : m.now > a.set ? b.rise : null, when = t ?? dark, at = when ?? m.now;
   return { dark, ...once(when == null ? m : m.kin ?? m, `at ${when}`, () => {
-    const day = m.days.findLast(d => at >= d.start), h = asHour(reading(m, when)), own = SHORE.filter(k => goes(m, k)), full = own.length && moment(h, m.f.at);
+    const day = m.days.findLast(d => at >= d.start) ?? a, h = asHour(reading(m, when)), own = SHORE.filter(k => goes(m, k)), full = own.length && moment(h, m.f.at);
     return { at, day, all: [...rate(h, day, m.beaches, m.off), ...own.map(k => shoreNow(k, full, day))] };
   }) };
 }

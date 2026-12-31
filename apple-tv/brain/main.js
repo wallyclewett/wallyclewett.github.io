@@ -21,8 +21,10 @@ function think() {
   const o = outlook(data, now(), likes.beaches(), likes.off), r = data.radar, e = r && expect(r, HERE, Math.max(o.now - r.t, 0) / 60);
   const says = rainWords(e, r?.t, o.now), long = says.long || (!status.radar?.error ? 'Loading' : net.onLine ? 'Not available right now' : 'No internet');
   const due = k => !data[k] && !status[k]?.error; // still on its way
-  m = { ...o, id: ++count, next: sun(o.t0 + 2 * DAY), waiting: due('wind'), airing: due('weather'), surging: due('sea'), wet: { here: e?.here, short: says.short, long } };
+  m = { ...o, id: ++count, next: sun(o.t0 + 2 * DAY), waiting: due('wind'), airing: due('weather'), surging: due('sea'), wet: { here: e?.here, short: says.short, long } }; turnOver();
 }
+// Midnight makes tomorrow today, and takes yesterday off the graph.
+function turnOver() { if (s.t != null) { if (s.t < m.t0) s.t = null; s.day = +(s.t >= m.t0 + DAY); } }
 // Sends the app whatever has changed since last time, as one line of JSON.
 const news = (k, v) => { const j = JSON.stringify(v); if (sent[k] === j) return null; sent[k] = j; return j; };
 const told = list => Object.entries(list).map(([k, v]) => { const j = news(k, v); return j && `"${k}":${j}`; }).filter(Boolean);
@@ -51,7 +53,7 @@ const home = () => { settle(); draw(true); };
 let from = null; // where the time line was when the sky was opened
 const back = () => { // out of the sky, to where you were. From anywhere else, home to right now
   if (s.view !== 'sky') return home();
-  swap(null); Object.assign(s, from, { on: 'sky' }); delete sent.home; stir(); draw(true); // the app takes Back to mean home until it's told again
+  swap(null); Object.assign(s, from, { on: 'sky' }); turnOver(); delete sent.home; stir(); draw(true); // the app takes Back to mean home until it's told again
 };
 const stir = () => { s.rest = false; clearTimeout(quiet); quiet = setTimeout(home, /radar|sky/.test(s.view) ? WATCH : QUIET); };
 const TABS = ['today', 'tomorrow', 'radar', 'likes'];

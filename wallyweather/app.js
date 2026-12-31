@@ -117,7 +117,7 @@ const soon = () => { queued ??= setTimeout(() => { queued = null; draw(); }, 60)
 const zoomed = v => Math.min(Math.max(Math.round(+v) || 0, 0), LEVELS.length - 1); // the map opens on the level this device left it at, or the closest
 let m = null, cursor = null, day = 0; // the day on show: 0 today, 1 tomorrow
 function think() {
-  const o = outlook(data, now(), BEACHES.filter(isOn), off);
+  const o = outlook(data, now(), BEACHES.filter(isOn), off); if (cursor < o.days[day].start) cursor = null; // midnight has just taken it off the graph
   const r = data.radar, e = r && expect(r, HERE, Math.max(o.now - r.t, 0) / 60);
   return { ...o, day, cursor, skies: [0, 1].map(i => skies(o, i)), wet: { here: e?.here, ...rainWords(e, r?.t, o.now) }, rising: o.tide?.turns.find(e => e.t > o.now)?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
 }

@@ -651,7 +651,7 @@
   }
   var nextOf = (list) => (t) => {
     const s = list.find((s2) => s2.to >= t), on = t >= s?.from, from2 = on ? s.from : Math.max(s?.from, s?.dawn ?? 0);
-    return from2 - t < DAY3 ? { ...s, on, from: from2 } : null;
+    return from2 - t < DAY3 ? { ...s, on, from: from2, next: midnight(from2) > midnight(t) } : null;
   };
   var EARLY = 1.25 * HOUR3;
   var STROLL = 2 * HOUR3;
@@ -1942,7 +1942,7 @@
   function ratedAt(m, t = null) {
     const [a, b] = m.days, dark = t != null ? null : m.now < a.first ? a.rise : m.now > a.set ? b.rise : null, when = t ?? dark, at = when ?? m.now;
     return { dark, ...once2(when == null ? m : m.kin ?? m, `at ${when}`, () => {
-      const day = m.days.findLast((d) => at >= d.start), h = asHour(reading2(m, when)), own = SHORE2.filter((k) => goes2(m, k)), full = own.length && moment(h, m.f.at);
+      const day = m.days.findLast((d) => at >= d.start) ?? a, h = asHour(reading2(m, when)), own = SHORE2.filter((k) => goes2(m, k)), full = own.length && moment(h, m.f.at);
       return { at, day, all: [...rate(h, day, m.beaches, m.off), ...own.map((k) => shoreNow(k, full, day))] };
     }) };
   }

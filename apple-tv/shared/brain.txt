@@ -659,7 +659,7 @@
   }
   var nextOf = (list2) => (t2) => {
     const s2 = list2.find((s3) => s3.to >= t2), on2 = t2 >= s2?.from, from3 = on2 ? s2.from : Math.max(s2?.from, s2?.dawn ?? 0);
-    return from3 - t2 < DAY3 ? { ...s2, on: on2, from: from3 } : null;
+    return from3 - t2 < DAY3 ? { ...s2, on: on2, from: from3, next: midnight(from3) > midnight(t2) } : null;
   };
   var EARLY = 1.25 * HOUR3;
   var STROLL = 2 * HOUR3;
@@ -2190,7 +2190,7 @@
   function ratedAt(m2, t2 = null) {
     const [a, b] = m2.days, dark = t2 != null ? null : m2.now < a.first ? a.rise : m2.now > a.set ? b.rise : null, when = t2 ?? dark, at2 = when ?? m2.now;
     return { dark, ...once2(when == null ? m2 : m2.kin ?? m2, `at ${when}`, () => {
-      const day = m2.days.findLast((d) => at2 >= d.start), h = asHour(reading2(m2, when)), own = SHORE2.filter((k) => goes2(m2, k)), full = own.length && moment(h, m2.f.at);
+      const day = m2.days.findLast((d) => at2 >= d.start) ?? a, h = asHour(reading2(m2, when)), own = SHORE2.filter((k) => goes2(m2, k)), full = own.length && moment(h, m2.f.at);
       return { at: at2, day, all: [...rate(h, day, m2.beaches, m2.off), ...own.map((k) => shoreNow(k, full, day))] };
     }) };
   }
@@ -2278,10 +2278,10 @@
   var { abs: abs2, min: min5, max: max5 } = Math;
   var sum = (l, f) => l.reduce((s2, v) => s2 + f(v), 0);
   var hit = (a, b) => max5(0, min5(a[2], b[2]) - max5(a[0], b[0])) * max5(0, min5(a[3], b[3]) - max5(a[1], b[1]));
-  var TIMES = { lake: ["filling until", "fills from"], bank: ["until", "from"], walk: ["dog walk until", "dog walk from"] };
+  var TIMES = { lake: ["filling until", "fills from", "fills "], bank: ["until", "from", ""], walk: ["dog walk until", "dog walk from", "dog walk "] };
   function timed(b, now3, beaches3) {
     const k = b.lake ? "lake" : b.bank ? "bank" : b === beaches3.find((q) => q.dogs) ? "walk" : "", s2 = now3[k];
-    return !s2 ? "" : s2.on ? `${TIMES[k][0]} ${at12(s2.to)}` : `${TIMES[k][1]} ${at12(s2.from)}`;
+    return !s2 ? "" : s2.on ? `${TIMES[k][0]} ${at12(s2.to)}` : s2.next ? `${TIMES[k][2]}${shortDay(s2.from)} ${at12(s2.from)}` : `${TIMES[k][1]} ${at12(s2.from)}`;
   }
   function timesOn(d, at2) {
     const h = at2(d.rise + 3600), by2 = (s2) => s2 && s2.from < d.set ? s2 : null;
@@ -3601,6 +3601,13 @@
     const says = rainWords(e, r?.t, o.now), long2 = says.long || (!status.radar?.error ? "Loading" : net.onLine ? "Not available right now" : "No internet");
     const due = (k) => !data[k] && !status[k]?.error;
     m = { ...o, id: ++count, next: sun(o.t0 + 2 * DAY2), waiting: due("wind"), airing: due("weather"), surging: due("sea"), wet: { here: e?.here, short: says.short, long: long2 } };
+    turnOver();
+  }
+  function turnOver() {
+    if (s.t != null) {
+      if (s.t < m.t0) s.t = null;
+      s.day = +(s.t >= m.t0 + DAY2);
+    }
   }
   var news = (k, v) => {
     const j = JSON.stringify(v);
@@ -3672,6 +3679,7 @@
     if (s.view !== "sky") return home2();
     swap(null);
     Object.assign(s, from2, { on: "sky" });
+    turnOver();
     delete sent.home;
     stir();
     draw(true);
