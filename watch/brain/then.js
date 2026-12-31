@@ -1,0 +1,24 @@
+// The world at any moment from now to the end of tomorrow, as it would look if nothing new arrived. Every complication is drawn for dozens of these at
+// once, so the slow part, planning the two days, is only done once.
+import { outlook } from '../../wallyweather/outlook.js';
+import { reading, SOON } from '../../wallyweather/local.js';
+import { sun, moon } from '../../wallyweather/model.js';
+import { HOUR, DAY, midnight } from '../../wallyweather/format.js';
+
+export const LASTS = HOUR; // how long a reading of the wind counts. After an hour the forecast is the better guess: over a year at the airport it was within 3 knots 89% of the time, and an hour-old reading 88%
+const WAVES = 95 * 60;     // the buoy's come every half hour, and waves change slowly
+const left = (plan, t) => plan.map(p => p.none || p.over || p.to - HOUR / 2 > t ? p : { ...p, over: true, later: null }); // a session that's all but over gives way to what's next
+
+export function world(data, start, beaches, off) {
+  const o = outlook(data, start, beaches, off), after = o.t0 + 2 * DAY, third = { start: after, ...sun(after), moon: moon(after) };
+  const tomorrow = { ...o, t0: o.t0 + DAY, days: [o.days[1], third], plans: [o.plans[1], []] };
+  const done = new Map(), once = t => { if (!done.has(t)) done.set(t, moment(t)); return done.get(t); };
+  const moment = t => {
+    if (t >= after) return null;
+    const m = { ...(midnight(t) > o.t0 ? tomorrow : o), kin: o }, old = (list, most) => t - (list?.at(-1)?.t ?? 0) > most;
+    m.now = t; m.start = start; m.last = t >= o.t0 + DAY; m.plans = [left(m.plans[0], t), m.plans[1]]; // `last` is the last day there's a plan for
+    m.measured = o.airport; if (old(o.airport, LASTS)) m.airport = []; if (old(o.buoy, WAVES)) m.buoy = []; if (o.change && t > o.change.t + SOON) m.change = null;
+    m.live = reading(m); m.sure = !!m.live.wind?.seen; return m; // `sure` is measured, not forecast
+  };
+  return once;
+}
