@@ -847,6 +847,7 @@
     return at2 && { km: best2 * KM, way: bearing(...at2) };
   }
   function expect({ d, go }, home3, age = 0) {
+    age = min(age, 60);
     const near3 = nearest(d, home3), out = { near: near3, go, here: false, from: null, to: null, sure: false, later: null };
     if (!near3) return out;
     const p = coming(d, home3, go ?? { x: 0, y: 0 }, age + 110), at2 = min(round2(age / 2), p.length - 1), end = round2(at2 + AHEAD / 2);

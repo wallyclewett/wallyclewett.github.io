@@ -109,6 +109,7 @@ export function nearest(d, [hx, hy], reach = 100) { // the closest rain within `
 // Tried on two hours of real rain at 46 places around the world, 4,968 looks: when it was sure, rain came 77% of the time, half of it within
 // 5 minutes of the time given. When it wasn't, 64%. "Here" was right 91% of the time, and after it said nothing, rain came within 50 minutes 13% of the time.
 export function expect({ d, go }, home, age = 0) {
+  age = min(age, 60); // an older picture says nothing about now, and following its rain for a day would take a minute's work
   const near = nearest(d, home), out = { near, go, here: false, from: null, to: null, sure: false, later: null };
   if (!near) return out;
   const p = coming(d, home, go ?? { x: 0, y: 0 }, age + 110), at = min(round(age / 2), p.length - 1), end = round(at + AHEAD / 2);
