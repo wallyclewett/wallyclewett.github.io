@@ -72,22 +72,20 @@ export function settle(raw, gauge) {
 // up until three quarters of an hour after it turns, as the lake is still the lower of the two. Small tides hardly get in.
 // Worked out from 43 clear satellite passes between April and December 2026, by when the water inside turns from brown to blue.
 // The sand moves, so it's only good to the half hour. Now and then it shuts the lake off altogether, which nothing here can tell.
-const BAR = .6, LATE = .75 * HOUR, DRAINS = 2 * HOUR, HALF = HOUR / 2, half = t => Math.round(t / HALF) * HALF;
+const BAR = .6, LATE = .75 * HOUR, HALF = HOUR / 2, half = t => Math.round(t / HALF) * HALF;
 function lake(level, ends) {
   const fills = ends.filter(e => e.high && e.h > BAR + .15).map(({ t, h }) => {
     let from = t;
     while (t - from < 5 * HOUR && level(from - STEP) > BAR) from -= STEP;
-    return { from: half(from), to: half(t + LATE), high: h, share: Math.min(1, Math.max(.15, (h - .65) / .9)) }; // on the biggest tides the sand goes right under
-  });
-  // At any moment: is it filling, when does it next start or stop, and how much of it is sea water?
-  const at = t => {
-    const i = fills.findIndex(f => f.to >= t), f = fills[i], was = fills[i - 1]; // the one before
-    if (!f) return null;
-    const on = t >= f.from, rise = on ? (t - f.from) / (f.to - f.from) : 0, left = was ? Math.max(0, 1 - (t - was.to) / DRAINS) * was.share : 0;
-    return { ...f, on, full: Math.max(left, rise * f.share) };
-  };
-  return { fills, at };
+    return { from: half(from), to: half(t + LATE), high: h };
+  }).map(f => { const [dawn, dusk] = light(f, 'rise', 'set'); return { ...f, dawn, dusk }; }).filter(f => f.to > f.dawn && f.from < f.dusk); // nobody swims there in the dark
+  return { fills, at: nextOf(fills) };
 }
+// At any moment: the one that's on, or the next, from `dawn` if it starts before that. If it's more than a day off there's none, as its time would read as today's.
+const nextOf = list => t => {
+  const s = list.find(s => s.to >= t), on = t >= s?.from, from = on ? s.from : Math.max(s?.from, s?.dawn ?? 0);
+  return from - t < DAY ? { ...s, on, from } : null;
+};
 
 // Low tide leaves wide, firm sand to walk the dog on. The open coast turns first: a year of official tables has its lows 45 to 100 minutes
 // before Golden Beach's, 75 on average. This goes by the prediction, because the gauge has Golden Beach running late when the coast isn't:
@@ -105,10 +103,11 @@ const bank = (level, ends) => byDay(ends.filter(e => e.high && e.h > ISLAND).map
   return { high: h, from: edge(-STEP), to: edge(STEP) };
 }), 'rise', 'set');
 
-// Spells in daylight, to the half hour. At any moment: the one that's on, or the next.
+// Spells in daylight, to the half hour.
+const light = (s, dawn, dusk) => { const day = sun(midnight((s.from + s.to) / 2)); return [Math.ceil(day[dawn] / HALF) * HALF, Math.floor(day[dusk] / HALF) * HALF]; };
 function byDay(list, dawn, dusk) {
-  const spells = list.map(s => { const day = sun(midnight((s.from + s.to) / 2)); return { ...s, from: Math.max(half(s.from), Math.ceil(day[dawn] / HALF) * HALF), to: Math.min(half(s.to), Math.floor(day[dusk] / HALF) * HALF) }; }).filter(s => s.to - s.from >= HOUR);
-  return { spells, at: t => { const s = spells.find(s => s.to >= t); return s ? { ...s, on: t >= s.from } : null; } };
+  const spells = list.map(s => { const [from, to] = light(s, dawn, dusk); return { ...s, from: Math.max(half(s.from), from), to: Math.min(half(s.to), to) }; }).filter(s => s.to - s.from >= HOUR);
+  return { spells, at: nextOf(spells) };
 }
 
 function solve(A) { // Gaussian elimination, 3 unknowns

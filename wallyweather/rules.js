@@ -40,6 +40,8 @@ export const ramp = (v, ...pts) => {
 };
 const apart = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 export const relation = (wind, faces) => { const d = apart(wind, faces); return d < 60 ? 'onshore' : d > 120 ? 'offshore' : 'cross'; };
+// What each of those would give, or a mix of two near where they meet, so a few degrees' swing can't turn a mess into glass.
+const by = (wind, faces, onshore, cross, offshore) => wind == null ? cross : ramp(apart(wind, faces), [45, onshore], [75, cross], [105, cross], [135, offshore]);
 
 // How much of the shine a real downpour takes off, over and above the chance of rain: a few millimetres in the hour and you'd stay in. `GALE` is where the Bureau's gale warnings start.
 export const pour = h => ramp(h.mm ?? 0, [2, 1], [6, .4]), GALE = 34;
@@ -71,11 +73,7 @@ const PARTS = {
     storm: +!h.storm,
     size: ramp(h.wave, [.4, 0], [.6, .5], [.9, 1], [1.8, 1], [3, .2]),
     period: ramp(h.period ?? 11, [5, .5], [8, .8], [11, 1]),
-    wind: {
-      offshore: ramp(h.speed, [12, 1], [22, .3]),
-      cross: ramp(h.speed, [4, 1], [14, .2]),
-      onshore: ramp(h.speed, [3, 1], [12, .1]),
-    }[relation(h.dir, b.faces)],
+    wind: by(h.dir, b.faces, ramp(h.speed, [3, 1], [12, .1]), ramp(h.speed, [4, 1], [14, .2]), ramp(h.speed, [12, 1], [22, .3])),
     swell: ramp(apart(h.waveDir ?? b.faces, b.faces), [30, 1], [90, .4]), // does it get in?
     rain: ramp(h.rain ?? 0, [.5, 1], [.9, .85]),
     reach: REACH[b.name] ?? 1,
@@ -83,7 +81,7 @@ const PARTS = {
   swim: (h, b) => b.lake ? LAKE(h) : ({
     storm: +!h.storm,
     waves: ramp(h.wave * ramp(apart(h.waveDir ?? b.faces, b.faces), [45, 1], [100, .5]), [.2, .4], [.5, 1], [1.1, 1], [1.6, .5], [2.3, .1]), // enough to play in
-    wind: ramp(h.speed * { offshore: .8, cross: 1, onshore: 1.2 }[relation(h.dir, b.faces)], [3, 1], [8, .72], [15, .15]), // chop
+    wind: ramp(h.speed * by(h.dir, b.faces, 1.2, 1, .8), [3, 1], [8, .72], [15, .15]), // chop
     guards: GUARDS[b.name] ?? NONE,
     cold: ramp(h.temp ?? 22, [12, .6], [20, 1]),
     sun: ramp(h.uv ?? 0, [7, 1], [12, .85]),

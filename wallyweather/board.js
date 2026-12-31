@@ -140,7 +140,7 @@ export function board(box, look, turn) {
       for (const { peak: top } of days) {
         if (!top || top.speed < 5 || Math.abs(top.t - now) < .75 * HOUR) continue;
         out.push(`<circle cx="${f1(x(top.t))}" cy="${f1(y(top.speed))}" r="${.36 * r}" class="${top.seen ? 'dot' : 'peak'}"/>`);
-        put(x(top.t), windB, `<tspan class="big">${speed(top.speed)} ${unit()}</tspan> ${at12(top.t)}`, 'halo ink strongest blow');
+        put(x(top.t), y(top.speed), `<tspan class="big">${speed(top.speed)} ${unit()}</tspan> ${at12(top.t)}`, 'halo ink strongest blow');
       }
       // The value at the line for now names the gusts. Tomorrow has none, so name them a few hours from the peak, where their line leaves room.
       for (const { start: from, peak: top } of days.slice(+(live.gust != null && windB - y(live.wind.speed) > 1.6 * r))) {
@@ -255,10 +255,10 @@ export function board(box, look, turn) {
       const { at, y } = d, taken = [...sky, ...discs.slice(0, i).map(round)], spots = [0, .5, -.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5, 3, -3].flatMap(k => [[Math.abs(k), at + k * r, y], [Math.abs(k) + 1.2, at + k * r, skyB - 1.2 * r]]).sort((a, b) => a[0] - b[0]);
       const free = spots.find(([, at, y]) => !hits(taken, round({ at, y }), 0)); if (free) [, d.at, d.y] = free;
     });
-    labels.innerHTML = `${discs.map(d => `<span class="disc ${d.rating.toLowerCase()}" style="left:${f1(d.at)}px;top:${f1(d.y)}px">${activityIcon(d.activity)}</span>`).join('')}<span class="flag" style="left:${f1(within(nx, now, 2.6))}px;top:${f1(skyB + .15 * r)}px">${clock(now)}</span>`;
+    labels.innerHTML = `${discs.map(d => `<span class="disc ${d.rating.toLowerCase()}" style="left:${f1(d.at)}px;top:${f1(d.y)}px">${activityIcon(d.activity)}</span>`).join('')}<span class="flag" style="left:${f1(within(nx, now, 2.9))}px;top:${f1(skyB + .15 * r)}px">${clock(now)}</span>`;
     const taken = [[nx, 0, nx, H], ...all('.live').map(box4)];
     for (const n of all('.strongest')) {
-      const q = n.getBBox(), half = q.width / 2, mid = q.x + half, rise = +n.getAttribute('y') - q.y, page = mid < wide ? 0 : wide, least = page + .3 * r + half, last = page + wide - .3 * r - half, from = Math.min(Math.max(mid, least), last);
+      const q = n.getBBox(), half = q.width / 2, mid = q.x + half, dot = n.classList.contains('blow') ? +n.getAttribute('y') : null, rise = +n.getAttribute('y') - q.y, page = mid < wide ? 0 : wide, least = page + .3 * r + half, last = page + wide - .3 * r - half, from = Math.min(Math.max(mid, least), last);
       // They go under their own line if there's room, else above it. The biggest wave's can also squeeze in under its line, as the numbers are just above.
       const [own, floor, roof, drop, tight] = n.classList.contains('most') ? [tops, line, [[0, waveT - .3 * r]], 1.25 * r, 1.15 * r] : n.classList.contains('rough') ? [chop, [[0, waveB]], line, 1.05 * r] : [blow, [[0, windB]], puffs.length ? puffs : [[0, 0]], 1.45 * r];
       const sit = px => {
@@ -268,7 +268,7 @@ export function board(box, look, turn) {
       let to; // the nearest place that's free
       for (let by = 0; !to && by < half + 1.2 * r; by += .25 * r) for (const px of [from - by, from + by]) {
         const at = !to && px >= least && px <= last ? sit(px) : null, b = at != null && [px - half, at - rise, px + half, at - rise + q.height];
-        if (b && !hits(taken, b)) { to = [px, at]; taken.push(b); }
+        if (b && !hits(taken, b) && !(dot != null && Math.max(b[1] - dot, dot - b[3]) > 1.6 * r)) { to = [px, at]; taken.push(b); } // any further from its dot and it'd name something else
       }
       if (to) { n.setAttribute('x', f1(to[0])); n.setAttribute('y', f1(to[1])); } else n.remove();
     }
@@ -379,7 +379,7 @@ export function board(box, look, turn) {
     if (t == null) return;
     const { x, within } = scale, at = x(t), [side, turned] = beside(at, t), list = values(reading(last, t), at, side);
     g.setAttribute('transform', `translate(${f1(at)} 0)`);
-    g.querySelector('.hour').setAttribute('transform', `translate(${f1(within(at, t, 2.7) - at)} 0)`);
+    g.querySelector('.hour').setAttribute('transform', `translate(${f1(within(at, t, 2.9) - at)} 0)`);
     g.querySelector('.hour text').textContent = at12(t);
     for (const dot of g.querySelectorAll('circle')) {
       const text = dot.nextSibling, v = list.find(q => dot.classList.contains(q.k));

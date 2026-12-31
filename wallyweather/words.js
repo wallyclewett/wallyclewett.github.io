@@ -83,7 +83,7 @@ export function atOnce(s, day, turns, few) {
   if (s.activity === 'pool') return h.pool.on ? because(s) : `Shade from ${at12(h.pool.from)}`;
   if (s.activity === 'bank') return few ? `Best until ${at12(h.bank.to)}` : `Tide up until ${at12(h.bank.to)}. ${wind}`;
   if (s.activity === 'walk') return `${few ? 'Until' : 'Firm sand until'} ${at12(h.walk.to)}`;
-  if (few) return s.activity === 'surf' ? `${num(h.wave, 1)} m, ${relation(h.dir, s.beach.faces).replace('cross', 'cross-shore')}` : s.activity === 'paddle' ? wind : because(s).split('. ')[0];
+  if (few) return s.activity === 'surf' ? `${num(h.wave, 1)} m, ${wind === 'No wind' ? 'no wind' : relation(h.dir, s.beach.faces).replace('cross', 'cross-shore')}` : s.activity === 'paddle' ? wind : because(s).split('. ')[0];
   return s.activity === 'paddle' ? `${windOf(s.steps)}${h.tide == null ? '' : `. Tide ${num(h.tide, 1)} m, ${turns?.find(e => e.t > h.t)?.high ? 'rising' : 'falling'}`}` : because(s);
 }
 
