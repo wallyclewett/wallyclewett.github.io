@@ -4,16 +4,16 @@ import { loadTide } from './tide.js';
 import { loadCape } from './cape.js';
 import { loadCoast, upCoast } from './upcoast.js';
 import { outlook } from './outlook.js';
-import { nearest, reading, asHour, SOON } from './local.js';
+import { nearest, reading, SOON } from './local.js';
 import { moonAt, sunHeight } from './model.js';
 import { skies, pill } from './skies.js';
 import { VIEW, skyline } from './skyline.js';
-import { rate, lasting } from './rules.js';
 import { because, atOnce, whyNot, uvBand, coverUp, outing, rainWords } from './words.js';
-import { SHORE, NAMES, moment, shoreNow, shoreBest, best, heading } from './shore.js';
+import { NAMES, heading } from './shore.js';
+import { ratedAt, tops, finest, topPick, through, land, goes as on, its, lost } from './ahead.js';
 import { PATH, FACTS, ABOUT } from './places.js';
 import { mapped, spots, listen } from './spots.js';
-import { stars } from './stars.js';
+import { stars, star, bars } from './stars.js';
 import { seaside } from './map.js';
 import { LEVELS } from './levels.js';
 import { board } from './board.js';
@@ -119,7 +119,7 @@ let m = null, cursor = null, day = 0; // the day on show: 0 today, 1 tomorrow
 function think() {
   const o = outlook(data, now(), BEACHES.filter(isOn), off);
   const r = data.radar, e = r && expect(r, HERE, Math.max(o.now - r.t, 0) / 60);
-  return { ...o, day, cursor, tops: [], skies: [0, 1].map(i => skies(o, i)), wet: { here: e?.here, ...rainWords(e, r?.t, o.now) }, rising: o.tide?.turns.find(e => e.t > o.now)?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
+  return { ...o, day, cursor, skies: [0, 1].map(i => skies(o, i)), wet: { here: e?.here, ...rainWords(e, r?.t, o.now) }, rising: o.tide?.turns.find(e => e.t > o.now)?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
 }
 // Leaves things be when nothing changed, so icons keep moving smoothly.
 const put = (e, html) => { if (e.was !== html) e.innerHTML = e.was = html; }, fill = (id, html) => put($(id), html);
@@ -171,32 +171,28 @@ function look(t) {
 const fact = (icon, text, name) => `<li title="${name}">${icon}<span class="unseen">${name}: </span>${text}</li>`;
 const when = p => p.all ? 'All day' : p.from <= m.now ? `Now to ${at12(p.to)}` : span(p.from, p.to);
 // Two sets of six, and the switch beside "Right now" picks which. The shore's own five have their own rules: see shore.js.
-const SETS = { water: ['surf', 'swim', 'paddle', 'sail', 'bank', 'boat'], shore: ['fish', 'run', 'bike', 'play', 'walk', 'pool'] }, land = a => SHORE.includes(a), nameOf = a => NAMES[a] ?? outing({ activity: a })[0];
-const goes = a => land(a) ? !off.has(a) : m.acts.includes(a), up = k => SETS[k].filter(goes); // the ones that are on
+const SETS = { water: ['surf', 'swim', 'paddle', 'sail', 'bank', 'boat'], shore: ['fish', 'run', 'bike', 'play', 'walk', 'pool'] }, nameOf = a => NAMES[a] ?? outing({ activity: a })[0];
+const goes = a => on(m, a), up = k => SETS[k].filter(goes); // the ones that are on
 let set = store.get('set', 'water');
 const side = () => { const [k, other] = set === 'shore' ? ['shore', 'water'] : ['water', 'shore']; return up(k).length || !up(other).length ? k : other; }, acts = () => up(side()); // with a whole set off, it's always the other
-const its = (list, a) => list.find(p => p.activity === a), lost = p => p.none && !p.steps?.length, disc = rated => `disc ${rated === 'poor' ? 'none' : rated}`, placed = p => p.where != null ? [p.what, p.link, p.where] : outing(p);
-// The day's best time for each of the shore's, and for a dog walk. The plan covers the rest. Worked out when something asks.
-const REST = new Set([...SETS.water, ...SETS.shore].filter(a => a !== 'walk'));
-function tops(i) {
-  return m.tops[i] ??= (() => {
-    const day = m.days[i], at = m.f.at, from = i ? 0 : m.now, live = i ? null : asHour(reading(m, null)); // the half hour we're in goes by what's been measured
-    const dog = t => { const h = live && t <= from ? live : at(t), p = its(rate(h, day, m.beaches, REST), 'walk'); return p && !p.none && { h, score: p.score, part: p.part, beach: p.beach }; };
-    return [...SHORE.filter(goes).map(a => shoreBest(a, day, at, from, live)), ...m.acts.includes('walk') ? [best('walk', day, from, dog, .35) ?? { activity: 'walk', none: true, rating: 'Poor', steps: [] }] : []];
-  })();
-}
+const disc = rated => `disc ${rated === 'poor' ? 'none' : rated}`, placed = p => p.where != null ? [p.what, p.link, p.where] : outing(p);
 const late = a => land(a) ? coming('wind', 'weather') : coming('wind'); // is what it's rated on still on its way?
 // How each activity rates at a moment: the one you point at, or now. After dark that's the next sunrise.
 function ratings(t = cursor) {
-  const [a, b] = m.days, dark = t != null ? null : m.now < a.first ? a.rise : m.now > a.set ? b.rise : null, at = t ?? dark ?? m.now, on = m.days.findLast(d => at >= d.start), h = asHour(reading(m, t ?? dark)), own = SHORE.filter(goes), full = own.length && moment(h, m.f.at);
-  return { on, dark, all: [...rate(h, on, m.beaches, m.off), ...own.map(k => shoreNow(k, full, on))], title: t != null ? `At ${at12(at)}` : dark ? `At sunrise<span>, ${at12(at)}</span>` : 'Right now' };
+  const r = ratedAt(m, t);
+  return { ...r, title: t != null ? `At ${at12(r.at)}` : r.dark ? `At sunrise<span>, ${at12(r.at)}</span>` : 'Right now' };
 }
 const row = a => `<li><span class="disc">${activityIcon(a)}</span><b class="name"><span class="do"></span> <span class="at"><i></i> <span class="full"></span><span class="brief"></span></span></b><span class="why"></span><span class="few"></span><b class="when"></b><b class="tag"></b><button class="open" type="button" data-do="${a}"><span class="unseen">More about ${nameOf(a)}</span></button></li>`;
+// The switch for a list. When nothing in it is great but something in the other one is, the other one gets a star. The pool's great most afternoons, so it doesn't count.
+function swaps(list, all) {
+  const box = list.parentElement.querySelector('.sets'), it = side(), great = k => up(k).some(a => a !== 'pool' && its(all, a).rating === 'Great'); box.hidden = !up('water').length || !up('shore').length;
+  for (const b of box.children) { const k = b.dataset.set; b.setAttribute('aria-pressed', k === it); put(b, `${k[0].toUpperCase()}${k.slice(1)}${k !== it && great(k) && !great(it) ? star(', something’s great') : ''}`); }
+}
 // Tomorrow shows each at its best until you point at an hour.
 function drawRates() {
-  const best = day && (cursor == null || phone.tabbed()), { on, all, title } = best ? { all: [...m.plans[1], ...tops(1)], title: 'Best times<span> tomorrow</span>' } : ratings(), list = acts(), rows = list.map(k => its(all, k));
+  const best = day && (cursor == null || phone.tabbed()), { day: on, all, title } = best ? { all: [...m.plans[1], ...tops(m, 1)], title: 'Best times<span> tomorrow</span>' } : ratings(), list = acts(), rows = list.map(k => its(all, k));
   $('rates').className = best ? 'best' : '';
-  for (const box of document.querySelectorAll('.sets')) { box.hidden = !up('water').length || !up('shore').length; for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.set === side()); }
+  swaps($('rates'), all);
   fill('rates', list.map(row).join('') || '<li class="empty">Every activity is off.<button type="button" data-do="likes">Choose some</button></li>');
   fill('moment', list.length ? title : '');
   rows.forEach((p, i) => {
@@ -212,7 +208,7 @@ function drawRates() {
 function drawGlance() {
   const list = acts(); $('glance').parentElement.hidden = !list.length;
   if (!$('glance').offsetWidth) return;
-  const { all, title } = ratings();
+  const { all, title } = ratings(); swaps($('glance'), all);
   fill('glance', list.map(a => `<li><button type="button" data-do="${a}"><span class="disc">${activityIcon(a)}</span><b>${nameOf(a).split(' ')[0]}</b><span class="word"></span></button></li>`).join(''));
   fill('glance-when', title);
   list.forEach((a, i) => {
@@ -235,7 +231,7 @@ function drawDay() {
   };
   fill('rises', rise('Sunrise', d.rise) + rise('Sunset', d.set) + rise('Moonrise', d.moon.rise, moonAt(d.moon.rise).age) + rise('Moonset', d.moon.set, moonAt(d.moon.set).age));
   // The other day, small: press it to swap.
-  const i = 1 - day, o = m.days[i], v = o.words, best = m.plans[i].find(p => p.pick), done = m.plans[i].some(p => p.over), some = m.plans[i].some(p => p.steps.length);
+  const i = 1 - day, o = m.days[i], v = o.words, best = topPick(m, i), done = m.plans[i].some(p => p.over), some = m.plans[i].some(p => p.steps.length);
   $('other').className = `other${i ? '' : ' back'}`;
   fill('other', `<span class="head">${i ? '' : controlIcon('back')}<b class="title"><span class="unseen">Show </span>${dayName(i)}</b>${i ? controlIcon('next') : ''}</span>
     ${v.code == null ? '' : `${weatherIcon(v.code, !v.night)}<span class="temps"><b>${num(v.max)}°</b> <span>${num(v.min)}°</span></span>`}
@@ -292,31 +288,18 @@ function draw() {
 /* ---------- An activity's card ---------- */
 // The list rates the moment. Press one for its best times today and tomorrow.
 let shown = null;
-const ORDER = ['Poor', 'Fair', 'Good', 'Great'], above = (a, b) => ORDER.indexOf(a.rating) > ORDER.indexOf(b.rating);
 function story(a) {
-  const { on, all, dark, title } = ratings(null), p = its(all, a), turns = m.tide?.turns, own = land(a) || a === 'walk', roams = land(a) || /surf|swim/.test(a), [what, link, where] = placed(p), wait = lost(p) && late(a);
-  const good = p => /Good|Great/.test(p?.rating), at = t => its(rate(m.f.at(t), on, m.beaches, m.off), a), run = !own && !dark && good(p) && (lasting(p, m.now, on, m.f.at, m.plans[0]) ?? { ...p, from: m.now, to: on.set }); // good now, and until when
-  const ahead = () => { // the plan keeps to its usual hours, so once they're gone look through the rest of the day
-    let top = null;
-    for (let t = Math.ceil(m.now / 1800) * 1800; t < on.set; t += 1800) { const q = at(t), s = good(q) && lasting(q, t, on, m.f.at, []); if (s && (!top || above(s, top))) top = s; }
-    return top;
-  };
+  const { day: on, all, title } = ratings(null), p = its(all, a), turns = m.tide?.turns, own = land(a) || a === 'walk', roams = land(a) || /surf|swim/.test(a), [what, link, where] = placed(p), wait = lost(p) && late(a);
   const spot = s => land(a) ? s.where : roams ? s.beach?.name ?? '' : ''; // where changes through the day, so each line says it
   const best = i => {
-    if (own) {
-      const s = its(tops(i), a); if (!i && !dark && above(p, s)) return [p.rating, ['Now', spot(p)].filter(Boolean).join(', '), p.say ?? atOnce(p, on, turns)];
-      return lost(s) ? ['', '', lost(p) || i ? 'No forecast right now' : 'No more good times today'] : s.none ? ['Poor', '', s.say ?? whyNot(s)] : [s.rating, [when(s), spot(s)].filter(Boolean).join(', '), s.say ?? because(s, turns)];
-    }
-    const q = its(m.plans[i], a); let s = q.over ? q.later : q;
-    if (!i && !dark) {
-      if (s?.from <= m.now && p.rating === 'Poor') { const from = s.steps.find(h => h.t > m.now && at(h.t).rating !== 'Poor')?.t; s = from < s.to ? { ...s, from } : null; } // it's begun, but it isn't worth it yet
-      if (run && (!s || s.none || s.from <= m.now || above(run, s) || run.to >= s.to && !above(s, run))) s = run;
-      if (!s) s = ahead();
-    }
-    return !s ? ['', '', 'No more good times today'] : s.none ? [lost(s) ? '' : 'Poor', '', whyNot(s)] : [s.rating, `${when(s)}${roams ? ` at ${s.beach.name}` : ''}`, because(s, turns)];
+    const s = finest(m, a, i); if (!s || own && lost(s)) return ['', '', own && (i || lost(p)) ? 'No forecast right now' : 'No more good times today'];
+    if (s.none) return [lost(s) ? '' : 'Poor', '', s.say ?? whyNot(s)];
+    const [time, place] = [s.now ? 'Now' : when(s), spot(s)];
+    return [s.rating, place ? `${time}${own ? ',' : ' at'} ${place}` : time, s.say ?? (s.now ? atOnce(s, on, turns) : because(s, turns))];
   };
-  const c = a !== 'pool' && m.change, rows = [...c ? [['Southerly coming', '', '', `It reached Cape Moreton at ${at12(c.t)}, ${speed(c.speed)} ${unit()}. Usually here by ${at12(c.t + SOON)}.`]] : [], [title, lost(p) ? '' : p.rating, spot(p), lost(p) ? 'No forecast right now' : p.say ?? atOnce(p, on, turns)], ...m.now < m.days[0].set ? [['Best today', ...best(0)]] : [], ['Best tomorrow', ...best(1)]];
-  return { p, what, where: ABOUT[a] ?? (roams ? '' : `${link} ${where}`.trim()), rated: lost(p) ? 'none' : p.rating.toLowerCase(), rows: rows.map(([when, rating, first, then]) => `<li class="${rating.toLowerCase() || 'none'}"><h3>${when}</h3><p>${wait ? WAIT : `${first ? `<b>${first}</b>` : ''}${then}`}</p><b class="tag">${stars(rating)}</b></li>`).join('') };
+  const day = i => wait ? '' : bars(through(m, i).map(s => ({ t: s.t, rating: its(s.all, a).rating })), i ? 0 : m.now, at12);
+  const c = a !== 'pool' && m.change, rows = [...c ? [['Southerly coming', '', '', `It reached Cape Moreton at ${at12(c.t)}, ${speed(c.speed)} ${unit()}. Usually here by ${at12(c.t + SOON)}.`]] : [], [title, lost(p) ? '' : p.rating, spot(p), lost(p) ? 'No forecast right now' : p.say ?? atOnce(p, on, turns)], ...m.now < m.days[0].set ? [['Best today', ...best(0), day(0)]] : [], ['Best tomorrow', ...best(1), day(1)]];
+  return { p, what, where: ABOUT[a] ?? (roams ? '' : `${link} ${where}`.trim()), rated: lost(p) ? 'none' : p.rating.toLowerCase(), rows: rows.map(([when, rating, first, then, more = '']) => `<li class="${rating.toLowerCase() || 'none'}"><h3>${when}</h3><p>${wait ? WAIT : `${first ? `<b>${first}</b>` : ''}${then}`}</p><b class="tag">${stars(rating)}</b>${more}</li>`).join('') };
 }
 // What the page says for an activity at one moment, 0 being now. It goes with someone's answer, so a change to the rules can be tried on it.
 function facts(a, t) {
