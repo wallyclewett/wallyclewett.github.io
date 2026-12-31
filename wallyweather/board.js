@@ -121,7 +121,7 @@ export function board(box, look, turn) {
     /* ---------- Wind ---------- */
     const seen = inside(m.airport), cape = inside(m.cape).filter(o => o.t <= now), wind = hours.filter(h => h.speed != null), ahead = wind.filter(h => h.t > now), stop = seen.at(-1)?.t ?? now;
     const most = Math.max(...wind.map(h => h.speed + (h.t > now ? h.margin * .7 : 0)), ...ahead.map(h => (h.gust ?? 0) + .5), ...seen.map(o => o.speed), ...cape.map(o => o.speed + 1), framed ? live.gust ?? 0 : (live.gust ?? 0) / (1 - 1.5 * r / (windB - windT)), SAIL_RANGE[1] + 3); // with room for the words on the gusts right now
-    const each = units.knots ? 10 : 20 / 1.852, max = Math.ceil(most / 2) * 2, y = v => windB - v / max * (windB - windT);
+    const max = Math.ceil(most / 2) * 2, y = v => windB - v / max * (windB - windT), plain = units.knots ? 10 : 20 / 1.852, each = framed && windB - y(plain) < 1.9 * r ? 2 * plain : plain; // in a gale a phone has room for every second one
     const [lo, hi] = SAIL_RANGE.map(y);
     let blow = [], puffs = [], ways = []; // the wind's line, the gusts', and where Cape Moreton's arrows are
     if (wind.length || seen.length) {
@@ -301,7 +301,7 @@ export function board(box, look, turn) {
           const [a, b] = [end - w, end], [own, over, guess] = [line, blow, said].map(l => l.length ? reach(l, a, b) : [Infinity, -Infinity]);
           for (const base of [own[0] - .75 * r - drop, own[1] + 1.4 * r, tip - .75 * r - drop, tip + .3 * r - drop / 2, tip + 1.4 * r]) {
             const top = base + up, foot = top + h, meets = ([p, q]) => q > top + .2 * r && p < foot - .2 * r;
-            if (top < windT || foot > windB + .1 * r || hits(taken, [a, top, b, foot], .2 * r)) continue;
+            if (top < windT || foot > windB + .1 * r || hits(taken, [a, top, b, foot], (framed ? .5 : .2) * r)) continue;
             const cost = 3 * (meets(own) + meets(over) + hits(dots, [a, top, b, foot], .1 * r)) + meets(guess) + .12 * (nx - end) / r + .15 * Math.abs(base - .3 * r - tip) / r; if (!best || cost < best.cost) best = { cost, end, base };
           }
         }
@@ -332,7 +332,18 @@ export function board(box, look, turn) {
     frames.innerHTML = cards.map(([a, b]) => `<i style="top:${f1(a)}px;height:${f1(b - a)}px"></i>`).join('');
     const title = (at, icon, name) => `<div class="title" style="top:${f1(at)}px">${icon}<b>${name}</b><p></p><p></p></div>`;
     names.innerHTML = framed ? `<i class="corner" style="top:${f1(skyB)}px"></i>${title(cards[1][0], sockIcon(14), 'Wind')}${title(cards[2][0], waveIcon(), 'Waves')}${axis.join('')}` : row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising, '-graph'), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(wordsT - (stack ? .1 : .9) * r, waveIcon(), 'Waves') + axis.join('');
-    if (framed) scale.words = all(':scope > text:is(.on-sea, .halo, .note, .strongest):not(.live)').map(n => [n, box4(n)]);
+    if (framed) {
+      scale.words = all(':scope > text:is(.on-sea, .halo, .note, .strongest):not(.live)').map(n => [n, box4(n)]);
+      // The scale's numbers hold still as the days slide by. Each day has them all over their rules or all under, whichever keeps more of them, and leaves out any that its words cover or its lines run through.
+      const from = names.getBoundingClientRect(), nums = [...names.querySelectorAll('.num:not(.surf)')].map(n => { const q = n.getBoundingClientRect(); return { n, a: q.left - from.left, b: q.top - from.top, c: q.right - from.left, d: q.bottom - from.top }; });
+      scale.nums = [0, wide].map(by => new Map([[blow, puffs, cape.map(o => [x(o.t), y(o.speed)]), wind.map(h => [x(h.t), y(h.speed)])], [line, tops, chop]].flatMap((lines, wet) => {
+        const [over, below] = [0, 1.3].map(low => nums.filter(({ a, b, c, d }) => {
+          const up = b + low * (d - b), foot = d + low * (d - b), runs = l => { const [high, deep] = reach(l, a + by, c + by); return l[0][0] < c + by && l.at(-1)[0] > a + by && deep > up && high < foot + .05 * r; };
+          return d > windB + r === !!wet && foot < (wet ? waveB : windB) && !hits([...scale.words.map(w => w[1]), ...ways], [a + by, up, c + by, foot], .2 * r) && !lines.some(l => l.length > 1 && runs(l));
+        }).map(q => [q.n, !!low]));
+        return below.length > over.length ? below : over;
+      })));
+    }
     if (page !== m.day) jump(m.day); // changed while the table was showing
     follow(scroll.scrollLeft / laid); mark(m.cursor);
   }
@@ -354,8 +365,9 @@ export function board(box, look, turn) {
   function follow(p) {
     p = Math.min(Math.max(p || 0, 0), 1); thumb.style.transform = `translateX(${(100 * p).toFixed(2)}%)`;
     names.querySelectorAll('.title p').forEach((q, i) => { q.style.opacity = Math.min(Math.max(i % 2 ? 2.6 * p - 1.6 : 1 - 2.6 * p, 0), 1).toFixed(3); });
-    const still = 1 - 9 * Math.min(p, 1 - p), pill = labels.querySelector('.flag'); for (const q of names.querySelectorAll('.num')) q.style.opacity = framed ? Math.max(still, 0).toFixed(3) : ''; // the scale would sit on top of whatever's sliding past
+    const still = 1 - 9 * Math.min(p, 1 - p), pill = labels.querySelector('.flag'), shown = scale?.nums?.[Math.round(p)]; for (const q of names.querySelectorAll('.num')) { q.style.opacity = !framed ? '' : shown && !shown.has(q) && !q.matches('.surf') ? 0 : Math.max(still, 0).toFixed(3); q.classList.toggle('low', !!shown?.get(q)); } // the scale would sit on top of whatever's sliding past
     if (pill) pill.style.opacity = framed && p ? Math.max(1 - 5 * p, 0).toFixed(3) : '';
+    box.classList.toggle('ahead', framed && p > .99); // late at night, the marks for now would poke into tomorrow
     ends.forEach((b, i) => { const on = `${i === Math.round(p)}`; if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
   }
   // The words above the graphs take more room on some days than others. On a phone the graphs hold their place on the screen while those change, if they're at least this far up it.
