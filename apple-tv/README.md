@@ -28,7 +28,10 @@ Then choose the paid team in Xcode, in place of the free one. The app can go out
 
 ## The remote
 
-- **Up, down, left and right** go between the tabs along the top, the activities, the graphs and the strip of sky. The tabs are today, tomorrow, the rain radar, and the switches for your activities and beaches. Resting on an activity shows where it's good on the map, and how long it stays good on the graph. If it isn't good now, the graph shows its next chance.
+- **Up, down, left and right** go between the tabs along the top, Water and Shore, the activities, the graphs and the strip of sky. The tabs are today, tomorrow, the rain radar, and the switches for your activities and beaches.
+- **On Water and Shore,** left and right change the six activities below. A gold star on the other one means something there has three stars and nothing here does. The Apple TV remembers which you chose.
+- **On an activity,** the map shows where it's good, and the bars show how it rates through the day: the taller, the better. The graph marks its best time or, if it isn't good now, its next chance. Fishing, running, biking, playgrounds and boating have spots of their own, so they take the beaches' place on the map: jetties, the path, parks and ramps.
+- **The stars** say how good it is. Three is as good as it gets, and none means give it a miss.
 - **On the graphs** (wind, waves and tide, sharing one time line), left and right move through the day, half an hour at a time. Hold the button, or slide a finger along the remote, to go faster. Press to come back to now.
 - **On the strip of sky,** left and right move through the day too. Press for the sunset, or a big moonrise if that's the one to see: how good the clouds make it, where to look and from which beach. Up and down go through the day's sunrise, sunset, moonrise and moonset. Left and right go between today and tomorrow, and Back returns to the strip.
 - **On the radar,** left and right go through the last two hours, ten minutes at a time. Press to play or pause.

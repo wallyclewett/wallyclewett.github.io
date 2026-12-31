@@ -3,6 +3,7 @@
 import { arrange, timed } from '../../wallyweather/names.js';
 import { at12, compass, speed, breeze } from '../../wallyweather/format.js';
 import { sunHeight } from '../../wallyweather/model.js';
+import { PATH, STRETCHES, STOPS, SPOTS } from '../../wallyweather/places.js';
 import { group, dot, line, act, words, wide, faint } from './scene.js';
 
 const PHOTO = [-3600, -8700, 5000, 5300], WATER = [-2700, -9000, 4500, 7400]; // west, north, east and south, in metres, of the app's own photo and of the page's water mask, which the swell follows
@@ -32,11 +33,11 @@ export const sea = (list, wind, wave, t) => (fit(list), { photo: rect(PHOTO), wa
 
 // Where the names go. Televisions can trim the edges, so words keep well in.
 const kept = new Map();
-function place(list) {
-  const key = list.flatMap(({ b, n, say }) => [b.name, n, say]).join('|'), [cx, cy] = ROSE;
+function place(list, more = [], [low, apart, far] = [1020 / REM, 0, []]) { // `more` is anything else to keep off, `low` is how far down words can go, `apart` is some air at the end of each name, and `far` is how much further up or down one can go
+  const key = [...list.flatMap(({ b, n, say }) => [b.key ?? b.name, n, say]), more.length].join('|'), [cx, cy] = ROSE;
   if (kept.has(key)) return kept.get(key);
-  const taken = [[cx - R, cy - R - .7, cx + R + .9, cy + 3.4], [cx - 3.4, cy + 3.4, cx + 3.4, cy + R + 1], [cx - 4.75, cy + R + 1, cx + 4.75, cy + R + 3.6], [0, 0, WIDE / REM, OVER]], long = (name, say) => max(wide(name, 1.05, 600), wide(say, .95));
-  const spots = arrange(list.map(o => ({ ...o, x: X(o.b.x), y: Y(o.b.y), long: long(o.b.name, o.say), slim: o.b.brief && long(o.b.brief, o.say) })), { taken, first: 72 / REM, last: EDGE - .3, low: 1020 / REM, disc: { reach: 1.56, step: 2.8, gap: 1.8 }, shifts: [0, -.4, .4, -.85, .85] });
+  const taken = [[cx - R, cy - R - .7, cx + R + .9, cy + 3.4], [cx - 3.4, cy + 3.4, cx + 3.4, cy + R + 1], [cx - 4.75, cy + R + 1, cx + 4.75, cy + R + 3.6], [0, 0, WIDE / REM, OVER], ...more], long = (name, say) => max(wide(name, 1.05, 600), wide(say, .95)) + apart;
+  const spots = arrange(list.map(o => ({ ...o, x: X(o.b.x), y: Y(o.b.y), long: long(o.b.name, o.say), slim: o.b.brief && long(o.b.brief, o.say) })), { taken, first: 72 / REM, last: EDGE - .3, low, disc: { reach: 1.56, step: 2.8, gap: 1.8 }, shifts: [0, -.4, .4, -.85, .85, ...far] });
   if (kept.size > 99) kept.clear();
   kept.set(key, spots);
   return spots;
@@ -65,14 +66,35 @@ export function rose(w, waiting, change) { // `change` is a southerly on its way
 /* ---------- The beaches ---------- */
 export const TONE = { great: '#0a9a72', good: '#0a9a72', fair: '#3d8c75', poor: '#50708a', none: '#50708a' };
 export const pin = (id, name, x, y, r, tone, more) => group(id, x, y, [dot('ring', 0, 0, r + .15 * r, '#ffffff', { shade: [faint('#00142a', .5), 6, 20] }), dot('disc', 0, 0, r, TONE[tone]), act('act', name, 0, 0, 2 * r)], more);
-// `list` is the beaches that are on, `pins` what's worth doing at the moment in view, and `h` has when the lake fills, the sandbank's tide and the dog walk.
-export function beaches(list, pins, h) {
+// Where a pin goes: at its beach or, for something that isn't at one, the first place it's near that's on the map. A boat's goes to its ramp, unless that's right beside a beach. Nowhere for the pool.
+const inside = ({ x, y }) => X(x) * REM > 40 && X(x) * REM < WIDE - 30 && Y(y) > OVER + 1 && Y(y) * REM < TALL - 36;
+const near = (list, p) => p.near.find(n => list.some(b => b.name === n)), ramp = (list, p) => { const q = p.activity === 'boat' && SPOTS.boat.find(q => q.pick === p.where && inside(q)), b = q && list.find(b => b.name === near(list, p)); return q && !(b && Math.hypot(X(q.x) - X(b.x), Y(q.y) - Y(b.y)) < 2.2) ? q : null; };
+export const at = (list, p) => (fit(list), p.near ? ramp(list, p)?.pick ?? near(list, p) : p.beach?.x == null ? undefined : p.beach.name);
+const name = (id, tx, ty, a, one, two) => [words(id, tx * REM, ty * REM, one, 1.05 * REM, { w: 600, a, halo: EDGED }), two && words(`${id} say`, tx * REM, (ty + 1.1) * REM, two, .95 * REM, { a, f: '#d5ecf7', halo: EDGED })];
+const small = (id, x, y) => dot(`${id} spot`, x * REM, y * REM, .4 * REM, '#ffffff', { edge: [faint('#021626', .55), .16 * REM] });
+const route = (id, points, w, c) => { const d = points.map(([x, y], i) => `${i ? 'L' : 'M'}${X(x) * REM} ${Y(y) * REM}`).join(''); return [line(`${id} bed`, d, { c: faint('#021626', .5), w: w + 5 }), line(id, d, { c, w })]; }; // along the water
+
+// A thin box every so often along the path, for names to keep off.
+const along = () => PATH.slice(1).flatMap(([x, y], i) => { const [a, b, c, d] = [X(PATH[i][0]), Y(PATH[i][1]), X(x), Y(y)], n = Math.ceil(Math.hypot(c - a, d - b) / .5); return Array.from({ length: n }, (_, k) => { const u = (k + .5) / n, h = Math.hypot(c - a, d - b) / n / 2, [e, f] = [a + (c - a) * u, b + (d - b) * u]; return [e - h, f - .1, e + h, f + .1]; }); });
+
+// While the remote's on one of the shore's own five, its spots take the beaches' place: its ramps, jetties, playgrounds or gyms and, for running and riding, how far along the path you'd be.
+function guide(p, off) {
+  const stops = /run|bike/.test(p.activity) ? STOPS.map(([x, y, name, say]) => ({ x, y, name, say })) : [], own = SPOTS[p.activity].map(({ x, y, pick, label: [name = '', say] = [] }) => ({ x, y, pick, name, say: p.activity !== 'boat' && typeof say === 'string' ? say : '', own: true }));
+  const best = p.rating !== 'Poor' && own.find(q => q.pick && q.pick === p.where), here = best && { ...best, name: best.name || p.where }; // the one it's rated for has its pin
+  const all = [...(here ? [here] : []), ...[...stops, ...own.filter(q => q !== best)].map(q => here && q.name === here.name ? { ...q, name: '' } : q)].filter(inside), bare = all.filter(q => !q.name);
+  const mark = (id, q, x, y) => q === here ? pin(id, p.activity, x * REM, y * REM, 1.3 * REM, p.rating.toLowerCase()) : q.own ? dot(id, x * REM, y * REM, 10, '#ffcf6b', { edge: ['#0a2f49', 4] }) : small(id, x, y);
+  return group(`${p.activity} guide`, 0, 0, [
+    p.activity === 'run' && STRETCHES[p.where] && route('best', STRETCHES[p.where], 8, '#ffe2a0'), bare.map((q, i) => mark(`bare ${i}`, q, X(q.x), Y(q.y))),
+    place(all.filter(q => q.name).map(b => ({ b, n: +(b === here), say: b.say ?? '' })), [...off, ...bare.map(q => [X(q.x) - .6, Y(q.y) - .6, X(q.x) + .6, Y(q.y) + .6])], [1030 / REM, .3, [-1.3, 1.3, -1.7, 1.7]]).map(({ b, words: one, say, x, y, tx, ty, a }, i) => [mark(`mark ${i}`, b, x, y), name(`name ${i}`, tx, ty, a, one, say)]),
+  ]);
+}
+// `list` is the beaches that are on, `pins` what's worth doing at the moment in view, and `h` has when the lake fills, the sandbank's tide and the dog walk. `path` is whether to show it, and `only` is the shore's own that the remote's on.
+export function beaches(list, pins, h, path = false, only = null) {
   fit(list);
-  const busy = new Map(); for (const p of pins) if (p.beach.x != null) busy.set(p.beach.name, [...(busy.get(p.beach.name) ?? []), p]);
-  return group('beaches', 0, 0, place(list.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: timed(b, h, list) }))).sort((a, b) => a.y - b.y).map(({ b, n, words: name, say, x, y, tx, ty, a, side }) => [
-    !n && dot(`${b.name} spot`, x * REM, y * REM, .4 * REM, '#ffffff', { edge: [faint('#021626', .55), .16 * REM] }),
-    words(b.name, tx * REM, ty * REM, name, 1.05 * REM, { w: 600, a, halo: EDGED }),
-    say && words(`${b.name} say`, tx * REM, (ty + 1.1) * REM, say, .95 * REM, { a, f: '#d5ecf7', halo: EDGED }),
-    (busy.get(b.name) ?? []).map((p, i) => pin(`${b.name} ${p.activity}`, p.activity, (x + side * i * 2.8) * REM, y * REM, 1.2 * REM, p.rating.toLowerCase(), { on: p.activity, lit: { s: 1.13 } })),
-  ]));
+  const busy = new Map(), off = path ? along() : []; for (const p of pins) { const name = at(list, p); if (name) busy.set(name, [...(busy.get(name) ?? []), p]); }
+  const ramps = pins.map(p => ramp(list, p)).filter(Boolean).map(({ x, y, pick }) => ({ x, y, key: pick, name: '' })), count = b => busy.get(b.key ?? b.name)?.length ?? 0; // a ramp has a pin and no name
+  return group('beaches', 0, 0, [path && route('path', PATH, 4.4, '#ffcf6b'), group('shown', 0, 0, place([...list, ...ramps].map(b => ({ b, n: count(b), say: b.key ? '' : timed(b, h, list) })), off).sort((a, b) => a.y - b.y).map(({ b, n, words: one, say, x, y, tx, ty, a, side }) => [
+    !n && small(b.name, x, y), one && name(b.name, tx, ty, a, one, say),
+    (busy.get(b.key ?? b.name) ?? []).map((p, i) => pin(`${b.key ?? b.name} ${p.activity}`, p.activity, (x + side * i * 2.8) * REM, y * REM, 1.2 * REM, p.rating.toLowerCase(), { on: p.activity, lit: { s: 1.13 } })),
+  ]), { o: only ? 0 : 1 }), only && guide(only, off)]);
 }

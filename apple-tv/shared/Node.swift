@@ -151,6 +151,8 @@ struct News: Decodable {
     var spots: [String: [CGFloat]]?
     /// The day that's showing: "today" or "tomorrow".
     var day: String?
+    /// The set of activities that's showing, "water" or "shore", or nothing when there's no switch between them.
+    var set: String?
     /// Whether the screen shows right now, where the Back button leaves the app.
     var home: Bool?
     /// Where the remote should be, when it's up to the brain.

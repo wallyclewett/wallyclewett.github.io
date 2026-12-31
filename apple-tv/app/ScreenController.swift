@@ -5,10 +5,11 @@ import UIKit
 final class ScreenController: UIViewController {
     private let stage = Stage(scale: UIScreen.main.scale, still: ScreenController.still), map = MapView(frame: CGRect(x: 0, y: 0, width: 726, height: 1080)), back = CAGradientLayer()
     private lazy var brain = Brain(painted: { [weak self] in self?.stage.keep($0, $1) }, shown: { [weak self] in self?.take($0) })
-    private var spots: [String: Spot] = [:], listed = Set<String>(), home = true, day = "today", asleep = false
+    private var spots: [String: Spot] = [:], listed = Set<String>(), home = true, day = "today", set = "", asleep = false
     private var place: String? // where the remote belongs. When the app comes back, the Apple TV puts it where it last was, which may be somewhere else
     private var held = Set<UIPress>(), repeating: Timer?, dozing: Timer?, swiped: CGFloat = 0, swiping = false
-    private let above = UIFocusGuide(), waiting = Spot("") // `waiting` has the remote until there's somewhere to go
+    private let above = UIFocusGuide(), below = UIFocusGuide(), waiting = Spot("") // `waiting` has the remote until there's somewhere to go
+    private lazy var deep = above.heightAnchor.constraint(equalToConstant: 58)
     private var said = "" // the last thing VoiceOver was given to say
 
     /// `day` is the one to open on, if a picture on the home screen has asked for it.
@@ -22,9 +23,12 @@ final class ScreenController: UIViewController {
         view.layer.addSublayer(back); view.addSubview(map); view.layer.addSublayer(stage.layer)
         waiting.frame = CGRect(x: 900, y: 1, width: 1, height: 1); view.addSubview(waiting)
 
-        // Up from any card goes to the tab that's showing, not to whichever is nearer, because going to a tab shows it.
-        view.addLayoutGuide(above)
-        NSLayoutConstraint.activate([above.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 736), above.trailingAnchor.constraint(equalTo: view.trailingAnchor), above.topAnchor.constraint(equalTo: view.topAnchor, constant: 134), above.heightAnchor.constraint(equalToConstant: 58)])
+        // Unseen strips above and below the switch between Water and Shore, which send the remote on: see `steer`.
+        for (strip, top) in [(above, CGFloat(133)), (below, 191)] {
+            view.addLayoutGuide(strip)
+            NSLayoutConstraint.activate([strip.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 736), strip.trailingAnchor.constraint(equalTo: view.trailingAnchor), strip.topAnchor.constraint(equalTo: view.topAnchor, constant: top)])
+        }
+        NSLayoutConstraint.activate([deep, below.heightAnchor.constraint(equalToConstant: 6)])
 
         let finger = UIPanGestureRecognizer(target: self, action: #selector(swipe(_:)))
         finger.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirect.rawValue)]; finger.cancelsTouchesInView = false
@@ -49,9 +53,10 @@ final class ScreenController: UIViewController {
         if let parts = news.parts { stage.show(parts, turning: news.turn ?? false) }
         if let home = news.home { self.home = home }
         if let day = news.day { self.day = day }
-        if news.spots != nil || news.day != nil {
-            above.preferredFocusEnvironments = spots[day].map { [$0] } ?? []
-            for (id, spot) in spots { spot.accessibilityTraits = id == day ? [.button, .selected] : .button }
+        if let set = news.set { self.set = set }
+        if news.spots != nil || news.day != nil || news.set != nil {
+            if let focused, let spot = spots[focused] { steer(from: spot) }
+            for (id, spot) in spots { spot.accessibilityTraits = id == day || id == set ? [.button, .selected] : .button }
         }
         if let go = news.go { send(to: go) }
         if let focused, UIAccessibility.isVoiceOverRunning, news.parts?.contains(where: { written(on: focused).contains($0.id) }) ?? false, words(on: focused) != said {
@@ -62,6 +67,13 @@ final class ScreenController: UIViewController {
         place = id; guard id != focused else { return }
         stage.light(id); setNeedsFocusUpdate(); updateFocusIfNeeded()
         if focused != id { brain.focus(id, moved: false) } // it can't go there while the app is away, but it will when it's back
+    }
+    /// Up from any card goes to the half of the switch that's showing, and from there to the tab that's showing, not to whichever is nearer, because going to one shows it. Down from the tabs comes back through the switch.
+    private func steer(from spot: UIView) {
+        let y = spot.frame.minY, half = spots[set]
+        above.preferredFocusEnvironments = [y < 134 ? half : spots[day]].compactMap { $0 }; above.isEnabled = y > 134 || half != nil
+        below.preferredFocusEnvironments = [half].compactMap { $0 }; below.isEnabled = y > 192 && half != nil
+        deep.constant = half == nil ? 58 : 11 // with no switch there, it's one strip
     }
     private func arrange(_ places: [String: [CGFloat]]) {
         for (id, r) in places {
@@ -85,7 +97,7 @@ final class ScreenController: UIViewController {
         super.didUpdateFocus(in: context, with: coordinator)
         guard let spot = context.nextFocusedItem as? Spot, spot !== waiting else { return }
         if spot.id != place, !(context.previouslyFocusedItem is Spot) { return setNeedsFocusUpdate() } // nobody moved it from nowhere: that was the Apple TV, so send it where it belongs
-        waiting.removeFromSuperview(); above.isEnabled = spot.frame.minY > 134 // from the tabs themselves, down goes to the cards
+        waiting.removeFromSuperview(); steer(from: spot)
         stage.light(spot.id); brain.focus(spot.id, moved: spot.id != place); place = spot.id; said = words(on: spot.id); clear(); stir()
     }
 

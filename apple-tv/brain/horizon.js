@@ -5,12 +5,12 @@ import { moonAt } from '../../wallyweather/model.js';
 import { horizonIcon } from '../../wallyweather/icons.js';
 import { skies } from '../../wallyweather/skies.js';
 import { at12 } from '../../wallyweather/format.js';
-import { group, box, line, words, wide, fit, icon, faint } from './scene.js';
+import { group, box, line, words, wide, fit, icon, faint, stars, starry, outOf3, ON_LIGHT } from './scene.js';
 
 const LEFT = 736, WIDE = 1104, TOP = 205, TALL = 440, REM = WIDE / 30, FLOOR = Math.round(TALL * .66), BASE = TALL - 1.85 * REM, ACROSS = 59; // the picture, where its horizon and its bearings go, and how many degrees across it is
 const LIST = { x: 752, y: 667, w: 352, h: 80, down: 91 }, ROOM = 728; // the four, and the width of the words beside them
-const INK = '#ffffff', SOFT = '#a9c3d2', DARK = '#0a2233', GO = '#35d3a0', NAMES = { 0: 'North', 45: 'North-east', 90: 'East', 135: 'South-east', 180: 'South', 225: 'South-west', 270: 'West', 315: 'North-west' };
-const { min, max } = Math, good = r => /Good|Great/.test(r ?? '');
+const INK = '#ffffff', SOFT = '#a9c3d2', DARK = '#0a2233', NAMES = { 0: 'North', 45: 'North-east', 90: 'East', 135: 'South-east', 180: 'South', 225: 'South-west', 270: 'West', 315: 'North-west' };
+const { min, max } = Math;
 
 export const spots = (m, s) => Object.fromEntries(skies(m, s.day).map((e, i) => [`sky ${e.key}`, [LEFT + LIST.x, LIST.y + i * LIST.down, LIST.w, LIST.h]]));
 
@@ -33,18 +33,17 @@ function view(e, next) { // `next` is whichever may be wanted next, for the app 
 
 /* ---------- The words, and the four ---------- */
 const told = e => [[e.label, e.head, e.more, e.rating], ['Where to look', `${e.to}°, ${e.way}`, e.spot], [e.third.label, e.third.head, e.third.more]];
-const tag = rating => { const w = wide(rating, 32, 600) + 44, fine = good(rating); return { w, k: group('tag', ROOM - w, 34, [box('plate', 0, 0, w, 54, 27, rating === 'Great' ? '#0a9a72' : '#ffffff00', rating === 'Great' ? {} : { edge: [fine ? GO : '#7f9bab', 2.6] }), words('say', w / 2, 38.2, rating, 32, { w: 600, a: .5, f: rating === 'Great' ? INK : fine ? GO : '#d5e2ea' })]) }; };
-const rows = e => told(e).map(([label, head, more, rating], i) => { const t = rating && tag(rating), room = ROOM - 4 - (t ? t.w + 24 : 0); return group(`row ${i}`, 0, LIST.y + i * 118, [
-  i > 0 && box('rule', 4, -7, ROOM - 4, 1.6, 0, '#ffffff24'), words('label', 4, 25, label, 26, { f: SOFT }), words('head', 4, 63, head, 34, { w: 600, ...fit(head, room, 34, 600) }), more && words('more', 4, 97, more, 27, { f: '#d5e2ea', ...fit(more, room, 27) }), t && t.k,
+const rows = e => told(e).map(([label, head, more, rating], i) => { const room = ROOM - 4 - (rating ? starry(36) + 26 : 0); return group(`row ${i}`, 0, LIST.y + i * 118, [
+  i > 0 && box('rule', 4, -7, ROOM - 4, 1.6, 0, '#ffffff24'), words('label', 4, 25, label, 26, { f: SOFT }), words('head', 4, 63, head, 34, { w: 600, ...fit(head, room, 34, 600) }), more && words('more', 4, 97, more, 27, { f: '#d5e2ea', ...fit(more, room, 27) }), rating && stars('rate', ROOM - starry(36), 32, 36, rating),
 ]); });
 const list = all => all.map((e, i) => {
   const id = `sky ${e.key}`, l = -LIST.w / 2, text = l + 84, end = -l - 20, when = `${at12(e.t)}, ${e.to}°`;
-  const face = (key, ink, rate, soft, more) => group(key, 0, 0, [words('name', text, -5, e.name, 30, { w: 600, f: ink }), e.rating && words('rate', end, -5, e.rating, 27, { w: 600, a: 1, f: rate }), words('when', text, 26, when, 26, { f: soft })], more);
+  const face = (key, ink, colours, soft, more) => group(key, 0, 0, [words('name', text, -5, e.name, 30, { w: 600, f: ink }), e.rating && stars('rate', end - starry(21), -26, 21, e.rating, colours), words('when', text, 26, when, 26, { f: soft })], more);
   return group(id, LIST.x + LIST.w / 2, LIST.y + i * LIST.down + LIST.h / 2, [
     box('plate', l, -LIST.h / 2, LIST.w, LIST.h, 24, '#ffffff13'), box('white', l, -LIST.h / 2, LIST.w, LIST.h, 24, '#f5f9fa', { o: 0, on: id, lit: { o: 1 }, shade: [faint('#000812', .6), 22, 44] }),
     icon('icon', horizonIcon(e.key, moonAt(e.t).age), l + 16, -28, 56),
-    face('dim', INK, good(e.rating) ? GO : SOFT, SOFT, { on: id, lit: { o: 0 } }), face('lit', DARK, good(e.rating) ? '#08775b' : '#3f5a69', '#3f5a69', { o: 0, on: id, lit: { o: 1 } }),
-  ], { on: id, lit: { s: 1.04 }, say: [`${e.name}, ${e.when}`, e.rating, ...told(e).flatMap(([, head, more]) => [head, more])].filter(Boolean).join('. ') });
+    face('dim', INK, undefined, SOFT, { on: id, lit: { o: 0 } }), face('lit', DARK, ON_LIGHT, '#3f5a69', { o: 0, on: id, lit: { o: 1 } }),
+  ], { on: id, lit: { s: 1.04 }, say: [`${e.name}, ${e.when}`, e.rating && outOf3(e.rating), ...told(e).flatMap(([, head, more]) => [head, more])].filter(Boolean).join('. ') });
 });
 // `s.on` is the one the remote's on, and left and right go between today and tomorrow.
 export function panel(m, s) {

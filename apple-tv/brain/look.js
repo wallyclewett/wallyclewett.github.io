@@ -1,30 +1,42 @@
-// What to show at a moment: the ratings, the best of them, and the good time to mark. The TV's screen, the small screens and the helper share it, so it knows nothing of how any of them look.
-import { reading, asHour, SOON } from '../../wallyweather/local.js';
-import { rate, rank, lasting } from '../../wallyweather/rules.js';
+// What to show at a moment: which activities, how each rates, the best of them, and the good time to mark. The TV's screen, its home screen and the pictures for small screens share it, so it knows nothing of how any of them look.
+// What's best, and until when, is the page's own answer: see ahead.js.
+import { reading, SOON } from '../../wallyweather/local.js';
+import { rank } from '../../wallyweather/rules.js';
+import { land, goes, its, lost, ratedAt, tops, finest, topPick } from '../../wallyweather/ahead.js';
+import { NAMES } from '../../wallyweather/shore.js';
+import { MANY } from '../../wallyweather/stars.js';
 import { atOnce, whyNot, outing } from '../../wallyweather/words.js';
-import { at12, span } from '../../wallyweather/format.js';
+import { HOUR, at12, span } from '../../wallyweather/format.js';
 
-export const ACTIVITIES = ['surf', 'swim', 'paddle', 'sail', 'bank', 'pool'], onNow = m => ACTIVITIES.filter(k => m.acts.includes(k)); // in the order they show, and the ones that are on
-// What's best right now: the highest rating, then whatever comes less often. A great pool swim is there most afternoons, so it ranks as a good one.
-const STARS = { Great: 3, Good: 2, Fair: 1 }, worth = p => 9 * Math.min(STARS[p?.rating] ?? 0, p?.activity === 'pool' ? 2 : 3) + rank(p);
-// `s` is where the remote is: the day (0 or 1), the time picked on the graph (or null for now), the part of the screen it's on, and whether it has been left alone.
+export const ACTIVITIES = ['surf', 'swim', 'paddle', 'sail', 'bank', 'pool'], onNow = m => ACTIVITIES.filter(k => m.acts.includes(k)); // the plan's own, for a screen with no room for the rest
+// The page's two sets of six, in the order they show. `up` is the ones that are on, and with a whole set off it's always the other that shows.
+export const SETS = { water: ['surf', 'swim', 'paddle', 'sail', 'bank', 'boat'], shore: ['fish', 'run', 'bike', 'play', 'walk', 'pool'] }, SIDES = Object.keys(SETS);
+export const up = (m, set) => SETS[set].filter(a => goes(m, a)), nameOf = a => NAMES[a] ?? outing({ activity: a })[0];
+export const side = (m, set) => { const [k, other] = set === 'shore' ? ['shore', 'water'] : ['water', 'shore']; return up(m, k).length || !up(m, other).length ? k : other; };
+// Does the other set have something with three stars when the one that's showing has nothing? The pool's great most afternoons, so it doesn't count.
+export const beckons = (m, rates, set) => { const great = k => up(m, k).some(a => a !== 'pool' && its(rates, a)?.rating === 'Great'); return !great(set) && great(SIDES.find(k => k !== set)); };
+
+// Which is best right now: the most stars, then whatever comes less often. A great pool swim is there most afternoons, so it ranks as a good one.
+const level = p => Math.min(MANY[p.rating], p.activity === 'pool' ? 2 : 3), worth = p => !p || lost(p) ? -1 : 9 * level(p) + (land(p.activity) || p.activity === 'walk' ? p.score ?? 0 : rank(p));
+// The one thing to do on a day. With the shore showing, it's the best of the shore's, if there's any worth it.
+export const choice = (m, set, i) => { const pick = topPick(m, i), own = set === 'shore' ? up(m, set) : []; return !own.length || own.includes(pick?.activity) ? pick : own.map(a => finest(m, a, i)).reduce((a, b) => !b || b.none || a && worth(a) >= worth(b) ? a : b, null) ?? pick; };
+// `s` is where the remote is: the set of activities, the day (0 or 1), the time picked on the graph (or null for now), the part of the screen it's on, the card it came from, and whether it has been left alone.
 export function look(m, s) {
-  const d = m.days[s.day], live = s.t == null, dark = m.now < m.days[0].first ? m.days[0].rise : m.now > m.days[0].set ? m.days[1].rise : null, best = s.day === 1 && live;
-  const t = s.t ?? m.now, r = reading(m, s.t), when = s.t ?? dark ?? m.now, on = m.days.findLast(q => when >= q.start) ?? d;
-  const acts = onNow(m), rates = best ? m.plans[1] : rate(asHour(reading(m, s.t ?? dark)), on, m.beaches, m.off), its = k => rates.find(p => p.activity === k), plan = m.plans[s.day].map(p => p.over ? p.later : p).filter(p => p && !p.none);
-  const today = live && !dark && !s.day, run = k => today && lasting(its(k), m.now, d, m.f.at, m.plans[0]), gone = p => live && its(s.on)?.rating === 'Poor' && p.from <= m.now;
-  // The remote rests on the best card. The graph marks the best thing still to come that day or, once that's begun, the best thing right now.
-  const pick = plan.find(p => p.pick), begun = today && pick?.from <= m.now, first = acts.map(its).reduce((a, b) => a && worth(a) >= worth(b) ? a : b, null);
-  const own = today && first && (!pick || begun && pick.activity !== first.activity) && run(first.activity), top = begun && !own ? its(pick.activity) : first;
-  // For the activity the remote is on, it marks how long it stays good or, if it isn't, its next chance.
-  const slot = s.rest || !acts.includes(s.on) ? own || pick : run(s.on) || plan.find(p => p.activity === s.on && !gone(p));
-  return { d, live, dark, best, t, r, when, on, acts, rates, top, slot };
+  const d = m.days[s.day], live = s.t == null, set = s.set && side(m, s.set), best = s.day === 1 && live, t = s.t ?? m.now, r = reading(m, s.t);
+  const { at: when, dark, day: on, all } = ratedAt(m, s.t), rates = best ? [...m.plans[1], ...tops(m, 1)] : all, acts = set ? up(m, set) : onNow(m), pick = choice(m, set, s.day);
+  // The remote rests on the day's best if that has begun and nothing's rated higher right now, or else on whatever's best right now.
+  const first = acts.map(k => its(rates, k)).reduce((a, b) => a && worth(a) >= worth(b) ? a : b, null), begun = (best || live && !dark && pick?.from <= m.now) && acts.includes(pick?.activity) && its(rates, pick.activity), top = begun && level(begun) >= level(first) ? begun : first;
+  // The graph marks the best time for the activity in `focus`, which stays while the remote's on the graphs under its card. Left alone, it's the best thing to do that day.
+  const planned = m.acts.some(a => a !== 'walk'), focus = (s.rest ? null : acts.includes(s.on) ? s.on : /^(wind|sky)$/.test(s.on) && acts.includes(s.card) ? s.card : null) ?? (planned ? null : top?.activity ?? null), next = focus ? finest(m, focus, s.day) : pick;
+  const slot = !next || next.none ? null : next.from == null ? { ...next, from: m.now, to: (Math.floor(m.now / HOUR * 2) + 1) * HOUR / 2 } : next; // one that's at its best this minute has only this half hour to mark
+  return { d, live, dark, best, t, r, when, on, acts, rates, top, focus, next, slot };
 }
 
 /* ---------- In words ---------- */
-export const timeOf = (p, now) => p.from <= now ? `Now to ${at12(p.to)}` : span(p.from, p.to);
-export const southerly = m => m.change && `Southerly coming, usually here by ${at12(m.change.t + SOON)}`;
-export const place = p => { const [, , where] = outing(p); return p.activity === 'paddle' ? `to ${where}` : where; };
+export const timeOf = (p, now) => p.now ? 'Now' : p.all ? 'All day' : p.from <= now ? `Now to ${at12(p.to)}` : span(p.from, p.to);
+export const southerly = (m, few) => m.change && `Southerly ${few ? 'likely' : 'coming, usually here'} by ${at12(m.change.t + SOON)}`;
+export const place = p => { if (land(p.activity)) return p.brief ?? p.where; const [, , where] = outing(p); return p.activity === 'paddle' ? `to ${where}` : where; };
 export const cap = s => s[0].toUpperCase() + s.slice(1);
+export const because = (m, v, p, few) => p.say ? few ? p.few : p.say : p.none ? whyNot(p, null, few) : atOnce(p, v.on, m.tide?.turns, few); // the shore's come with their own words
 // The place, or the reason, in a few words.
-export const saying = (m, v, p) => p.none ? whyNot(p, null, true) : v.best ? timeOf(p, m.now) : p.rating === 'Poor' || /bank|pool/.test(p.activity) ? atOnce(p, v.on, m.tide?.turns, true) : cap(place(p));
+export const saying = (m, v, p) => p.none ? because(m, v, p, true) : v.best ? timeOf(p, m.now) : p.rating === 'Poor' || /bank|pool|walk/.test(p.activity) ? because(m, v, p, true) : cap(place(p));

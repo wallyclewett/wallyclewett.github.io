@@ -6,13 +6,28 @@ final class WallyTests: XCTestCase {
 
     @MainActor func testGettingAround() throws {
         let app = try open()
-        expect(app, "sail", "Sail, Great, Golden Beach"); wait(4); keep("Today") // it starts on the best of the six
-        remote.press(.up); expect(app, "surf", "Surf, Poor, Too windy, 12 kn")
-        remote.press(.right); expect(app, "swim", "Swim, Good, Currimundi Lake")
-        remote.press(.up); expect(app, "today", "Today") // the day that's showing, though Tomorrow is nearer
+        expect(app, "sail", "Sail, 3 out of 3 stars, Golden Beach"); wait(4); keep("Today") // it starts on the best of the six
+        remote.press(.up); expect(app, "surf", "Surf, 0 out of 3 stars, Too windy, 12 kn")
+        remote.press(.right); expect(app, "swim", "Swim, 2 out of 3 stars, Currimundi Lake")
+        remote.press(.up); expect(app, "water", "Water"); remote.press(.up); expect(app, "today", "Today") // the half and the day that are showing, though others are nearer
         remote.press(.right); expect(app, "tomorrow", "Tomorrow"); wait(1); keep("Tomorrow")
         XCTAssertTrue(says(app, "sail").contains("11 am to 2 pm"), "Tomorrow's sail says “\(says(app, "sail"))”")
-        remote.press(.menu); expect(app, "sail", "Sail, Great, Golden Beach") // Back comes home to right now
+        remote.press(.menu); expect(app, "sail", "Sail, 3 out of 3 stars, Golden Beach") // Back comes home to right now
+    }
+
+    /// The shore's six take the water's place, and each one's spots take the beaches' place on the map while the remote is on it.
+    @MainActor func testWaterAndShore() throws {
+        let app = try open()
+        expect(app, "sail"); find(app, "water", .up); remote.press(.right); expect(app, "shore", "Shore"); wait(1); keep("Shore")
+        XCTAssertTrue(says(app, "water").contains("something there has 3 stars"), "Sailing has three stars and nothing on the shore does, but the switch says “\(says(app, "water"))”")
+        remote.press(.down); expect(app, "fish", "Fish, 1 out of 3 stars, Golden Beach"); wait(1); keep("Fishing")
+        remote.press(.right); expect(app, "run", "Run, 0 out of 3 stars, Too hot, 32°"); wait(1); keep("Running")
+        remote.press(.right); expect(app, "bike", "Bike, 1 out of 3 stars, Golden Beach path"); remote.press(.down); expect(app, "pool", "Pool, 0 out of 3 stars, Shade from 1:30 pm")
+        remote.press(.left); expect(app, "walk", "Dog walk, 0 out of 3 stars, From 5 pm"); remote.press(.left); expect(app, "play", "Play, 1 out of 3 stars, Ayliffe Park"); wait(1); keep("Playgrounds")
+        find(app, "today", .up); remote.press(.down); expect(app, "shore") // down from the tabs goes to the half that's showing, though Water is nearer
+        remote.press(.up); expect(app, "today"); remote.press(.right); expect(app, "tomorrow", "Tomorrow"); wait(1); keep("Shore, tomorrow")
+        remote.press(.menu); expect(app, "fish", "Fish, 1 out of 3 stars, Golden Beach") // back to right now, and still on the shore
+        find(app, "shore", .up); remote.press(.left); expect(app, "water", "Water"); remote.press(.down); expect(app, "surf", "Surf, 0 out of 3 stars")
     }
 
     @MainActor func testTimeAlongTheGraph() throws {
@@ -28,12 +43,12 @@ final class WallyTests: XCTestCase {
     @MainActor func testSwitches() throws {
         let app = try open()
         expect(app, "sail"); find(app, "today", .up); find(app, "likes", .right); wait(1); keep("Switches")
-        find(app, "like Wurtulla Beach", .down); find(app, "like surf", .left); find(app, "like sail", .down) // the beaches are straight below, with the activities on their left
+        find(app, "like swim", .down); find(app, "like surf", .left); find(app, "like sail", .down) // in threes, each in the same place as its card
         expect(app, "like sail", "Sail, on"); remote.press(.select); expect(app, "like sail", "Sail, off"); keep("Sailing off")
-        remote.press(.menu); expect(app, "swim", "Swim, Good, Currimundi Lake"); wait(1); keep("Without sailing") // the best of what's left
+        remote.press(.menu); expect(app, "swim", "Swim, 2 out of 3 stars, Currimundi Lake"); wait(1); keep("Without sailing") // the best of what's left
         XCTAssertFalse(app.descendants(matching: .any)["sail"].exists, "Sailing is off, but the remote can still go to it")
-        find(app, "today", .up); find(app, "likes", .right); find(app, "like all", .down); remote.press(.select); expect(app, "like walk", "Dog walk, on") // that button goes once there's nothing left to switch on
-        remote.press(.menu); expect(app, "sail", "Sail, Great, Golden Beach")
+        find(app, "today", .up); find(app, "likes", .right); find(app, "like all", .down); remote.press(.select); expect(app, "like Bribie Island South", "Bribie Island South, on") // that button goes once there's nothing left to switch on
+        remote.press(.menu); expect(app, "sail", "Sail, 3 out of 3 stars, Golden Beach")
     }
 
     /// Two hours of rain, a picture at a time.
@@ -43,24 +58,24 @@ final class WallyTests: XCTestCase {
         remote.press(.down); expect(app, "reel", "11 am. Rain here about 11:40 am")
         remote.press(.left); remote.press(.left); expect(app, "reel", "10:40 am"); keep("Radar, earlier")
         remote.press(.select); expect(app, "reel", "Playing"); wait(3); keep("Radar, playing")
-        remote.press(.menu); expect(app, "sail", "Sail, Great, Golden Beach")
+        remote.press(.menu); expect(app, "sail", "Sail, 3 out of 3 stars, Golden Beach")
     }
 
     /// The strip of sky opens on what's next worth watching, with the day's other three beside it.
     @MainActor func testSkies() throws {
         let app = try open()
-        expect(app, "sail"); find(app, "sky", .down); expect(app, "sky", "Good sunset at 6:44 pm"); remote.press(.right); remote.press(.right); expect(app, "sky", "12 pm"); wait(1); keep("Strip of sky")
-        remote.press(.select); expect(app, "sky sunset", "Tonight at 6:44 pm. Good. A little high cloud"); wait(2); keep("Sunset")
+        expect(app, "sail"); find(app, "sky", .down); expect(app, "sky", "Sunset at 6:44 pm, 2 out of 3 stars"); remote.press(.right); remote.press(.right); expect(app, "sky", "12 pm"); wait(1); keep("Strip of sky")
+        remote.press(.select); expect(app, "sky sunset", "Tonight at 6:44 pm. 2 out of 3 stars. A little high cloud"); wait(2); keep("Sunset")
         remote.press(.down); expect(app, "sky moonrise", "Tonight at 10:45 pm"); wait(1); keep("Moonrise")
         remote.press(.right); expect(app, "sky moonrise", "Tomorrow at 11:17 pm"); wait(1); keep("Moonrise, tomorrow")
-        remote.press(.menu); expect(app, "sky", "12 pm"); remote.press(.menu); expect(app, "sail", "Sail, Great, Golden Beach") // Back goes to the strip as it was, then to right now
+        remote.press(.menu); expect(app, "sky", "12 pm"); remote.press(.menu); expect(app, "sail", "Sail, 3 out of 3 stars, Golden Beach") // Back goes to the strip as it was, then to right now
     }
 
     @MainActor func testLeavingAndComingBack() throws {
         let app = try open()
         expect(app, "sail"); remote.press(.menu); wait(2)
         XCTAssertNotEqual(app.state, .runningForeground, "Back leaves the app from right now")
-        app.activate(); expect(app, "sail", "Sail, Great, Golden Beach")
+        app.activate(); expect(app, "sail", "Sail, 3 out of 3 stars, Golden Beach")
     }
 
     /// While the app is picked in the top row, the home screen shows your weather (the real thing, not the made-up day). Each picture opens the app on its day.
@@ -91,8 +106,8 @@ final class WallyTests: XCTestCase {
         XCTAssertLessThan(most, 22, "A real Apple TV closes this part of the app at about 25 MB")
         keep("Home screen, tomorrow, \(most) MB"); openTomorrow()
 
-        remote.press(.home); pick(now); remote.press(.select); expect(app, "sail", "Sail, Great, Golden Beach") // back to right now
-        remote.press(.up); remote.press(.up); expect(app, "today", "Today"); remote.press(.home); openTomorrow() // the Apple TV puts the remote back on Today first
+        remote.press(.home); pick(now); remote.press(.select); expect(app, "sail", "Sail, 3 out of 3 stars, Golden Beach") // back to right now
+        find(app, "today", .up); remote.press(.home); openTomorrow() // the Apple TV puts the remote back on Today first
         remote.press(.home); wait(3); app.terminate(); pick(tomorrow); remote.press(.select); expect(app, "tomorrow", "Tomorrow") // from cold, with the real weather
         wait(8); keep("Tomorrow, from cold") // the last of the feeds takes a few seconds
     }
@@ -101,7 +116,7 @@ final class WallyTests: XCTestCase {
     @MainActor private func open() throws -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication(), day = try XCTUnwrap(Bundle(for: Self.self).path(forResource: "day", ofType: "txt"))
-        app.launchArguments = ["-WallyPrelude", day, "-WallyStill", "YES"]; app.launch()
+        app.launchArguments = ["-WallyPrelude", day, "-WallyStill", "YES", "-wally-set", "water"]; app.launch() // the last two start it on the water, whatever an earlier test left showing
         return app
     }
     @MainActor private func says(_ app: XCUIApplication, _ id: String) -> String { spoken(app.descendants(matching: .any)[id]) }

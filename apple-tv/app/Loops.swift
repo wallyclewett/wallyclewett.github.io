@@ -12,23 +12,26 @@ final class Loops {
         }
     }
     private struct Strip { let picture: CGImage, frames: [CGRect], still: CGRect, seconds: Double }
-    private var strips: [String: Strip] = [:]
+    private let sheet: Sheet?, size: Int, bench = DispatchQueue(label: "strips", qos: .userInitiated)
+    private var strips: [String: Strip] = [:], asked = Set<String>()
     private var stills: [String: (picture: CGImage, at: CGRect)] = [:] // one of each, in a small picture that's quick to unpack, to show until its strip is ready
     private var waiting: [(layer: CALayer, name: String, begun: CFTimeInterval, still: Bool)] = []
 
     init(scale: CGFloat) {
-        guard let data = try? Data(contentsOf: Bundle.carried("Activities/activities.json")), let sheet = try? JSONDecoder().decode(Sheet.self, from: data) else { return }
-        let size = scale > 1 ? 144 : 72
-        if let grey = Paper.grey("Activities/stills-\(size)"), let picture = Paper.white(grey) {
-            for (i, name) in sheet.stills.enumerated() { stills[name] = (picture, sheet.frame(i, across: sheet.stills.count, size: size, in: grey)) }
-        }
-        DispatchQueue.global(qos: .userInitiated).async {
-            for (name, loop) in sheet.loops {
-                guard let grey = Paper.grey("Activities/\(name)-\(size)"), let picture = Paper.white(grey) else { continue }
-                let frames = (0..<loop.frames).map { sheet.frame($0, across: loop.across, size: size, in: grey) }
-                let strip = Strip(picture: picture, frames: frames, still: frames[loop.still], seconds: Double(loop.frames) / sheet.fps)
-                DispatchQueue.main.async { [weak self] in self?.arrived(name, strip) }
-            }
+        size = scale > 1 ? 144 : 72
+        sheet = (try? Data(contentsOf: Bundle.carried("Activities/activities.json"))).flatMap { try? JSONDecoder().decode(Sheet.self, from: $0) }
+        guard let sheet, let grey = Paper.grey("Activities/stills-\(size)"), let picture = Paper.white(grey) else { return }
+        for (i, name) in sheet.stills.enumerated() { stills[name] = (picture, sheet.frame(i, across: sheet.stills.count, size: size, in: grey)) }
+    }
+
+    /// Unpacks a strip the first time it's wanted. All twelve would take a lot of memory, and only half of them show at once.
+    private func unpack(_ name: String) {
+        guard let sheet, let loop = sheet.loops[name], asked.insert(name).inserted else { return }
+        bench.async { [size, weak self] in
+            guard let grey = Paper.grey("Activities/\(name)-\(size)"), let picture = Paper.white(grey) else { return }
+            let frames = (0..<loop.frames).map { sheet.frame($0, across: loop.across, size: size, in: grey) }
+            let strip = Strip(picture: picture, frames: frames, still: frames[loop.still], seconds: Double(loop.frames) / sheet.fps)
+            DispatchQueue.main.async { [weak self] in self?.arrived(name, strip) }
         }
     }
 
@@ -43,7 +46,7 @@ final class Loops {
     func play(_ name: String, on layer: CALayer, begun: CFTimeInterval, still: Bool) {
         guard let strip = strips[name] else {
             if let first = stills[name] { atOnce { layer.contents = first.picture; layer.contentsRect = first.at } }
-            return waiting.append((layer, name, begun, still))
+            waiting.append((layer, name, begun, still)); return unpack(name)
         }
         atOnce { layer.contents = strip.picture; layer.contentsRect = strip.still } // or it would zoom in from the whole strip
         guard !still else { return layer.removeAnimation(forKey: "loop") }

@@ -36,15 +36,17 @@ const bytes = text => Buffer.from(text, 'base64');
 
 /* ---------- The moving activities ---------- */
 // Each is a film strip, folded into rows, that plays round and round. `loop` is where the movement meets itself best, in frames, and the join is blended.
-const LOOPS = { surf: 156, swim: 72, paddle: 75, sail: 251, bank: 180, pool: 180, walk: 189 }, FPS = 30, GAP = 4, BLEND = 12;
+const LOOPS = { surf: 156, swim: 72, paddle: 75, sail: 251, bank: 180, pool: 180, walk: 189, boat: 190, fish: 240, run: 117, bike: 82, play: 78 }, FPS = 30, GAP = 4, BLEND = 12;
+const NEAR = /surf|swim|paddle|sail|bank|pool|walk/; // the ones the day is planned from, which are all the home screen shows
 if (want('activities')) {
+  await page.evaluate(() => import('/wallyweather/moves.js')); // it adds the shore's own to the rest
   const about = { fps: FPS, gap: GAP, stills: Object.keys(LOOPS), loops: {} }, rows = {}; // the stills go in one small row, for the app to show while it unpacks the strips
   for (const [name, frames] of Object.entries(LOOPS)) {
     const { still, shot } = await page.evaluate(async name => { // the moment that says it best, for the home screen and for people who prefer no movement
       const { draw, STILL } = await import('/wallyweather/action.js'), S = 256, c = Object.assign(document.createElement('canvas'), { width: S, height: S }), g = c.getContext('2d'); g.scale(S / 48, S / 48); draw(g, name, STILL[name], '#fff');
       const d = g.getImageData(0, 0, S, S).data; let text = ''; for (let i = 3; i < d.length; i += 4) text += String.fromCharCode(d[i]); return { still: STILL[name], shot: btoa(text) };
     }, name);
-    save(`shelf/Stills/${name}.png`, png(bytes(shot), 256, 256));
+    if (NEAR.test(name)) save(`shelf/Stills/${name}.png`, png(bytes(shot), 256, 256));
     const across = Math.ceil(Math.sqrt(frames)), down = Math.ceil(frames / across), best = ((Math.round((still - 12) * FPS) % frames) + frames) % frames; about.loops[name] = { frames, across, still: best };
     for (const size of [144, 72]) {
       const strip = await page.evaluate(async ({ name, frames, size, across, down, FPS, GAP, BLEND }) => {

@@ -1,4 +1,6 @@
-// The drawing instructions the app understands (see Node.swift), and a way to turn the page's SVG icons into them.
+// The drawing instructions the app understands (see Node.swift), and a way to turn the page's stars and SVG icons into them.
+import { MANY, STAR, WIDE } from '../../wallyweather/stars.js';
+
 const tidy = v => Math.round(v * 100) / 100;
 const node = (t, id, more) => ({ t, id, ...more });
 /* Every node can also take: o (see-through, 0 to 1), on and lit (how it looks while the remote is on that part of the screen),
@@ -68,6 +70,19 @@ export function curve(p) {
   const m = p.map((_, i) => i === 0 ? slope[0] : i === p.length - 1 ? slope.at(-1) : slope[i - 1] * slope[i] <= 0 ? 0 : 2 * slope[i - 1] * slope[i] / (slope[i - 1] + slope[i]));
   return `M${tidy(p[0][0])} ${tidy(p[0][1])}` + p.slice(1).map((q, i) => { const d = (q[0] - p[i][0]) / 3; return `C${[p[i][0] + d, p[i][1] + m[i] * d, q[0] - d, q[1] - m[i + 1] * d, q[0], q[1]].map(tidy).join(' ')}`; }).join('');
 }
+
+/* ---------- The page's stars ---------- */
+// A rating as three stars, `high` points tall, with their top left corner at `x`, `y`. The ones it hasn't earned are outlines, and VoiceOver hears how many it has.
+// Their colours are `on`, its `rim`, `off`, and an `edge` that lifts them off a picture.
+export const ON_DARK = { on: '#ffbd3e', off: '#a08a55' }, ON_LIGHT = { on: '#f0a21c', rim: '#d98a08', off: '#b98a2c' };
+export const starry = high => WIDE * high, outOf3 = rating => `${MANY[rating] ?? 0} out of 3 stars`; // how wide three are, and how to say them
+const TIPS = [...absolute(STAR).matchAll(/([\d.]+) ([\d.]+)/g)].map(q => [q[1] - 1.4, q[2] - 1.4]), HIGH = 20.2; // a star's corners, on the page's own grid
+const row = (from, to, s) => Array.from({ length: to - from }, (_, i) => `M${TIPS.map(([x, y]) => `${tidy((x + 25 * (from + i)) * s)} ${tidy(y * s)}`).join('L')}Z`).join('');
+export const star = (id, x, y, high, on, edge, more) => { const s = high / HIGH; return group(id, x, y, [line('edge', row(0, 1, s), { f: edge, c: edge, w: tidy(7 * s) }), line('on', row(0, 1, s), { f: on, c: on, w: tidy(1.9 * s) })], more); }; // one by itself
+export const stars = (id, x, y, high, rating, { on, rim = on, off, edge } = ON_DARK, more) => {
+  const n = MANY[rating] ?? 0, s = high / HIGH, w = tidy(1.9 * s);
+  return group(id, x, y, [edge && line('edge', row(0, 3, s), { f: edge, c: edge, w: tidy(6 * s) }), n > 0 && line('on', row(0, n, s), { f: on, c: rim, w }), n < 3 && line('off', row(n, 3, s), { c: off, w })], { say: outOf3(rating), ...more });
+};
 
 /* ---------- The page's icons ---------- */
 // Their colours on the TV's dark blue, and how each part moves: seconds for one round, how it eases (1 in and out, 2 out only), then what changes
