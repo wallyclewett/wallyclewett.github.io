@@ -364,7 +364,8 @@ function bank(c, t) {
 }
 
 /* ---------- On the page ---------- */
-const DO = { surf, swim, paddle, sail, bank, pool, walk };
+export { pose, ease, limb, ball, fill, erase, behind, camera, bend, line, below, lump, froth, splash, glints, outline, chance, RUN, TAU, DEG }; // moves.js draws the rest with these, and adds them here
+export const DO = { surf, swim, paddle, sail, bank, pool, walk };
 export const STILL = { surf: 1.35, swim: 1.85, paddle: .25, sail: .95, bank: 1.6, pool: .5, walk: .13 }; // the moment to show people who prefer no movement
 export const activityIcon = name => `<canvas class="act" data-do="${name}" aria-hidden="true"></canvas>`;
 export function draw(c, name, t, ink) {
