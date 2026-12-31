@@ -24,7 +24,7 @@ export function describe(day, hours, now = 0) {
   const rain = rainDay(span.map(h => h.rain)), wettest = top(span, 'rain');
   const heavy = wettest.rain - mean(span.map(h => h.rain)) > .1; // is there a clear worst time?
   const when = heavy ? ` around ${at12(wettest.t)}` : '';
-  const wet = rain > .7 ? `Rain likely${when}` : rain > .45 ? `Showers about${heavy ? `, mainly${when}` : ''}` : rain > .22 ? `Slight chance of a shower${when}` : rain > .075 ? 'Probably dry' : 'Dry';
+  const wet = rain > .7 ? `${span.some(h => h.mm >= 4) ? 'Heavy rain' : 'Rain'} likely${when}` : rain > .45 ? `Showers about${heavy ? `, mainly${when}` : ''}` : rain > .22 ? `Slight chance of a shower${when}` : rain > .075 ? 'Probably dry' : 'Dry';
   const storms = known(between(late ? 17 : 6, 24)).filter(h => h.code >= 95 && h.t > now - HOUR), storm = storms[0], last = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR));
   const stormy = storm && (last === storm ? `around ${at12(storm.t)}` : last.t >= day.start + 22 * HOUR ? `from ${at12(storm.t)}` : stretch(storm.t, last.t + HOUR));
   // The icon shows the usual sky, unless rain or a storm deserves the spot.
@@ -83,7 +83,7 @@ export function atOnce(s, day, turns, few) {
   if (s.activity === 'pool') return h.pool.on ? because(s) : `Shade from ${at12(h.pool.from)}`;
   if (s.activity === 'bank') return few ? `Best until ${at12(h.bank.to)}` : `Tide up until ${at12(h.bank.to)}. ${wind}`;
   if (s.activity === 'walk') return `${few ? 'Until' : 'Firm sand until'} ${at12(h.walk.to)}`;
-  if (few) return s.activity === 'surf' ? `${num(h.wave, 1)} m, ${relation(h.dir, s.beach.faces).replace('cross', 'cross-shore')}` : s.activity === 'paddle' ? wind : because(s).split('. ')[0];
+  if (few) return s.activity === 'surf' ? `${num(h.wave, 1)} m, ${wind === 'No wind' ? 'no wind' : relation(h.dir, s.beach.faces).replace('cross', 'cross-shore')}` : s.activity === 'paddle' ? wind : because(s).split('. ')[0];
   return s.activity === 'paddle' ? `${windOf(s.steps)}${h.tide == null ? '' : `. Tide ${num(h.tide, 1)} m, ${turns?.find(e => e.t > h.t)?.high ? 'rising' : 'falling'}`}` : because(s);
 }
 

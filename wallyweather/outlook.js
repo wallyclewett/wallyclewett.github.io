@@ -18,5 +18,5 @@ export function outlook(data, now, beaches = BEACHES, off = new Set()) {
     const sea = f.hours.filter(h => h.wave != null && h.t >= d.start + 5 * HOUR && h.t <= d.start + 18 * HOUR);
     Object.assign(d, { peak: peak(d, f.hours, data.airport), words: describe(d, f.hours, now), wave: sea.length ? sea.reduce((s, h) => s + h.wave, 0) / sea.length : null });
   }
-  return { t0, now, f, days, plans: days.map(d => plan(d, f.at, beaches, now, off)), tide, airport: data.airport, cape: data.cape, change: change(data.cape, data.airport, now), buoy: data.buoy, beaches, off, acts: active(beaches, off) };
+  return { t0, now, f, days, plans: days.map(d => plan(d, f.at, beaches, now, off)), tide, airport: data.airport, cape: data.cape, change: change(data.cape, data.airport, now, f.hours), buoy: data.buoy, beaches, off, acts: active(beaches, off) };
 }

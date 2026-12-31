@@ -1,15 +1,15 @@
 // Finds each beach's name a clear spot on the map. Everything here is in rem, across and down the map.
-import { at12 } from './format.js';
+import { at12, shortDay } from './format.js';
 
 const LEFT = ['Wurtulla Beach', 'Currimundi Lake', 'Currimundi Beach', 'Ballinger Beach', 'Dicky Beach', 'Moffat Beach', 'Bulcock Beach']; // names that would rather sit to the left of their beach
 const { abs, min, max } = Math, sum = (l, f) => l.reduce((s, v) => s + f(v), 0);
 const hit = (a, b) => max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1])); // how much two boxes overlap. Each is [left, top, right, bottom]
 
-// What to say under the names of the places that go by the tide.
-const TIMES = { lake: ['filling until', 'fills from'], bank: ['until', 'from'], walk: ['dog walk until', 'dog walk from'] };
+// What to say under the names of the places that go by the tide: while it's on, before it starts, and when that's not until the next day, such as "fills Wed 10 am".
+const TIMES = { lake: ['filling until', 'fills from', 'fills '], bank: ['until', 'from', ''], walk: ['dog walk until', 'dog walk from', 'dog walk '] };
 export function timed(b, now, beaches) { // the dog walk is at the first of the `beaches` that take dogs
   const k = b.lake ? 'lake' : b.bank ? 'bank' : b === beaches.find(q => q.dogs) ? 'walk' : '', s = now[k];
-  return !s ? '' : s.on ? `${TIMES[k][0]} ${at12(s.to)}` : `${TIMES[k][1]} ${at12(s.from)}`;
+  return !s ? '' : s.on ? `${TIMES[k][0]} ${at12(s.to)}` : s.next ? `${TIMES[k][2]}${shortDay(s.from)} ${at12(s.from)}` : `${TIMES[k][1]} ${at12(s.from)}`;
 }
 // The same for a whole day to come: whatever is on an hour after sunrise, or next before sunset.
 export function timesOn(d, at) {
