@@ -1,12 +1,12 @@
 // What to show at a moment: which activities, how each rates, the best of them, and the good time to mark. The TV's screen, its home screen and the pictures for small screens share it, so it knows nothing of how any of them look.
 // What's best, and until when, is the page's own answer: see ahead.js.
-import { reading, SOON } from '../../wallyweather/local.js';
+import { reading } from '../../wallyweather/local.js';
 import { rank } from '../../wallyweather/rules.js';
 import { land, goes, its, lost, ratedAt, tops, finest, topPick } from '../../wallyweather/ahead.js';
 import { NAMES } from '../../wallyweather/shore.js';
 import { MANY } from '../../wallyweather/stars.js';
 import { atOnce, whyNot, outing } from '../../wallyweather/words.js';
-import { HOUR, at12, span } from '../../wallyweather/format.js';
+import { HOUR, at12, span, speed } from '../../wallyweather/format.js';
 
 export const ACTIVITIES = ['surf', 'swim', 'paddle', 'sail', 'bank', 'pool'], onNow = m => ACTIVITIES.filter(k => m.acts.includes(k)); // the plan's own, for a screen with no room for the rest
 // The page's two sets of six, in the order they show. `up` is the ones that are on, and with a whole set off it's always the other that shows.
@@ -34,7 +34,7 @@ export function look(m, s) {
 
 /* ---------- In words ---------- */
 export const timeOf = (p, now) => p.now ? 'Now' : p.all ? 'All day' : p.from <= now ? `Now to ${at12(p.to)}` : span(p.from, p.to);
-export const southerly = (m, few) => m.change && `Southerly ${few ? 'likely' : 'coming, usually here'} by ${at12(m.change.t + SOON)}`;
+export const southerly = (m, few) => m.change && `Southerly likely by ${at12(m.change.by)}${few || m.change.speed == null ? '' : `, about ${speed(m.change.speed)} kn`}`;
 export const place = p => { if (land(p.activity)) return p.brief ?? p.where; const [, , where] = outing(p); return p.activity === 'paddle' ? `to ${where}` : where; };
 export const cap = s => s[0].toUpperCase() + s.slice(1);
 export const because = (m, v, p, few) => p.say ? few ? p.few : p.say : p.none ? whyNot(p, null, few) : atOnce(p, v.on, m.tide?.turns, few); // the shore's come with their own words

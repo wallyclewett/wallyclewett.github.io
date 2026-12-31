@@ -10,6 +10,7 @@ A number that has stopped moving is worse than no number. So:
 
 - **A solid ring was measured in the last hour. A dotted one is the forecast.** The tide, the sun and the pool's shade come from tables and sums, so they don't need updates.
 - **It never freezes.** Each update brings the pictures for every moment from now to the end of tomorrow, and the watch face moves on through them by itself. If no more updates came, the wind would still be within 3 knots about 85% of the time, three hours on or twelve. A frozen number is down to 73% after three hours and 46% after twelve. That's from a year of readings at the airport.
+- **It warns of a southerly up to eight hours ahead,** from the forecast it already has, so it doesn't need the app open. Over the same year there were 48 warnings. The southerly was here by the hour named nine times out of ten, and within three hours more in all but one. They gave about half of all the southerlies, and eight in ten of those that reached 15 knots.
 - **When it runs out, it says so:** "Open to refresh", never a guess.
 - **A press opens the app,** which gets the latest there and then.
 - **It keeps its own score.** The app's last page has how many updates came in the last day, and the longest wait for one.
@@ -32,7 +33,7 @@ With a free account the app stops opening after 7 days, until you press Run agai
 
 | | What it says |
 | --- | --- |
-| Wind | How hard it's blowing and where from. It turns green in good sailing wind |
+| Wind | How hard it's blowing and where from. It turns green in good sailing wind. With a southerly on its way, a second arrow waits at the bottom with when to expect it by |
 | Tide | How high the tide is, which way it's going and when it turns |
 | Best thing to do | What's good right now or what's next, with its stars |
 | Sunrise and sunset | When the next one is, and how good the clouds should make it |

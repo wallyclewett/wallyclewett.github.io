@@ -60,7 +60,7 @@ function wind(m, { w, h, c }) {
   if (!all.length) out.push(say('none', w / 2, base - 34, 'No wind forecast right now', 14.5, 500, c.soft, .5));
   // Across the top: the wind now, then how gusty it is, or whatever matters more.
   const n = r.wind ? speed(r.wind.speed) : '–', big = wide(n, 34, 600, 'semi') - .68 * n.length, way = r.wind?.speed >= 1 && r.wind.dir != null, blow = `${knots()}${way ? ` ${compass(r.wind.dir)}` : ''}`, end = 16 + big + 6 + wide(blow, 16.5, 600);
-  const [note, ink, bold] = m.change && !i ? [`Southerly by ${at12(m.change.t + 4 * HOUR)}`, c.warn, 600] : i ? ['Tomorrow', c.soft, 600] : [r.gust == null ? '' : `Gusts ${speed(r.gust)}`, c.soft, 500];
+  const [note, ink, bold] = m.change && !i ? [`Southerly by ${at12(m.change.by)}`, c.warn, 600] : i ? ['Tomorrow', c.soft, 600] : [r.gust == null ? '' : `Gusts ${speed(r.gust)}`, c.soft, 500];
   out.push(say('knots', 16, 40, n, 34, 600, c.ink, 0, { face: 'semi', track: -.02 }), say('blow', 16 + big + 6, 40, blow, 16.5, 600, c.ink), way && arrow('way', end + 15, 34.5, r.wind.dir, c.arrow, 1), note && into('note', w - 16, 40, note, w - 16 - end - 32, 14.5, bold, ink, 1));
   return { back: paper(c, w, h), k: out, say: `Wind. ${n} ${knots()}${way ? ` ${compass(r.wind.dir)}` : ''}${r.gust == null ? '' : `, gusts ${speed(r.gust)}`}. ${m.change ? `${note}. ` : ''}${slot ? `${trip(slot)}, ${i ? 'tomorrow, ' : ''}${timeOf(slot, m.now)}.` : ''}` };
 }
@@ -176,7 +176,7 @@ function strip(m, { w, h, c }) { // the wind's graph, at its smallest: measured 
 // The line above the clock is only words, which the phone sets itself.
 function best(m, { v }) {
   const p = v.top, r = m.live.wind, blow = r ? `${speed(r.speed)} ${unit()}${r.dir != null && r.speed >= 1 ? ` ${compass(r.dir)}` : ''}` : '';
-  const text = m.change ? `Southerly by ${at12(m.change.t + 4 * HOUR)}` : p && !wait(p) && !p.none && p.rating !== 'Poor' && !v.dark ? /bank|pool/.test(p.activity) ? trip(p) : `${trip(p)}${p.activity === 'paddle' ? ' ' : ', '}${place(p)}` : blow ? `Wind ${blow}` : 'Wally Weather';
+  const text = m.change ? `Southerly by ${at12(m.change.by)}` : p && !wait(p) && !p.none && p.rating !== 'Poor' && !v.dark ? /bank|pool/.test(p.activity) ? trip(p) : `${trip(p)}${p.activity === 'paddle' ? ' ' : ', '}${place(p)}` : blow ? `Wind ${blow}` : 'Wally Weather';
   return { back: [], k: [], say: cap(text) };
 }
 

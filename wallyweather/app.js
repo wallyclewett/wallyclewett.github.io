@@ -4,7 +4,7 @@ import { loadTide } from './tide.js';
 import { loadCape } from './cape.js';
 import { loadCoast, upCoast } from './upcoast.js';
 import { outlook } from './outlook.js';
-import { nearest, reading, SOON } from './local.js';
+import { nearest, reading } from './local.js';
 import { moonAt, sunHeight } from './model.js';
 import { skies, pill } from './skies.js';
 import { VIEW, skyline } from './skyline.js';
@@ -298,7 +298,7 @@ function story(a) {
     return [s.rating, place ? `${time}${own ? ',' : ' at'} ${place}` : time, s.say ?? (s.now ? atOnce(s, on, turns) : because(s, turns))];
   };
   const day = i => wait ? '' : bars(through(m, i).map(s => ({ t: s.t, rating: its(s.all, a).rating })), i ? 0 : m.now, at12);
-  const c = a !== 'pool' && m.change, rows = [...c ? [['Southerly coming', '', '', `It reached Cape Moreton at ${at12(c.t)}, ${speed(c.speed)} ${unit()}. Usually here by ${at12(c.t + SOON)}.`]] : [], [title, lost(p) ? '' : p.rating, spot(p), lost(p) ? 'No forecast right now' : p.say ?? atOnce(p, on, turns)], ...m.now < m.days[0].set ? [['Best today', ...best(0), day(0)]] : [], ['Best tomorrow', ...best(1), day(1)]];
+  const c = a !== 'pool' && m.change, rows = [...c ? [['Southerly coming', '', '', `${c.cape ? `It reached Cape Moreton at ${at12(c.cape.t)}, ${speed(c.cape.speed)} ${unit()}. ` : ''}Likely here by ${at12(c.by)}${c.speed == null ? '' : `, about ${speed(c.speed)} ${unit()}`}.`]] : [], [title, lost(p) ? '' : p.rating, spot(p), lost(p) ? 'No forecast right now' : p.say ?? atOnce(p, on, turns)], ...m.now < m.days[0].set ? [['Best today', ...best(0), day(0)]] : [], ['Best tomorrow', ...best(1), day(1)]];
   return { p, what, where: ABOUT[a] ?? (roams ? '' : `${link} ${where}`.trim()), rated: lost(p) ? 'none' : p.rating.toLowerCase(), rows: rows.map(([when, rating, first, then, more = '']) => `<li class="${rating.toLowerCase() || 'none'}"><h3>${when}</h3><p>${wait ? WAIT : `${first ? `<b>${first}</b>` : ''}${then}`}</p><b class="tag">${stars(rating)}</b>${more}</li>`).join('') };
 }
 // What the page says for an activity at one moment, 0 being now. It goes with someone's answer, so a change to the rules can be tried on it.

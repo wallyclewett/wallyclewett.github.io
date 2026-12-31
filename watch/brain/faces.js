@@ -3,17 +3,18 @@
 import { rank } from '../../wallyweather/rules.js';
 import { ratedAt, finest, topPick, through, its, land } from '../../wallyweather/ahead.js';
 import { skies } from '../../wallyweather/skies.js';
-import { SOON } from '../../wallyweather/local.js';
 import { HOUR, DAY, at12, num, speed, unit, units, span, shortDay } from '../../wallyweather/format.js';
 import { group, box, dot, line, wide, curve } from '../../apple-tv/brain/scene.js';
 import { trace } from '../../apple-tv/brain/graph.js';
-import { LOW, HIGH, WIDE, sails, liked, zones, wayOf, count, nameOf, bare, short, say, into, at, arc, arrow, way, water, stars, disc, tideAt } from './parts.js';
+import { LOW, HIGH, WIDE, sails, liked, zones, wayOf, count, nameOf, bare, short, say, into, at, ring, soon, arrow, way, water, stars, disc, tideAt } from './parts.js';
 
 const HALF = HOUR / 2, LATE = HOUR / 4, { max, min, ceil, floor } = Math;
 export const SIZES = { circle: [50, 50], corner: [38, 38], wide: [193, 82] };
 const none = ([w, h]) => ({ k: w > 2 * h ? [say('none', w / 2, h / 2 - 1, 'No forecast', 17, 600, 'soft'), say('press', w / 2, h / 2 + 17, 'Tap to refresh', 14, 500, 'soft')] : [say('none', w / 2, h / 2 + 7, '–', 22, 600, 'soft')], say: 'No forecast. Tap to refresh.' });
 export const blank = shape => shape === 'inline' ? { say: 'Open to refresh', k: [] } : { ...none(SIZES[shape]), ...(shape !== 'wide' && { label: 'Open to refresh' }) }; // when there's nothing left to go by
 export const spoken = (v, sure) => `Wind ${speed(v.speed)} ${units.knots ? 'knots' : 'kilometres an hour'}${wayOf(v) ? ` from the ${wayOf(v)}` : ''}, ${sure ? 'measured' : 'forecast'}`;
+export const coming = m => m.change ? `. Southerly likely by ${at12(m.change.by)}` : '';
+const change = (m, room, z) => [`Southerly by ${at12(m.change.by)}`, `Southerly ${at12(m.change.by)}`, `S by ${at12(m.change.by)}`].find((s, i) => i > 1 || wide(s, z, 600) <= room); // in as many words as fit
 
 /* ---------- What each one is about ---------- */
 // The next sunrise or sunset, until a quarter of an hour after.
@@ -33,15 +34,17 @@ const far = (m, p) => p.from - m.now >= DAY, starts = (m, p) => `${far(m, p) ? `
 const when = p => p.on ? `Now to ${at12(p.to)}` : p.tomorrow ? `Tomorrow from ${at12(p.from)}` : span(p.from, p.to);
 
 /* ---------- Round ---------- */
-// The wind as on every other screen: the number, with an arrow coming in from where it blows. The ring goes green in the wind you like.
-function dial(m, [w, h], { big = 23, ring = 3.2, from = true } = {}) {
+// The wind as on every other screen: the number, with an arrow coming in from where it blows. The ring goes green in the wind you like. With a southerly on its
+// way, a second arrow waits at the bottom, and when to expect it takes the place of where the wind's from.
+function dial(m, [w, h], { big = 23, thick = 3.2, from = true } = {}) {
   const v = m.live.wind; if (!v) return none([w, h]);
-  const [x, y] = [w / 2, h / 2], r = w / 2 - 2.6, blow = wayOf(v), good = liked(m, v.speed), gap = blow ? 27 : 0;
+  const [x, y] = [w / 2, h / 2], r = w / 2 - 2.6, blow = wayOf(v), good = liked(m, v.speed), next = soon(m), late = m.change && at12(m.change.by);
   return { k: [
-    line('ring', arc(x, y, r, blow ? v.dir + gap : 0, blow ? v.dir + 360 - gap : 360), { c: good ? 'go' : 'ring', w: ring, ...(!m.sure && { dash: [.01, ring * 1.8] }), ...(good && { tint: 1 }) }),
+    ring(x, y, r, [blow ? v.dir : null, next].filter(d => d != null), 27, { c: good ? 'go' : 'ring', w: thick, ...(!m.sure && { dash: [.01, thick * 1.8] }), ...(good && { tint: 1 }) }),
+    next && arrow('soon', x, y + r - .2, next, 'warn', .68 * w / 50, { tint: 1 }),
     blow && arrow('way', ...at(x, y, r - .2, v.dir), v.dir, 'wind', .68 * w / 50, { tint: 1 }),
-    say('knots', x, y + (from && blow ? .19 : .36) * big, speed(v.speed), big, 600, 'ink'), from && blow && say('from', x, y + .19 * big + 10.4, blow, 10, 600, 'soft'),
-  ], say: spoken(v, m.sure) };
+    say('knots', x, y + (from && (blow || late) ? .19 : .36) * big, speed(v.speed), big, 600, 'ink'), from && (late ? into('from', x, y + .19 * big + 10, late, 27, 10, 600, 'warn') : blow && say('from', x, y + .19 * big + 10.4, blow, 10, 600, 'soft')),
+  ], say: `${spoken(v, m.sure)}${coming(m)}` };
 }
 // The tide: water as high as the sea is, then which way it's going and when it turns.
 function tide(m, [w, h]) {
@@ -81,14 +84,14 @@ function now(m, [w, h]) {
 function graph(m, [w, h]) {
   const late = !m.last && m.now > m.days[0].set + HOUR, d = m.days[late ? 1 : 0], [a, b] = [d.start + 5 * HOUR, d.start + 20 * HOUR], v = m.live.wind, top = 24, foot = h - 12; if (!v) return none([w, h]);
   const l = trace(m, [a, b], m.measured, q => q.speed, v.speed, HOUR), got = l.fresh ? [...l.seen, ...l.here] : l.seen, most = max(0, ...[...got, ...l.next].map(q => q[1])), roof = max(20, 5 * ceil((most + .6) / 5)), x = t => (t - a) / (b - a) * w, y = q => foot - q / roof * (foot - top), P = list => list.map(([t, q]) => [x(t), y(q)]), seen = P(got), next = P(l.next), all = [...seen, ...next.slice(seen.length ? 1 : 0)];
-  const n = speed(v.speed), big = wide(n, 22, 600), blow = `${unit()}${wayOf(v) ? ` ${wayOf(v)}` : ''}`, on = m.now > a && m.now < b, stop = q => +(q / roof).toFixed(4), gust = m.live.gust, note = m.change && !late ? `Southerly by ${at12(m.change.t + SOON)}` : late ? 'Tomorrow' : gust == null ? '' : `Gusts ${speed(gust)}`, from = big + 3.5 + wide(blow, 14, 600);
+  const n = speed(v.speed), big = wide(n, 22, 600), blow = `${unit()}${wayOf(v) ? ` ${wayOf(v)}` : ''}`, on = m.now > a && m.now < b, stop = q => +(q / roof).toFixed(4), gust = m.live.gust, from = big + 3.5 + wide(blow, 14, 600), note = m.change && !late ? change(m, w - from - 8, 13) : late ? 'Tomorrow' : gust == null ? '' : `Gusts ${speed(gust)}`;
   return { k: [
     say('knots', 0, 17, n, 22, 600, liked(m, v.speed) ? 'go' : 'ink', 0), say('blow', big + 3.5, 17, blow, 14, 600, 'ink', 0), note && into('note', w, 17, note, w - from - 8, 13, 600, m.change && !late ? 'warn' : 'soft', 1),
     sails(m) && box('band', 0, y(HIGH), w, y(LOW) - y(HIGH), 0, 'band', { tint: 1 }), group('lines', 0, 0, [all.length > 1 && line('under', `${curve(all)}L${all.at(-1)[0]} ${foot}L${all[0][0]} ${foot}Z`, { f: 'under' }),
     next.length > 1 && line('next', curve(next), { w: 2.6, dash: [.01, 4.6], ramp: zones(m, foot, top, stop), tint: 1 }), seen.length > 1 && line('seen', curve(seen), { c: 'ink', w: 2.2 })], { clip: [0, top - 4, w, foot - top + 5, 0] }),
     line('floor', `M0 ${foot}H${w}`, { c: 'rule', w: 1 }), [6, 9, 12, 15, 18].map(q => say(`hour ${q}`, x(d.start + q * HOUR), h - 1.4, short(d.start + q * HOUR), 10, 500, 'soft')),
     on && [line('line', `M${x(m.now)} ${top}V${foot}`, { c: 'ink', w: 1.2, o: .7 }), dot('dot', x(m.now), y(v.speed), 3.6, 'ink', { edge: ['back', 1.6] })],
-  ], say: `${spoken(v, m.sure)}${gust == null ? '' : `, gusts ${speed(gust)}`}` };
+  ], say: `${spoken(v, m.sure)}${gust == null ? '' : `, gusts ${speed(gust)}`}${coming(m)}` };
 }
 // The tide through the day, with where it is now.
 const drawn = new WeakMap(); // each day's, which is the same all day
@@ -116,24 +119,24 @@ function all(m, [w, h]) {
   const v = m.live.wind, s = tideAt(m), p = pick(m); if (!v && !s && !p) return none([w, h]); const x = 27, z = 17, line1 = v && `${speed(v.speed)} ${unit()}${wayOf(v) ? ` ${wayOf(v)}` : ''}`, gust = m.live.gust, high = 11.5, long = high * WIDE, rows = [17.5, 45.5, 73.5];
   const right = (id, y, text, from, f = 'soft') => text && w - x - from > wide(text, 13, 600) + 6 && say(id, w, y, text, 13, 600, f, 1), low = s && `${s.up ? 'High' : 'Low'} ${at12(s.next.t)}`, does = p && nameOf(p.a);
   return { k: [
-    !v ? [dot('still', 10, rows[0] - 6, 3, 'soft'), say('wind', x, rows[0], 'No wind forecast', z, 600, 'soft', 0)] : [wayOf(v) ? arrow('way', 10, rows[0] - 6, v.dir, 'wind', 1, { tint: 1 }) : dot('still', 10, rows[0] - 6, 3, 'wind'), say('wind', x, rows[0], line1, z, 600, liked(m, v.speed) ? 'go' : 'ink', 0), right('gust', rows[0], gust == null ? '' : `Gusts ${speed(gust)}`, wide(line1, z, 600))],
+    !v ? [dot('still', 10, rows[0] - 6, 3, 'soft'), say('wind', x, rows[0], 'No wind forecast', z, 600, 'soft', 0)] : [wayOf(v) ? arrow('way', 10, rows[0] - 6, v.dir, 'wind', 1, { tint: 1 }) : dot('still', 10, rows[0] - 6, 3, 'wind'), say('wind', x, rows[0], line1, z, 600, liked(m, v.speed) ? 'go' : 'ink', 0), m.change ? right('gust', rows[0], change(m, w - x - wide(line1, z, 600) - 7, 13), wide(line1, z, 600), 'warn') : right('gust', rows[0], gust == null ? '' : `Gusts ${speed(gust)}`, wide(line1, z, 600))],
     s && [way('turn', 10, rows[1] - 5.4, s.up, 'up', 2), say('tide', x, rows[1], low, z, 600, 'ink', 0), right('level', rows[1], `${num(s.v, 1)} m`, wide(low, z, 600))],
     p && [disc('disc', p.a, 10, rows[2] - 5.8, 21, p.n), stars('stars', w - long, rows[2] - 11, high, p.n), into('best', x, rows[2], `${does} ${p.on ? `to ${short(p.to)}` : starts(m, p)}`, w - x - long - 6, z, 600, p.on ? 'go' : 'ink', 0, 12)],
-  ], say: [v ? spoken(v, m.sure) : 'No wind forecast', s && `Tide ${num(s.v, 1)} metres, ${low}`, p && `${does}, ${p.n} out of 3 stars. ${when(p)}`].filter(Boolean).join('. ') };
+  ], say: [v ? `${spoken(v, m.sure)}${coming(m)}` : 'No wind forecast', s && `Tide ${num(s.v, 1)} metres, ${low}`, p && `${does}, ${p.n} out of 3 stars. ${when(p)}`].filter(Boolean).join('. ') };
 }
 
 const rated = n => '★'.repeat(n) + '☆'.repeat(3 - n); // where there's only room for letters
 /* ---------- Corners ---------- */
 // The watch bends a corner's label round the edge of its face, in its own type.
 const corner = {
-  wind: (m, size) => { const v = m.live.wind, g = m.live.gust; return { ...dial(m, size, { big: 20, ring: 2.8, from: false }), label: v ? `${wayOf(v) || 'Light'}${g == null ? '' : ` gusts ${speed(g)}`}` : 'No forecast' }; },
+  wind: (m, size) => { const v = m.live.wind, g = m.live.gust; return { ...dial(m, size, { big: 20, thick: 2.8, from: false }), label: !v ? 'No forecast' : m.change ? `Southerly ${at12(m.change.by)}` : `${wayOf(v) || 'Light'}${g == null ? '' : ` gusts ${speed(g)}`}` }; },
   tide: (m, size) => { const [w, h] = size, s = tideAt(m), d = tide(m, size); return s ? { ...d, k: [d.k[0], say('level', w / 2, h / 2 + 6, num(s.v, 1), 17, 600, 'ink')], label: `${s.up ? 'High' : 'Low'} ${at12(s.next.t)}` } : { ...d, label: 'No tide' }; },
   sun: (m, size) => { const [w, h] = size, e = sunny(m); return e ? { k: [sky(size, h * .6, w * .2, e.name === 'Sunrise'), e.rating && stars('stars', (w - 6.4 * WIDE) / 2, h * .68, 6.4, count(e), 'bright', 'bright')], say: sunset(m, SIZES.circle).say, label: `${e.name} ${bare(e.t)}` } : { ...none(size), label: 'No forecast' }; },
   best: (m, size) => { const p = pick(m); return p ? { k: [disc('disc', p.a, size[0] / 2, size[1] / 2, size[0], p.n)], say: best(m, SIZES.circle).say, label: `${rated(p.n)} ${p.on ? `to ${at12(p.to)}` : starts(m, p)}` } : { ...none(size), label: 'No forecast' }; },
 };
 /* ---------- One line of words ---------- */
 const inline = {
-  wind: m => { const v = m.live.wind, s = tideAt(m); return [v && `${speed(v.speed)} ${unit()}${wayOf(v) ? ` ${wayOf(v)}` : ''}`, s && `${s.up ? 'High' : 'Low'} ${at12(s.next.t)}`].filter(Boolean).join(' · '); },
+  wind: m => { const v = m.live.wind, s = tideAt(m); return [v && `${speed(v.speed)} ${unit()}${wayOf(v) ? ` ${wayOf(v)}` : ''}`, v && m.change ? `Southerly ${at12(m.change.by)}` : s && `${s.up ? 'High' : 'Low'} ${at12(s.next.t)}`].filter(Boolean).join(' · '); },
   tide: m => { const s = tideAt(m); return s ? `${s.up ? 'High' : 'Low'} ${at12(s.next.t)} · ${num(s.v, 1)} m` : ''; },
   sun: m => { const e = sunny(m); return e ? `${e.name} ${at12(e.t)}${e.rating ? ` ${rated(count(e))}` : ''}` : ''; },
   best: m => { const p = pick(m); return p ? `${nameOf(p.a)} ${rated(p.n)} ${p.on ? `to ${at12(p.to)}` : starts(m, p)}` : ''; },

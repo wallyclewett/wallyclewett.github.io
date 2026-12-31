@@ -1,7 +1,7 @@
 // The world at any moment from now to the end of tomorrow, as it would look if nothing new arrived. Every complication is drawn for dozens of these at
 // once, so the slow part, planning the two days, is only done once.
 import { outlook } from '../../wallyweather/outlook.js';
-import { reading, SOON } from '../../wallyweather/local.js';
+import { reading, southerly } from '../../wallyweather/local.js';
 import { sun, moon } from '../../wallyweather/model.js';
 import { HOUR, DAY, midnight } from '../../wallyweather/format.js';
 
@@ -18,8 +18,9 @@ export function world(data, start, beaches, off) {
     if (t >= after) return null;
     const m = { ...(midnight(t) > o.t0 ? tomorrow : o), kin: o }, old = (list, most) => t - (list?.at(-1)?.t ?? 0) > most;
     m.now = t; m.start = start; m.last = t >= o.t0 + DAY; m.plans = [left(m.plans[0], t), m.plans[1]]; // `last` is the last day there's a plan for
-    m.measured = o.airport; if (old(o.airport, LASTS)) m.airport = []; if (old(o.buoy, WAVES)) m.buoy = []; if (o.change && t > o.change.t + SOON) m.change = null;
-    m.live = reading(m); m.sure = !!m.live.wind?.seen; return m; // `sure` is measured, not forecast
+    m.measured = o.airport; if (old(o.airport, LASTS)) m.airport = []; if (old(o.buoy, WAVES)) m.buoy = [];
+    m.live = reading(m); m.sure = !!m.live.wind?.seen; // measured, not forecast
+    if (m.change && (t >= m.change.by || southerly(m.live.wind, 6))) m.change = null; return m; // it's come
   };
   return once;
 }

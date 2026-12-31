@@ -1,4 +1,4 @@
-// Wind measured at Cape Moreton Lighthouse, 41 km away across open water. A southerly change usually gets there first.
+// Wind measured at Cape Moreton Lighthouse, 41 km away across open water. A southerly change sometimes gets there first.
 // The Bureau of Meteorology shares its readings with the world's weather services through the WMO, and a public copy sits on Amazon:
 // one small file an hour with 42 stations in it, about three minutes past the hour, and two days of them.
 import { get } from './data.js';

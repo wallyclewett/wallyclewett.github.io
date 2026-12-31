@@ -85,7 +85,7 @@ export function now({ wind: w, gust, change, waiting, cape, cells }) {
   wind = w; if (dial.firstChild) aim(dial, w);
   const said = !w ? waiting ? '' : 'No wind reading' : breeze(w.speed), sea = cape?.at(-1), fresh = sea && Date.now() / 1000 - sea.t < 2.5 * HOUR;
   const words = [!w || calmAir(w) || gust == null || Math.round(gust) <= Math.round(w.speed) ? '' : `Gusts to ${speed(gust)}`, !w ? '' : w.seen ? `Airport, ${at12(w.seen.t)}` : 'Forecast', fresh ? `Cape Moreton ${speed(sea.speed)} ${unit()} ${compass(sea.dir)}` : ''].filter(Boolean);
-  put(told, `<span class="unseen">Wind ${w ? `${speed(w.speed)} ${unit()} ${calmAir(w) ? '' : compass(w.dir)}` : ''}</span><b class="${change ? 'news' : ''}">${change ? 'Southerly coming' : said}</b>${words.map(t => `<span>${t}</span>`).join('')}`);
+  put(told, `<span class="unseen">Wind ${w ? `${speed(w.speed)} ${unit()} ${calmAir(w) ? '' : compass(w.dir)}` : ''}</span><b class="${change ? 'news' : ''}">${change ? `Southerly by ${at12(change.by)}` : said}</b>${words.map(t => `<span>${t}</span>`).join('')}`);
   put(four, cells.map(([icon, name, value, more]) => `<li>${icon}<span class="unseen">${name}: </span><b>${value}</b><span>${more}</span></li>`).join(''));
 }
 const put = (e, html) => { if (e.was !== html) e.innerHTML = e.was = html; };

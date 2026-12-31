@@ -20,6 +20,10 @@ export const into = (id, x, y, s, room, z, w, f, a = .5, least = 9) => say(id, x
 export const at = (cx, cy, r, deg) => [cx + r * sin(deg * PI / 180), cy - r * cos(deg * PI / 180)]; // clockwise from the top, like a compass
 export const arc = (cx, cy, r, from, to) => { const n = max(1, ceil((to - from) / 170)), step = (to - from) / n, p = i => at(cx, cy, r, from + i * step).join(' '); return `M${p(0)}${Array.from({ length: n }, (_, i) => `A${r} ${r} 0 0 1 ${p(i + 1)}`).join('')}`; };
 export const arrow = (id, x, y, dir, f, s, more) => group(id, x, y, [line('arrow', 'M0-9L6.8 7.4 0 3.6-6.8 7.4z', { f })], { s, r: (dir + 180) % 360, ...more }); // it flies the way the wind blows
+// A ring round `x`, `y`, broken by a gap at each of `dirs` for an arrow. With no arrows it's whole.
+export const ring = (x, y, r, dirs, gap, look) => { const list = [...dirs].sort((a, b) => a - b); return list.length ? list.map((d, i) => [d + gap, (list[i + 1] ?? list[0] + 360) - gap]).map(([a, b], i) => b > a && line(`ring${i ? ` ${i}` : ''}`, arc(x, y, r, a, b), look)) : line('ring', arc(x, y, r, 0, 360), look); };
+// Where a southerly on its way comes from, unless the wind's arrow is there already.
+export const soon = m => m.change && !(wayOf(m.live.wind) && Math.abs(m.live.wind.dir - 180) < 30) ? 180 : null;
 export const way = (id, x, y, up, f, s = 1) => group(id, x, y, [line('arrow', 'M0-4.6L4.3 2.8H-4.3Z', { f })], { s, r: up ? 0 : 180 }); // rising or falling
 export const water = (w, y, high, foot, waves = 1) => { const n = 2 * waves, step = w / n; return `M0 ${y}${Array.from({ length: n }, (_, i) => `Q${(i + .5) * step} ${y + (i % 2 ? high : -high)} ${(i + 1) * step} ${y}`).join('')}V${foot}H0Z`; };
 

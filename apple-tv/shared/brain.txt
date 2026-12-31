@@ -110,9 +110,9 @@
     ecmwf: [8, 0.057, 0.534, -0.144, 0.476, -0.194, -0.031],
     meteo: [7, -0.028, 0.632, -0.213, 0.315, -0.036, -0.059]
   };
-  function reach([usual, fixed, share, south2, east, square2, long2], { h, dir, period }) {
+  function reach([usual, fixed, share, south, east, square2, long2], { h, dir, period }) {
     const a = (clamp(dir > 270 ? 30 : dir, 30, 180) - 90) * RAD;
-    return fixed + h * (share + south2 * Math.sin(a) + east * Math.cos(a) + square2 * Math.cos(2 * a) + long2 * (clamp(period, 4, 13) - usual) / 4);
+    return fixed + h * (share + south * Math.sin(a) + east * Math.cos(a) + square2 * Math.cos(2 * a) + long2 * (clamp(period, 4, 13) - usual) / 4);
   }
   function waveAt(ecmwf, meteo) {
     const all = [ecmwf && [REACH.ecmwf, ecmwf], meteo && [REACH.meteo, meteo]].filter(Boolean);
@@ -337,9 +337,9 @@
   }
   var EARTH = 6371;
   var rad2 = Math.PI / 180;
-  function away(km, [east, south2]) {
-    const a = -26.83 * rad2, x = km / EARTH, lat = Math.asin(Math.sin(a) * Math.cos(x) - Math.cos(a) * Math.sin(x) * south2 / Math.hypot(east, south2));
-    return [lat / rad2, 153.12 + Math.atan2(east / Math.hypot(east, south2) * Math.sin(x) * Math.cos(a), Math.cos(x) - Math.sin(a) * Math.sin(lat)) / rad2].map((v) => v.toFixed(2));
+  function away(km, [east, south]) {
+    const a = -26.83 * rad2, x = km / EARTH, lat = Math.asin(Math.sin(a) * Math.cos(x) - Math.cos(a) * Math.sin(x) * south / Math.hypot(east, south));
+    return [lat / rad2, 153.12 + Math.atan2(east / Math.hypot(east, south) * Math.sin(x) * Math.cos(a), Math.cos(x) - Math.sin(a) * Math.sin(lat)) / rad2].map((v) => v.toFixed(2));
   }
   async function loadFar() {
     const t0 = midnight(Date.now() / 1e3), today = sun(t0), full = [0, 1, 2].map((i) => t0 + i * 86400).find((d) => {
@@ -1560,13 +1560,24 @@
   }
   var asHour = ({ h, wind: wind2, wave, gust, temp }) => ({ ...h, temp, ...wind2 && { speed: wind2.speed, dir: wind2.dir, gust: gust ?? h.gust }, ...wave && { wave: wave.h, period: wave.period, waveDir: wave.dir } });
   var north = (r) => r?.dir != null && r.speed >= 3 && (r.dir >= 290 || r.dir <= 80);
-  var south = (r, least2) => r?.dir != null && r.speed >= least2 && r.dir >= 110 && r.dir <= 230;
-  var SOON = 4 * HOUR4;
-  function change(cape, airport3, now3) {
-    const here = (airport3 ?? []).filter((r) => r.t <= now3 && now3 - r.t < SOON), there = (cape ?? []).filter((r) => r.t <= now3 && now3 - r.t < 2 * SOON), last4 = there.at(-1);
-    if (!south(last4, 8) || now3 - last4.t > 2 * HOUR4 || !here.some(north) || here.some((r) => south(r, 6)) || now3 - here.at(-1).t > 1.5 * HOUR4) return null;
-    const near3 = (r, i, test) => there.slice(0, i).some((q) => r.t - q.t <= SOON && test(q));
-    return there.find((r, i) => south(r, 12) && now3 - r.t <= SOON && near3(r, i, north) && !near3(r, i, (q) => south(q, 12))) ?? null;
+  var southerly = (r, least2, from3 = 110) => r?.dir != null && r.speed >= least2 && r.dir >= from3 && r.dir <= 230;
+  var FOUR = 4 * HOUR4;
+  function change(cape, airport3, now3, hours = []) {
+    const read = (airport3 ?? []).filter((r) => r.t <= now3 && now3 - r.t < FOUR), fresh2 = now3 - read.at(-1)?.t <= 1.5 * HOUR4, here = fresh2 ? read : hours.filter((h) => h.t <= now3 && now3 - h.t < FOUR);
+    if (!here.some(north) || here.some((r) => southerly(r, 6))) return null;
+    const told3 = forecast(hours, now3), seen = fresh2 ? moreton(cape, now3) : null, by = Math.min(told3?.by ?? Infinity, seen?.by ?? Infinity);
+    return by > now3 && by < Infinity ? { by, speed: told3?.speed ?? null, cape: seen && { t: seen.t, speed: seen.speed } } : null;
+  }
+  function forecast(hours, now3) {
+    const i = hours.findIndex((h2) => h2.t > now3 - HOUR4 && southerly(h2, 9.5, 130)), h = hours[i];
+    if (!h || h.t > now3 + 8 * HOUR4 || h.t <= now3 && southerly(hours[i - 1], 6.6, 130)) return null;
+    return { by: h.t + HOUR4, speed: Math.max(...hours.slice(i, i + 3).map((q) => q.speed ?? 0)) };
+  }
+  function moreton(cape, now3) {
+    const there = (cape ?? []).filter((r2) => r2.t <= now3 && now3 - r2.t < 2 * FOUR), last4 = there.at(-1);
+    if (!southerly(last4, 8) || now3 - last4.t > 2 * HOUR4) return null;
+    const near3 = (r2, i, test) => there.slice(0, i).some((q) => r2.t - q.t <= FOUR && test(q)), r = there.find((r2, i) => southerly(r2, 12) && now3 - r2.t <= FOUR && near3(r2, i, north) && !near3(r2, i, (q) => southerly(q, 12)));
+    return r ? { ...r, by: Math.round((r.t + FOUR) / HOUR4) * HOUR4 } : null;
   }
 
   // wallyweather/rules.js
@@ -1953,7 +1964,7 @@
       const sea2 = f.hours.filter((h) => h.wave != null && h.t >= d.start + 5 * HOUR2 && h.t <= d.start + 18 * HOUR2);
       Object.assign(d, { peak: peak(d, f.hours, data2.airport), words: describe(d, f.hours, now3), wave: sea2.length ? sea2.reduce((s2, h) => s2 + h.wave, 0) / sea2.length : null });
     }
-    return { t0, now: now3, f, days: days3, plans: days3.map((d) => plan(d, f.at, beaches3, now3, off2)), tide, airport: data2.airport, cape: data2.cape, change: change(data2.cape, data2.airport, now3), buoy: data2.buoy, beaches: beaches3, off: off2, acts: active(beaches3, off2) };
+    return { t0, now: now3, f, days: days3, plans: days3.map((d) => plan(d, f.at, beaches3, now3, off2)), tide, airport: data2.airport, cape: data2.cape, change: change(data2.cape, data2.airport, now3, f.hours), buoy: data2.buoy, beaches: beaches3, off: off2, acts: active(beaches3, off2) };
   }
 
   // wallyweather/shore.js
@@ -2247,7 +2258,7 @@
     return { d, live, dark, best: best2, t: t2, r, when, on: on2, acts, rates, top: top2, focus: focus2, next: next2, slot };
   }
   var timeOf = (p, now3) => p.now ? "Now" : p.all ? "All day" : p.from <= now3 ? `Now to ${at12(p.to)}` : span(p.from, p.to);
-  var southerly = (m2, few) => m2.change && `Southerly ${few ? "likely" : "coming, usually here"} by ${at12(m2.change.t + SOON)}`;
+  var southerly2 = (m2, few) => m2.change && `Southerly likely by ${at12(m2.change.by)}${few || m2.change.speed == null ? "" : `, about ${speed(m2.change.speed)} kn`}`;
   var place2 = (p) => {
     if (land(p.activity)) return p.brief ?? p.where;
     const [, , where2] = outing(p);
@@ -2715,18 +2726,18 @@
     const who = list2.map((b) => b.name).join();
     if (who === fitted) return;
     fitted = who;
-    const ys = list2.map((b) => b.y), [first, last4] = ys.length ? [min6(...ys), max6(...ys)] : [-5750, 1780], [west, north2, east, south2] = PHOTO, clear = OVER + 2 * R + 6;
+    const ys = list2.map((b) => b.y), [first, last4] = ys.length ? [min6(...ys), max6(...ys)] : [-5750, 1780], [west, north2, east, south] = PHOTO, clear = OVER + 2 * R + 6;
     const left = (m3) => max6(min6(714 - 14.4 * m3, east - WIDE5 / REM * m3), west), under = (m3) => list2.filter((b) => (b.x - left(m3)) / m3 > ROSE[0] - R - 1.6);
     const foot3 = (m3) => max6(OVER + (last4 - first) / m3 + 2.7, ...under(m3).map((b) => clear + (last4 - b.y) / m3 + 1.6));
     let m2 = 180;
     while (m2 < 300 && foot3(m2) > LOW2) m2++;
     const top2 = (first + last4) / 2 - (OVER + LOW2) / 2 * m2, Y3 = (y) => (y - top2) / m2, hid = max6(0, ...under(m2).map((b) => clear - Y3(b.y))), down = min6(hid, max6(0, LOW2 - 1.6 - Y3(last4)));
     K = REM / m2;
-    AT = [left(m2), max6(min6(top2 - down * m2, south2 - TALL3 / REM * m2), north2)];
+    AT = [left(m2), max6(min6(top2 - down * m2, south - TALL3 / REM * m2), north2)];
   }
   var X2 = (x) => (x - AT[0]) * K / REM;
   var Y2 = (y) => (y - AT[1]) * K / REM;
-  var rect = ([west, north2, east, south2]) => [(west - AT[0]) * K, (north2 - AT[1]) * K, (east - west) * K, (south2 - north2) * K].map((v) => +v.toFixed(2));
+  var rect = ([west, north2, east, south]) => [(west - AT[0]) * K, (north2 - AT[1]) * K, (east - west) * K, (south - north2) * K].map((v) => +v.toFixed(2));
   var sea = (list2, wind2, wave, t2) => (fit3(list2), {
     photo: rect(PHOTO),
     water: rect(WATER2),
@@ -2772,7 +2783,7 @@
       group("needle", 0, 0, [line("head", NEEDLE, { f: "#ff6f2e", c: "#ffffff", w: 0.16 * REM })], { r: turn, o: dir == null ? 0 : 1, spring: 1 }),
       say("knots", 1.05, w ? speed(w.speed) : "–", 4.9, { w: 600, face: "semi", track: -0.02 }),
       say("from", 2.3, `knots${dir == null ? "" : ` ${compass(dir)}`}`, 1.1),
-      say("breeze", R + 2, change2 ? "Southerly coming" : !w ? waiting2 ? "Loading…" : "No wind reading" : w.seen && w.gust ? `Gusts to ${speed(w.gust)}` : breeze(w.speed), 1.2, { w: 600, halo: EDGED2, ...change2 && { f: "#ffd98a" } }),
+      say("breeze", R + 2, change2 ? `Southerly by ${at12(change2.by)}` : !w ? waiting2 ? "Loading…" : "No wind reading" : w.seen && w.gust ? `Gusts to ${speed(w.gust)}` : breeze(w.speed), 1.2, { w: 600, halo: EDGED2, ...change2 && { f: "#ffd98a" } }),
       // the airport only mentions gusts well above the wind
       w && say("source", R + 3.25, w.seen ? `Airport, ${at12(w.seen.t)}` : w.gust ? `Gusts to ${speed(w.gust)}` : "Forecast", 1, { f: "#d5ecf7", halo: EDGED2 })
     ]);
@@ -3061,7 +3072,7 @@
   var titlePart = (m2, v, set, trouble2) => {
     const two2 = halves(m2), x0 = two2.length ? two2.at(-1).x + two2.at(-1).w + 24 : 4, gold = two2.length && beckons(m2, v.rates, set);
     const title = !v.acts.length ? "Every activity is off" : v.best ? "Best times" : !v.live ? `At ${at12(v.t)}` : v.dark ? `At sunrise, ${at12(v.dark)}` : "Right now", now3 = v.live && v.d.start === m2.t0, start2 = x0 + wide(title, 29, 600) + 26;
-    const notes = (few) => [now3 && m2.wet.short, now3 && southerly(m2, few), trouble2].filter(Boolean), room = (facts2) => WIDE8 - 8 - start2 - facts2.reduce((s2, q) => s2 + q.w + 34, 0), full = factsOf(m2, v).slice(0, v.dark ? 1 : 2);
+    const notes = (few) => [now3 && m2.wet.short, now3 && southerly2(m2, few), trouble2].filter(Boolean), room = (facts2) => WIDE8 - 8 - start2 - facts2.reduce((s2, q) => s2 + q.w + 34, 0), full = factsOf(m2, v).slice(0, v.dark ? 1 : 2);
     const facts = wide(notes().join(". "), 26) > room(full) || room(full) < 0 ? full.slice(0, 1) : full, all = notes(wide(notes().join(". "), 26) > room(facts));
     const note = all.reduce((s2, next2) => {
       const both = s2 ? `${s2}. ${next2}` : next2;
@@ -3360,7 +3371,7 @@
   };
   var aloud = (m2, v, say, swell, tide2) => {
     const now3 = v.live && v.d.start === m2.t0, far = now3 && m2.cape?.findLast((o) => o.t <= m2.now && m2.now - o.t < 1.5 * HOUR2);
-    return [say?.one, say?.two, swell && `Waves ${swell.one}`, swell?.two, swell?.top, tide2?.s.map(([text]) => text).join(""), v.live ? clock(v.t) : at12(v.t), far && `Cape Moreton ${speed(far.speed)} kn ${compass(far.dir)}`.trim(), now3 && southerly(m2)].filter(Boolean).join(", ");
+    return [say?.one, say?.two, swell && `Waves ${swell.one}`, swell?.two, swell?.top, tide2?.s.map(([text]) => text).join(""), v.live ? clock(v.t) : at12(v.t), far && `Cape Moreton ${speed(far.speed)} kn ${compass(far.dir)}`.trim(), now3 && southerly2(m2)].filter(Boolean).join(", ");
   };
   var cursorPart = (m2, v, say, swell, tide2, barred) => {
     if (v.best) return group("cursor", LEFT5, 0, []);
