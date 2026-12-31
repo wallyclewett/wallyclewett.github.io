@@ -39,9 +39,9 @@ export const SPOTS = m => { const { all } = ratedAt(m), list = FULL.filter(a => 
 function good(m) {
   const { all, dark } = ratedAt(m), p = !dark && pick(m), high = 7.4, live = m.now - m.start < 60;
   return [
-    head(m), SPOTS(m).map(({ a, x, y, d }) => { const q = its(all, a), n = count(q); return [disc(`disc ${a}`, a, x, y, d, n), lost(q ?? {}) ? say(`none ${a}`, x, y + d / 2 + 10, '–', 11, 600, 'soft') : stars(`stars ${a}`, x - high * WIDE / 2, y + d / 2 + 3, high, n)]; }),
+    head(m), SPOTS(m).map(({ a, x, y, d }) => { const q = its(all, a), n = count(q); return [disc(`disc ${a}`, a, x, y, d, n), lost(q ?? {}) ? say(`none ${a}`, x, y + d / 2 + 10, '–', 11, 600, 'soft') : stars(`stars ${a}`, x - high * WIDE / 2, y + d / 2 + 3, high, n), p?.a === a && line('pick', arc(x, y, d / 2 + 1, 0, 360), { c: 'ink', w: 1.8 })]; }), // a ring round the one that the words are about
     dark ? [into('best', W / 2, H - 35.5, `At sunrise, ${at12(dark)}`, W - 24, 15, 600, 'ink'), say('when', W / 2, H - 19, 'It’s dark until then', 13.5, 600, 'soft')]
-      : p && [into('best', W / 2, H - 35.5, `${nameOf(p.a)} is best`, W - 24, 15, 600, 'ink'), into('when', W / 2, H - 19, p.on ? `${live ? 'Now to' : 'Until'} ${at12(p.to)}` : p.tomorrow ? `Tomorrow from ${at12(p.from)}` : span(p.from, p.to), W - 40, 13.5, 600, p.on ? 'go' : 'soft')] || into('best', W / 2, H - 27, all.every(lost) || !m.live.wind ? 'No forecast right now' : 'Nothing good until later', W - 24, 15, 600, 'soft'),
+      : p && [into('best', W / 2, H - 35.5, nameOf(p.a), W - 24, 15, 600, 'ink'), into('when', W / 2, H - 19, p.on ? `${live ? 'Now to' : 'Until'} ${at12(p.to)}` : p.tomorrow ? `Tomorrow from ${at12(p.from)}` : span(p.from, p.to), W - 40, 13.5, 600, p.on ? 'go' : 'soft')] || into('best', W / 2, H - 27, all.every(lost) || !m.live.wind ? 'No forecast right now' : 'Nothing good until later', W - 24, 15, 600, 'soft'),
   ];
 }
 // One of them, after you press it: how it is now, when it's best, and its stars all day.
@@ -60,9 +60,10 @@ export function about(m, a) {
 function tide(m) {
   const s = tideAt(m), q = s && swell(m, [0, 100, W, 172], { floor: 180 }); if (!q) return [head(m), say('none', W / 2, 110, 'No tide yet', 17, 600, 'soft')];
   const foot = 172, top = 100, x = q.x(m.now), turns = (m.tide?.turns ?? []).filter(e => e.t > q.a + HOUR && e.t < q.b - HOUR), e = sunny(m);
+  const clear = (at, half) => Math.abs(at - x) >= half + 4 ? at : (at > x || x < 2 * half + 6) && x < W - 2 * half - 6 ? x + half + 4 : x - half - 4; // beside the line for now, never across it
   return [
     head(m), say('level', 10, 66, num(s.v, 1), 40, 600, 'ink', 0), say('unit', 14 + wide(num(s.v, 1), 40, 600), 66, 'm', 17, 600, 'soft', 0), way('way', W - 17, 48, s.up, 'up', 1.9), say('turn', W - 30, 54, s.up ? 'High' : 'Low', 14, 600, 'ink', 1), say('at', W - 10, 71, at12(s.next.t), 14, 600, 'soft', 1),
-    q.k, turns.map((n, i) => say(`turn ${i}`, min(max(q.x(n.t), 15), W - 15), n.high ? q.y(n.h) - 6 : min(q.y(n.h) + 15, foot + 5), short(n.t), 10.5, 600, n.high ? 'soft' : 'ink')),
+    q.k, turns.map((n, i) => say(`turn ${i}`, clear(min(max(q.x(n.t), 15), W - 15), wide(short(n.t), 10.5, 600) / 2), n.high ? q.y(n.h) - 6 : min(q.y(n.h) + 15, foot + 5), short(n.t), 10.5, 600, n.high ? 'soft' : 'ink')),
     line('line', `M${x} ${top - 6}V${foot + 8}`, { c: 'ink', w: 1.4, o: .7 }), dot('dot', x, q.y(s.v), 4.2, 'ink', { edge: ['back', 1.6] }),
     e && [dot('sun', 21, 206, 9, 'sun'), box('low', 8, 206, 26, 12, 0, 'back'), box('sea', 10, 208, 22, 1.8, .9, 'soft'), way('rise', 21, 217, e.name === 'Sunrise', 'soft', .95), into('event', 42, 206, `${e.name} ${at12(e.t)}`, W - 52, 15, 600, 'ink', 0), e.rating ? [stars('sunstars', 42, 212, 10.5, count(e), 'star', 'unlit'), into('sunwhy', 86, 221.5, e.head, W - 94, 11.5, 500, 'soft', 0)] : null],
   ];

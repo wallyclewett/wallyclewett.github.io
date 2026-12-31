@@ -1906,8 +1906,11 @@
   });
   var topPick = (m, i) => once2(m, `pick ${i}`, () => i ? m.plans[1].find((p) => p.pick) ?? null : m.plans[0].map((p) => finest(m, p.activity, 0)).filter((p) => p && !p.none).reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null));
   var through = (m, i) => once2(m, `through ${i}`, () => {
-    const d = m.days[i], list = [];
-    for (let t = Math.ceil(d.first / HALF4) * HALF4; t <= d.last; t += HALF4) list.push({ t, all: !i && t <= m.now && m.now < t + HALF4 && m.now >= d.first && m.now <= d.set ? ratedAt(m).all : once2(m.kin ?? m, `at ${t}`, () => ratedAt(m, t).all) });
+    const d = m.days[i], at2 = (t) => once2(m.kin ?? m, `at ${t}`, () => ratedAt(m, t).all), list = [];
+    for (let t = Math.ceil(d.first / HALF4) * HALF4; t <= d.last; t += HALF4) list.push({ t, all: !i && t <= m.now && m.now < t + HALF4 && m.now >= d.first && m.now <= d.set ? ratedAt(m).all : at2(t).map((p) => {
+      const q = its(at2(t + HALF4), p.activity);
+      return q && !lost(q) && above(p, q) ? q : p;
+    }) });
     return list;
   });
 
@@ -2485,9 +2488,10 @@
       head(m),
       SPOTS(m).map(({ a, x, y, d }) => {
         const q = its(all2, a), n = count(q);
-        return [disc(`disc ${a}`, a, x, y, d, n), lost(q ?? {}) ? say(`none ${a}`, x, y + d / 2 + 10, "–", 11, 600, "soft") : stars(`stars ${a}`, x - high * WIDE6 / 2, y + d / 2 + 3, high, n)];
+        return [disc(`disc ${a}`, a, x, y, d, n), lost(q ?? {}) ? say(`none ${a}`, x, y + d / 2 + 10, "–", 11, 600, "soft") : stars(`stars ${a}`, x - high * WIDE6 / 2, y + d / 2 + 3, high, n), p?.a === a && line("pick", arc2(x, y, d / 2 + 1, 0, 360), { c: "ink", w: 1.8 })];
       }),
-      dark ? [into("best", W2 / 2, H2 - 35.5, `At sunrise, ${at12(dark)}`, W2 - 24, 15, 600, "ink"), say("when", W2 / 2, H2 - 19, "It’s dark until then", 13.5, 600, "soft")] : p && [into("best", W2 / 2, H2 - 35.5, `${nameOf2(p.a)} is best`, W2 - 24, 15, 600, "ink"), into("when", W2 / 2, H2 - 19, p.on ? `${live ? "Now to" : "Until"} ${at12(p.to)}` : p.tomorrow ? `Tomorrow from ${at12(p.from)}` : span(p.from, p.to), W2 - 40, 13.5, 600, p.on ? "go" : "soft")] || into("best", W2 / 2, H2 - 27, all2.every(lost) || !m.live.wind ? "No forecast right now" : "Nothing good until later", W2 - 24, 15, 600, "soft")
+      // a ring round the one that the words are about
+      dark ? [into("best", W2 / 2, H2 - 35.5, `At sunrise, ${at12(dark)}`, W2 - 24, 15, 600, "ink"), say("when", W2 / 2, H2 - 19, "It’s dark until then", 13.5, 600, "soft")] : p && [into("best", W2 / 2, H2 - 35.5, nameOf2(p.a), W2 - 24, 15, 600, "ink"), into("when", W2 / 2, H2 - 19, p.on ? `${live ? "Now to" : "Until"} ${at12(p.to)}` : p.tomorrow ? `Tomorrow from ${at12(p.from)}` : span(p.from, p.to), W2 - 40, 13.5, 600, p.on ? "go" : "soft")] || into("best", W2 / 2, H2 - 27, all2.every(lost) || !m.live.wind ? "No forecast right now" : "Nothing good until later", W2 - 24, 15, 600, "soft")
     ];
   }
   function about(m, a) {
@@ -2518,6 +2522,7 @@
     const s = tideAt(m), q = s && swell(m, [0, 100, W2, 172], { floor: 180 });
     if (!q) return [head(m), say("none", W2 / 2, 110, "No tide yet", 17, 600, "soft")];
     const foot2 = 172, top2 = 100, x = q.x(m.now), turns2 = (m.tide?.turns ?? []).filter((e2) => e2.t > q.a + HOUR2 && e2.t < q.b - HOUR2), e = sunny2(m);
+    const clear = (at2, half2) => Math.abs(at2 - x) >= half2 + 4 ? at2 : (at2 > x || x < 2 * half2 + 6) && x < W2 - 2 * half2 - 6 ? x + half2 + 4 : x - half2 - 4;
     return [
       head(m),
       say("level", 10, 66, num(s.v, 1), 40, 600, "ink", 0),
@@ -2526,7 +2531,7 @@
       say("turn", W2 - 30, 54, s.up ? "High" : "Low", 14, 600, "ink", 1),
       say("at", W2 - 10, 71, at12(s.next.t), 14, 600, "soft", 1),
       q.k,
-      turns2.map((n, i) => say(`turn ${i}`, min7(max7(q.x(n.t), 15), W2 - 15), n.high ? q.y(n.h) - 6 : min7(q.y(n.h) + 15, foot2 + 5), short(n.t), 10.5, 600, n.high ? "soft" : "ink")),
+      turns2.map((n, i) => say(`turn ${i}`, clear(min7(max7(q.x(n.t), 15), W2 - 15), wide(short(n.t), 10.5, 600) / 2), n.high ? q.y(n.h) - 6 : min7(q.y(n.h) + 15, foot2 + 5), short(n.t), 10.5, 600, n.high ? "soft" : "ink")),
       line("line", `M${x} ${top2 - 6}V${foot2 + 8}`, { c: "ink", w: 1.4, o: 0.7 }),
       dot2("dot", x, q.y(s.v), 4.2, "ink", { edge: ["back", 1.6] }),
       e && [dot2("sun", 21, 206, 9, "sun"), box("low", 8, 206, 26, 12, 0, "back"), box("sea", 10, 208, 22, 1.8, 0.9, "soft"), way("rise", 21, 217, e.name === "Sunrise", "soft", 0.95), into("event", 42, 206, `${e.name} ${at12(e.t)}`, W2 - 52, 15, 600, "ink", 0), e.rating ? [stars("sunstars", 42, 212, 10.5, count(e), "star", "unlit"), into("sunwhy", 86, 221.5, e.head, W2 - 94, 11.5, 500, "soft", 0)] : null]

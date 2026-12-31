@@ -40,9 +40,10 @@ export const finest = (m, a, i) => once(m, `${a} ${i}`, () => {
 // The one thing to do: the best of the plan's, from now until dark, or tomorrow. Null when nothing's worth it.
 export const topPick = (m, i) => once(m, `pick ${i}`, () => i ? m.plans[1].find(p => p.pick) ?? null : m.plans[0].map(p => finest(m, p.activity, 0)).filter(p => p && !p.none).reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null));
 
-// Every half hour of a day, from first light to last, and how everything rates then. The one we're in goes by what's been measured.
+// Every half hour of a day, from first light to last, and how everything rates for the whole of it: the lesser of its two ends, so that a stretch stops where the
+// words say it does. The one we're in is how things are now.
 export const through = (m, i) => once(m, `through ${i}`, () => {
-  const d = m.days[i], list = [];
-  for (let t = Math.ceil(d.first / HALF) * HALF; t <= d.last; t += HALF) list.push({ t, all: !i && t <= m.now && m.now < t + HALF && m.now >= d.first && m.now <= d.set ? ratedAt(m).all : once(m.kin ?? m, `at ${t}`, () => ratedAt(m, t).all) });
+  const d = m.days[i], at = t => once(m.kin ?? m, `at ${t}`, () => ratedAt(m, t).all), list = [];
+  for (let t = Math.ceil(d.first / HALF) * HALF; t <= d.last; t += HALF) list.push({ t, all: !i && t <= m.now && m.now < t + HALF && m.now >= d.first && m.now <= d.set ? ratedAt(m).all : at(t).map(p => { const q = its(at(t + HALF), p.activity); return q && !lost(q) && above(p, q) ? q : p; }) });
   return list;
 });

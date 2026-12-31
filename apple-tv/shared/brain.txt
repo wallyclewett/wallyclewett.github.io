@@ -2207,8 +2207,11 @@
   });
   var topPick = (m2, i) => once2(m2, `pick ${i}`, () => i ? m2.plans[1].find((p) => p.pick) ?? null : m2.plans[0].map((p) => finest(m2, p.activity, 0)).filter((p) => p && !p.none).reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null));
   var through = (m2, i) => once2(m2, `through ${i}`, () => {
-    const d = m2.days[i], list2 = [];
-    for (let t2 = Math.ceil(d.first / HALF4) * HALF4; t2 <= d.last; t2 += HALF4) list2.push({ t: t2, all: !i && t2 <= m2.now && m2.now < t2 + HALF4 && m2.now >= d.first && m2.now <= d.set ? ratedAt(m2).all : once2(m2.kin ?? m2, `at ${t2}`, () => ratedAt(m2, t2).all) });
+    const d = m2.days[i], at2 = (t2) => once2(m2.kin ?? m2, `at ${t2}`, () => ratedAt(m2, t2).all), list2 = [];
+    for (let t2 = Math.ceil(d.first / HALF4) * HALF4; t2 <= d.last; t2 += HALF4) list2.push({ t: t2, all: !i && t2 <= m2.now && m2.now < t2 + HALF4 && m2.now >= d.first && m2.now <= d.set ? ratedAt(m2).all : at2(t2).map((p) => {
+      const q = its(at2(t2 + HALF4), p.activity);
+      return q && !lost(q) && above(p, q) ? q : p;
+    }) });
     return list2;
   });
 
