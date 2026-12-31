@@ -56,7 +56,7 @@ svg { display: block; overflow: hidden; }
 #map::after { inset: auto 0 0; height: calc((var(--under) + 4) * 1rem); background: linear-gradient(rgba(var(--deep), 0), rgba(var(--deep), .8) 24%, rgba(var(--deep), .94) 70%); }
 #map .marks { z-index: 2; pointer-events: none; } #map .pins { z-index: 3; pointer-events: none; }
 #map text { font: 600 1.05rem Barlow, sans-serif; fill: #fff; paint-order: stroke; stroke: rgba(2, 22, 38, .62); stroke-width: .24rem; stroke-linejoin: round; }
-#map .say { font-weight: 500; font-size: .95rem; fill: #d5ecf7; }
+#map .say { font-weight: 500; font-size: .95rem; fill: #e4f3fa; stroke: rgba(2, 22, 38, .8); }
 #map .spot { fill: #fff; stroke: rgba(2, 22, 38, .55); stroke-width: .16rem; }
 .ways path, .land > svg path { fill: none; stroke: #ffcf6b; stroke-linecap: round; stroke-linejoin: round; } .ways path { stroke-width: .17rem; } .ways .bed { stroke: rgba(2, 22, 38, .5); stroke-width: .36rem; } /* the path along the water */
 :is(#map, .big-rose) .rose text { text-anchor: middle; stroke: none; }
@@ -224,7 +224,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .plot .speed { font: 600 1.45rem "Barlow Semi", sans-serif; fill: var(--ink); }
 .plot .speed.in { fill: var(--go); }
 .plot .way { fill: var(--l-wind); }
-.plot text.gone { fill: var(--ink-2); } .plot .speed.in.gone { fill: var(--go); opacity: .75; } .plot .way.gone { opacity: .5; }
+.plot text.gone { fill: var(--ink-2); } .plot .speed.in.gone { fill: var(--go); opacity: .92; } .plot .way.gone { opacity: .5; }
 .plot .grid { stroke: var(--line); stroke-width: 1; }
 .plot .axis { stroke: var(--axis); stroke-width: 1.5; }
 .plot .hours { stroke: var(--ink); stroke-width: 1; opacity: .2; shape-rendering: crispEdges; } .plot .hours.high { stroke: #fff; opacity: .26; }
@@ -438,7 +438,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 /* The map fills the screen, right behind the bar. */
 [data-tab] .now { --over: .4; --under: 1.1; --solid: -1.2; z-index: 1; display: block; height: auto; overflow: visible; background: none; }
 [data-tab] #map { position: fixed; padding-bottom: var(--bar); } [data-tab] #map::before { height: calc(var(--notch-t) + 3rem); background: linear-gradient(rgba(var(--deep), .82) 40%, rgba(var(--deep), 0)); } [data-tab] #map::after { height: calc(var(--bar) + 3.4rem); background: linear-gradient(rgba(var(--deep), 0), rgba(var(--deep), .72)); }
-[data-tab] .layers { position: fixed; bottom: calc((var(--under) + .3) * 1rem + var(--bar)); } [data-tab] .photo-credit { position: fixed; bottom: calc(var(--bar) + .25rem); }
+[data-tab] .layers { position: fixed; bottom: calc((var(--under) + .3) * 1rem + var(--bar)); } [data-tab] .photo-credit { position: fixed; bottom: calc(var(--bar) + .25rem); text-shadow: 0 0 .3em rgb(var(--deep)), 0 0 .15em rgb(var(--deep)); }
 /* Now: the sky, the wind, four numbers, then how everything rates. */
 [data-tab] .brand { position: absolute; z-index: 5; top: calc(var(--notch-t) + .8rem); right: 0; padding: 0; }
 [data-tab="now"] .clock { display: grid; grid-template: "icon sky" auto "icon date" auto / auto minmax(0, 1fr); align-items: center; gap: 0 .6rem; padding: calc(var(--notch-t) + .2rem) 6.4rem 0 0; } [data-tab] #sky-now, [data-tab] .clock > :first-child { display: contents; }
