@@ -1544,6 +1544,11 @@
     }
     return u || v ? (Math.atan2(u, v) / rad3 + 360) % 360 : null;
   };
+  var muggy = ({ temp, humidity }) => temp + 0.0201 * humidity * Math.exp(17.27 * temp / (237.7 + temp));
+  var felt = (h, air) => {
+    const off2 = muggy(air) - muggy(h);
+    return h.feels == null ? null : h.feels + off2 * Math.min(Math.max((Math.abs(off2) - 1.5) / 2.5, 0), 1);
+  };
   function reading2({ f, airport: airport3, buoy, now: now3 }, t2) {
     const live = t2 == null, h = f.at(t2 ?? now3), last4 = (list2, hours) => {
       const r = list2?.at(-1);
@@ -1552,19 +1557,19 @@
     const seen = (list2, hours, near3 = 1200) => live ? last4(list2, hours) : t2 < now3 ? nearest2(list2, t2, near3) : null;
     const a = seen(airport3, 1.5), b = seen(buoy, 3, HOUR4 / 2);
     const wind2 = a ? { speed: a.speed, dir: a.dir ?? h.dir, gust: a.gust, seen: a } : h.speed == null ? null : { speed: h.speed, dir: h.dir, gust: h.gust };
+    const air = { temp: a?.temp ?? h.temp, humidity: a?.humidity ?? h.humidity };
     return {
       h,
       wind: wind2,
       tide: h.tide,
-      temp: a?.temp ?? h.temp,
-      humidity: a?.humidity ?? h.humidity,
-      feels: h.feels,
+      ...air,
+      feels: felt(h, air),
       wave: b ? { h: b.h, top: b.top ?? h.top, period: b.period ?? h.period, dir: b.dir ?? h.waveDir } : h.wave == null ? null : { h: h.wave, top: h.top, period: h.period, dir: h.waveDir },
       gust: wind2?.gust ?? ((live || t2 >= now3) && h.gust > wind2?.speed + 1 ? h.gust : null)
       // the airport only mentions strong ones, so fall back on the forecast's
     };
   }
-  var asHour = ({ h, wind: wind2, wave, gust, temp }) => ({ ...h, temp, ...wind2 && { speed: wind2.speed, dir: wind2.dir, gust: gust ?? h.gust }, ...wave && { wave: wave.h, period: wave.period, waveDir: wave.dir } });
+  var asHour = ({ h, wind: wind2, wave, gust, temp, feels }) => ({ ...h, temp, feels, ...wind2 && { speed: wind2.speed, dir: wind2.dir, gust: gust ?? h.gust }, ...wave && { wave: wave.h, period: wave.period, waveDir: wave.dir } });
   var north = (r) => r?.dir != null && r.speed >= 3 && (r.dir >= 290 || r.dir <= 80);
   var southerly = (r, least2, from3 = 110) => r?.dir != null && r.speed >= least2 && r.dir >= from3 && r.dir <= 230;
   var FOUR = 4 * HOUR4;

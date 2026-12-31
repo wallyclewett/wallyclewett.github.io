@@ -92,6 +92,12 @@ export const meanDir = (list, key = 'dir') => {
   return u || v ? (Math.atan2(u, v) / rad + 360) % 360 : null;
 };
 
+// How warm air of this temperature and humidity feels in the shade, by the Bureau's sum.
+const muggy = ({ temp, humidity }) => temp + .0201 * humidity * Math.exp(17.27 * temp / (237.7 + temp));
+// What the forecast says it feels like has the sun in it, but a storm can leave it 7° out. So when the measured `air` is well off the forecast's, it moves by as
+// much. The airport reports whole degrees, so a small difference means nothing.
+const felt = (h, air) => { const off = muggy(air) - muggy(h); return h.feels == null ? null : h.feels + off * Math.min(Math.max((Math.abs(off) - 1.5) / 2.5, 0), 1); };
+
 // Conditions at any moment: measured where there's a reading, forecast where there isn't. Leave out `t` for right now.
 // The airport is 25 km north, and gives no direction in light, shifting winds.
 export function reading({ f, airport, buoy, now }, t) {
@@ -99,14 +105,15 @@ export function reading({ f, airport, buoy, now }, t) {
   const seen = (list, hours, near = 1200) => live ? last(list, hours) : t < now ? nearest(list, t, near) : null;
   const a = seen(airport, 1.5), b = seen(buoy, 3, HOUR / 2); // the buoy skips a reading now and then
   const wind = a ? { speed: a.speed, dir: a.dir ?? h.dir, gust: a.gust, seen: a } : h.speed == null ? null : { speed: h.speed, dir: h.dir, gust: h.gust };
+  const air = { temp: a?.temp ?? h.temp, humidity: a?.humidity ?? h.humidity };
   return {
-    h, wind, tide: h.tide, temp: a?.temp ?? h.temp, humidity: a?.humidity ?? h.humidity, feels: h.feels,
+    h, wind, tide: h.tide, ...air, feels: felt(h, air),
     wave: b ? { h: b.h, top: b.top ?? h.top, period: b.period ?? h.period, dir: b.dir ?? h.waveDir } : h.wave == null ? null : { h: h.wave, top: h.top, period: h.period, dir: h.waveDir },
     gust: wind?.gust ?? ((live || t >= now) && h.gust > wind?.speed + 1 ? h.gust : null), // the airport only mentions strong ones, so fall back on the forecast's
   };
 }
 // The same, laid out as the forecast's hours are, for rating.
-export const asHour = ({ h, wind, wave, gust, temp }) => ({ ...h, temp, ...(wind && { speed: wind.speed, dir: wind.dir, gust: gust ?? h.gust }), ...(wave && { wave: wave.h, period: wave.period, waveDir: wave.dir }) });
+export const asHour = ({ h, wind, wave, gust, temp, feels }) => ({ ...h, temp, feels, ...(wind && { speed: wind.speed, dir: wind.dir, gust: gust ?? h.gust }), ...(wave && { wave: wave.h, period: wave.period, waveDir: wave.dir }) });
 
 /* ---------- A southerly on its way ---------- */
 const north = r => r?.dir != null && r.speed >= 3 && (r.dir >= 290 || r.dir <= 80);
