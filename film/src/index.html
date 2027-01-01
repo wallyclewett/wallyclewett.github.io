@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en-AU"><meta charset="utf-8"><title>Launch film</title>
+<style>@font-face{font-family:Barlow;font-weight:400;src:url(/wallyweather/fonts/Barlow-400.woff2)}@font-face{font-family:Barlow;font-weight:500;src:url(/wallyweather/fonts/Barlow-500.woff2)}@font-face{font-family:Barlow;font-weight:600;src:url(/wallyweather/fonts/Barlow-600.woff2)}html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script type="module">
+import * as F from './film.js'; await F.ready(); const c = document.getElementById('film'), g = c.getContext('2d');
+// A moving camera smears what it sees while its shutter is open. So a fast frame is many drawings averaged, two by two so that no colour is lost on the way: one for every three dots of travel, 32 at most.
+const sheets = []; const mix = (from, to, n, deep) => { const s = sheets[deep] ??= Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 }).getContext('2d'); if (n === 1) { F.draw(s, (from + to) / 2); return s; } const m = (from + to) / 2, a = mix(from, m, n / 2, deep + 1); s.setTransform(1, 0, 0, 1, 0, 0); s.globalAlpha = 1; s.drawImage(a.canvas, 0, 0); const b = mix(m, to, n / 2, deep + 1); s.setTransform(1, 0, 0, 1, 0, 0); s.globalAlpha = .5; s.drawImage(b.canvas, 0, 0); s.globalAlpha = 1; return s; };
+window.show = i => { const t = i / F.FPS, far = F.pace(t) * .5; let n = 1; while (n < 32 && far / n > 3) n *= 2; if (far < 5) n = 1; if (n === 1) { F.draw(g, t); return 1; } const s = mix(t - .25 / F.FPS, t + .25 / F.FPS, n, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(s.canvas, 0, 0); return n; };
+window.up = true;
+</script></html>

@@ -1,0 +1,8 @@
+# Made by the scripts here, or too big to keep
+src/shots/
+src/*.raw
+src/clear.png
+src/cloud.png
+cut/
+sound/stems/
+sound/piano/
