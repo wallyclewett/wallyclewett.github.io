@@ -3,8 +3,8 @@ import { paintSky, orbs } from './sky.js';
 import { sunHeight } from './model.js';
 import { SAIL_RANGE, surface } from './rules.js';
 import { nearest, reading } from './local.js';
-import { weatherIcon, dropIcon, sockIcon, tideIcon, waveIcon, moonFace } from './icons.js';
-import { activityIcon, play } from './action.js';
+import { weatherIcon, outside, dropIcon, sockIcon, tideIcon, waveIcon, moonFace, play } from './weather-icons.js';
+import { activityIcon } from './action.js';
 import { starsAt, WIDE } from './stars.js';
 import { calm } from './calm.js';
 import { tabbed } from './phone.js';
@@ -65,7 +65,7 @@ export function board(box, look, turn) {
     /* ---------- Hours, weather, temperature and rain ---------- */
     strip.innerHTML = ['Today', 'Tomorrow'].map((name, i) => `<b class="name" style="left:${f1(i * wide)}px">${name}</b>`).join('') + ticks.map(t => {
       const h = f.hours.find(p => p.t === t), wet = damp(t);
-      return `<div class="tick${t < now - gap / 2 * HOUR ? ' gone' : ''}" style="left:${f1(x(t))}px"><span>${at12(t)}</span>${h?.temp == null ? '' : `${weatherIcon(h.code, sunHeight(t) > -1, Math.abs(t - now) <= gap / 2 * HOUR ? 'live' : 'still')}<b>${num(h.temp)}°</b>`}${wet >= 15 ? `<i>${dropIcon()}${wet}%</i>` : ''}</div>`;
+      return `<div class="tick${t < now - gap / 2 * HOUR ? ' gone' : ''}" style="left:${f1(x(t))}px"><span>${at12(t)}</span>${h?.temp == null ? '' : `${weatherIcon(h.code, sunHeight(t) > -1, Math.abs(t - now) <= gap / 2 * HOUR ? 'live' : 'still', outside(t, h))}<b>${num(h.temp)}°</b>`}${wet >= 15 ? `<i>${dropIcon(wet / 100)}${wet}%</i>` : ''}</div>`;
     }).join('');
 
     /* ---------- Sky and sea ---------- */
@@ -338,9 +338,10 @@ export function board(box, look, turn) {
     rule('.hours:not(.high)', lines.flatMap(px => [down(px, windT, windB), down(px, waveT, waveB + (surfs ? 1.65 : 0) * r)]));
     const row = (at, icon, name) => `<p class="row" style="top:${f1(at)}px">${icon}<b>${name}</b></p>`;
     frames.innerHTML = cards.map(([a, b]) => `<i style="top:${f1(a)}px;height:${f1(b - a)}px"></i>`).join('');
+    const sock = sockIcon(live.wind?.speed ?? 14, { ...live.wind, gust: live.gust }), near = turns.filter(e => Math.abs(e.t - now) < 14 * HOUR).map(e => e.h).concat(live.tide ?? []), low1 = Math.min(...near), full = live.tide == null ? .5 : (live.tide - low1) / (Math.max(...near) - low1 || 1);
     const title = (at, icon, name) => `<div class="title" style="top:${f1(at)}px">${icon}<b>${name}</b>${framed ? '<p></p><p></p>' : ''}</div>`, corner = at => `<i class="corner" style="top:${f1(at)}px"></i>`;
     const heads = framed ? [cards[1][0], cards[2][0]] : [windT - .7 * r, wordsT + 1.3 * r].map(base => base - 1.17 * r); // beside the numbers, each title stands on the same line as they do
-    names.innerHTML = boxed ? `${corner(skyB)}${framed ? '' : corner(cards[1][1]) + (surfs ? '' : corner(H))}${title(heads[0], sockIcon(14), 'Wind')}${title(heads[1], waveIcon(), 'Waves')}${axis.join('')}` : row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising, '-graph'), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(wordsT - (stack ? .1 : .9) * r, waveIcon(), 'Waves') + axis.join('');
+    names.innerHTML = boxed ? `${corner(skyB)}${framed ? '' : corner(cards[1][1]) + (surfs ? '' : corner(H))}${title(heads[0], sock, 'Wind')}${title(heads[1], waveIcon(live.wave), 'Waves')}${axis.join('')}` : row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(full, m.rising), 'Tide') + row(skyB + .35 * r, sock, 'Wind') + row(wordsT - (stack ? .1 : .9) * r, waveIcon(live.wave), 'Waves') + axis.join('');
     if (framed) {
       scale.words = all(':scope > text:is(.on-sea, .halo, .note, .strongest):not(.live)').map(n => [n, box4(n)]);
     }

@@ -16,7 +16,7 @@
   --beam: rgba(8, 119, 91, .13); --press: rgba(10, 60, 90, .09); --soon: var(--line);
   --gust: #fff; --deep: 4, 38, 66;
   --warn: #9a5200; --gold: #fdeecf; --gold-ink: #6b3f00; --gold-ink-2: #7a5a24; --star: #f0a21c; --star-edge: #d98a08; --star-off: #b98a2c;
-  --i-sun: #ffb01f; --i-sun-2: #ffc857; --i-moon: #7f93b8; --i-cloud: #9db4c3; --i-cloud-2: #c5d4dc; --i-rain: #2b8fd8; --i-sock: #bccdd6; --i-well: #dbe7ec; --i-hot: #e5484d;
+  --ground: paper; /* what the icons sit on, for their colours in weather-icons.js: paper, night or photo */
 }
 .uv-none { --uv: #5d7787; --uv-ink: #fff; } .uv-low { --uv: #2e8534; --uv-ink: #fff; } .uv-mid { --uv: #f5c400; --uv-ink: #2f2500; } .uv-high { --uv: #f7821b; --uv-ink: #331700; } .uv-very { --uv: #dc2f38; --uv-ink: #fff; } .uv-extreme { --uv: #8f45c9; --uv-ink: #fff; }
 :root[data-theme="dark"] {
@@ -27,7 +27,7 @@
   --beam: rgba(47, 199, 150, .15); --press: rgba(160, 210, 240, .1);
   --warn: #ffc46b; --gold: #2b2415; --gold-ink: #ffd27d; --gold-ink-2: #d9c39a; --star: #ffbd3e; --star-edge: #ffbd3e; --star-off: #94804f;
   --gust: #dcefff; --deep: 3, 17, 30;
-  --i-moon: #d9dfee; --i-cloud: #7f97a7; --i-cloud-2: #4d6474; --i-rain: #55b0ea; --i-sock: #fdf1ea; --i-well: #1c3342;
+  --ground: night;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: var(--paper); color: var(--ink); font: 400 1rem/1.3 Barlow, system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
@@ -38,11 +38,11 @@ svg { display: block; overflow: hidden; }
 :focus-visible { outline: 2px solid var(--water); outline-offset: 2px; } .in-app:not([data-keys]) :is(:focus-visible, :focus-visible + span) { outline: none; } @media (pointer: coarse) { :root:not([data-keys]) :is(:focus-visible, :focus-visible + span) { outline: none; } }
 [hidden] { display: none !important; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.icon { width: 2rem; height: 2rem; flex: none; }
+.icon { display: block; width: 2rem; height: 2rem; flex: none; }
 
 /* ---------- Now, over the map ---------- */
 /* The map keeps its beaches clear of the words above (--over) and below it (--under), in rem. It's plain sea as far down as --solid, where the photo can start. --span is how tall the beaches need it, from map.js. */
-.now { --over: 20.3; --under: 2.2; --solid: 7.3; --span: 38; position: relative; overflow: hidden; overflow: clip; min-height: 0; display: flex; flex-direction: column; height: calc((var(--over) + var(--under) + 3 + var(--span)) * 1rem + var(--notch-t)); color: #fff; background: rgb(var(--deep)); isolation: isolate; --i-cloud: #fff; --i-cloud-2: #bcd6e6; --i-moon: #fff; --i-rain: #9fd8ff; --i-sock: #fff; --i-well: rgba(255, 255, 255, .24); --water: #7fd0ff; --i-hot: #ff7a6b; --wind: #ff6f2e; --soon: rgba(255, 255, 255, .18); }
+.now { --over: 20.3; --under: 2.2; --solid: 7.3; --span: 38; position: relative; overflow: hidden; overflow: clip; min-height: 0; display: flex; flex-direction: column; height: calc((var(--over) + var(--under) + 3 + var(--span)) * 1rem + var(--notch-t)); color: #fff; background: rgb(var(--deep)); isolation: isolate; --ground: photo; --water: #7fd0ff; --wind: #ff6f2e; --soon: rgba(255, 255, 255, .18); }
 #map, #map > * { position: absolute; }
 #map { inset: 0; z-index: -1; padding: var(--notch-t) var(--notch-r) 0 var(--notch-l); }
 #map > * { inset: 0; width: 100%; height: 100%; } .veil { opacity: 0; transition: opacity .7s, filter 1.5s; } .cloudy .veil { opacity: 1; }
@@ -99,9 +99,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #sky-now .icon { width: 3.8rem; height: 3.8rem; } #sky-now span { max-width: 7.2rem; } #sky-now .wet { max-width: 8.4rem; } #sky-now:has(.wet) { cursor: pointer; } /* room for "Thunderstorm", and "Rain until about" */
 /* Two slim rows, a pair: the weather and sea on the map, and the sun and moon by the day. Press either for the rest of it. */
 .slim { position: relative; display: grid; align-items: center; height: 3.3rem; border-radius: 1.65rem; line-height: 1.2; white-space: nowrap; text-align: left; } .slim:active { scale: .985; } .slim::after { content: ""; position: absolute; inset: min(0px, (3.3rem - 44px) / 2) 0; } .slim > i svg { width: 1.3rem; height: 1.3rem; transition: translate .2s; } .slim:hover > i svg { translate: .15rem 0; }
-.stats { grid-auto-flow: column; justify-content: space-between; margin-top: .9rem; padding: 0 .7rem 0 1rem; background: linear-gradient(rgba(255, 255, 255, .14) 0 0) rgba(var(--deep), .6); } .stats > span { display: flex; align-items: center; gap: .3rem; } .stats .icon { width: 1.8rem; height: 1.8rem; } .stats .icon:has(.i-mercury) { margin-inline: -.45rem -.4rem; } .stats i svg { color: #cfe4ef; }
+.stats { grid-auto-flow: column; justify-content: space-between; margin-top: .9rem; padding: 0 .7rem 0 1rem; background: linear-gradient(rgba(255, 255, 255, .14) 0 0) rgba(var(--deep), .6); } .stats > span { display: flex; align-items: center; gap: .3rem; } .stats .icon { width: 1.8rem; height: 1.8rem; } .stats [data-icon="thermo"] { margin-inline: -.45rem -.4rem; } .stats i svg { color: #cfe4ef; }
 .stats b, .value { font: 600 1.65rem/1 "Barlow Semi", sans-serif; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; } :is(.stats, .value) small { margin-left: .12em; font: 500 .62em Barlow, sans-serif; letter-spacing: 0; }
-.icon text { font: 600 13.5px Barlow, sans-serif; }
 /* The radar and cloud buttons sit above the readings. The clouds' shows the time of the picture once they're on. */
 .layers { position: absolute; right: 0; bottom: calc((var(--under) + .3) * 1rem); display: grid; gap: .45rem; }
 .zoom.layer { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 0; overflow: hidden; } .zoom.layer:is(:hover, :active) { background: rgba(4, 30, 54, .62); scale: none; } .zoom button { display: grid; place-items: center; width: 3.1rem; height: 100%; } .zoom button + button { box-shadow: -1px 0 rgba(255, 255, 255, .22); } .zoom button:hover { background: rgba(255, 255, 255, .14); } .zoom button:active { background: rgba(255, 255, 255, .3); } .zoom button:disabled { background: none; cursor: default; } .zoom :disabled svg { opacity: .35; }
@@ -483,14 +482,14 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .barred { display: flex; align-items: center; gap: .8rem; padding: .8rem 1rem; border-radius: 1rem; background: var(--soon); font-size: 1.05rem; line-height: 1.3; } .barred[hidden] { display: none; } .bells.one .barred { margin-bottom: .9rem; } .barred button { flex: none; margin-left: auto; min-height: 44px; font-weight: 600; color: var(--go); } .bell .disc .icon { width: 100%; height: 100%; } .bell:not(:has(:checked)) .icon { filter: grayscale(1) opacity(.6); }
 [data-tab] #date { color: #cfe4ef; display: block !important; } [data-tab] #stale { display: none !important; } [data-tab][data-old] :is(#date, .day h2 span) { color: #ffcf6b !important; } /* it's the date's line that says when the readings are old */
 [data-tab="now"] .hero { position: relative; display: grid; grid-template-columns: 11.9rem minmax(0, 1fr); align-items: center; column-gap: 1rem; padding: .2rem 1.2rem .9rem .9rem; } [data-tab] .stats { width: calc(100% - 2.4rem); margin: 0 1.2rem 2.6rem; }
-.hero canvas { position: absolute; z-index: -1; left: 0; bottom: 0; width: 100%; height: calc(100% + 4.4rem + var(--notch-t)); opacity: .55; -webkit-mask: linear-gradient(transparent 8%, #000 30%, #000 80%, transparent); mask: linear-gradient(transparent 8%, #000 30%, #000 80%, transparent); }
+.hero > canvas { position: absolute; z-index: -1; left: 0; bottom: 0; width: 100%; height: calc(100% + 4.4rem + var(--notch-t)); opacity: .55; -webkit-mask: linear-gradient(transparent 8%, #000 30%, #000 80%, transparent); mask: linear-gradient(transparent 8%, #000 30%, #000 80%, transparent); }
 .big-rose { width: 11.9rem; height: 11.9rem; } .big-rose .dial { fill: rgba(255, 255, 255, .07); } .big-rose text { font: 600 1.05rem Barlow, sans-serif; fill: #fff; }
 .told { display: grid; gap: .25rem; font-size: 1.12rem; font-weight: 500; line-height: 1.2; color: #cfe4ef; } .told b { margin-bottom: .2rem; font-size: 1.65rem; font-weight: 600; line-height: 1.05; letter-spacing: -.01em; color: #fff; } .told .news { font-size: 1.52rem; color: #ffd98a; }
 [data-tab] main { position: relative; display: flex; flex-direction: column; gap: 0; min-height: 60dvh; padding: 0 1.2rem calc(var(--bar) + 1.2rem); background: var(--paper); } [data-tab="now"] main { margin-top: -1.5rem; padding-top: 1.1rem; border-radius: 1.6rem 1.6rem 0 0; }
 [data-tab] :is(.top, .day, .day > header) { display: contents; }
 [data-tab] .rates .which { margin: 0 0 .5rem; } [data-tab="now"] .rates ul { gap: .42rem; } [data-tab] .gold { margin: .4rem 0 .9rem; } [data-tab]:not([data-tab="now"]) .gold { order: 2; margin: 1.3rem 0 .2rem; }
 /* Today and tomorrow: the day in brief, then its graphs down to the bar. */
-[data-tab] #about { --ink: #fff; --ink-2: #cfe4ef; --i-cloud: #fff; --i-cloud-2: #bcd6e6; --i-moon: #fff; --i-rain: #9fd8ff; --i-sock: #fff; --i-well: rgba(255, 255, 255, .24); --i-hot: #ff7a6b; --wind: #ff6f2e; --water: #7fd0ff; position: relative; order: -5; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; margin: 0 -1.2rem; padding: calc(var(--notch-t) + .7rem) 1.2rem 2.4rem; color: #fff; background: rgb(var(--deep)); }
+[data-tab] #about { --ink: #fff; --ink-2: #cfe4ef; --ground: photo; --wind: #ff6f2e; --water: #7fd0ff; position: relative; order: -5; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; margin: 0 -1.2rem; padding: calc(var(--notch-t) + .7rem) 1.2rem 2.4rem; color: #fff; background: rgb(var(--deep)); }
 [data-tab] #about::after { content: ""; position: absolute; inset: auto 0 -1px; height: 1.5rem; border-radius: 1.6rem 1.6rem 0 0; background: var(--paper); }
 [data-tab] #about > .icon { width: 4.6rem; height: 4.6rem; margin: -.5rem .5rem -.4rem -.4rem; } [data-tab] .day h2 { font-size: 2.3rem; } [data-tab] .day h2 span { font-size: 1.25rem; } [data-tab] #about .temps { font-size: 3.2rem; } [data-tab] .day .words { margin-top: .5rem; font-size: 1.15rem; } [data-tab] .day .words br { display: none; } /* one line if it fits */
 [data-tab] :is(.board, .hours) { order: 1; margin: 0 -.2rem; } [data-tab] .board { --feet: 0; height: max(40rem, calc(100dvh - var(--head, 14rem) - var(--bar) + .8rem)); margin-top: -.8rem; touch-action: pan-y; } [data-tab] .days { display: none; } [data-tab] .scroll { overflow: hidden; touch-action: pan-y; } [data-tab] .strip .name { display: none; }
@@ -515,44 +514,16 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 /* ---------- Movement ---------- */
 @media (max-width: 999px), (max-aspect-ratio: 5/4) { html, body { overflow-x: clip; } } /* what slides in from the side can't take the page with it */
 @media (prefers-reduced-motion: no-preference) {
-  .icon [class^="i-"], .pulse { transform-box: fill-box; } /* turn about their own middle */
+  .pulse { transform-box: fill-box; } /* turn about its own middle */
   .pin { transition: opacity .2s, translate .25s, top 0s .25s; } .aimed.past .pin { transition-delay: 0s; } /* out of the way, once it has faded */
   :is(.from-right, .from-left) > *, :is(.from-right, .from-left) > .rates > * { animation: enter .35s cubic-bezier(.2, .8, .3, 1); } .from-right { --from: 3rem; } .from-left { --from: -3rem; }
   .pulse { animation: pulse 2.8s ease-out infinite; transform-origin: center; }
-  .i-rays { animation: spin 40s linear infinite; transform-origin: center; }
-  .i-glow { animation: glow 4s ease-in-out infinite; transform-origin: center; }
-  .i-moon { animation: sway 9s ease-in-out infinite; transform-origin: center; }
-  .i-star { animation: twinkle 3.6s ease-in-out infinite; transform-origin: center; }
-  .i-drift { animation: drift 9s ease-in-out infinite; } .i-drift-2 { animation: drift 12s ease-in-out infinite reverse; }
-  .i-drop { animation: fall 1.15s linear infinite; }
-  .i-bolt { animation: flash 5s linear infinite; }
-  .i-slide { animation: drift 6s ease-in-out infinite; } .i-slide.i-back { animation-direction: reverse; }
-  .i-flap { animation: flap var(--beat, 1s) ease-in-out infinite; transform-origin: left center; } .i-tail { animation-delay: calc(var(--beat, 1s) * -.3); }
-  .i-ripple { animation: ripple 2.6s linear infinite; } .i-ripple.i-back { animation: ripple 3.6s linear infinite reverse; }
-  .i-rise { animation: rise 2s ease-in-out infinite; } .i-fall { animation: rise 2s ease-in-out infinite reverse; }
-  .i-drip { animation: bob 2.6s ease-in-out infinite; }
-  .i-glint { animation: glint 3s ease-in-out infinite; }
-  .i-sunup { animation: sunup 10s ease-out infinite; } .i-sundown { animation: sundown 10s ease-in-out -5s infinite; }
   :is(.wait, .waiting :is(.why, .few, .word)) { animation: wait 1.6s ease-in-out infinite; }
   .card[open] { animation: enter-up .3s cubic-bezier(.2, .8, .3, 1); } .card[open]::backdrop { animation: enter-fade .3s; }
-  .still * { animation: none !important; } /* the small forecast icons hold still, all but the current one */
 }
 @keyframes enter { from { transform: translateX(var(--from)); opacity: 0; } }
 @keyframes enter-up { from { transform: translateY(3rem); opacity: 0; } } @keyframes enter-fade { from { opacity: 0; } }
 @keyframes wait { 50% { opacity: .45; } }
 @keyframes pulse { 0% { transform: none; opacity: .5; } 70%, 100% { transform: scale(3.6); opacity: 0; } }
-@keyframes spin { to { transform: rotate(360deg); } } @keyframes enter-round { to { transform: rotate(360deg); } } /* called "enter" so an open card doesn't hold it still */
-@keyframes glow { 50% { transform: scale(1.07); opacity: .5; } }
-@keyframes glint { 50% { opacity: .3; } }
-@keyframes sway { 50% { transform: rotate(-8deg); } }
-@keyframes twinkle { 50% { transform: scale(.55); opacity: .35; } }
-@keyframes drift { 50% { transform: translateX(2.2px); } }
-@keyframes fall { 0% { transform: translate(1.5px, -5px); opacity: 0; } 25%, 65% { opacity: 1; } 100% { transform: translate(-1.8px, 6px); opacity: 0; } }
-@keyframes flash { 0%, 88%, 94% { opacity: 1; } 91%, 97% { opacity: .15; } }
-@keyframes flap { 0%, 100% { transform: rotate(-3.5deg) scaleY(1); } 50% { transform: rotate(4deg) scaleY(.9); } }
-@keyframes ripple { to { transform: translateX(8px); } }
-@keyframes bob { 50% { transform: translateY(-1.6px); } }
-@keyframes rise { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-2px); } }
-@keyframes sunup { 0% { transform: translateY(21px); } 32%, 97% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } } /* out of the sea */
-@keyframes sundown { 0% { transform: translateY(-14px); opacity: 0; } 4% { transform: translateY(-14px); opacity: 1; } 45%, 90% { transform: none; } 100% { transform: translateY(11px); } } /* and back under it */
+@keyframes enter-round { to { transform: rotate(360deg); } } /* called "enter" so an open card doesn't hold it still */
 [data-move="off"] *, [data-move="off"] *::before { animation: none !important; transition: none !important; }

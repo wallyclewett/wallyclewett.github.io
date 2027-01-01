@@ -15,13 +15,7 @@
   --beam: rgba(8, 119, 91, .13); --press: rgba(10, 60, 90, .09); --soon: var(--line);
   --gust: #fff; --deep: 4, 38, 66;
   --warn: #9a5200; --gold: #fdeecf; --gold-ink: #6b3f00; --gold-ink-2: #7a5a24; --star: #f0a21c; --star-edge: #d98a08; --star-off: #b98a2c;
-  --i-sun: #ffb01f; --i-sun-2: #ffc857; --i-moon: #7f93b8; --i-cloud: #9db4c3; --i-cloud-2: #c5d4dc; --i-rain: #2b8fd8; --i-sock: #bccdd6; --i-well: #dbe7ec; --i-hot: #e5484d; }
-.uv-none { --uv: #5d7787; --uv-ink: #fff; }
-.uv-low { --uv: #2e8534; --uv-ink: #fff; }
-.uv-mid { --uv: #f5c400; --uv-ink: #2f2500; }
-.uv-high { --uv: #f7821b; --uv-ink: #331700; }
-.uv-very { --uv: #dc2f38; --uv-ink: #fff; }
-.uv-extreme { --uv: #8f45c9; --uv-ink: #fff; }
+  --ground: paper; }
 :root[data-theme="dark"] { color-scheme: dark;
   --paper: #07131c; --ink: #e9f1f4; --ink-2: #93a9b6; --line: #162937; --axis: #38505f;
   --wind: #ff8a4a; --strong: #ff6b5e; --water: #55b0ea; --go: #2fc796; --go-ink: #2fc796; --on-go: #04261b; --disc: #0c8a68; --disc-fair: #2c6353; --disc-none: #2b3c49; --card: #0f2432; --card-2: #163040;
@@ -29,10 +23,10 @@
   --beam: rgba(47, 199, 150, .15); --press: rgba(160, 210, 240, .1);
   --warn: #ffc46b; --gold: #2b2415; --gold-ink: #ffd27d; --gold-ink-2: #d9c39a; --star: #ffbd3e; --star-edge: #ffbd3e; --star-off: #94804f;
   --gust: #dcefff; --deep: 3, 17, 30;
-  --i-moon: #d9dfee; --i-cloud: #7f97a7; --i-cloud-2: #4d6474; --i-rain: #55b0ea; --i-sock: #fdf1ea; --i-well: #1c3342; }
+  --ground: night; }
 [hidden] { display: none !important; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.icon { width: 2rem; height: 2rem; flex: none; }
+.icon { display: block; width: 2rem; height: 2rem; flex: none; }
 :is(#map, .big-rose) .rose text { text-anchor: middle; stroke: none; }
 :is(#map, .big-rose) .ticks { stroke: rgba(255, 255, 255, .8); }
 :is(#map, .big-rose) .rose .point { font-size: .95rem; fill: rgba(255, 255, 255, .85); transition: opacity .4s; }
@@ -43,7 +37,6 @@
 :is(#map, .big-rose) .rose .source { font-size: 1rem; font-weight: 500; fill: #d5ecf7; paint-order: stroke; stroke: rgba(2, 22, 38, .5); }
 :is(#map, .big-rose) .needle { transition: transform .9s cubic-bezier(.3, 1.3, .5, 1), opacity .4s; }
 :is(#map, .big-rose) .needle path { fill: var(--wind); stroke: #fff; stroke-width: .16rem; stroke-linejoin: round; }
-.icon text { font: 600 13.5px Barlow, sans-serif; }
 .stars { display: inline-block; width: 3.52em; height: 1em; vertical-align: -.1em; fill: none; stroke: var(--star-off); stroke-width: 1.9; stroke-linejoin: round; overflow: visible; }
 .stars .on { fill: var(--star); stroke: var(--star-edge); }
 .disc { width: 2.6rem; height: 2.6rem; border-radius: 50%; flex: none; color: #fff; background: var(--disc); }
@@ -54,43 +47,6 @@
 .big-rose { width: 11.9rem; height: 11.9rem; }
 .big-rose .dial { fill: rgba(255, 255, 255, .07); }
 .big-rose text { font: 600 1.05rem Barlow, sans-serif; fill: #fff; }
-@media (prefers-reduced-motion: no-preference) {
-.icon [class^="i-"], .pulse { transform-box: fill-box; }
-.i-rays { animation: spin 40s linear infinite; transform-origin: center; }
-.i-glow { animation: glow 4s ease-in-out infinite; transform-origin: center; }
-.i-moon { animation: sway 9s ease-in-out infinite; transform-origin: center; }
-.i-star { animation: twinkle 3.6s ease-in-out infinite; transform-origin: center; }
-.i-drift { animation: drift 9s ease-in-out infinite; }
-.i-drift-2 { animation: drift 12s ease-in-out infinite reverse; }
-.i-drop { animation: fall 1.15s linear infinite; }
-.i-bolt { animation: flash 5s linear infinite; }
-.i-slide { animation: drift 6s ease-in-out infinite; }
-.i-slide.i-back { animation-direction: reverse; }
-.i-flap { animation: flap var(--beat, 1s) ease-in-out infinite; transform-origin: left center; }
-.i-tail { animation-delay: calc(var(--beat, 1s) * -.3); }
-.i-ripple { animation: ripple 2.6s linear infinite; }
-.i-ripple.i-back { animation: ripple 3.6s linear infinite reverse; }
-.i-rise { animation: rise 2s ease-in-out infinite; }
-.i-fall { animation: rise 2s ease-in-out infinite reverse; }
-.i-drip { animation: bob 2.6s ease-in-out infinite; }
-.i-glint { animation: glint 3s ease-in-out infinite; }
-.i-sunup { animation: sunup 10s ease-out infinite; }
-.i-sundown { animation: sundown 10s ease-in-out -5s infinite; }
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes glow { 50% { transform: scale(1.07); opacity: .5; } }
-@keyframes glint { 50% { opacity: .3; } }
-@keyframes sway { 50% { transform: rotate(-8deg); } }
-@keyframes twinkle { 50% { transform: scale(.55); opacity: .35; } }
-@keyframes drift { 50% { transform: translateX(2.2px); } }
-@keyframes fall { 0% { transform: translate(1.5px, -5px); opacity: 0; } 25%, 65% { opacity: 1; } 100% { transform: translate(-1.8px, 6px); opacity: 0; } }
-@keyframes flash { 0%, 88%, 94% { opacity: 1; } 91%, 97% { opacity: .15; } }
-@keyframes flap { 0%, 100% { transform: rotate(-3.5deg) scaleY(1); } 50% { transform: rotate(4deg) scaleY(.9); } }
-@keyframes ripple { to { transform: translateX(8px); } }
-@keyframes bob { 50% { transform: translateY(-1.6px); } }
-@keyframes rise { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-2px); } }
-@keyframes sunup { 0% { transform: translateY(21px); } 32%, 97% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
-@keyframes sundown { 0% { transform: translateY(-14px); opacity: 0; } 4% { transform: translateY(-14px); opacity: 1; } 45%, 90% { transform: none; } 100% { transform: translateY(11px); } }
 :root { font-size: 10px; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 ul { list-style: none; }
@@ -177,20 +133,20 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
     c.moveTo(x + r, y);
     c.arc(x, y, r, 0, TAU);
   };
-  var fill = (c, strength, draw2) => {
+  var fill = (c, strength, draw3) => {
     c.globalAlpha = strength;
     c.beginPath();
-    draw2(c);
+    draw3(c);
     c.fill();
   };
-  var erase = (c, strength, draw2) => {
+  var erase = (c, strength, draw3) => {
     c.globalCompositeOperation = "destination-out";
-    fill(c, strength, draw2);
+    fill(c, strength, draw3);
     c.globalCompositeOperation = "source-over";
   };
-  var behind = (c, strength, draw2) => {
+  var behind = (c, strength, draw3) => {
     c.globalCompositeOperation = "destination-over";
-    fill(c, strength, draw2);
+    fill(c, strength, draw3);
     c.globalCompositeOperation = "source-over";
   };
   var RUN = 19;
@@ -226,9 +182,9 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
     }
   ];
   var foam = (c, ...where) => {
-    const [over, under] = froth(...where);
+    const [over, under2] = froth(...where);
     line(c, over, 60);
-    line(c, under, 60, "lineTo");
+    line(c, under2, 60, "lineTo");
     c.closePath();
   };
   function splash(c, [x, y], age, size2, lean = 0) {
@@ -265,12 +221,12 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
     const roll = 40 * cos(TAU * (p - 0.79)) * DEG, side = (x, y, half, near2, a = roll) => [x, y + near2 * half * sin(a), near2 * half * cos(a)];
     const head = at([8.6, 0, 0])[0], bow = (x) => 1.7 * exp(-(((x - head - 7.4) / 2.8) ** 2)) - 1 * exp(-(((x - head + 1) / 4.4) ** 2));
     const top = (x) => Y - 0.8 * chop(x + gone) - bow(x), rise = 0.8 * chop(X + gone), see = ([x, y, z], r) => at([x, y + rise / K, z], r);
-    const wet = (strength, near2, draw2, under = draw2) => [[draw2, -1, strength], [under, 60, 0.4 * strength]].forEach(([draw3, edge, strength2]) => {
+    const wet = (strength, near2, draw3, under2 = draw3) => [[draw3, -1, strength], [under2, 60, 0.4 * strength]].forEach(([draw4, edge, strength2]) => {
       c.save();
       c.beginPath();
       below((x) => top(x) + near2 * 0.16, edge)(c);
       c.clip();
-      fill(c, strength2, draw3);
+      fill(c, strength2, draw4);
       c.restore();
     });
     const arm = (near2, p2) => {
@@ -351,7 +307,7 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
   ];
   function paddle(c, t) {
     const p = t / 2.5, [lean, twist, hx, hy, bx, by, bz, dx, dz] = pose(PADDLE, p, true), gone = RUN * t + 1.5 * sin(TAU * (p - 0.3));
-    const X = 20.6, Y = 38, K = 0.94, DECK = 2.2, LONG = 33, top = (x2) => Y - 0.7 * chop(x2 + gone), at = camera(-11, 9, X, Y, K);
+    const X = 20.6, Y = 38, K = 0.94, DECK = 2.2, LONG2 = 33, top = (x2) => Y - 0.7 * chop(x2 + gone), at = camera(-11, 9, X, Y, K);
     const [bow, middle, stern] = [42, 23, 5].map((x2) => 0.7 * chop(x2 + gone)), rise = 0.5 * middle + 0.25 * (bow + stern), tip = 0.5 * atan2(bow - stern, 37) + (1.5 + 1.3 * sin(TAU * (p - 0.12))) * DEG;
     const see = ([x2, y, z], r) => at([x2 * cos(tip) - y * sin(tip), y * cos(tip) + x2 * sin(tip) + rise / K, z], r);
     const [sl, cl, st, ct] = [lean, twist].flatMap((a) => [sin(a * DEG), cos(a * DEG)]), hip = [hx, DECK + hy, 0], out = (from, half, s, a = 1) => [from[0] + s * half * st * a, from[1], from[2] + s * half * ct];
@@ -361,7 +317,7 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
       q[1] += 0.8 - s * 1.2 * max(0, st);
       return q;
     };
-    const grip = [bx + LONG * dx, by + LONG * sqrt(1 - dx * dx - dz * dz), bz + LONG * dz], tipAt = [bx, by, bz], shaft = (u) => grip.map((v, i) => v + u * (tipAt[i] - v));
+    const grip = [bx + LONG2 * dx, by + LONG2 * sqrt(1 - dx * dx - dz * dz), bz + LONG2 * dz], tipAt = [bx, by, bz], shaft = (u) => grip.map((v, i) => v + u * (tipAt[i] - v));
     const leg = (s) => {
       const foot = [s * 0.6, DECK + 0.9, s * 3.8], [knee] = bend(out(hip, 2, s, 0.3), foot, 8.7, 8.6, [1, 0, 0.25 * s]);
       return [see(out(hip, 2, s, 0.3), 2.7), see(knee, 2.1), see(foot, 1.5)];
@@ -449,12 +405,12 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
       [x, y] = [x * cp - y * sp, x * sp + y * cp];
       return [22.8 + 0.8 * gust + x * cw - z * sw, 37 - rise - y];
     };
-    const cut = (strength, width, draw2) => {
+    const cut = (strength, width, draw3) => {
       c.globalCompositeOperation = "destination-out";
       c.globalAlpha = strength;
       c.lineWidth = width;
       c.beginPath();
-      draw2(c);
+      draw3(c);
       c.stroke();
       c.globalCompositeOperation = "source-over";
     };
@@ -469,8 +425,8 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
         c2.closePath();
       }
     });
-    const sailcloth = (tack, head, foot, angle, round) => (u, v) => {
-      const wide = foot * (0.97 * (1 - v) ** round + 0.03), a = (angle + 12 * v) * DEG, belly = (1.1 + 0.23 * gust) * wide * u ** 0.8 * (1 - u) * (1 - 0.4 * u);
+    const sailcloth = (tack, head, foot, angle, round2) => (u, v) => {
+      const wide = foot * (0.97 * (1 - v) ** round2 + 0.03), a = (angle + 12 * v) * DEG, belly = (1.1 + 0.23 * gust) * wide * u ** 0.8 * (1 - u) * (1 - 0.4 * u);
       return at([0, 1, 2].map((i) => tack[i] + (head[i] - tack[i]) * v - [cos(a) * wide * u + sin(a) * belly, 0, sin(a) * wide * u + cos(a) * belly][i]));
     };
     for (const [f, strength] of [[sailcloth([15.6, 5.4, 0], [-0.3, 28, 0], 13, 15, 0.94), 0.68], [sailcloth([1.4, 6.6, 0], [-1, 32.6, 0], 13.8, 12, 0.68), 1]]) {
@@ -504,11 +460,11 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
       const far = stem + 2.4 - x;
       return ease(0, 3.4, far) * (1 + 2.6 * (0.5 + 0.5 * sin(TAU * ((x + gone) / 40 - 0.2))) * (1 - ease(2, 17, far)) + 0.5 * (1 - ease(3, 24, far))) * (1 - 0.8 * ease(24, 44, far));
     };
-    const [over, under] = froth(top, gone, stem + 2.4, stem + 4.4, high);
+    const [over, under2] = froth(top, gone, stem + 2.4, stem + 4.4, high);
     cut(1, 1.5, () => line(c, over, 60));
     fill(c, 1, (c2) => {
       line(c2, over, 60);
-      line(c2, under, 60, "lineTo");
+      line(c2, under2, 60, "lineTo");
       c2.closePath();
       splash(c2, [stem + 2.2, top(stem) - 0.6], since / 0.36, 1.05 * big, 0.5);
       splash(c2, [stem + 3.4, top(stem) - 0.2], (since - 0.05) / 0.3, 0.8 * big, 0.9);
@@ -538,7 +494,7 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
   function surf(c, t) {
     const gone = 1.25 * RUN * t, heave = sin(TAU * t / 5.2);
     const at = (s, u, far = 0) => {
-      const w = max(0, min(END, u)) * FINE, i = floor(w), f = w - i, [p2, q] = [STREAM[i], STREAM[i + 1]], mix = (r, k) => r[k] + s * (r[k + 2] - r[k]), [ax, ay, bx, by] = [mix(p2, 0), mix(p2, 1), mix(q, 0), mix(q, 1)], d = hypot(bx - ax, by - ay) || 1, up2 = heave * ease(1.6, 4, u), x = ax + f * (bx - ax);
+      const w = max(0, min(END, u)) * FINE, i = floor(w), f = w - i, [p2, q] = [STREAM[i], STREAM[i + 1]], mix2 = (r, k) => r[k] + s * (r[k + 2] - r[k]), [ax, ay, bx, by] = [mix2(p2, 0), mix2(p2, 1), mix2(q, 0), mix2(q, 1)], d = hypot(bx - ax, by - ay) || 1, up2 = heave * ease(1.6, 4, u), x = ax + f * (bx - ax);
       return [x + far * (by - ay) / d + 0.6 * up2, ay + f * (by - ay) - far * (bx - ax) / d - 0.5 * up2 - 0.55 * chop(x + gone) * ease(1.7, 0.8, u)];
     };
     const bulge = (v) => sin(PI * v) ** 0.7;
@@ -658,7 +614,7 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
     c.scale(K, K);
     const W = [6.4, -19.9 + sway(LAG + 0.3, 0.34)], H = [-9.7, -17.3 + sway(0.3, 0.36)], nod = sway(LAG + 0.36, 0.5);
     const leg = (rows, top, q, long) => {
-      const when = q - floor(q), down = when < DOWN, [lean, x, up, hang, blade] = pose(rows, when, true), a2 = lean * DEG, h = hang * DEG, pad = [top[0] + (down ? rows[0][2] - SPEED * when : x), -1.05 - (down ? 0 : max(0, up))];
+      const when = q - floor(q), down2 = when < DOWN, [lean, x, up, hang, blade] = pose(rows, when, true), a2 = lean * DEG, h = hang * DEG, pad = [top[0] + (down2 ? rows[0][2] - SPEED * when : x), -1.05 - (down2 ? 0 : max(0, up))];
       return { blade: blade * DEG, joint: [pad[0] - long * sin(a2), pad[1] - long * cos(a2)], pad, toe: [pad[0] + 1.8 * cos(h), pad[1] + 1.8 * sin(h) + 0.12] };
     };
     const fore = (near) => {
@@ -851,9 +807,9 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
   var DO = { surf, swim, paddle, sail, bank, pool, walk };
   var STILL = { surf: 1.35, swim: 1.85, paddle: 0.25, sail: 0.95, bank: 1.6, pool: 0.5, walk: 0.13 };
   var activityIcon = (name) => `<canvas class="act" data-do="${name}" aria-hidden="true"></canvas>`;
-  function draw(c, name, t, ink) {
+  function draw(c, name, t, ink2) {
     c.save();
-    c.fillStyle = ink;
+    c.fillStyle = ink2;
     DO[name](c, t);
     c.globalCompositeOperation = "destination-in";
     fill(c, 1, (c2) => ball(c2, [24, 24], 24));
@@ -866,14 +822,14 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
       if (box.look && (fresh || front && !front.contains(box))) continue;
       const { left, right, top, bottom, width } = box.getBoundingClientRect(), size2 = Math.round(width * dpr), name = box.dataset.do;
       if (!size2) continue;
-      const ink = getComputedStyle(box).color, look = size2 + ink + still2, far = right < 0 || left > innerWidth || bottom < -innerHeight || top > 2 * innerHeight;
+      const ink2 = getComputedStyle(box).color, look = size2 + ink2 + still2, far = right < 0 || left > innerWidth || bottom < -innerHeight || top > 2 * innerHeight;
       if (box.look === look && (far || still2)) continue;
       box.look = look;
       if (box.width !== size2) box.width = box.height = size2;
       const c = box.getContext("2d");
       c.setTransform(size2 / 48, 0, 0, size2 / 48, 0, 0);
       c.clearRect(0, 0, 48, 48);
-      draw(c, name, still2 ? STILL[name] : at / 1e3, ink);
+      draw(c, name, still2 ? STILL[name] : at / 1e3, ink2);
     }
   }
 
@@ -896,7 +852,7 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
       return [[...hip, 3], [...knee, 2.2], [...at, 1.5], [...front2, 1.15], [front2[0] + 1.3 * cos2(a * 0.6), front2[1] + 1.3 * sin2(a * 0.6), 0.85]];
     };
     const arm = (q) => {
-      const swing = cos2(TAU * (q - 0.86)), a = (-14 + 42 * swing) * DEG - lean * 0.4, bent = (94 + 16 * swing) * DEG, top = [chest[0] - 0.2, chest[1] + 0.8], elbow = [top[0] + 6 * sin2(a), top[1] + 6 * cos2(a)];
+      const swing2 = cos2(TAU * (q - 0.86)), a = (-14 + 42 * swing2) * DEG - lean * 0.4, bent = (94 + 16 * swing2) * DEG, top = [chest[0] - 0.2, chest[1] + 0.8], elbow = [top[0] + 6 * sin2(a), top[1] + 6 * cos2(a)];
       return [[...top, 2], [...elbow, 1.6], [elbow[0] + 5.7 * sin2(a + bent), elbow[1] + 5.7 * cos2(a + bent), 1.4]];
     };
     const body = (c2, g = 0) => {
@@ -943,7 +899,7 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
       return [[...hip, 2.9], [...knee, 2.1], [...at, 1.45], [...front2, 1.15], [front2[0] + 1.3 * cos2(a * 0.5), front2[1] + 1.3 * sin2(a * 0.5), 0.85]];
     };
     const arm = (q) => {
-      const swing = cos2(TAU * q), a = (-4 + 21 * swing) * DEG, bent = (24 + 13 * swing) * DEG, top = [chest[0] - 0.2, chest[1] + 0.9], elbow = [top[0] + 6 * sin2(a), top[1] + 6 * cos2(a)];
+      const swing2 = cos2(TAU * q), a = (-4 + 21 * swing2) * DEG, bent = (24 + 13 * swing2) * DEG, top = [chest[0] - 0.2, chest[1] + 0.9], elbow = [top[0] + 6 * sin2(a), top[1] + 6 * cos2(a)];
       return [[...top, 1.9], [...elbow, 1.5], [elbow[0] + 5.6 * sin2(a + bent), elbow[1] + 5.6 * cos2(a + bent), 1.3]];
     };
     const hat = (c2, g = 0) => {
@@ -972,7 +928,7 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
     });
     erase(c, 1, (c2) => limb(c2, front, 0.8));
     fill(c, 1, (c2) => limb(c2, front));
-    const along = (gap, x0 = 0) => Array.from({ length: Math.ceil(56 / gap) + 1 }, (_, i) => 52 - part((gone + x0) / gap) * gap - i * gap);
+    const along = (gap2, x0 = 0) => Array.from({ length: Math.ceil(56 / gap2) + 1 }, (_, i) => 52 - part((gone + x0) / gap2) * gap2 - i * gap2);
     behind(c, 0.5, (c2) => c2.rect(0, GROUND + 0.3, 48, 2.3));
     erase(c, 0.8, (c2) => {
       for (const x of along(5.2)) c2.rect(x, GROUND + 0.3, 0.55, 2.3);
@@ -1120,7 +1076,7 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
   function boat(c, t) {
     const gone = QUICK * t, beat = t / SLAP, sea = (x) => 35.4 - 0.7 * sin2(TAU * (x + gone) / 27) - 0.28 * sin2(TAU * (x + gone) / 11.3 + 1), lift = 0.6 * sin2(TAU * (beat - 0.1)) + 0.3 * sin2(TAU * t / 2.1);
     const tilt = (5.6 + 1.5 * sin2(TAU * (beat + 0.12)) + 0.6 * sin2(TAU * t / 2.1 + 1)) * DEG, at = (x, y) => [13.4 + x * cos2(tilt) - y * sin2(tilt), 35.6 - lift - y * cos2(tilt) - x * sin2(tilt)];
-    const sheer = (u) => at(29.4 * u, 6 + 2.5 * u ** 2), keel = (u) => at(0.5 + 27.6 * u, -1.7 + (u > 0.5 ? 8.1 * ((u - 0.5) / 0.5) ** 2.3 : 0)), side = (u, k) => {
+    const sheer = (u) => at(29.4 * u, 6 + 1.5 * ease(0.42, 0.6, u) + 1.3 * u ** 2), keel = (u) => at(0.5 + 27.6 * u, -1.7 + (u > 0.5 ? 8.1 * ((u - 0.5) / 0.5) ** 2.3 : 0)), side = (u, k) => {
       const [a, b] = [sheer(u), keel(u)];
       return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
     };
@@ -1134,28 +1090,35 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
       line(c2, (u) => keel(1 - u), 24, "lineTo");
       c2.closePath();
     };
-    const up = 0.35 * lift, hip = at(5.6, 7.4), chest = at(5.5 + up, 15.3 - up), head = at(7.3 + up, 21.6 - 1.3 * up), tiller = at(1.6, 10.3), shoulder = at(5.4 + up, 16.1 - up), knee = at(12, 10.4), rail = at(12.8, 9.6);
-    const [elbow] = joint(shoulder, tiller, 5, 4.6, [-1, -0.4]), arm = [[...shoulder, 2], [...elbow, 1.6], [...tiller, 1.4]], [bent] = joint(at(6.4 + up, 15.8), rail, 5, 5, [-0.3, 1]);
+    const up = 0.35 * lift, hip = at(7.6, 6.4), chest = at(7.5 + up, 14.6 - up), head = at(9 + up, 21 - 1.3 * up), shoulder = at(7.9 + up, 15.3 - up), wheel = at(14.3, 12.3);
+    const [elbow] = joint(shoulder, wheel, 4.2, 4.1, [0.1, 1]), arm = [[...shoulder, 1.9], [...elbow, 1.55], [...wheel, 1.35]];
     const person = (c2, g = 0) => {
-      limb(c2, [[...hip, 3], [...knee, 2.1], [...at(12.6, 4), 1.6]], g);
-      limb(c2, [[...hip, 3.1], [...chest, 3.3]], g);
+      limb(c2, [[...hip, 3], [...chest, 3.3]], g);
       limb(c2, [[...chest, 1.9], [...head, 1.7]], g);
       ball(c2, head, 3.6 + g);
-      limb(c2, [[...at(7.8 + up, 22.9 - 1.3 * up), 1.4], [...at(12.6 + up, 22.2 - 1.3 * up), 0.6]], g);
+      limb(c2, [[...at(9.5 + up, 22.3 - 1.3 * up), 1.4], [...at(14.3 + up, 21.6 - 1.3 * up), 0.6]], g);
     };
-    const motor = (c2, g = 0) => {
-      limb(c2, [[...at(-3.2, 11.4), 2.3], [...at(-2.4, 7.8), 1.9]], g);
-      limb(c2, [[...at(-2, 10.6), 0.8], [...at(1.6, 10.3), 0.8]], g);
-      limb(c2, [[...at(-2, 6), 1.2], [...at(-1.6, -4), 1]], g);
-    };
-    fill(c, 0.6, (c2) => limb(c2, [[...at(6.4 + up, 15.8), 1.8], [...bent, 1.45], [...rail, 1.3]]));
-    fill(c, 1, (c2) => person(c2));
-    erase(c, 1, (c2) => motor(c2, 0.8));
-    fill(c, 1, motor);
+    const cowl = (c2) => {
+      c2.moveTo(...at(-4.7, 8.6));
+      c2.quadraticCurveTo(...at(-5.2, 13.6), ...at(-2.4, 13.9));
+      c2.quadraticCurveTo(...at(0.3, 14), ...at(0.3, 11));
+      c2.lineTo(...at(0.1, 8.6));
+      c2.closePath();
+    }, screen = [[...at(19.2, 7.4), 0.85], [...at(15.9, 15), 0.75]];
+    fill(c, 1, (c2) => {
+      person(c2);
+      cowl(c2);
+      limb(c2, [[...at(-2, 8.6), 1.4], [...at(-1.6, -4), 1.05]]);
+    });
+    erase(c, 0.6, (c2) => limb(c2, [[...at(-5, 10.3), 0.42], [...at(0.6, 10.4), 0.42]]));
     erase(c, 1, (c2) => limb(c2, arm, 0.8));
     fill(c, 1, (c2) => limb(c2, arm));
     erase(c, 1, (c2) => hull(c2, 0.9));
-    fill(c, 1, hull);
+    erase(c, 1, (c2) => limb(c2, screen, 0.75));
+    fill(c, 1, (c2) => {
+      hull(c2);
+      limb(c2, screen);
+    });
     erase(c, 0.45, (c2) => {
       line(c2, (u) => side(0.03 + 0.88 * u, 0.34), 16);
       line(c2, (u) => side(0.91 - 0.88 * u, 0.34 + 0.09), 16, "lineTo");
@@ -1170,16 +1133,16 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
     const wake = (u) => {
       const x = 11.4 - 13 * u;
       return [x, sea(x) + 0.5 - (0.4 + 4.4 * sin2(PI2 * min2(1, 0.1 + 0.72 * u)) ** 1.2 * (0.66 + 0.34 * lump(x + gone * 0.8, 4.1)))];
-    }, under = (from, to) => (u) => {
+    }, under2 = (from, to) => (u) => {
       const x = from + (to - from) * u;
       return [x, sea(x) + 0.5 + 1.3 * ease(0, 3.5, hit + 2.4 - x)];
     };
     const white = (c2) => {
       line(c2, sheet, 48);
-      line(c2, under(hit - 21.6, hit + 2.4), 8, "lineTo");
+      line(c2, under2(hit - 21.6, hit + 2.4), 8, "lineTo");
       c2.closePath();
       line(c2, wake, 26);
-      line(c2, under(-1.6, 11.4), 6, "lineTo");
+      line(c2, under2(-1.6, 11.4), 6, "lineTo");
       c2.closePath();
     };
     c.save();
@@ -1215,15 +1178,15 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
   }
   function fish(c, t) {
     const s = part(t / 8) * 8, sea = (x) => 37 - 0.5 * sin2(TAU * (x / 17 + t / 2)) - 0.25 * sin2(TAU * (x / 7.3 - t / 1.6)), DECK = 31.4;
-    const nibble = ease(3.1, 3.2, s) - ease(3.2, 3.42, s) + 0.8 * (ease(3.7, 3.8, s) - ease(3.8, 4, s)), under = ease(4.3, 4.45, s) - ease(6.5, 6.9, s), fight = ease(4.5, 4.75, s) * (1 - ease(6.35, 6.6, s)), tug = fight * (0.7 * sin2(TAU * s * 1.9) + 0.3 * sin2(TAU * s * 3.3));
+    const nibble = ease(3.1, 3.2, s) - ease(3.2, 3.42, s) + 0.8 * (ease(3.7, 3.8, s) - ease(3.8, 4, s)), under2 = ease(4.3, 4.45, s) - ease(6.5, 6.9, s), fight = ease(4.5, 4.75, s) * (1 - ease(6.35, 6.6, s)), tug = fight * (0.7 * sin2(TAU * s * 1.9) + 0.3 * sin2(TAU * s * 3.3));
     const lift = 1.02 * ease(4.45, 4.75, s) * (1 - ease(6.4, 7.3, s)), breath = 0.12 * sin2(TAU * t / 4);
     const hip = [13 - 1.3 * lift, 19.7 + 0.7 * lift], chest = [13.3 - 3 * lift, 12.4 - breath + 0.8 * lift], head = [14.8 - 3.3 * lift, 6.9 - breath + 0.9 * lift];
-    const grip = [20.2 - 2.6 * lift, 16.6 - 1.8 * lift + 0.2 * tug], aim2 = (-26 - 27 * lift - 2 * tug) * DEG, bow = 7.5 * fight + 1.6 * tug + 1.2 * nibble, LONG = 21.5;
+    const grip = [20.2 - 2.6 * lift, 16.6 - 1.8 * lift + 0.2 * tug], aim2 = (-26 - 27 * lift - 2 * tug) * DEG, bow = 7.5 * fight + 1.6 * tug + 1.2 * nibble, LONG2 = 21.5;
     const rod = (u) => {
-      const x = LONG * u, drop = bow * u ** 2.4;
-      return [grip[0] + x * cos2(aim2) + drop * 0.12, grip[1] + x * sin2(aim2) + drop];
+      const x = LONG2 * u, drop2 = bow * u ** 2.4;
+      return [grip[0] + x * cos2(aim2) + drop2 * 0.12, grip[1] + x * sin2(aim2) + drop2];
     }, tip = rod(1), handle = [grip[0] - 4.6 * cos2(aim2), grip[1] - 4.6 * sin2(aim2)];
-    const FX = 39.6 - 1.8 * fight + 1.6 * fight * sin2(TAU * s * 0.8), float = [FX, sea(FX) - 1.2 + 2.2 * nibble + 4.6 * under];
+    const FX = 39.6 - 1.8 * fight + 1.6 * fight * sin2(TAU * s * 0.8), float = [FX, sea(FX) - 1.2 + 2.2 * nibble + 4.6 * under2];
     const leg = (foot, way) => {
       const [knee, at] = joint(hip, [foot, DECK - 1.4], 5.3, 5.2, [way, 0]);
       return [[...hip, 2.6], [...knee, 2.05], [...at, 1.45], [at[0] + 2, at[1] + 0.4, 1]];
@@ -1350,18 +1313,6 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
   var speed = (kn) => kn == null ? "–" : String(Math.round(toUnit(kn)));
   var unit = () => units.knots ? "kn" : "km/h";
 
-  // wallyweather/icons.js
-  var rays = (n, a, b) => [...Array(n)].map((_, i) => `<path d="M0 ${-a}V${-b}" transform="rotate(${i * 360 / n})"/>`).join("");
-  var tideIcon = (full, rising, own = "") => {
-    const y = 40 - 30 * Math.min(Math.max(full, 0), 1);
-    return `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="tide-clip${own}"><rect x="7" y="5" width="22" height="38" rx="6"/></clipPath></defs>
-    <rect x="7" y="5" width="22" height="38" rx="6" fill="var(--i-well)"/><g clip-path="url(#tide-clip${own})"><path class="i-ripple" d="M-9 ${y}q4-3 8 0t8 0 8 0 8 0 8 0 8 0V50H-9z" fill="var(--water)"/></g>
-    <g class="${rising ? "i-rise" : "i-fall"}"><path d="M39.5 ${rising ? 32 : 16}V${rising ? 17 : 31}M34 ${rising ? 22.5 : 25.5}l5.5 ${rising ? -6 : 6} 5.5 ${rising ? 6 : -6}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
-  };
-  var waveIcon = () => `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke-width="3.6" stroke-linecap="round">
-  <path class="i-ripple" d="M-10 15q5-6 10 0t10 0 10 0 10 0 10 0 10 0 10 0" stroke="var(--water)" opacity=".45"/><path class="i-ripple i-back" d="M-10 26q5-6 10 0t10 0 10 0 10 0 10 0 10 0 10 0" stroke="var(--water)" opacity=".7"/><path class="i-ripple" d="M-10 37q5-6 10 0t10 0 10 0 10 0 10 0 10 0 10 0" stroke="var(--water)"/></g></svg>`;
-  var uvIcon = (band) => `<svg class="icon uv-${band}" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(24 24)"><g class="i-rays" stroke="var(--uv)" stroke-width="3" stroke-linecap="round">${rays(12, 18, 21.5)}</g><circle r="14.5" fill="var(--uv)"/><text y="5" text-anchor="middle" fill="var(--uv-ink)">UV</text></g></svg>`;
-
   // wallyweather/rose.js
   var R = 4.6;
   var { sin: sin3, cos: cos3, PI: PI3 } = Math;
@@ -1445,6 +1396,461 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
     return { fit: fit2, blow };
   }
 
+  // wallyweather/model.js
+  var RAD = Math.PI / 180;
+  var rad = Math.PI / 180;
+  var TILT = 23.439 * rad;
+
+  // wallyweather/weather-icons.js
+  var { sin: sin5, cos: cos5, min: min3, max: max3, abs: abs3, floor: floor3, round, hypot: hypot3, sqrt: sqrt2, exp: exp2, PI: PI5 } = Math;
+  var TAU2 = 2 * PI5;
+  var rad2 = PI5 / 180;
+  var tidy = (v, n = 2) => +(+v).toFixed(n);
+  var clamp = (v, a = 0, b = 1) => min3(max3(v, a), b);
+  var lerp = (a, b, k) => a + (b - a) * k;
+  var ease2 = (v, a, b) => {
+    const k = clamp((v - a) / (b - a));
+    return k * k * (3 - 2 * k);
+  };
+  var swing = (t, every, late = 0) => sin5(TAU2 * (t / every + late));
+  var chance2 = (n) => {
+    const v = sin5(n * 127.1 + 311.7) * 43758.5453;
+    return v - floor3(v);
+  };
+  var hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+  var mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+  var ink = (a, k = 1) => `rgba(${a.map(round)},${tidy(k, 3)})`;
+  var WHITE = [255, 255, 255];
+  var hexes = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? v.map(hex) : v[0] === "#" ? hex(v) : v]));
+  var SUN = { sun: ["#ffd75e", "#ffa91c"], low: ["#ffb04d", "#f4662b"] };
+  var GROUNDS = {
+    paper: hexes({ ...SUN, cloud: ["#d5e1e9", "#9db4c3"], far: ["#e2eaf0", "#bfcfda"], wet: ["#b7c7d2", "#7f97a8"], storm: ["#98a9b8", "#62778a"], moon: ["#fffdf4", "#e9e6dc"], ash: "#7085b0", dim: 1, rim: 1, halo: "#8b9ec6", star: "#8b9ec6", rain: "#2b8fd8", bolt: ["#ffd04a", "#ff9f0a"], sock: ["#f2662a", "#c94514"], band: ["#e4ecf0", "#a5bac6"], water: ["#3a9edb", "#1269a6"], well: "#d6e3ea", gleam: 1 }),
+    night: hexes({ ...SUN, cloud: ["#bccad5", "#7c94a5"], far: ["#8598a7", "#50677a"], wet: ["#94a7b6", "#5d7689"], storm: ["#7b8d9d", "#46596b"], moon: ["#fff6dd", "#f0dcae"], ash: "#43597a", dim: 0.8, halo: "#f3ead0", star: "#dfe6f5", rain: "#55b0ea", bolt: ["#ffdc6b", "#ffb01f"], sock: ["#ff9a5c", "#ee6c2c"], band: ["#ffffff", "#d3dde3"], water: ["#7cc8f5", "#3a96d2"], well: "#213b4d", gleam: 0.5 }),
+    photo: hexes({ ...SUN, cloud: ["#ffffff", "#c6dbe8"], far: ["#d3e6f1", "#93b5c8"], wet: ["#e3edf4", "#a3bccb"], storm: ["#c9d7e1", "#8299ab"], moon: ["#fffbf0", "#f4e6c0"], ash: "#5f83a3", dim: 0.75, halo: "#ffffff", star: "#ffffff", rain: "#8fd3ff", bolt: ["#ffdf70", "#ffb722"], sock: ["#ff8a4a", "#ec5a20"], band: ["#ffffff", "#cfdde6"], water: ["#a5e0ff", "#4fb0e8"], well: "#4a6b82", gleam: 1 })
+  };
+  var down = (c, y0, y1, colours, k = 1) => {
+    const g = c.createLinearGradient(0, y0, 0, y1);
+    colours.forEach((a, i) => g.addColorStop(i / (colours.length - 1), ink(a, k)));
+    return g;
+  };
+  var disc = (c, x, y, r, fill2) => {
+    c.fillStyle = fill2;
+    c.beginPath();
+    c.arc(x, y, r, 0, TAU2);
+    c.fill();
+  };
+  var glow = (c, x, y, from, to, colour, k) => {
+    const g = c.createRadialGradient(x, y, from, x, y, to);
+    g.addColorStop(0, ink(colour, k));
+    g.addColorStop(0.5, ink(colour, k * 0.32));
+    g.addColorStop(1, ink(colour, 0));
+    disc(c, x, y, to, g);
+  };
+  var line2 = (c, pts, w, stroke) => {
+    c.strokeStyle = stroke;
+    c.lineWidth = w;
+    c.beginPath();
+    pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+    c.stroke();
+  };
+  var gap = (c, path2, w) => {
+    c.save();
+    c.globalCompositeOperation = "destination-out";
+    c.lineWidth = 2 * w;
+    c.stroke(path2);
+    c.restore();
+  };
+  function sun(c, x, y, r, t, g, { high = 60, rays } = {}) {
+    const strong = ease2(high, -2, 38), warm = 1 - ease2(high, 3, 16), breath = swing(t, 7.3), [a, b] = [0, 1].map((i) => mix(g.p.sun[i], g.p.low[i], warm)), wide = max3(1.6 * r, min3(2.3 * r, x, 48 - x, y)), from = 1.38 * r;
+    glow(c, x, y, 0.8 * r, wide, b, 0.3 + 0.07 * breath);
+    for (let i = 0; i < 8; i++) {
+      const k = rays?.[i] ?? 1, d = i * PI5 / 4, to = r * (lerp(1.52, 1.84, strong) + 0.1 * (i % 2 ? breath : -breath));
+      if (k) line2(c, [[x + sin5(d) * from, y - cos5(d) * from], [x + sin5(d) * to, y - cos5(d) * to]], lerp(0.27, 0.22, g.fine) * r, ink(b, k));
+    }
+    const q = c.createRadialGradient(x + 0.3 * r, y - 0.35 * r, 0.1 * r, x, y, 1.05 * r);
+    q.addColorStop(0, ink(mix(a, [255, 246, 214], 0.5)));
+    q.addColorStop(0.55, ink(a));
+    q.addColorStop(1, ink(b));
+    disc(c, x, y, r, q);
+  }
+  var SEAS = [[0.24, 0.5, 0.34], [0.66, 0.2, 0.26], [-0.27, 0.44, 0.22], [-0.52, 0.1, 0.25], [0.22, -0.36, 0.2], [-0.78, 0.3, 0.11]];
+  function moon(c, x, y, r, full, tilt, { moon: [a, b], ash, dim, rim }, fine) {
+    if (rim) disc(c, x, y, r + rim, ink(ash));
+    disc(c, x, y, r, ink(ash, dim));
+    c.save();
+    c.translate(x, y);
+    c.rotate((tilt - 90) * rad2);
+    const k = 1 - 2 * clamp(full, 0.07, 1), q = c.createLinearGradient(-0.3 * r, 0, r, 0), lit = new Path2D();
+    q.addColorStop(0, ink(b));
+    q.addColorStop(1, ink(a));
+    lit.arc(0, 0, r, -PI5 / 2, PI5 / 2);
+    lit.ellipse(0, 0, abs3(k) * r, r, 0, PI5 / 2, -PI5 / 2, k > 0);
+    c.fillStyle = q;
+    c.fill(lit);
+    if (fine > 0.15) {
+      c.clip(lit);
+      c.rotate((90 - tilt) * rad2);
+      for (const [u, v, w] of SEAS) disc(c, u * r, v * r, w * r, ink(mix(b, ash, 0.5), 0.34 * fine));
+    }
+    c.restore();
+  }
+  var star = (c, x, y, r, k, colour) => {
+    c.fillStyle = ink(colour, k);
+    c.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const d = i * PI5 / 4, q = i % 2 ? 0.3 * r : r;
+      c[i ? "lineTo" : "moveTo"](x + sin5(d) * q, y - cos5(d) * q);
+    }
+    c.fill();
+  };
+  var PUFFS = [[-11.2, 6.8, 9.7], [-2.4, 10.4, 13.1, -3], [9.6, 8.4, 11.3]];
+  var FLOOR = 9.8;
+  var TOP = 13.4;
+  var puffs = (x, y, k, t, flip = 1) => PUFFS.map(([px, r, every, py], i) => {
+    const s = r + 0.3 * swing(t, every, i * 0.37);
+    return [x + flip * px * k, y + (py ?? FLOOR - s) * k, s * k];
+  });
+  function cloud(c, x, y, k, t, pair, g, { flip, edge, lit } = {}) {
+    const list2 = puffs(x, y, k, t, flip), path2 = new Path2D(), foot = y + FLOOR * k, [a, [hx, hy, hs], b] = list2;
+    for (const [px, py, s] of list2) {
+      path2.moveTo(px + s, py);
+      path2.arc(px, py, s, 0, TAU2);
+    }
+    path2.rect(min3(a[0], b[0]), y - 2 * k, abs3(a[0] - b[0]), foot - y + 2 * k);
+    if (edge) gap(c, path2, edge);
+    c.fillStyle = down(c, y - TOP * k, foot, pair);
+    c.fill(path2);
+    if (g.fine > 0.2) {
+      c.save();
+      c.clip(path2);
+      glow(c, hx + 0.5 * hs, hy - 0.6 * hs, 0, 1.3 * hs, WHITE, 0.5 * g.fine * g.p.gleam);
+      if (lit) glow(c, lit.x, lit.y, 0.2 * lit.r, 2 * lit.r, lit.colour, 0.5 * g.fine * lit.k);
+      c.restore();
+    }
+  }
+  var under = (x, y, k) => puffs(0, 0, k, 0).some(([px, py, s]) => hypot3(x - px, y - py) < s) || abs3(x) < 10.4 * k && y > -2 * k && y < FLOOR * k;
+  var hidden = (sx, sy, r, k) => {
+    let n = 0, lost = 0;
+    for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) if (hypot3(i, j) < 7.5) {
+      n++;
+      lost += under(sx + i / 7.5 * r, sy + j / 7.5 * r, k);
+    }
+    return lost / n;
+  };
+  var known = {};
+  var scene = (cover, shut, wet) => known[[cover, shut, wet]] ??= (() => {
+    const k = shut ? 1.02 : lerp(0.6, 1.02, ease2(cover, 0.18, 0.62)), r = lerp(9.8, 8.7, ease2(cover, 0.2, 0.6)), far = shut ? [12.4, -11.4, 0.74] : [3, -3, 0.5];
+    let a = 0, b = 40;
+    for (let i = 0; i < 14; i++) {
+      const d = (a + b) / 2;
+      if (hidden(0.68 * d, -0.733 * d, r, k) > cover) a = d;
+      else b = d;
+    }
+    const sx = 0.68 * a, sy = -0.733 * a, [fx, fy, fr] = shut ? [far[0], far[1] + (18 - TOP) * far[2], 18 * far[2]] : [sx, sy, 2.04 * r], left = min3(-18 * k, fx - fr), right = max3(18 * k, fx + fr), top = min3(-TOP * k, fy - fr), foot = FLOOR * k;
+    const z = min3(1, 46.4 / (right - left), (wet ? 30.4 : 46) / (foot - top)), y = wet ? 0.8 - top * z : 24 - (top + foot) / 2 * z, move2 = (px, py, s) => [24 + (px - (left + right) / 2) * z, y + py * z, s * z];
+    const rays = [...Array(8)].map((_, i) => {
+      let n = 0;
+      for (let q = 1.36; q < 1.85; q += 0.08) n += !under(sx + sin5(i * PI5 / 4) * q * r, sy - cos5(i * PI5 / 4) * q * r, k * 1.05);
+      return tidy(ease2(n / 7, 0.3, 0.9));
+    });
+    return [...move2(sx, sy, r), ...move2(0, 0, k), ...move2(...far), ...rays];
+  })();
+  function place({ cover, shut, wet }) {
+    const damp = ease2(wet, 0.08, 0.92), gone = ease2(shut, 0.08, 0.92), thin = ease2(cover, 0, 0.2), c = tidy(max3(cover, 0.2));
+    let all2;
+    for (const [a, b, k] of [[0, 0, (1 - gone) * (1 - damp)], [0, 1, (1 - gone) * damp], [1, 0, gone * (1 - damp)], [1, 1, gone * damp]]) if (k) {
+      const s = scene(c, a, b);
+      all2 = k === 1 ? s : s.map((v, i) => k * v + (all2?.[i] ?? 0));
+    }
+    const [x, y, r] = all2;
+    return { damp, gone, thin, orb: mix([24, 24, 10.8], [x, y, r], thin), moon: mix([22.5, 25.5, 13.2], [x, y, 1.14 * r], thin), near: all2.slice(3, 6), far: all2.slice(6, 9), rays: all2.slice(9).map((k) => lerp(1, k, thin)) };
+  }
+  var fall = (mm) => {
+    const hard = clamp(Math.log2(1 + 4 * mm) / 6.3), long = lerp(2.2, 6.6, hard), rest = lerp(0.3, 0.02, hard);
+    return { hard, long, rest, pace: lerp(9, 27, hard) / (12.6 + long) / (1 + rest) };
+  };
+  function rain(c, { mm, lean }, damp, top, foot, g, from = 9.5, to = 35.5) {
+    const { hard, long, rest, pace } = fall(mm), n = max3(2, round(lerp(4.4, 9, hard) * lerp(0.66, 1, g.fine) * (to - from) / 26)), w = lerp(2.8, lerp(1.75, 2.1, hard), g.fine), drop2 = foot - top;
+    for (let i = 0; i < n; i++) {
+      const back = i % 2 && hard > 0.2, turn2 = g.turn + from + (i * 0.618 + 0.13) % 1, u = turn2 % 1 * (1 + rest), x = lerp(from, to, (i + 0.5 + 0.5 * (chance2(i + 31 * floor3(turn2)) - 0.5)) / n) + lean * drop2 * 0.5, y = top + u * (drop2 + long), a = max3(top, y - long), b = min3(foot, y), k = (back ? 0.66 : 1) * damp * ease2(u, 0.02, 0.2);
+      if (u < 1 && b - a > 0.3) line2(c, [[x - lean * (a - top), a], [x - lean * (b - top), b]], w * (back ? 0.88 : 1), ink(g.p.rain, k * ease2(b - a, 0.2, 1.4)));
+      const s = (u - drop2 / (drop2 + long)) / pace / 0.3;
+      if (g.fine > 0.5 && !back && s > 0 && s < 1) for (const d of [-1, 1]) disc(c, x - lean * drop2 + d * (0.9 + 2.3 * s), foot - 2.6 * sin5(PI5 * (0.15 + 0.85 * s)), 0.68 * (1 - 0.6 * s), ink(g.p.rain, 0.85 * damp * (1 - s)));
+    }
+  }
+  var strike = (t) => {
+    const n = floor3(t / 11.3), s = t - n * 11.3 - 3 * chance2(n), one = (from, long) => ease2(s, from, from + 0.1) * (1 - ease2(s, from + 0.1, from + long));
+    return max3(one(1, 0.5), 0.7 * one(1.42, 0.9));
+  };
+  var BOLT = "M26.6 25.5 18.2 37h5.1l-2.6 8.6L31.4 33h-5.6l3.3-7.5z";
+  var BANDS = [[13.5, 0, 0.95], [10.5, 0.4, 0.8], [12.5, 0.75, 0.6]];
+  function sky(c, t, o, g) {
+    const { kind, day, high, full, tilt, mm } = o, { p } = g, fog = kind === "fog", storm = kind === "storm", { orb: [x, y, r], moon: [a, b, R2], near, far, rays, damp, gone, thin } = place(o), edge = lerp(1.5, 1.1, g.fine), flash = storm && !g.still ? strike(t) : 0;
+    c.globalAlpha = 1 - gone;
+    if (gone < 1 && day) sun(c, x, y, r, t, g, { high, rays });
+    else if (gone < 1) {
+      glow(c, a, b, 0.8 * R2, min3(1.9 * R2, a, 48 - a, b), p.halo, 0.18 * full * (1 + 0.25 * swing(t, 8.9)));
+      moon(c, a, b, R2, full, tilt, p, g.fine);
+      for (const [u, v, s, late, k2] of [[44, 5, 2.6, 0.2, thin], [38.5, 10, 4, 0, 1 - thin], [43, 22.5, 2.5, 0.37, 1 - thin], [29, 5, 2, 0.7, 1 - thin]]) if (k2 && (g.fine > 0.3 || s > 2.5)) star(c, u, v, s * lerp(1.25, 1, g.fine) * (0.86 + 0.14 * swing(t, 5.7, late)), k2 * (0.72 + 0.28 * swing(t, 5.7, late)), p.star);
+    }
+    if (!thin) return;
+    const pair = (storm ? p.storm : damp ? p.cloud.map((q, i) => mix(q, p.wet[i], damp * ease2(mm, 0.1, 4))) : p.cloud).map((q) => mix(q, [255, 244, 214], 0.5 * flash)), [nx, ny, k] = fog ? [24, 15.4, 1.05] : near, foot = ny + FLOOR * k;
+    c.globalAlpha = gone;
+    if (gone && !fog) cloud(c, far[0] - 0.9 * swing(t, 31), far[1], far[2], t + 40, storm ? p.wet : p.far, g, { flip: -1, edge: gone < 1 && edge });
+    c.globalAlpha = thin;
+    cloud(c, nx + 0.8 * swing(t, 23), ny, k, t, pair, g, { edge, lit: gone < 1 && { x, y, r: 1.25 * r, k: 1 - gone, colour: day ? [255, 205, 96] : p.halo } });
+    if (fog) BANDS.slice(g.fine > 0.3 ? 0 : 1).forEach(([half, late, a2], i) => {
+      const q = 24 + 2.4 * swing(t, 17 + 5 * i, late), at = foot + 4.4 + i * 4.6, h = c.createLinearGradient(q - half, 0, q + half, 0), shade = mix(p.cloud[0], p.cloud[1], 0.8);
+      for (const [u, v] of [[0, 0], [0.22, a2], [0.78, a2], [1, 0]]) h.addColorStop(u, ink(shade, v));
+      line2(c, [[q - half, at], [q + half, at]], lerp(3.2, 2.7, g.fine), h);
+    });
+    else if (storm) {
+      const q = new Path2D(BOLT);
+      rain(c, o, damp, foot + 1.8, 45.4, g, 7, 18);
+      rain(c, o, damp, foot + 1.8, 45.4, g, 29.5, 38);
+      if (flash) glow(c, 25, 34, 1, 15, p.bolt[0], 0.5 * flash);
+      gap(c, q, edge);
+      c.fillStyle = down(c, 26, 45, p.bolt.map((v) => mix(v, [255, 255, 240], 0.6 * flash)));
+      c.fill(q);
+    } else if (damp) rain(c, o, damp, foot + 1.8, 45.4, g);
+  }
+  var N = 20;
+  var LONG = 33.5;
+  function sock(c, t, { knots, gust, flip }, g) {
+    const puff = g.still ? 0 : (0.5 + 0.5 * sin5(t * 0.62 + 1.7 * sin5(t * 0.23))) * (0.6 + 0.4 * sin5(t * 0.41 + 2)), k = lerp(knots, max3(knots, gust), 0.75 * puff), flap = lerp(1.6, 7.5, ease2(k, 1, 6)) * lerp(1, 0.5, ease2(k, 7, 20)), start = max3(k / 15 - 0.1, 0.15), bend2 = lerp(0.3, 0.56, ease2(k, 2, 8)), hang = 86 * (1 - ease2(k, 3, 17)), fat = lerp(1.14, 1, g.fine), pts = [[11.5, 12.5]], ways = [], wide = [];
+    if (flip) {
+      c.translate(48, 0);
+      c.scale(-1, 1);
+    }
+    line2(c, [[8, 4.5], [8, 45]], lerp(3, 2.5, g.fine), g.ink);
+    for (let i = 0; i <= N; i++) {
+      const s = i / N, limp = ease2(s, start, start + bend2), d = (hang * limp + 2.5 * (1 - ease2(k, 0, 15)) + flap * ease2(s, 0.16, 0.7) * (sin5(TAU2 * (g.turn - 1.1 * s)) + 0.4 * sin5(TAU2 * (1.62 * g.turn + 0.3 - 1.8 * s)))) * rad2, [x, y] = pts[i];
+      ways.push(d);
+      wide.push(fat * lerp(6.9, 3.7, s) * lerp(1, 0.74, limp * ease2(hang, 10, 60)));
+      pts.push([x + cos5(d) * LONG / N, y + sin5(d) * LONG / N]);
+    }
+    const side = (i, q) => {
+      const d = (ways[i] + ways[max3(i - 1, 0)]) / 2, [a, b] = pts[i];
+      return [a + sin5(d) * wide[i] * q, b - cos5(d) * wide[i] * q];
+    }, bow = (i) => [pts[i][0] + cos5(ways[i]) * 0.5 * wide[i], pts[i][1] + sin5(ways[i]) * 0.5 * wide[i]];
+    for (let b = 4; b >= 0; b--) {
+      const from = b * N / 5 - (b ? 1 : 0), to = (b + 1) * N / 5, [hi, lo] = b % 2 ? g.p.band : g.p.sock, tube = c.createLinearGradient(...side(from + 2, 1), ...side(from + 2, -1));
+      tube.addColorStop(0.3, ink(hi));
+      tube.addColorStop(1, ink(lo));
+      c.fillStyle = tube;
+      c.beginPath();
+      for (let i = from; i <= to; i++) c[i > from ? "lineTo" : "moveTo"](...side(i, 1));
+      c.quadraticCurveTo(...bow(to), ...side(to, -1));
+      for (let i = to - 1; i >= from; i--) c.lineTo(...side(i, -1));
+      c.quadraticCurveTo(...bow(from), ...side(from, 1));
+      c.fill();
+    }
+    c.fillStyle = ink(mix(g.p.sock[1], [60, 16, 0], 0.35));
+    c.beginPath();
+    c.ellipse(11.5, 12.5, 1.9, 6.9 * fat, 0, 0, TAU2);
+    c.fill();
+    if (g.fine > 0.3) for (const d of [-1, 1]) line2(c, [[8, 12.5 + 4 * d], [11.5, 12.5 + 6.3 * d]], 1.3, g.ink);
+  }
+  function tide(c, t, { full, rising }, g) {
+    const y = lerp(40.5, 8.5, full), run2 = sqrt2(max3(0, 4 * full * (1 - full))), lap = lerp(1.1, 0.9, g.fine), sea = (y2, late) => {
+      c.beginPath();
+      c.moveTo(2, 48);
+      for (let x = 2; x <= 46; x += 2) c.lineTo(x, y2 + lap * (swing(t, 5.3, x / 21 + late) + 0.5 * swing(t, 3.7, -x / 13)));
+      c.lineTo(46, 48);
+      c.closePath();
+    };
+    c.save();
+    c.beginPath();
+    c.arc(24, 24, 21, 0, TAU2);
+    c.clip();
+    c.fillStyle = ink(g.p.well);
+    c.fillRect(0, 0, 48, 48);
+    sea(y - 1.3, 0.4);
+    c.fillStyle = ink(g.p.water[0], 0.45);
+    c.fill();
+    sea(y, 0);
+    c.fillStyle = down(c, y, max3(y + 16, 45), g.p.water);
+    c.fill();
+    const q = rising ? -1 : 1, long = lerp(5.5, 11, run2), head = lerp(5.4, 7, run2), w = lerp(4.6, 3.8, g.fine), off = 24 + q * (long - 0.5 * head) - y, clear = 0.5 * (head + w) + 2.2, mid = 24 + 1.1 * swing(t, 3.9) + (abs3(off) < clear ? Math.tanh(off / 0.6) * clear - off : 0);
+    const arrow = (colour) => {
+      line2(c, [[24, mid - q * long], [24, mid + q * long]], w, colour);
+      line2(c, [[24 - head, mid + q * (long - head)], [24, mid + q * long], [24 + head, mid + q * (long - head)]], w, colour);
+    };
+    arrow(ink(g.p.water[1]));
+    sea(y, 0);
+    c.clip();
+    arrow("#fff");
+    c.restore();
+  }
+  var ROWS = [[13.5, 0.55, 2.4, 0.31, 0.74], [25.3, 0.78, 2.8, 0.67, 0.87], [38, 1, 3.2, 0, 1]];
+  function waves(c, t, { h, period }, g) {
+    const a = clamp(1.5 + 2.6 * h, 1.8, 7.6), L = clamp(2.3 * period, 10, 36), colours = [mix(g.p.water[0], WHITE, 0.12), mix(g.p.water[1], g.p.water[0], 0.25)];
+    for (const [y, k, w, late, size2] of ROWS) {
+      const top = [], foot = [];
+      for (let x = 2.5; x <= 45.5; x += 1) {
+        const d = TAU2 * (x / L + g.turn * (0.8 + 0.2 * size2) + late), v = (cos5(d) + 0.2 * cos5(2 * d) + 0.8) / 2, end = ease2(min3(x - 2.5, 45.5 - x), 0, 9), thick = w * lerp(1.12, 1, g.fine) * sqrt2(end);
+        top.push([x, y - a * size2 * v * end - thick]);
+        foot.push([x, y - a * size2 * v * end * 0.5 + thick * 0.6]);
+      }
+      c.beginPath();
+      [...top, ...foot.reverse()].forEach((q, i) => c[i ? "lineTo" : "moveTo"](...q));
+      c.closePath();
+      c.fillStyle = down(c, y - a * size2 - w, y + w, colours, k);
+      c.fill();
+    }
+  }
+  var HEAT = [[5, "#3c8fe6"], [14, "#2fb0c0"], [18, "#7fc46a"], [22, "#f2b632"], [27, "#f58428"], [33, "#e5484d"], [41, "#b0203c"]].map(([at, v]) => [at, hex(v)]);
+  var heat = (v) => {
+    const i = HEAT.findIndex(([at]) => v <= at), a = HEAT[i - 1], b = HEAT[i];
+    return i < 0 ? HEAT.at(-1)[1] : a ? mix(a[1], b[1], (v - a[0]) / (b[0] - a[0])) : b[1];
+  };
+  var GLASS = "M16.9 11.2a7.1 7.1 0 0 1 14.2 0v15.6a10.9 10.9 0 1 1-14.2 0z";
+  var DROP = "M24 4.5c6.2 8 13 16 13 24.3a13 13 0 0 1-26 0c0-8.3 6.8-16.3 13-24.3z";
+  function thermo(c, t, { temp }, g) {
+    const colour = ink(heat(temp)), y = lerp(31, 9, clamp((temp - 5) / 35)) + 0.25 * swing(t, 9);
+    c.fillStyle = ink(g.p.well);
+    c.fill(new Path2D(GLASS));
+    line2(c, [[24, y], [24, 34]], 6, colour);
+    disc(c, 24, 35.2, 7, colour);
+    glow(c, 26.4, 32.6, 0.6, 4, WHITE, 0.5);
+    if (g.fine > 0.3) for (const v of [13, 18.5, 24]) line2(c, [[35.5, v], [38.5, v]], 1.7, ink(g.p.cloud[1], g.fine));
+  }
+  function drop(c, t, { full }, g) {
+    const q = new Path2D(DROP), y = lerp(42, 5, full), lap = full > 0.97 ? 0 : 0.8;
+    c.save();
+    c.clip(q);
+    c.fillStyle = ink(g.p.rain, g.p.gleam < 1 ? 0.4 : 0.27);
+    c.fillRect(0, 0, 48, 48);
+    c.beginPath();
+    c.moveTo(8, 48);
+    if (full > 0.01) for (let x = 8; x <= 40; x += 2) c.lineTo(x, y + lap * (swing(t, 4.3, x / 25) + 0.4 * swing(t, 2.9, -x / 15)));
+    c.lineTo(40, 48);
+    c.fillStyle = down(c, 4, 42, [mix(g.p.rain, WHITE, 0.22), g.p.rain]);
+    c.fill();
+    if (g.fine > 0.3) {
+      c.strokeStyle = ink(WHITE, 0.5 * g.fine * g.p.gleam);
+      c.lineWidth = 1.7;
+      c.beginPath();
+      c.arc(24, 29, 8.9, -0.9, 0.25);
+      c.stroke();
+    }
+    c.restore();
+  }
+  function uv(c, t, { n, colour, on }, g) {
+    const breath = swing(t, 6.7);
+    glow(c, 24, 24, 12, 23, colour, 0.22 + 0.05 * breath);
+    for (let i = 0; i < 12; i++) {
+      const d = i * PI5 / 6, to = 20.8 + 0.5 * (i % 2 ? breath : -breath);
+      line2(c, [[24 + sin5(d) * 17.4, 24 - cos5(d) * 17.4], [24 + sin5(d) * to, 24 - cos5(d) * to]], 2.9, ink(colour, lerp(0.26, 1, clamp(n - i))));
+    }
+    disc(c, 24, 24, 13.6, ink(colour));
+    c.fillStyle = on;
+    c.font = "600 13.5px Barlow, sans-serif";
+    c.textAlign = "center";
+    c.fillText("UV", 24, 28.8);
+  }
+  var SHORE = Object.fromEntries(Object.entries({
+    sunrise: { air: ["#86c3ec", "#cbe6f6", "#ffe4ae"], dull: ["#a9bbc8", "#c7d2d9", "#dcdfdc"], sea: ["#3a9fd6", "#1470ad"], path: "#fff0c2", orb: ["#ffd257", "#ffa51c"] },
+    sunset: { air: ["#3a2a66", "#a5427a", "#ff9a4a"], dull: ["#4b4e69", "#7c7189", "#bd9a8c"], sea: ["#7a3a70", "#2c1f4d"], path: "#ffb46a", orb: ["#ff9340", "#f6472f"] },
+    moonrise: { air: ["#1b2c68", "#3454a2", "#7e9bd8"], sea: ["#27509a", "#142c60"], path: "#dfe8ff", moon: ["#fff8e2", "#efe0b4"] },
+    moonset: { air: ["#060b20", "#131b44", "#2c3470"], sea: ["#1b2354", "#090f2a"], path: "#f0dcae", moon: ["#fff8e2", "#eccb8a"] },
+    Golden: { air: ["#ffc66a", "#ffad4d", "#ffdf9a"], dull: ["#cdb89a", "#d3b993", "#e2d2b2"], sea: ["#e08a3c", "#8a4a3c"], path: "#fff0c6", orb: ["#fffbe8", "#ffe9ae"] },
+    Blue: { air: ["#12245c", "#2f59b4", "#f0a58e"], dull: ["#24304f", "#4a5f8c", "#a99fa6"], sea: ["#2b4c9a", "#0e1f4e"], path: "#9fbcf5" }
+  }).map(([k, v]) => [k, hexes(v)]));
+  var STARS = [[11.5, 16, 1.2, 0], [36.5, 12.5, 1.4, 0.4], [18, 8.5, 0.9, 0.7], [39, 22, 0.9, 0.2]];
+  var HIGH2 = [[15, 12.5, 8, 0], [33, 9, 6.5, 0.4], [35, 17, 5, 0.7]];
+  function horizon(c, t, { name, full, tilt, good }, g) {
+    const q = SHORE[name], S = 33, up = name.endsWith("rise"), r = q.moon ? 8.2 : 8.8, s = t % 30, hold = g.still || name === "Golden", go = hold ? 1 : ease2(s, 0.4, 11), k = hold ? 1 : ease2(s, 0, 1.2) * (1 - ease2(s, 28.8, 30));
+    const y = name === "Golden" ? 25 + 0.6 * swing(t, 12) : up ? lerp(S + 0.35 * r, q.moon ? 20 : 22, go) : lerp(q.moon ? 18 : 20, S - 1.5, go), air2 = q.dull ? q.air.map((v, i) => mix(q.dull[i], v, good)) : q.air;
+    c.save();
+    c.beginPath();
+    c.arc(24, 24, 21, 0, TAU2);
+    c.clip();
+    c.fillStyle = down(c, 3, S, air2);
+    c.fillRect(0, 0, 48, 48);
+    if (!q.orb) for (const [a, b, z, late] of STARS) disc(c, a, b, z, ink(WHITE, 0.7 + 0.3 * swing(t, 5.1, late)));
+    if (good > 0.8 && q.orb) for (const [a, b, w, late] of HIGH2) {
+      const x = a + swing(t, 29, late);
+      line2(c, [[x - w, b], [x + w, b]], 1.9, ink(mix(q.air[2], name === "sunrise" ? [255, 150, 130] : [255, 120, 110], 0.55), 0.6 * ease2(good, 0.7, 1)));
+    }
+    if (q.orb || q.moon) {
+      glow(c, 24, y, 0.7 * r, 2.4 * r, q.moon?.[0] ?? q.orb[0], (q.moon ? 0.3 * full : lerp(0.25, 0.6, good)) * k);
+      c.globalAlpha = k;
+      if (q.moon) moon(c, 24, y, r, full, tilt, { moon: q.moon, ash: mix(q.air[1], WHITE, 0.12), dim: 1 }, g.fine);
+      else disc(c, 24, y, r, down(c, y - r, y + r, q.orb));
+      c.globalAlpha = 1;
+    }
+    c.fillStyle = down(c, S, 46, q.sea);
+    c.fillRect(0, S, 48, 15);
+    const shine = q.orb || q.moon ? k * ease2(S + r - y, 0, r) : 0.5;
+    [7.4, 5.2, 6, 3.6].forEach((w, i) => {
+      const half = w * (1 + 0.14 * swing(t, 3.1, i * 0.31)) / 2 + 1.4, x = 24 + 0.7 * swing(t, 4.1, i * 0.4) + [0, 1.2, -1, 0.4][i], at = S + 2.2 + i * 2.9;
+      line2(c, [[x - half, at], [x + half, at]], 1.25, ink(q.path, shine * (0.85 - 0.14 * i)));
+    });
+    c.restore();
+  }
+  var DRAW = { sky, sock, tide, waves, thermo, drop, uv, horizon };
+  var PACE3 = { sky: (o) => o.wet ? fall(o.mm).pace : 0, sock: (o) => lerp(0.2, 2.6, clamp(o.knots / 30)), waves: (o) => 1 / o.period };
+  function draw2(c, name, o, t, { size: size2 = 48, ground, colour = "#46606f", still: still2 = false, turn: turn2 = t * (PACE3[name]?.(o) ?? 0) } = {}) {
+    c.save();
+    c.lineCap = c.lineJoin = "round";
+    DRAW[name](c, t, o, { p: GROUNDS[ground] ?? GROUNDS.paper, ink: colour, fine: ease2(size2, 22, 50), still: still2, turn: turn2 });
+    c.restore();
+  }
+  var icon = (name, o, cls = "", label) => `<canvas class="icon${cls && ` ${cls}`}" data-icon="${name}" data-as='${JSON.stringify(o)}' ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}></canvas>`;
+  var tideIcon = (full, rising) => icon("tide", { full: tidy(clamp(full)), rising: !!rising });
+  var waveIcon = (sea) => icon("waves", { h: tidy(sea?.h ?? 0.8, 1), period: max3(round(sea?.period ?? 8), 3) });
+  var UV = { none: ["#6d8796", "#fff", 0], low: ["#2e8534", "#fff", 2], mid: ["#f5c400", "#201a00", 4], high: ["#f7821b", "#221100", 7], very: ["#dc2f38", "#fff", 9], extreme: ["#8f45c9", "#fff", 12] };
+  var uvIcon = (band, n) => icon("uv", { n: round(n ?? UV[band][2]), colour: hex(UV[band][0]), on: UV[band][1] });
+  var boxes = document.getElementsByClassName("icon");
+  var kept = /* @__PURE__ */ new Map();
+  var FIRST = { full: 0, knots: 0, gust: 0, h: 0.2, n: 0 };
+  var RISES = ["tide", "drop", "sock", "waves", "uv"];
+  function state(box, name) {
+    const home = box.closest("[id]"), key = `${home?.id} ${name} ${[...(home ?? document).querySelectorAll(`[data-icon="${name}"]`)].indexOf(box)}`, late = [...key].reduce((n, v) => (n * 31 + v.charCodeAt()) % 9973, 7) % 600 / 10;
+    if (!kept.has(key)) kept.set(key, { late, turn: late, o: { ...box.as, ...RISES.includes(name) && Object.fromEntries(Object.entries(FIRST).filter(([k]) => k in box.as)) } });
+    return kept.get(key);
+  }
+  function play3(now, fresh, front) {
+    play(now, fresh, front);
+    const dpr = min3(devicePixelRatio || 1, 3), off = calm.matches, { theme } = document.documentElement.dataset;
+    for (const box of boxes) {
+      const name = box.dataset.icon;
+      if (!name || box.look && (fresh || front && !front.contains(box) || box.due > now && box.due < now + 400)) continue;
+      let a = box.at;
+      if (!box.look && !box.clientWidth) continue;
+      if (!a || !box.look || a.theme !== theme || abs3(now - a.read) > 300) {
+        const { left, right, top, bottom, width } = box.getBoundingClientRect(), css = getComputedStyle(box), ground = css.getPropertyValue("--ground").trim(), still3 = off || box.classList.contains("still") || name === "drop" && width < 24, size3 = round(width * dpr);
+        a = box.at = { theme, read: now, width, size: size3, ground, colour: css.color, still: still3, far: right < 0 || left > innerWidth || bottom < 0 || top > innerHeight, look: `${size3} ${ground} ${css.color} ${still3} ${name === "uv" && document.fonts?.check("600 13px Barlow")}` };
+      }
+      const { size: size2, still: still2 } = a;
+      if (!size2 || box.look === a.look && (a.far || still2)) {
+        box.due = now + 300;
+        continue;
+      }
+      box.look = a.look;
+      box.as ??= JSON.parse(box.dataset.as);
+      const s = box.state ??= state(box, name), gone = clamp(now - (s.then ?? now), 0, 200) / 1e3;
+      let busy = false;
+      s.then = now;
+      for (const [k, v] of Object.entries(box.as)) {
+        const d = v - s.o[k];
+        if (still2 || typeof v !== "number" || !(abs3(d) > 4e-3 * (1 + abs3(v)))) s.o[k] = v;
+        else {
+          s.o[k] += d * (1 - exp2(-gone / 0.45));
+          busy = true;
+        }
+      }
+      s.turn += gone * (PACE3[name]?.(s.o) ?? 0);
+      box.due = now + (busy || s.o.wet || name === "sock" ? 0 : name === "waves" || name === "horizon" ? 55 : 90);
+      if (box.width !== size2) box.width = box.height = size2;
+      const c = box.getContext("2d");
+      c.setTransform(size2 / 48, 0, 0, size2 / 48, 0, 0);
+      c.clearRect(0, 0, 48, 48);
+      draw2(c, name, s.o, still2 ? 3.3 : now / 1e3 + s.late, { size: a.width, ground: a.ground, colour: a.colour, still: still2, turn: still2 ? name !== "sky" && 0.2 : s.turn });
+    }
+  }
+
   // mac/panel/panel.js
   var $ = (id) => document.getElementById(id);
   var root = document.documentElement;
@@ -1476,16 +1882,16 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
   function still() {
     if (!calm.matches) return;
     gusts.blow(0, 0, wind, "#fff");
-    play(0);
+    play3(0);
   }
   function move(at) {
     requestAnimationFrame(move);
     if (calm.matches || at - was < 30) return;
     gusts.blow(Math.min(at - was, 100) / 1e3, at, wind, "#fff");
-    play(at);
+    play3(at);
     was = at;
   }
-  var PICTURE = { waves: waveIcon, tide: (c) => tideIcon(c.full ?? 0.5, c.rising), uv: (c) => uvIcon(c.band ?? "none") };
+  var PICTURE = { waves: (c) => waveIcon(c.sea), tide: (c) => tideIcon(c.full ?? 0.5, c.rising), uv: (c) => uvIcon(c.band ?? "none", c.value) };
   var cell = (c) => `<li>${PICTURE[c.key](c)}<b><span class="unseen">${c.name}: </span>${c.value ?? "–"}${c.unit ? `<small>${c.unit}</small>` : ""}</b>${c.more.map((t) => `<span>${t}</span>`).join("")}</li>`;
   var row2 = (r) => `<li><span class="disc ${r.rating.toLowerCase()}">${activityIcon(r.key)}</span><p><b>${r.name}</b><span>${r.say}</span></p>${stars(r.rating)}</li>`;
   var list = (l) => `<section>${l.head ? `<h2>${l.head}</h2>` : ""}${l.rows?.length ? `<ul class="rows">${l.rows.map(row2).join("")}</ul>` : `<p>${l.none}</p>`}</section>`;
@@ -1499,7 +1905,7 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
     put($("lists"), g.lists.map(list).join(""));
     put($("trouble"), g.trouble);
     $("trouble").hidden = !g.trouble;
-    play(performance.now(), true);
+    play3(performance.now(), true);
     still();
     size();
   };

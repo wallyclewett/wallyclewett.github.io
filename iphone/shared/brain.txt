@@ -2470,7 +2470,7 @@ ${age.trim()}`),
   function cells(m, { h, wave, tide: tide3 }) {
     const turns2 = m.tide?.turns ?? [], next = turns2.find((e) => e.t > m.now), near = [...turns2.filter((e) => Math.abs(e.t - m.now) < 14 * HOUR2).map((e) => e.h), tide3], [low2, high] = [Math.min(...near), Math.max(...near)], uv2 = h.uv == null ? null : Math.max(0, Math.round(h.uv)), none = ["Not available"];
     return [
-      { key: "waves", name: "Waves", ...wave ? { value: num(wave.h, 1), unit: "m", more: [[wave.period != null && `${num(wave.period)} seconds`, compass(wave.dir)].filter(Boolean).join(", "), wave.top != null && `Biggest ${num(wave.top, 1)} m`].filter(Boolean) } : { more: none } },
+      { key: "waves", name: "Waves", ...wave ? { value: num(wave.h, 1), unit: "m", sea: { h: wave.h, period: wave.period }, more: [[wave.period != null && `${num(wave.period)} seconds`, compass(wave.dir)].filter(Boolean).join(", "), wave.top != null && `Biggest ${num(wave.top, 1)} m`].filter(Boolean) } : { more: none } },
       { key: "tide", name: "Tide", ...tide3 != null && next ? { value: num(tide3, 1), unit: "m", full: (tide3 - low2) / (high - low2 || 1), rising: next.high, more: [`${next.high ? "Rising" : "Falling"} to ${num(next.h, 1)} m`, `${next.high ? "High" : "Low"} at ${at12(next.t)}`] } : { more: none } },
       { key: "uv", name: "UV", ...uv2 != null ? { value: String(uv2), band: uvBand(uv2).key, more: [uvBand(uv2).name, coverUp(m.now, m.f.at)].filter(Boolean) } : { more: none } }
     ];

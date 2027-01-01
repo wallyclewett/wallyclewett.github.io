@@ -1,13 +1,13 @@
 // The panel under the menu bar: the wind, the sea, what's good right now and what's coming. It only draws what it's given, by ../../iphone/brain/glance.js.
 // The app calls `show` with that. It tells the app how tall it is, and when you want the whole page.
-import { play, activityIcon } from '../../wallyweather/action.js';
+import { activityIcon } from '../../wallyweather/action.js';
 import '../../wallyweather/moves.js'; // the shore's icons
 import { calm } from '../../wallyweather/calm.js';
 import { compass, speed, unit, units } from '../../wallyweather/format.js';
-import { tideIcon, uvIcon, waveIcon } from '../../wallyweather/icons.js';
 import { R, aim, calmAir, rose } from '../../wallyweather/rose.js';
 import { stars } from '../../wallyweather/stars.js';
 import { streaks } from '../../wallyweather/streaks.js';
+import { play, tideIcon, uvIcon, waveIcon } from '../../wallyweather/weather-icons.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement, tell = news => window.webkit?.messageHandlers?.mac?.postMessage(news);
 const put = (e, html) => { if (e.was !== html) e.innerHTML = e.was = html; }; // leaves things be when nothing changed, so the icons keep moving smoothly
@@ -28,7 +28,7 @@ function move(at) { // about thirty times a second, and never with the panel shu
 }
 
 /* ---------- The rest ---------- */
-const PICTURE = { waves: waveIcon, tide: c => tideIcon(c.full ?? .5, c.rising), uv: c => uvIcon(c.band ?? 'none') };
+const PICTURE = { waves: c => waveIcon(c.sea), tide: c => tideIcon(c.full ?? .5, c.rising), uv: c => uvIcon(c.band ?? 'none', c.value) };
 const cell = c => `<li>${PICTURE[c.key](c)}<b><span class="unseen">${c.name}: </span>${c.value ?? '–'}${c.unit ? `<small>${c.unit}</small>` : ''}</b>${c.more.map(t => `<span>${t}</span>`).join('')}</li>`;
 const row = r => `<li><span class="disc ${r.rating.toLowerCase()}">${activityIcon(r.key)}</span><p><b>${r.name}</b><span>${r.say}</span></p>${stars(r.rating)}</li>`;
 const list = l => `<section>${l.head ? `<h2>${l.head}</h2>` : ''}${l.rows?.length ? `<ul class="rows">${l.rows.map(row).join('')}</ul>` : `<p>${l.none}</p>`}</section>`;

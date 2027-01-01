@@ -16,13 +16,11 @@ function rules(css) { // [selector, body] for each one, whatever's inside it
   return list;
 }
 if (want('panel')) {
-  const all = rules(read(join(SITE, 'style.css'))), MINE = /^(:root(\[data-theme="dark"\])?$|\.(uv-|i-|icon\b|stars\b|disc\b|act$|unseen$)|\[hidden\]$|\[data-theme="dark"\] \.disc|(:is\(#map, )?\.big-rose\b)/, mine = list => list.filter(([s]) => MINE.test(s)).map(([s, body]) => `${s} { ${body} }`);
-  const motion = all.find(([s]) => s === '@media (prefers-reduced-motion: no-preference)'), base = mine(all), moving = mine(rules(motion[1])), moves = new Set(moving.join().match(/(?<=animation: )[\w-]+/g));
+  const all = rules(read(join(SITE, 'style.css'))), MINE = /^(:root(\[data-theme="dark"\])?$|\.(icon\b|stars\b|disc\b|act$|unseen$)|\[hidden\]$|\[data-theme="dark"\] \.disc|(:is\(#map, )?\.big-rose\b)/, base = all.filter(([s]) => MINE.test(s)).map(([s, body]) => `${s} { ${body} }`);
   const fonts = all.filter(([s, body]) => s === '@font-face' && /Barlow; font-weight: [56]00|Semi"; font-weight: 600/.test(body)).map(([s, body]) => `${s} { ${body.replace(/url\((.+?)\)/, (_, file) => `url(data:font/woff2;base64,${readFileSync(join(SITE, file)).toString('base64')})`)} }`);
-  const frames = all.filter(([s]) => moves.has(s.replace('@keyframes ', ''))).map(([s, body]) => `${s} { ${body} }`);
-  for (const [what, n, least] of [['colours and icons', base.length, 30], ['moving icons', moving.length, 15], ['movements', frames.length, 12], ['fonts', fonts.length, 3]]) if (n < least) throw new Error(`Only ${n} of the page's rules for ${what}: has wallyweather/style.css changed?`);
+  for (const [what, n, least] of [['colours and icons', base.length, 20], ['fonts', fonts.length, 3]]) if (n < least) throw new Error(`Only ${n} of the page's rules for ${what}: has wallyweather/style.css changed?`);
   const script = execFileSync('npx', ['--yes', 'esbuild@0.28.2', join(HOME, 'panel/panel.js'), '--bundle', '--format=iife', '--target=safari17', '--charset=utf8', '--legal-comments=none'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1e8 }).toString();
-  const style = [...fonts, ...base, `@media (prefers-reduced-motion: no-preference) {\n${moving.join('\n')}\n}`, ...frames, rules(read(join(HOME, 'panel/panel.css'))).map(([s, body]) => `${s} { ${body} }`).join('\n')].join('\n');
+  const style = [...fonts, ...base, rules(read(join(HOME, 'panel/panel.css'))).map(([s, body]) => `${s} { ${body} }`).join('\n')].join('\n');
   save('shared/panel.html', read(join(HOME, 'panel/panel.html')).replace('/* styles */', () => `\n${style}\n`).replace('/* script */', () => `\n${script}`));
 }
 
