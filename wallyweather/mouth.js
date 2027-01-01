@@ -11,7 +11,7 @@ const OPEN = .57, SHUT = .78, CLOUDY = .35;
 const { min, max, floor, ceil } = Math;
 
 // What's known to begin with.
-export const SEEN = { open: true, seen: Date.UTC(2026, 11, 26, 0, 4) / 1000, tried: [] };
+export const SEEN = { open: true, seen: Date.UTC(2026, 11, 26, 0, 4) / 1000, pass: '2026/12/S2A_56JNR_20261226_0_L2A/', tried: [] };
 
 /* ---------- Reading a picture ---------- */
 // The files are far too big to fetch whole, but they're made of tiles, and an index at the front says where each one is. So this takes the index, then the one tile with the mouth in it.
@@ -53,13 +53,13 @@ export async function look(pass) {
 
 // Every pass in a month, as { name, t }. They're named for the day, and it goes over at about 10 am.
 const list = month => get(`${STORE}?list-type=2&prefix=${PASSES}${month}/&delimiter=/`, async res => [...(await res.text()).matchAll(/<Prefix>[^<]*?\/(\d+\/\d+\/S2\w_\w+?_(\d{4})(\d\d)(\d\d)_\w+\/)<\/Prefix>/g)].map(([, name, y, m, d]) => ({ name, t: Date.UTC(y, m - 1, d, 0, 4) / 1000 })));
-// The newest answer, as { open, seen, tried }: when it was last seen clearly, and the passes since then that didn't say. `last` is the answer so far.
+// The newest answer, as { open, seen, pass, tried }: when it was last seen clearly and in which pass, and the passes since then that didn't say. `last` is the answer so far.
 export async function loadMouth(last = SEEN, now = Date.now() / 1000) {
   const d = new Date(now * 1000), start = back => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back)), months = [0, 1].slice(0, last.seen < start(0) / 1000 ? 2 : 1).map(back => `${start(back).getUTCFullYear()}/${start(back).getUTCMonth() + 1}`); // this month, and the last if it hasn't been seen since
   const passes = (await Promise.all(months.map(list))).flat().filter(p => p.t > last.seen && !last.tried.includes(p.name)).sort((a, b) => b.t - a.t), tried = [];
   for (const { name, t } of passes) {
     let open; try { open = await look(name); } catch (e) { if (/40[34]/.test(e.message)) continue; throw e; } // its files are still on their way
-    if (open != null) return { open, seen: t, tried: [...last.tried, ...tried].filter(p => passes.find(q => q.name === p)?.t > t) };
+    if (open != null) return { open, seen: t, pass: name, tried: [...last.tried, ...tried].filter(p => passes.find(q => q.name === p)?.t > t) };
     tried.push(name);
   }
   return { ...last, tried: [...last.tried, ...tried].slice(-40) };
