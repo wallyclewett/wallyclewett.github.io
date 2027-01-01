@@ -6,7 +6,7 @@ import { meanDir } from './local.js';
 import { there } from './thirds.js';
 import { HOUR, speed, units } from './format.js';
 
-const WAYS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], from = way => WAYS[Math.round(way / 45) % 8].replace('-', '-\u2060'); // kept on one line
+const WAYS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']; export const from = way => WAYS[Math.round(way / 45) % 8].replace('-', '-\u2060'); // kept on one line
 const mean = l => l.reduce((a, b) => a + b, 0) / l.length, cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const list = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`, NUMBER = ['no stars', 'one star', 'two stars'];
 // What the steps come to. `wind` and `swell` are where they're from, and `at` is the wind at any beach and what it does there.

@@ -14,6 +14,7 @@ import { pinch } from './pinch.js';
 import { at12, compass, speed, unit } from './format.js';
 import { meanDir } from './local.js';
 import { PASSAGE, stations } from './thirds.js';
+import { doors } from './beachcard.js';
 
 const BEST = ['Fair', 'Good', 'Great'], SHORE = { onshore: 'onshore', offshore: 'offshore', cross: 'cross-shore' };
 const { abs, min, max, floor, round } = Math, pen = document.createElement('canvas').getContext('2d'), ease = (a, b, v) => { const u = min(max((v - a) / (b - a), 0), 1); return u * u * (3 - 2 * u); };
@@ -22,6 +23,7 @@ const long = (text, size, weight) => { pen.font = `${weight} ${size * 10}px Barl
 export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets the time of the clouds on show, `level` is where it starts, and `moved` hears each level it goes to, and whether someone chose it
   box.innerHTML = '<div class="photos"></div><canvas class="swell"></canvas><svg class="ways" aria-hidden="true"></svg><canvas class="air"></canvas><canvas class="veil"></canvas><svg class="marks" role="img"></svg><div class="pins"></div>';
   const [photos, sea, ways, air, veil, marks, pins] = box.children, buttons = box.parentElement.querySelector('.layers'), water = swell(sea, () => { water.frame(calm.matches ? 0 : performance.now() / 1000); sea.classList.remove('dry'); }, LEVELS[level]); // the waves show as soon as they're worked out, even behind a card
+  const press = doors(box); // each beach opens its card
   let s = { beaches: BEACHES }, W = 0, H = 0, rem = 16, over = 0, low = 0, edge = 0, room = 0, settled = false, later;
   let cloudy = false, sky = null, view = null, facts = {};
   let views = [], framed = 0, at = level, goal = level, trip = 0, still = true; // each level's fit, the point it's at, the level it's going to, and whether it's there
@@ -124,7 +126,7 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
       const own = AWAY.includes(b) ? s.coast?.(b.name) : w?.by?.[b.third ?? 'south'] ?? w; if (at > 1) return !own || own.dir == null && !calmAir(own) ? '' : calmAir(own) ? 'calm' : `${speed(own.speed)} ${unit()} ${SHORE[relation(own.dir, b.faces)]}`;
       return timed(b, s, s.beaches) || (b.lake || b.bank ? '' : s.later ? then(b) : none || (own.dir ?? w.dir) == null ? '' : SHORE[relation(own.dir ?? w.dir, b.faces)]);
     };
-    const spots = place(list.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) })));
+    const spots = place(list.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) }))); press(spots, rem);
     marks.querySelector('.names').innerHTML = spots.map(({ words, n, say, x, y, tx, ty, a }) => [words, n, say, x, y, tx, say || a !== .5 || ty > y ? ty : ty + .55, a]).map(([words, n, say, x, y, tx, ty, a]) => `${n ? '' : `<circle class="spot" cx="${x * rem}" cy="${y * rem}" r="${.4 * rem}"/>`}<text x="${tx * rem}" y="${ty * rem}" text-anchor="${['start', 'middle', 'end'][2 * a]}">${words}<tspan class="say" x="${tx * rem}" dy="1.1em">${say}</tspan></text>`).join('');
     marks.setAttribute('aria-label', `Satellite photo, ${LEVELS[at].name}${cloudy ? ', with the last 40 minutes of cloud moving over it' : ''}.${w ? ` Wind on the Passage ${`${speed(w.speed)} ${unit()} ${none ? '' : compass(w.dir)}`.trim()}.${w.seen ? ` Sunshine Coast Airport has ${speed(w.seen.air.speed)}${w.seen.sea ? `, and Cape Moreton ${speed(w.seen.sea.speed)}` : ''}.` : ''}` : ''}${s.change ? ` A southerly is likely by ${at12(s.change.by)}.` : ''} ${list.map(b => `${b.name} ${shore(b)}`.trim()).join(', ')}.`);
     const html = spots.flatMap(({ b, x, y, side }) => (busy.get(b.name) ?? []).map((p, i) => `<span class="disc ${p.rating.toLowerCase()}" style="left:${(x + side * i * 2.3) * rem}px;top:${y * rem}px">${activityIcon(kindOf(p))}</span>`)).join('');

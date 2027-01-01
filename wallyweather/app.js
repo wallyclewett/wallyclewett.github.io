@@ -19,6 +19,7 @@ import * as rigs from './sailcard.js';
 import { MANY, stars, star, bars } from './stars.js';
 import { seaside } from './map.js';
 import { LEVELS } from './levels.js';
+import { beachcard } from './beachcard.js';
 import { board } from './board.js';
 import { timesOn } from './names.js';
 import { weatherIcon, dayIcon, outside, skyName, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, glowIcon, controlIcon, play } from './weather-icons.js';
@@ -358,6 +359,7 @@ function tell() { // again whenever something changes
   }
   if (shown === 'radar') { put($('card-name').querySelector('span'), radarSays()); rainy.tell(); }
   if (shown === 'sky') return drawSky();
+  if (shown === 'beach') return beach.tell(m, ratings(null).title);
   if (shown === 'air') {
     put($('card-name').querySelector('span'), picked == null ? `Right now, ${clock(m.now)}` : `${at12(picked)} ${dated(picked).replace('To', 'to')}`);
     return fill('card-four', four(picked, true).map(([name, icon, value, , a, b]) => `<li>${icon}<p class="value"><span class="unseen">${name}: </span>${value}</p><p class="more"><b>${a}</b>${b ? `<span>${b}</span>` : ''}</p></li>`).join(''));
@@ -381,6 +383,16 @@ function open(a, i = 0) { // `i` is the day to open on, for the one that has a d
   const p = !plain && its(ratings(null).all, a), at = p && (p.near ?? (p.beach?.x == null ? [] : [p.beach.name])); if (at?.length && phone.onShow('map')) map.see(at); // so its beach is on the map
   $('card').showModal(); phone.card(true); if (a === 'radar') rainy.open(); if (more) tell();
 }
+
+/* ---------- A beach's card ---------- */
+// Press a beach on the map. Pressing something in its list goes on to that activity's own card.
+const beach = beachcard($('card'), { order: Object.values(SETS).flat(), nameOf, called, late, when });
+function openBeach(name) {
+  look(null); shown = 'beach'; $('card').className = 'card beach'; $('card').innerHTML = beach.view(name);
+  tell(); $('card').showModal(); phone.card(true); beach.open();
+}
+$('map').addEventListener('click', e => { const name = e.target.closest('[data-beach]')?.dataset.beach; if (name && m && !shown) openBeach(name); });
+$('card').addEventListener('click', e => { const a = shown === 'beach' && e.target.closest('[data-do]')?.dataset.do; if (a) swap(() => open(a)); });
 
 /* ---------- The sun and moon's card ---------- */
 // A day's four, with the one you've pressed told in full under them: how it'll look, which way and where from.
@@ -418,7 +430,7 @@ for (const id of ['gold', 'board', 'card']) $(id).addEventListener('click', e =>
 });
 $('stats').addEventListener('pointerdown', () => { picked = cursor; }); // before the press lets go of the hour
 $('stats').addEventListener('click', e => { if (!e.detail) picked = cursor; if (m) open('air'); });
-$('card').addEventListener('close', () => { if (shown === 'radar') rainy.close(); shown = null; phone.card(false); });
+$('card').addEventListener('close', () => { if (shown === 'radar') rainy.close(); if (shown === 'beach') beach.close(); shown = null; phone.card(false); });
 $('card').addEventListener('click', e => { if (e.target === $('card') || e.target.closest('.close')) $('card').close(); }); // or press anywhere round it
 const swap = then => { $('card').addEventListener('close', then, { once: true }); $('card').close(); }; // one card for another
 $('card').addEventListener('click', ({ target }) => {
@@ -500,7 +512,7 @@ let beat = 0, last = 0, rested = 0, lull = 0;
   at -= lull; rested += gone;
   const full = beat++ % 2 === 0, front = shown && $('card'); // behind an open card everything holds still
   play(at, false, front); if (!front) { if (phone.onShow('map')) map.move(at, gone, full); phone.move(at, gone); }
-  if (shown === 'radar') rainy.move(gone); if (shown === 'sail') rigs.move(gone);
+  if (shown === 'radar') rainy.move(gone); if (shown === 'sail') rigs.move(gone); if (shown === 'beach') beach.move(gone, at);
   if (!full) return;
   // Read them all, then move them all. One at a time, the browser works the page out again for each.
   const icons = (document.getAnimations?.() ?? []).filter(a => a.animationName && !a.animationName.startsWith('enter')).map(a => [a, a.playState === 'running', a.currentTime]);
