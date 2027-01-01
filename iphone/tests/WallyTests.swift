@@ -1,3 +1,4 @@
+import CoreLocation
 import UIKit
 import XCTest
 
@@ -61,6 +62,13 @@ final class WallyTests: XCTestCase {
         XCTAssertTrue(tab(app, "Today").isSelected); expect(app, "Today"); keep("Back again")
     }
 
+    /// Press the arrow on the map and say yes, and a blue dot shows where you are. The pretend iPhone is at Golden Beach.
+    @MainActor func testWhereYouAre() throws {
+        try only(.phone); XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: -26.8149, longitude: 153.1221)); let app = try open()
+        expect(app, "Right now"); tab(app, "Map").tap(); let arrow = spot(app, "Show where I am", in: app.webViews.buttons); XCTAssertTrue(arrow.waitForExistence(timeout: 10)); arrow.tap(); allow("Allow While Using App")
+        expect(app, "You’re at Golden Beach"); wait(1); keep("Where you are")
+    }
+
     /// Flip the switch on a card, and iOS says when it's good, ahead of time and with the app shut. Press what it says and that card opens.
     @MainActor func testNudges() throws {
         let app = try open(at: "2026-12-30T11:59:20+10:00")
@@ -103,7 +111,7 @@ final class WallyTests: XCTestCase {
     }
     @MainActor private var home: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
     /// iOS only asks the first time.
-    @MainActor private func allow() { let yes = home.buttons["Allow"]; if yes.waitForExistence(timeout: 6) { yes.tap() } }
+    @MainActor private func allow(_ words: String = "Allow") { let yes = home.buttons[words]; if yes.waitForExistence(timeout: 6) { yes.tap() } }
     @discardableResult @MainActor private func nudge(_ words: String, within time: TimeInterval = 70, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let found = home.descendants(matching: .any).matching(says(words)).firstMatch
         if found.waitForExistence(timeout: time) { keep("A nudge") } else { keep("No nudge"); XCTFail("iOS should have said “\(words)”", file: file, line: line) }

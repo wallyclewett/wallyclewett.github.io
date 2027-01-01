@@ -8,6 +8,8 @@ It can also give you a nudge: "Good sail from 1 pm", an hour ahead, or at 7 the 
 
 And it can say good morning: "Surf at Dicky Beach ★★★ until 7:30 am, then sail ★★★ from 1 pm. 30°, showers about." That's one a day, at 5, 6, 7 or 8 am, with no sound. The foot of the Now screen offers it once, and after that the switch is in Options > Nudges.
 
+On the map it can show where you are, as a blue dot, and each beach's card says how far away it is. Press the arrow on the map and iOS asks, the once. Your location stays on the device: the app hands it to the page and nowhere else, only while it's open, and nothing keeps it. Options > My location turns it off.
+
 ## Put it on your iPhone
 
 You need a Mac with Xcode, which is free in the Mac App Store.
@@ -24,7 +26,7 @@ With a free account the app stops opening after 7 days, until you press Run agai
 
 | Folder | What it holds |
 | --- | --- |
-| `app` | The app. `Main.swift` is the bar. `Page.swift` is the page: its cover while it starts, pulling down to refresh, links, and what to say with no internet. `Nudges.swift` hands iOS what to say and when, and `Brain.swift` works that out when there's no page to ask |
+| `app` | The app. `Main.swift` is the bar. `Page.swift` is the page: its cover while it starts, pulling down to refresh, links, and what to say with no internet. `Nudges.swift` hands iOS what to say and when, and `Brain.swift` works that out when there's no page to ask. `Where.swift` finds where you are for the map, when the page asks |
 | `config` | The app's settings: the sites it belongs with, its links, and the menu under its icon |
 | `tests` | Uses the app with a pretend finger, on the Apple TV tests' made-up day |
 | `brain`, `shared` | The page's sums, bundled into one file for the app to run by itself. After any change to them, here or in the page, run `node iphone/tools/assets.mjs brain` |

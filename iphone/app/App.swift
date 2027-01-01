@@ -15,8 +15,8 @@ final class Scene: UIResponder, UIWindowSceneDelegate {
         if let place = options.shortcutItem?.type ?? options.urlContexts.first?.url.host { main.go(place) }
         Nudges.shared.go = { [weak main] in main?.go($0) }
     }
-    func sceneDidBecomeActive(_ scene: UIScene) { Nudges.shared.back() }
-    func sceneDidEnterBackground(_ scene: UIScene) { Nudges.shared.later() }
+    func sceneDidBecomeActive(_ scene: UIScene) { Nudges.shared.back(); Where.shared.back() }
+    func sceneDidEnterBackground(_ scene: UIScene) { Nudges.shared.later(); Where.shared.away() }
     /// wallyweather://map opens the map, and so on: see `go`.
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { if let place = contexts.first?.url.host { main?.go(place) } }
     /// The menu under the app's icon, on the home screen. It's in config/App-Info.plist.

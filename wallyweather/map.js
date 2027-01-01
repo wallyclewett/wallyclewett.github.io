@@ -16,6 +16,7 @@ import { at12, compass, speed, unit } from './format.js';
 import { meanDir } from './local.js';
 import { PASSAGE, stations } from './thirds.js';
 import { doors } from './beachcard.js';
+import { marker } from './here.js';
 
 const BEST = ['Fair', 'Good', 'Great'], SHORE = { onshore: 'onshore', offshore: 'offshore', cross: 'cross-shore' };
 const { abs, min, max, floor, round } = Math, pen = document.createElement('canvas').getContext('2d'), ease = (a, b, v) => { const u = min(max((v - a) / (b - a), 0), 1); return u * u * (3 - 2 * u); };
@@ -25,6 +26,7 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
   box.innerHTML = '<div class="photos"></div><canvas class="swell"></canvas><svg class="ways" aria-hidden="true"></svg><canvas class="air"></canvas><canvas class="veil"></canvas><svg class="marks" role="img"></svg><div class="pins"></div>';
   const [photos, sea, ways, air, veil, marks, pins] = box.children, buttons = box.parentElement.querySelector('.layers'), water = swell(sea, () => { water.frame(calm.matches ? 0 : performance.now() / 1000); sea.classList.remove('dry'); }, LEVELS[level]); // the waves show as soon as they're worked out, even behind a card
   const press = doors(box); // each beach opens its card
+  const me = marker(box, { fit: () => resize(), zoom: to => go(to), level: () => goal }); // where you are
   let s = { beaches: BEACHES }, W = 0, H = 0, rem = 16, over = 0, low = 0, edge = 0, room = 0, settled = false, later;
   let cloudy = false, sky = null, view = null, facts = {};
   let views = [], framed = 0, at = level, goal = level, trip = 0, still = true; // each level's fit, the point it's at, the level it's going to, and whether it's there
@@ -61,6 +63,7 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
     });
     const compass = marks.querySelector('.rose'), there = 1 - ease(.1, .7, u - (LEVELS.length - 2)); // the furthest level has each third's own wind and no compass, so it fades on the way out there
     compass.setAttribute('transform', `translate(${v.rose.map(n => n.toFixed(1)).join(' ')})`); compass.style.opacity = there; compass.style.visibility = there ? '' : 'hidden';
+    me.stand(v, views, { W, H, rem, over, low });
   }
 
   /* ---------- Zooming ---------- */

@@ -32,6 +32,7 @@ import { asking, ask, sendOn, typing } from './feedback.js';
 import { CAN } from './nudge.js';
 import { wardrobe, SUNSCREEN, sunny } from './sunwear.js';
 import * as phone from './phone.js';
+import { OPTION, locate, locating, closest, closer, away, distance, nearFirst } from './here.js';
 import { HOUR, DAY, at12, clock, fullDate, weekday, shortDay, hourOf, midnight, span, compass, num, units, speed, unit } from './format.js';
 
 const $ = id => document.getElementById(id);
@@ -191,7 +192,7 @@ const late = a => land(a) ? coming('wind', 'weather') : coming('wind'); // is wh
 // How each activity rates at a moment: the one you point at, or now. After dark that's the next sunrise.
 function ratings(t = cursor) {
   const r = ratedAt(m, t);
-  return { ...r, title: t != null ? `At ${at12(r.at)}` : r.dark ? `At sunrise<span>, ${at12(r.at)}</span>` : 'Right now' };
+  return { ...r, all: closest(m, r, t), title: t != null ? `At ${at12(r.at)}` : r.dark ? `At sunrise<span>, ${at12(r.at)}</span>` : 'Right now' };
 }
 const row = (a, p) => `<li><span class="disc">${activityIcon(kindOf(p))}</span><b class="name"><span class="do"></span> <span class="at"><i></i> <span class="full"></span><span class="brief"></span></span></b><span class="why"></span><span class="few"></span><b class="when"></b><b class="tag"></b><button class="open" type="button" data-do="${a}"><span class="unseen">More about ${BRIEFLY[a] ? nameOf(a) : called(p)}</span></button></li>`;
 // The switch for a list. When nothing in it is great but something in the other one is, the other one gets a star. The pool's great most afternoons, so it doesn't count.
@@ -300,7 +301,7 @@ const southerly = c => `${c.cape ? `It reached Cape Moreton at ${at12(c.cape.t)}
 // The list rates the moment. Press one for its best times today and tomorrow.
 let shown = null, picked = null; // `picked` is the hour the weather and sea's card is on, or null for now
 // Surfing also says why it's that beach, and how the others are going: all of them for right now, and the next best for a `session`. Paddling says where else is good right now.
-const going = list => list.length ? `<ul class="others" aria-label="Other beaches">${list.map(o => `<li><p><b>${o.name}</b> <span>${o.reason}</span></p>${stars(o.rating)}</li>`).join('')}</ul>` : '';
+const going = list => list.length ? `<ul class="others" aria-label="Other beaches">${nearFirst(list).map(o => `<li><p><b>${o.name}</b>${distance(o.names)} <span>${o.reason}</span></p>${stars(o.rating)}</li>`).join('')}</ul>` : '';
 function surfing(s, session) {
   if (s.activity === 'paddle' && !session && !s.none && s.rating !== 'Poor' && s.steps?.length) { const all = spread('paddle', s.steps, m.beaches); return ['', going(flats([all.find(q => q.beach === s.beach), ...all.filter(q => q.beach !== s.beach)], s.steps))]; }
   if (s.activity !== 'surf' || s.none || s.rating === 'Poor' || !s.steps?.length) return ['', ''];
@@ -311,16 +312,16 @@ function story(a) {
   const { day: on, all, title } = ratings(null), p = its(all, a), turns = m.tide?.turns, own = land(a) || a === 'walk', roams = land(a) || /surf|swim|paddle/.test(a), [what, link, where] = placed(p), wait = lost(p) && late(a);
   const spot = s => land(a) ? s.where : roams ? s.beach?.name ?? '' : ''; // where changes through the day, so each line says it
   const best = i => {
-    const s = finest(m, a, i); if (!s || own && lost(s)) return ['', '', own && (i || lost(p)) ? 'No forecast right now' : 'No more good times today'];
+    const s = closer(m, finest(m, a, i)); if (!s || own && lost(s)) return ['', '', own && (i || lost(p)) ? 'No forecast right now' : 'No more good times today'];
     if (s.none) return [lost(s) ? '' : 'Poor', '', s.say ?? whyNot(s)];
     const [time, place] = [s.now ? 'Now' : when(s), spot(s)];
     const [say, rest] = s.now || s.from <= m.now ? ['', ''] : surfing(s, true); // if it's on now, that's all been said
-    return [s.rating, place ? `${time}${own ? ',' : ' at'} ${place}` : time, say + (s.say ?? (s.now ? atOnce(s, on, turns) : because(s, turns))), rest];
+    return [s.rating, place ? `${time}${own ? ',' : ' at'} ${place}${away(s)}` : time, say + (s.say ?? (s.now ? atOnce(s, on, turns) : because(s, turns))), rest];
   };
   const right = () => { // and right now, or at sunrise once it's dark
     if (lost(p)) return ['', spot(p), 'No forecast right now'];
     const [say, rest] = surfing(p), tide = say && tideAt(m.tide?.ocean, p.steps[0].t);
-    return [p.rating, spot(p), say + (p.say ?? atOnce(p, on, turns)) + (tide && `. ${tide}`), rest];
+    return [p.rating, spot(p) && spot(p) + away(p), say + (p.say ?? atOnce(p, on, turns)) + (tide && `. ${tide}`), rest];
   };
   const day = i => wait ? '' : bars(through(m, i).map(s => ({ t: s.t, rating: its(s.all, a).rating })), i ? 0 : m.now, at12);
   const rows = [...a !== 'pool' && m.change ? [['Southerly coming', '', '', southerly(m.change)]] : [], [title, ...right()], ...m.now < m.days[0].set ? [['Best today', ...best(0), day(0)]] : [], ['Best tomorrow', ...best(1), day(1)]];
@@ -456,6 +457,7 @@ const SET = {
   show(v) { for (const id of ['board', 'hours']) $(id).hidden = v !== id; },
   move(v) { document.documentElement.dataset.move = v; },
 }, chosen = k => store.get(k, Object.keys(OPTIONS.find(o => o[0] === k)[2])[0]);
+OPTIONS.push(OPTION); SET.here = v => locating(v === 'on'); // where you are: see here.js
 $('options').innerHTML = OPTIONS.map(([k, name, list]) => `<div class="pick" role="radiogroup" aria-labelledby="pick-${k}"><b id="pick-${k}">${name}</b><span>${Object.entries(list).map(([v, word]) => `<label><input type="radio" name="${k}" value="${v}"${v === (k === 'show' ? 'board' : chosen(k)) ? ' checked' : ''}><span>${word}</span></label>`).join('')}</span></div>`).join('') + `<div class="last"><button id="likes" type="button">Activities and beaches${controlIcon('next')}</button></div>${phone.inApp ? `<div class="last"><button id="nudges" type="button">Nudges${controlIcon('next')}</button></div>` : ''}` + '<div class="last"><button id="full" type="button"></button><button id="say" type="button">Send feedback</button></div>';
 SET.move(chosen('move'));
 $('options').addEventListener('change', ({ target: { name, value } }) => {
@@ -486,6 +488,7 @@ const settle = () => map.zoom(zoomed(store.get('zoom', 0))); // back to where it
 addEventListener('keydown', e => { if (/^[-+=_]$/.test(e.key) && !shown && !e.metaKey && !e.ctrlKey && !e.altKey && phone.onShow('map')) map.zoom(map.level() + (/[-_]/.test(e.key) ? 1 : -1), true); });
 for (const [id, by] of [['closer', -1], ['further', 1]]) { $(id).innerHTML = controlIcon(id); $(id).onclick = () => map.zoom(map.level() + by, true); }
 zoomer(map.level());
+locate({ moved: () => { if (m) { chart.hold(drawNow); tell(); } }, beaches: () => m?.beaches, open: name => { if (m && !shown) openBeach(name); } });
 $('clouds').onclick = () => { setClouds(!cloudy); store.set('clouds', cloudy ? 'on' : 'off'); };
 $('clouds').hidden = !canCloud;
 face('radar', `${controlIcon('radar')}<b>Radar</b>`, 'Rain radar'); $('radar').onclick = () => { if (m) open('radar'); }; $('sky-now').onclick = () => { if (m?.wet.short) open('radar'); }; // or press the words about the rain

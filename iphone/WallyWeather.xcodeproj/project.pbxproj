@@ -17,6 +17,7 @@
 		B10000000000000000000009 /* day.txt in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* day.txt */; };
 		B1000000000000000000000A /* Nudges.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000A /* Nudges.swift */; };
 		B1000000000000000000000B /* Brain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000B /* Brain.swift */; };
+		B1000000000000000000000E /* Where.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000E /* Where.swift */; };
 		B1000000000000000000000C /* brain.txt in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000C /* brain.txt */; };
 		B1000000000000000000000D /* tides in Resources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000D /* tides */; };
 /* End PBXBuildFile section */
@@ -43,6 +44,7 @@
 		F10000000000000000000009 /* day.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = day.txt; path = "../../apple-tv/tests/day.txt"; sourceTree = "<group>"; };
 		F1000000000000000000000A /* Nudges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nudges.swift; sourceTree = "<group>"; };
 		F1000000000000000000000B /* Brain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brain.swift; sourceTree = "<group>"; };
+		F1000000000000000000000E /* Where.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Where.swift; sourceTree = "<group>"; };
 		F1000000000000000000000C /* brain.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = brain.txt; sourceTree = "<group>"; };
 		F1000000000000000000000D /* tides */ = {isa = PBXFileReference; lastKnownFileType = folder; name = tides; path = ../wallyweather/tides; sourceTree = "<group>"; };
 		F20000000000000000000001 /* WallyWeather.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WallyWeather.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -87,6 +89,7 @@
 				F10000000000000000000003 /* Page.swift */,
 				F1000000000000000000000A /* Nudges.swift */,
 				F1000000000000000000000B /* Brain.swift */,
+				F1000000000000000000000E /* Where.swift */,
 				F10000000000000000000004 /* Assets.xcassets */,
 				F10000000000000000000005 /* PrivacyInfo.xcprivacy */,
 			);
@@ -237,6 +240,7 @@
 				B10000000000000000000003 /* Page.swift in Sources */,
 				B1000000000000000000000A /* Nudges.swift in Sources */,
 				B1000000000000000000000B /* Brain.swift in Sources */,
+				B1000000000000000000000E /* Where.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

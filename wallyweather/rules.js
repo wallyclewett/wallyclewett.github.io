@@ -24,7 +24,7 @@ const PLACES = {
 };
 const HOME = ['sail', 'walk']; // these keep to the first of theirs that's switched on
 const GUARDS = { 'Kings Beach': 1, 'Dicky Beach': 1, 'Currimundi Beach': 1, 'Bribie Island North': .85, 'Bribie Island South': .85 }, NONE = .92; // lifeguards for part of the day, or a long way from help. Happy Valley's come and go with the season
-const REACH = { 'Bribie Island North': .96, 'Bribie Island South': .92 }; // a long walk down the sand from Happy Valley, or a paddle, so they have to be clearly better
+export const REACH = { 'Bribie Island North': .96, 'Bribie Island South': .92 }; // a long walk down the sand from Happy Valley, or a paddle, so they have to be clearly better
 export const FLAT = ['Golden Beach', 'Diamond Head', 'Bulcock Beach', 'Currimundi Lake', BANK]; // no swell gets in, so they're flat whatever the sea is doing
 
 // What sets one surf beach apart from the next, beside how it faces. What isn't here is the same as Dicky Beach.

@@ -580,3 +580,27 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 @keyframes enter-billow { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } } @keyframes enter-squeeze { 0%, 74%, 100% { transform: none; } 83% { transform: scale(.92, 1.03); } 90% { transform: scale(1.03, .98); } } @keyframes enter-doff { 0%, 68%, 100% { transform: none; } 78%, 88% { transform: translateY(-7%) rotate(-10deg); } } @keyframes enter-glint { from { transform: translateX(-2px); } to { transform: translateX(3px); } } /* a shirt and a shade in the breeze, a squeeze of sunscreen, and a tip of the hat */
 @keyframes enter-round { to { transform: rotate(360deg); } } /* called "enter" so an open card doesn't hold it still */
 [data-move="off"] *, [data-move="off"] *::before { animation: none !important; transition: none !important; }
+
+/* ---------- Where you are: the arrow, the blue dot, the words that answer a press, and how far a beach is. See here.js ---------- */
+:root { --here: #0b62c8; } :root[data-theme="dark"], .now, .options { --here: #7ebcff; }
+#locate svg { width: 1.45rem; height: 1.45rem; } #locate[data-state="found"] svg { color: var(--here); } #locate[data-state="busy"] svg { opacity: .55; }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-move="off"]) #locate[data-state="busy"] svg { opacity: 1; animation: wait 1.6s ease-in-out infinite; } } /* looking for you */
+.brand #locate { position: relative; z-index: 3; min-width: 0; width: 2.4rem; height: 2.4rem; margin-left: auto; padding: 0; overflow: visible; border-radius: 50%; background: rgba(255, 255, 255, .16); } .brand #locate + .menu { margin-left: 0; } /* beside Options, and got up like it */
+.brand #locate::after { content: ""; position: absolute; inset: min(0px, (2.4rem - 44px) / 2); } .brand #locate:active { background: rgba(255, 255, 255, .34); }
+.whereat { z-index: 1; pointer-events: none; } .wherering, .wheredot { z-index: 2; pointer-events: none; } .whereat > * { pointer-events: auto; } /* the dot's over the names and under the icons, its ring is under both, and its press is under the beaches' own */
+.me { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border-radius: 50%; } :is(.wherering, .wheredot) > span { position: absolute; left: 0; top: 0; }
+:is(.wherering, .wheredot) span > * { position: absolute; translate: -50% -50%; border-radius: 50%; } .wheredot b, .wherering em { width: max(1.3rem, 18px); height: max(1.3rem, 18px); background: #0a84ff; }
+.wheredot b { border: max(.2rem, 2.5px) solid #fff; box-shadow: 0 .1rem .5rem rgba(0, 20, 36, .6); }
+.wherering i { width: max(var(--ring, 0px), 4.2rem); height: max(var(--ring, 0px), 4.2rem); background: rgba(10, 132, 255, .34); box-shadow: inset 0 0 0 max(.14rem, 2px) rgba(110, 180, 255, .95); } /* how sure it is, and never so small that an icon hides it */
+.whereabouts { position: absolute; right: 0; bottom: calc(100% + .5rem); z-index: 1; width: max-content; max-width: 21rem; margin: 0; padding: .6rem 1.1rem; border-radius: 1.4rem; background: rgba(4, 30, 54, .92); box-shadow: 0 .3rem 1.2rem rgba(0, 10, 20, .45); color: #fff; font-size: 1.1rem; font-weight: 500; line-height: 1.25; text-wrap: balance; }
+.whereabouts:empty, .whereabouts:has(> [data-near]) { padding: 0; } .whereabouts:empty { box-shadow: none; }
+.whereabouts > [data-near] { display: flex; align-items: center; gap: .15rem; min-height: max(2.9rem, 44px); padding: 0 .7rem 0 1.1rem; border-radius: inherit; font-weight: 600; text-align: left; white-space: nowrap; } .whereabouts > [data-near]:active { background: rgba(255, 255, 255, .16); }
+.whereabouts svg { flex: none; width: 1.1rem; height: 1.1rem; opacity: .7; } .whereabouts [data-where] { display: block; margin: .4rem 0 .1rem; padding: .4rem 1rem; border-radius: 2rem; background: rgba(255, 255, 255, .16); font-weight: 600; }
+.private { margin: -.1rem 0 .15rem; font-size: .95rem; line-height: 1.3; color: #b9d2df; text-wrap: pretty; } .private.wrong { color: #ffc46b; }
+.howfar, .beach .sea .howfar { color: var(--here); white-space: nowrap; } .howfar svg { display: inline; width: .8em; height: .8em; margin-right: .3em; vertical-align: -.05em; } small.howfar { font-size: .9em; font-weight: 500; }
+@media (max-width: 659px) { /* on a phone it's over closer and further, and the radar and the clouds keep the bottom two rows */
+  .layers:has(#locate:not([hidden])) { grid-template-rows: repeat(3, auto); } .layers:has(#locate:not([hidden])) .zoom { grid-area: 2 / 1 / 4; } .layers #locate { grid-area: 1 / 1; min-width: 0; }
+  .layers:has(#locate:not([hidden])) #radar { grid-area: 2 / 2; } .layers:has(#locate:not([hidden])) #clouds { grid-area: 3 / 2; } .layers:has(#locate:not([hidden])):has(#clouds[hidden]) #radar { grid-row: 3; }
+}
+@media (hover: hover) { .brand #locate:hover { background: #fff; color: #0a2233; } .brand #locate:hover svg { color: inherit; } }
+@media (min-width: 1000px) and (min-aspect-ratio: 5/4) and (hover: hover) { .idle .brand #locate:not(:focus-visible) { opacity: 0; } } /* it rests with Options */

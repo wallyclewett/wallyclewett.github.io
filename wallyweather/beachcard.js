@@ -16,6 +16,7 @@ import { streaks } from './streaks.js';
 import { activityIcon } from './action.js';
 import { controlIcon } from './weather-icons.js';
 import { HOUR, at12, compass, num, speed, unit } from './format.js';
+import { howFar } from './here.js';
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1), named = name => BEACHES.find(b => b.name === name);
 
@@ -172,7 +173,7 @@ export function beachcard(card, { order, nameOf, called, late, when }) {
     if (!m.beaches.includes(b)) return;
     wind = air(m, b); const { change: c } = m, none = '<li class="empty">Everything here is off.<button type="button" data-do="likes">Choose some</button></li>';
     fill($('.windy'), !wind ? '' : `${wind.dir == null || calmAir(wind) ? '' : `<i style="rotate:${Math.round(wind.dir + 180) % 360}deg">${ARROW}</i>`}<b>${wind.words}</b> ${wind.does}`); $('.windy').hidden = !wind;
-    fill($('h2 .unseen'), `. ${wind ? `${[wind.words, wind.does.toLowerCase()].filter(Boolean).join(', ')}. ` : ''}`); fill($('.sea'), `${sea(m, b)}${c ? `<em>Southerly likely by ${at12(c.by)}${c.speed == null ? '' : `, about ${speed(c.speed)} ${unit()}`}.</em>` : ''}`);
+    fill($('h2 .unseen'), `. ${wind ? `${[wind.words, wind.does.toLowerCase()].filter(Boolean).join(', ')}. ` : ''}`); fill($('.sea'), `${howFar(b)}${sea(m, b)}${c ? `<em>Southerly likely by ${at12(c.by)}${c.speed == null ? '' : `, about ${speed(c.speed)} ${unit()}`}.</em>` : ''}`);
     fill($('.when'), title); fill($('.doing'), going(m, b, order).map(row).join('') || none);
     fill($('.know'), facts(m, b).map(([part, text]) => `<div><dt>${part}</dt><dd>${text}</dd></div>`).join(''));
     if (calm.matches) still();

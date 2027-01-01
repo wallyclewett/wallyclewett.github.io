@@ -13,7 +13,7 @@ import UserNotifications
 
     private struct Nudge: Decodable { let at: Double, about: [String], title, body, go: String, quiet: Bool?; var name: String { about.joined(separator: ", ") } }
     private struct News: Decodable { let list: [Nudge], made, now: Double } // when the forecast came, and the time by the clock that worked this out
-    private struct Word: Encodable { let may: String, told: [String: Double], can = ["morning"] } // what this app knows how to do, so the page only offers that
+    private struct Word: Encodable { let may: String, told: [String: Double], can = ["morning", "where"] } // what this app knows how to do, so the page only offers that
     private let centre = UNUserNotificationCenter.current(), drawer = UserDefaults.standard, look = "io.github.wallyclewett.wallyweather.look"
     private var may = "ask", changed = false, waiting = Set<String>(), pressed: String?
     /// When each thing was said, or will be.
