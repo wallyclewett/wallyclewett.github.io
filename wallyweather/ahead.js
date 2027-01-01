@@ -13,19 +13,19 @@ const kept = new WeakMap(), once = (m, key, work) => { const have = kept.get(m) 
 // The watch draws dozens of moments from one outlook, its `kin`, so they share the forecast's ratings.
 const rated = (m, t, day) => once(m.kin ?? m, `rated ${t}`, () => rate(m.f.at(t), day, m.beaches, m.off, m.crafts));
 
-// Everything that's on, at `t` or right now. After dark, right now is the next sunrise. Each is only worked out once.
+// Everything that's on, at `t` or right now. After dark, right now is the next sunrise. Each is only worked out once. An outlook with `only` a beach's name keeps the shore's to what's there: see beachcard.js.
 export function ratedAt(m, t = null) {
   const [a, b] = m.days, dark = t != null ? null : m.now < a.first ? a.rise : m.now > a.set ? b.rise : null, when = t ?? dark, at = when ?? m.now;
   return { dark, ...once(when == null ? m : m.kin ?? m, `at ${when}`, () => {
     const day = m.days.findLast(d => at >= d.start) ?? a, h = asHour(reading(m, when)), own = SHORE.filter(k => goes(m, k)), full = own.length && moment(h, m.f.at);
-    return { at, day, all: [...rate(h, day, m.beaches, m.off, m.crafts), ...own.map(k => shoreNow(k, full, day))] };
+    return { at, day, all: [...rate(h, day, m.beaches, m.off, m.crafts), ...own.map(k => shoreNow(k, full, day, m.only))] };
   }) };
 }
 // The day's best time for each of the shore's, and for a dog walk. The plan covers the rest. `i` is 0 for what's left of today, and 1 for tomorrow.
 export const tops = (m, i) => once(m, `tops ${i}`, () => {
   const day = m.days[i], at = m.f.at, from = i ? 0 : m.now, live = i ? null : asHour(reading(m, null)); // the half hour we're in goes by what's been measured
   const dog = t => { const h = live && t <= from ? live : at(t), p = its(rate(h, day, m.beaches, NOT_WALK), 'walk'); return p && !p.none && { h, score: p.score, part: p.part, beach: p.beach }; };
-  return [...SHORE.filter(a => goes(m, a)).map(a => shoreBest(a, day, at, from, live)), ...m.acts.includes('walk') ? [best('walk', day, from, dog, .35) ?? { activity: 'walk', none: true, rating: 'Poor', steps: [] }] : []];
+  return [...SHORE.filter(a => goes(m, a)).map(a => shoreBest(a, day, at, from, live, m.only)), ...m.acts.includes('walk') ? [best('walk', day, from, dog, .35) ?? { activity: 'walk', none: true, rating: 'Poor', steps: [] }] : []];
 });
 
 // The best of one activity's times: from now until dark, or tomorrow. `now` marks one that's as good as it gets this minute, and `none` a day to skip. Null when today has no more.
