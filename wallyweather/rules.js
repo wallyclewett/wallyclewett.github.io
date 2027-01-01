@@ -4,29 +4,28 @@ import { BANK, BEACHES } from './beaches.js';
 import { there } from './thirds.js';
 
 export const SAIL_RANGE = [12, 18];               // the wind you like, in the sailboat
-const HOURS = { surf: [5, 11], swim: [5, 11], sail: [8, 18], paddle: [5, 19], bank: [6, 18], pool: [7, 19] }; // earliest start and latest finish, while it's light
+const HOURS = { surf: [5, 11], swim: [5, 11], sail: [8, 18], paddle: [5, 19], pool: [7, 19] }; // earliest start and latest finish, while it's light
 const AT_LAKE = [5, 18], LATER = .85;             // the tide sets the time for the lake, though a morning swim still comes first
-const SESSION = { surf: [2, 1.5, 1], swim: [1], sail: [3, 2.5, 2], paddle: [2, 1.5], bank: [2.5, 2, 1.5], pool: [1.5, 1] }; // hours, longest first
+const SESSION = { surf: [2, 1.5, 1], swim: [1], sail: [3, 2.5, 2], paddle: [2, 1.5], pool: [1.5, 1] }; // hours, longest first
 const GREAT = .8, GOOD = .6;
-const FAIR = { surf: .35, swim: .35, sail: .35, paddle: .45, bank: .45, pool: .45, walk: .35 }; // below this it's poor: for sailing, more than a knot or so outside the wind you like
+const FAIR = { surf: .35, swim: .35, sail: .35, paddle: .45, pool: .45, walk: .35 }; // below this it's poor: for sailing, more than a knot or so outside the wind you like
 const WORTH = { ...FAIR, sail: .5 };              // a whole session has to do better than that
-const EXTRA = { bank: .13, paddle: .1, pool: .08 }; // these fit around the others: enough to nudge their times, not to push one out
+const EXTRA = { paddle: .1, pool: .08 }; // these fit around the others: enough to nudge their times, not to push one out
 const AGAIN = .5;                                 // worth a second go later in the day
-const RARE = { sail: 1.3, surf: 1.25, bank: 1.15, paddle: 1.1, swim: 1, pool: .7 }; // good wind and good surf come less often, so they win "best of the day"
+const RARE = { sail: 1.3, surf: 1.25, paddle: 1.1, swim: 1, pool: .7 }; // good wind and good surf come less often, so they win "best of the day"
 export const rank = p => p?.score ? p.score * RARE[p.activity] + (p.score >= GOOD) + (p.score >= FAIR[p.activity]) : 0; // though anything good beats anything fair, and that beats anything poor
 const PLACES = {
   surf: ['Dicky Beach', 'Wurtulla Beach', 'Currimundi Beach', 'Ballinger Beach', 'Moffat Beach', 'Kings Beach', 'Bribie Island North', 'Happy Valley', 'Bribie Island South'], // when two rate the same, the first wins
   swim: ['Kings Beach', 'Dicky Beach', 'Currimundi Beach', 'Moffat Beach', 'Ballinger Beach', 'Happy Valley', 'Bribie Island North', 'Bribie Island South', 'Currimundi Lake'], // only beaches with waves, and the lake while the sea runs in
   sail: ['Golden Beach', 'Diamond Head'],
-  paddle: ['Golden Beach', 'Diamond Head', 'Bulcock Beach', 'Currimundi Lake', 'Kings Beach', 'Moffat Beach', 'Dicky Beach', 'Currimundi Beach', 'Wurtulla Beach', 'Happy Valley'], // standing up, anywhere the water's flat. The first is home: across to Bribie Island and back
-  bank: [BANK], // paddle over on any board, then chill or surf the baby waves
+  paddle: ['Golden Beach', 'Diamond Head', 'Bulcock Beach', BANK, 'Currimundi Lake', 'Kings Beach', 'Moffat Beach', 'Dicky Beach', 'Currimundi Beach', 'Wurtulla Beach', 'Happy Valley'], // standing up, anywhere the water's flat. The first is home: across to Bribie Island and back. The sandbank's one more beach, out in the Passage: paddle over on any board while the tide's up, then chill or surf the baby waves
   pool: ['Pool'], // at the resort, so it isn't on the map
   walk: ['Wurtulla Beach', 'Ballinger Beach'], // with the dog at low tide. It only shows on the map
 };
 const HOME = ['sail', 'walk']; // these keep to the first of theirs that's switched on
 const GUARDS = { 'Kings Beach': 1, 'Dicky Beach': 1, 'Currimundi Beach': 1, 'Bribie Island North': .85, 'Bribie Island South': .85 }, NONE = .92; // lifeguards for part of the day, or a long way from help. Happy Valley's come and go with the season
 const REACH = { 'Bribie Island North': .96, 'Bribie Island South': .92 }; // a long walk down the sand from Happy Valley, or a paddle, so they have to be clearly better
-export const FLAT = ['Golden Beach', 'Diamond Head', 'Bulcock Beach', 'Currimundi Lake']; // no swell gets in, so they're flat whatever the sea is doing
+export const FLAT = ['Golden Beach', 'Diamond Head', 'Bulcock Beach', 'Currimundi Lake', BANK]; // no swell gets in, so they're flat whatever the sea is doing
 
 // What sets one surf beach apart from the next, beside how it faces. What isn't here is the same as Dicky Beach.
 // `SIZE` is how big the waves usually are there, beside Dicky's 1 m. Surf Life Saving's averages are 1.5 m at Wurtulla, a little less towards the creek, under 1 m at Moffat and .5 to 1 m at Kings.
@@ -143,15 +142,6 @@ const PARTS = {
     wind: ramp(h.speed ?? 0, [15, 1], [25, .5], [GALE, 0]), // blows the sand about
     rain: ramp(h.rain ?? 0, [.4, 1], [.8, .6]) * pour(h),
   }),
-  bank: (h, b) => ({ // best with clear water all round, but not washing over it
-    storm: +!h.storm,
-    tide: h.bank?.on ? ramp(h.tide, [.7, .55], [1, 1], [1.45, 1], [1.65, .4]) : 0,
-    wind: ramp(h.speed * (relation(h.dir, b.faces) === 'offshore' ? 1.2 : 1), [7, 1], [11, .75], [15, .35], [18, 0]) * ramp(h.gust ?? 0, [20, 1], [30, .4]), // the paddle, then nowhere to hide from it
-    fun: ramp(h.wave ?? 1, [.4, .9], [.9, 1], [2, 1], [3, .85]), // a bit of swell should send in some baby waves
-    cold: ramp(h.temp ?? 22, [14, .5], [21, 1]),
-    sun: ramp(h.uv ?? 0, [6, 1], [12, .75]), // there's no shade
-    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .5]) * pour(h),
-  }),
   pool: h => ({ // once the building's shadow is over it
     storm: +!h.storm,
     shade: ramp(h.pool.share, [.35, .2], [.75, .9], [.95, 1]),
@@ -163,7 +153,7 @@ const PARTS = {
     storm: +!h.storm,
     flat: FLAT.includes(b.name) ? 1 : h.wave == null ? 0 : ramp(h.wave * (SIZE[b.name] ?? 1) * ramp(apart(h.waveDir ?? b.faces, TAKES[b.name] ?? b.faces), [45, 1], [100, .5]), [.25, 1], [.5, .45], [.8, 0]),
     wind: ramp(h.speed * (b.lake ? .85 : relation(h.dir, b.faces) !== 'offshore' ? 1 : FLAT.includes(b.name) ? 1.2 : 1.5), [6, 1], [9, .75], [12, .4], [15, 0]) * ramp(h.gust ?? 0, [20, 1], [30, .4]), // offshore makes the trip home harder, and off an open beach it takes you out to sea. The lake's sheltered, and too small for a chop to build
-    tide: FLAT.includes(b.name) ? ramp(h.tide ?? .7, [.15, .7], [.7, 1]) : 1, // even the lowest tide leaves a channel
+    tide: b.bank ? h.bank?.on ? ramp(h.tide, [.7, .55], [1, 1], [1.45, 1], [1.65, .4]) : 0 : FLAT.includes(b.name) ? ramp(h.tide ?? .7, [.15, .7], [.7, 1]) : 1, // even the lowest tide leaves a channel. The sandbank is only there to paddle to with clear water all round it, but not washing over it
     cold: ramp(h.temp ?? 22, [11, .7], [18, 1]),
     sun: ramp(h.uv ?? 0, [6, 1], [12, .8]),
     rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]) * pour(h),
@@ -174,7 +164,7 @@ const parts = (activity, h, beach) => PARTS[activity](there(h, beach), beach);
 // What the wind is doing to the surf at the best of the beaches, from 0 for a mess to 1 for glass.
 export const surface = (h, beaches) => Math.max(...spotsFor('surf', beaches).map(b => parts('surf', h, b).wind));
 const product = l => Object.values(l).reduce((a, b) => a * b, 1), weakest = l => Object.keys(l).reduce((a, b) => l[b] < l[a] ? b : a);
-const ready = { surf: h => h.wave != null && h.speed != null, swim: h => h.wave != null && h.speed != null, sail: h => h.speed != null, paddle: h => h.speed != null, bank: h => h.speed != null && h.tide != null, pool: h => h.temp != null, walk: h => h.walk != null };
+const ready = { surf: h => h.wave != null && h.speed != null, swim: h => h.wave != null && h.speed != null, sail: h => h.speed != null, paddle: h => h.speed != null, pool: h => h.temp != null, walk: h => h.walk != null };
 
 const word = (activity, score) => score >= GREAT ? 'Great' : score >= GOOD ? 'Good' : score >= FAIR[activity] ? 'Fair' : 'Poor';
 const placesFor = (activity, beaches) => PLACES[activity].map(n => n === POOL.name ? POOL : beaches.find(b => b.name === n)).filter((b, i, all) => b && !(HOME.includes(activity) && all.slice(0, i).some(Boolean))), only = spots => spots.length === 1 ? spots[0] : undefined;
@@ -183,7 +173,7 @@ export const spotsFor = (activity, beaches = BEACHES, crafts = BOAT) => activity
 // The activities to rate: all but those switched `off`, and any whose beaches are all off. `beaches` is the list of those that are on.
 export const active = (beaches, off, crafts) => Object.keys(PLACES).filter(a => !off?.has(a) && spotsFor(a, beaches, crafts).length);
 const unknown = spots => ({ beach: only(spots), ...(spots[0]?.craft && { craft: spots[0].craft }) }); // with no forecast, all there is to say is where it would be, if there's only one place, and what you'd sail
-const LIGHT = { surf: 'first', swim: 'rise', sail: 'rise', paddle: 'rise', bank: 'rise', pool: 'rise', walk: 'first' }; // surfers and dogs can start at first light
+const LIGHT = { surf: 'first', swim: 'rise', sail: 'rise', paddle: 'rise', pool: 'rise', walk: 'first' }; // surfers and dogs can start at first light
 
 // Which of several spots to go with: the best, but a paddle stays at `home`, the first of its spots that's on, unless somewhere else gets more stars. For what you sail it's the first of those with the most.
 function choose(activity, all, home) {
@@ -237,10 +227,10 @@ function sessions(activity, times, at, spots) {
 }
 
 // If there's no session, which part spoiled it? The sandbank and the pool are judged on the hours they have their tide or shade, if there are any.
-const ITS_TIME = { bank: h => h.bank?.on, pool: h => h.pool.on };
+const ITS_TIME = { pool: h => h.pool.on }, UP = h => h.bank?.on;
 function spoiler(activity, { steps: all, spots, scores }) {
   if (!all.length) return { part: 'none', steps: all, ...unknown(spots) };
-  const total = scores.map(s => s.reduce((a, b) => a + b, 0)), k = activity === 'paddle' ? 0 : total.indexOf(Math.max(...total)), sum = {}, its = ITS_TIME[activity] ? all.filter(ITS_TIME[activity]) : [], steps = its.length > 2 ? its : all;
+  const total = scores.map(s => s.reduce((a, b) => a + b, 0)), k = activity === 'paddle' ? 0 : total.indexOf(Math.max(...total)), sum = {}, own = spots[k].bank ? UP : ITS_TIME[activity], its = own ? all.filter(own) : [], steps = its.length > 2 ? its : all;
   for (const h of steps) for (const [p, v] of Object.entries(parts(activity, h, spots[k]))) sum[p] = (sum[p] ?? 0) + v;
   return { part: weakest(sum), steps: steps.map(h => there(h, spots[k])), beach: spots[k] };
 }

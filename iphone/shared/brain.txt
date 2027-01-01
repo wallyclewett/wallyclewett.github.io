@@ -1251,17 +1251,17 @@
 
   // wallyweather/rules.js
   var SAIL_RANGE = [12, 18];
-  var HOURS = { surf: [5, 11], swim: [5, 11], sail: [8, 18], paddle: [5, 19], bank: [6, 18], pool: [7, 19] };
+  var HOURS = { surf: [5, 11], swim: [5, 11], sail: [8, 18], paddle: [5, 19], pool: [7, 19] };
   var AT_LAKE = [5, 18];
   var LATER = 0.85;
-  var SESSION = { surf: [2, 1.5, 1], swim: [1], sail: [3, 2.5, 2], paddle: [2, 1.5], bank: [2.5, 2, 1.5], pool: [1.5, 1] };
+  var SESSION = { surf: [2, 1.5, 1], swim: [1], sail: [3, 2.5, 2], paddle: [2, 1.5], pool: [1.5, 1] };
   var GREAT = 0.8;
   var GOOD = 0.6;
-  var FAIR = { surf: 0.35, swim: 0.35, sail: 0.35, paddle: 0.45, bank: 0.45, pool: 0.45, walk: 0.35 };
+  var FAIR = { surf: 0.35, swim: 0.35, sail: 0.35, paddle: 0.45, pool: 0.45, walk: 0.35 };
   var WORTH = { ...FAIR, sail: 0.5 };
-  var EXTRA2 = { bank: 0.13, paddle: 0.1, pool: 0.08 };
+  var EXTRA2 = { paddle: 0.1, pool: 0.08 };
   var AGAIN = 0.5;
-  var RARE = { sail: 1.3, surf: 1.25, bank: 1.15, paddle: 1.1, swim: 1, pool: 0.7 };
+  var RARE = { sail: 1.3, surf: 1.25, paddle: 1.1, swim: 1, pool: 0.7 };
   var rank = (p) => p?.score ? p.score * RARE[p.activity] + (p.score >= GOOD) + (p.score >= FAIR[p.activity]) : 0;
   var PLACES = {
     surf: ["Dicky Beach", "Wurtulla Beach", "Currimundi Beach", "Ballinger Beach", "Moffat Beach", "Kings Beach", "Bribie Island North", "Happy Valley", "Bribie Island South"],
@@ -1269,10 +1269,8 @@
     swim: ["Kings Beach", "Dicky Beach", "Currimundi Beach", "Moffat Beach", "Ballinger Beach", "Happy Valley", "Bribie Island North", "Bribie Island South", "Currimundi Lake"],
     // only beaches with waves, and the lake while the sea runs in
     sail: ["Golden Beach", "Diamond Head"],
-    paddle: ["Golden Beach", "Diamond Head", "Bulcock Beach", "Currimundi Lake", "Kings Beach", "Moffat Beach", "Dicky Beach", "Currimundi Beach", "Wurtulla Beach", "Happy Valley"],
-    // standing up, anywhere the water's flat. The first is home: across to Bribie Island and back
-    bank: [BANK],
-    // paddle over on any board, then chill or surf the baby waves
+    paddle: ["Golden Beach", "Diamond Head", "Bulcock Beach", BANK, "Currimundi Lake", "Kings Beach", "Moffat Beach", "Dicky Beach", "Currimundi Beach", "Wurtulla Beach", "Happy Valley"],
+    // standing up, anywhere the water's flat. The first is home: across to Bribie Island and back. The sandbank's one more beach, out in the Passage: paddle over on any board while the tide's up, then chill or surf the baby waves
     pool: ["Pool"],
     // at the resort, so it isn't on the map
     walk: ["Wurtulla Beach", "Ballinger Beach"]
@@ -1282,7 +1280,7 @@
   var GUARDS = { "Kings Beach": 1, "Dicky Beach": 1, "Currimundi Beach": 1, "Bribie Island North": 0.85, "Bribie Island South": 0.85 };
   var NONE = 0.92;
   var REACH3 = { "Bribie Island North": 0.96, "Bribie Island South": 0.92 };
-  var FLAT = ["Golden Beach", "Diamond Head", "Bulcock Beach", "Currimundi Lake"];
+  var FLAT = ["Golden Beach", "Diamond Head", "Bulcock Beach", "Currimundi Lake", BANK];
   var SIZE2 = { "Wurtulla Beach": 1.25, "Currimundi Beach": 1.15, "Moffat Beach": 0.95, "Kings Beach": 0.87 };
   var TAKES = { "Moffat Beach": 90 };
   var LIKES = { "Moffat Beach": [[0.4, 0.92], [1, 1]], "Happy Valley": [[0.9, 1], [1.5, 0.9]] };
@@ -1393,19 +1391,6 @@
       // blows the sand about
       rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.6]) * pour(h)
     }),
-    bank: (h, b) => ({
-      // best with clear water all round, but not washing over it
-      storm: +!h.storm,
-      tide: h.bank?.on ? ramp(h.tide, [0.7, 0.55], [1, 1], [1.45, 1], [1.65, 0.4]) : 0,
-      wind: ramp(h.speed * (relation(h.dir, b.faces) === "offshore" ? 1.2 : 1), [7, 1], [11, 0.75], [15, 0.35], [18, 0]) * ramp(h.gust ?? 0, [20, 1], [30, 0.4]),
-      // the paddle, then nowhere to hide from it
-      fun: ramp(h.wave ?? 1, [0.4, 0.9], [0.9, 1], [2, 1], [3, 0.85]),
-      // a bit of swell should send in some baby waves
-      cold: ramp(h.temp ?? 22, [14, 0.5], [21, 1]),
-      sun: ramp(h.uv ?? 0, [6, 1], [12, 0.75]),
-      // there's no shade
-      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.5]) * pour(h)
-    }),
     pool: (h) => ({
       // once the building's shadow is over it
       storm: +!h.storm,
@@ -1420,8 +1405,8 @@
       flat: FLAT.includes(b.name) ? 1 : h.wave == null ? 0 : ramp(h.wave * (SIZE2[b.name] ?? 1) * ramp(apart(h.waveDir ?? b.faces, TAKES[b.name] ?? b.faces), [45, 1], [100, 0.5]), [0.25, 1], [0.5, 0.45], [0.8, 0]),
       wind: ramp(h.speed * (b.lake ? 0.85 : relation(h.dir, b.faces) !== "offshore" ? 1 : FLAT.includes(b.name) ? 1.2 : 1.5), [6, 1], [9, 0.75], [12, 0.4], [15, 0]) * ramp(h.gust ?? 0, [20, 1], [30, 0.4]),
       // offshore makes the trip home harder, and off an open beach it takes you out to sea. The lake's sheltered, and too small for a chop to build
-      tide: FLAT.includes(b.name) ? ramp(h.tide ?? 0.7, [0.15, 0.7], [0.7, 1]) : 1,
-      // even the lowest tide leaves a channel
+      tide: b.bank ? h.bank?.on ? ramp(h.tide, [0.7, 0.55], [1, 1], [1.45, 1], [1.65, 0.4]) : 0 : FLAT.includes(b.name) ? ramp(h.tide ?? 0.7, [0.15, 0.7], [0.7, 1]) : 1,
+      // even the lowest tide leaves a channel. The sandbank is only there to paddle to with clear water all round it, but not washing over it
       cold: ramp(h.temp ?? 22, [11, 0.7], [18, 1]),
       sun: ramp(h.uv ?? 0, [6, 1], [12, 0.8]),
       rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6]) * pour(h)
@@ -1430,14 +1415,14 @@
   var parts = (activity, h, beach) => PARTS[activity](there(h, beach), beach);
   var product = (l) => Object.values(l).reduce((a, b) => a * b, 1);
   var weakest = (l) => Object.keys(l).reduce((a, b) => l[b] < l[a] ? b : a);
-  var ready = { surf: (h) => h.wave != null && h.speed != null, swim: (h) => h.wave != null && h.speed != null, sail: (h) => h.speed != null, paddle: (h) => h.speed != null, bank: (h) => h.speed != null && h.tide != null, pool: (h) => h.temp != null, walk: (h) => h.walk != null };
+  var ready = { surf: (h) => h.wave != null && h.speed != null, swim: (h) => h.wave != null && h.speed != null, sail: (h) => h.speed != null, paddle: (h) => h.speed != null, pool: (h) => h.temp != null, walk: (h) => h.walk != null };
   var word = (activity, score2) => score2 >= GREAT ? "Great" : score2 >= GOOD ? "Good" : score2 >= FAIR[activity] ? "Fair" : "Poor";
   var placesFor = (activity, beaches2) => PLACES[activity].map((n) => n === POOL.name ? POOL : beaches2.find((b) => b.name === n)).filter((b, i, all2) => b && !(HOME.includes(activity) && all2.slice(0, i).some(Boolean)));
   var only = (spots) => spots.length === 1 ? spots[0] : void 0;
   var spotsFor = (activity, beaches2 = BEACHES, crafts = BOAT) => activity === "sail" ? crafts.flatMap((k) => LAUNCHES[k]?.filter((l) => beaches2.some((b) => b.name === l.name)) ?? placesFor(activity, beaches2)) : placesFor(activity, beaches2);
   var active = (beaches2, off2, crafts) => Object.keys(PLACES).filter((a) => !off2?.has(a) && spotsFor(a, beaches2, crafts).length);
   var unknown = (spots) => ({ beach: only(spots), ...spots[0]?.craft && { craft: spots[0].craft } });
-  var LIGHT = { surf: "first", swim: "rise", sail: "rise", paddle: "rise", bank: "rise", pool: "rise", walk: "first" };
+  var LIGHT = { surf: "first", swim: "rise", sail: "rise", paddle: "rise", pool: "rise", walk: "first" };
   function choose(activity, all2, home2) {
     const best4 = all2.reduce((a, b) => b.score > a.score ? b : a), rated2 = word(activity, best4.score), same = (q) => word(activity, q.score) === rated2;
     return activity === "paddle" && home2 && same(home2) ? home2 : activity === "sail" && rated2 !== "Poor" ? all2.find(same) : best4;
@@ -1480,10 +1465,11 @@
     }));
     return { out, steps, spots, scores };
   }
-  var ITS_TIME = { bank: (h) => h.bank?.on, pool: (h) => h.pool.on };
+  var ITS_TIME = { pool: (h) => h.pool.on };
+  var UP = (h) => h.bank?.on;
   function spoiler(activity, { steps: all2, spots, scores }) {
     if (!all2.length) return { part: "none", steps: all2, ...unknown(spots) };
-    const total = scores.map((s) => s.reduce((a, b) => a + b, 0)), k = activity === "paddle" ? 0 : total.indexOf(Math.max(...total)), sum = {}, its3 = ITS_TIME[activity] ? all2.filter(ITS_TIME[activity]) : [], steps = its3.length > 2 ? its3 : all2;
+    const total = scores.map((s) => s.reduce((a, b) => a + b, 0)), k = activity === "paddle" ? 0 : total.indexOf(Math.max(...total)), sum = {}, own = spots[k].bank ? UP : ITS_TIME[activity], its3 = own ? all2.filter(own) : [], steps = its3.length > 2 ? its3 : all2;
     for (const h of steps) for (const [p, v] of Object.entries(parts(activity, h, spots[k]))) sum[p] = (sum[p] ?? 0) + v;
     return { part: weakest(sum), steps: steps.map((h) => there(h, spots[k])), beach: spots[k] };
   }
@@ -1776,13 +1762,13 @@
     }
     return null;
   }
-  var DO = { surf: ["Surf", "at"], swim: ["Swim", "at"], paddle: ["Stand-up paddle", "at"], sail: ["Sail", "at"], kite: ["Kite", "at"], wing: ["Wing", "at"], windsurf: ["Windsurf", "at"], bank: [BANK, "", "off Golden Beach"], pool: ["Pool", "", "at the resort"], walk: ["Dog walk", "at"] };
+  var DO = { surf: ["Surf", "at"], swim: ["Swim", "at"], paddle: ["Stand-up paddle", "at"], sail: ["Sail", "at"], kite: ["Kite", "at"], wing: ["Wing", "at"], windsurf: ["Windsurf", "at"], pool: ["Pool", "", "at the resort"], walk: ["Dog walk", "at"] };
   var outing = (s) => {
     const [what, link, where3 = s.beach?.name] = DO[kindOf(s)];
     return where3 ? [what, link, where3] : [what, "", ""];
   };
   var BRIEFLY = { paddle: "Paddle" };
-  var trip = (s) => `${s.rating} ${{ bank: "at the sandbank", pool: "pool swim", kite: "kiting", wing: "winging", windsurf: "windsurfing" }[kindOf(s)] ?? s.activity}`;
+  var trip = (s) => `${s.rating} ${{ pool: "pool swim", kite: "kiting", wing: "winging", windsurf: "windsurfing" }[kindOf(s)] ?? s.activity}`;
   var SHORE = { onshore: "Onshore", offshore: "Offshore", cross: "Cross-shore" };
   var windOf = (steps) => {
     const [low2, high] = [Math.min(...steps.map((h) => h.speed)), Math.max(...steps.map((h) => h.speed))], [a, b] = [low2, high].map(speed);
@@ -1813,11 +1799,10 @@
     rig: (s) => `${windOf(s.steps)}${gusts(s.steps)}. ${waterAt(s.beach).replace(/^./, (c) => c.toUpperCase())}`,
     // by kite, wing or windsurfer
     paddle: (s, turns2) => {
-      if (s.beach && !FLAT.includes(s.beach.name) && !s.beach.bank) return `${num(mean2(s.steps.map((h) => h.wave)), 1)} m waves. ${windOf(s.steps)}`;
+      if (s.beach && !FLAT.includes(s.beach.name)) return `${num(mean2(s.steps.map((h) => h.wave)), 1)} m waves. ${windOf(s.steps)}`;
       const mid = (s.from + s.to) / 2, turn = (turns2 ?? []).reduce((a, b) => !a || Math.abs(b.t - mid) < Math.abs(a.t - mid) ? b : a, null);
       return `${turn ? `${turn.high ? "High" : "Low"} tide ${at12(turn.t)}. ` : ""}${windOf(s.steps)}`;
     },
-    bank: (s, turns2) => FOR.paddle(s, turns2),
     pool: (s) => `In the shade, ${num(mean2(s.steps.map((h) => h.temp)))}°`,
     walk: (s) => `Low tide ${at12(s.steps[0].walk.low)}`
   };
@@ -1827,7 +1812,7 @@
     if (s.rating === "Poor") return whyNot(s, day2, few);
     if (s.activity === "sail") return few ? wind3 : `${wind3}${gust}`;
     if (s.activity === "pool") return h.pool.on ? because(s) : `Shade from ${at12(h.pool.from)}`;
-    if (s.activity === "bank") return few ? `Best until ${at12(h.bank.to)}` : `Tide up until ${at12(h.bank.to)}. ${wind3}`;
+    if (s.beach?.bank) return few ? `Best until ${at12(h.bank.to)}` : `Tide up until ${at12(h.bank.to)}. ${wind3}`;
     if (s.activity === "walk") return `${few ? "Until" : "Firm sand until"} ${at12(h.walk.to)}`;
     if (few) return s.activity === "surf" ? `${num(h.wave, 1)} m, ${wind3 === "No wind" ? "no wind" : relation(h.dir, s.beach.faces).replace("cross", "cross-shore")}` : s.activity === "paddle" ? wind3 : because(s).split(". ")[0];
     return s.activity === "paddle" && FLAT.includes(s.beach?.name) ? `${windOf(s.steps)}${h.tide == null ? "" : `. Tide ${num(h.tide, 1)} m, ${turns2?.find((e) => e.t > h.t)?.high ? "rising" : "falling"}`}` : because(s);
@@ -1856,8 +1841,9 @@
     if (part === "wind") return `Too windy, ${one && !few && /surf|swim/.test(activity) ? ashore(s).replace(/^./, (c) => c.toLowerCase()) : blow2(steps)}`;
     if (part === "shade") return one ? `Shade from ${at12(steps[0].pool.from)}` : few ? "Not much shade" : "Not in the shade for long";
     if (part === "tide" && s.beach?.lake) return few ? "Not much water" : "Not much water coming in";
-    if (/tide|fun/.test(part) && activity === "bank") {
+    if (part === "tide" && s.beach?.bank) {
       const { t, tide: tide3, bank: bank2 } = steps[0];
+      if (tide3 == null) return few ? "No tide times" : "No tide times right now";
       return !one ? few ? "No good high tide" : "No good high tide by day" : tide3 > 1.45 ? "Waves over the top" : bank2 && midnight(bank2.from) === midnight(t) ? `${few ? "Best" : "Tide up"} from ${at12(bank2.from)}` : `Tide too low${few ? "" : `, ${num(tide3, 1)} m`}`;
     }
     if (part === "tide" && activity === "walk") {
@@ -2118,7 +2104,7 @@
   var ORDER = ["Poor", "Fair", "Good", "Great"];
   var good = (p) => /Good|Great/.test(p?.rating);
   var above = (a, b) => ORDER.indexOf(a.rating) > ORDER.indexOf(b.rating);
-  var NOT_WALK = /* @__PURE__ */ new Set(["surf", "swim", "paddle", "sail", "bank", "pool"]);
+  var NOT_WALK = /* @__PURE__ */ new Set(["surf", "swim", "paddle", "sail", "pool"]);
   var land = (a) => SHORE2.includes(a);
   var goes2 = (m, a) => land(a) ? !m.off.has(a) : m.acts.includes(a);
   var its = (list, a) => list.find((p) => p.activity === a);
@@ -2169,11 +2155,12 @@
   });
   var topPick = (m, i) => once2(m, `pick ${i}`, () => i ? m.plans[1].find((p) => p.pick) ?? null : m.plans[0].map((p) => finest(m, p.activity, 0)).filter((p) => p && !p.none).reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null));
   var NOT_SAIL = new Set([...NOT_WALK, "walk", ...SHORE2].filter((a) => a !== "sail"));
+  var ONLY_PADDLE = new Set([...NOT_WALK, "walk", ...SHORE2].filter((a) => a !== "paddle"));
 
   // apple-tv/brain/look.js
-  var ACTIVITIES = ["surf", "swim", "paddle", "sail", "bank", "pool"];
+  var ACTIVITIES = ["surf", "swim", "paddle", "sail", "pool"];
   var onNow = (m) => ACTIVITIES.filter((k) => m.acts.includes(k));
-  var SETS = { water: ["surf", "swim", "paddle", "sail", "bank", "boat"], shore: ["fish", "run", "bike", "play", "walk", "pool"] };
+  var SETS = { water: ["surf", "swim", "paddle", "sail", "boat"], shore: ["fish", "run", "bike", "play", "walk", "pool"] };
   var SIDES = Object.keys(SETS);
   var up = (m, set) => SETS[set].filter((a) => goes2(m, a));
   var nameOf = (a) => NAMES2[a] ?? outing({ activity: a })[0];
@@ -2202,7 +2189,7 @@
   };
   var cap2 = (s) => s[0].toUpperCase() + s.slice(1);
   var because2 = (m, v, p, few) => p.say ? few ? p.few : p.say : p.none ? whyNot(p, null, few) : atOnce(p, v.on, m.tide?.turns, few);
-  var saying = (m, v, p) => p.none ? because2(m, v, p, true) : v.best ? timeOf(p, m.now) : p.rating === "Poor" || /bank|pool|walk/.test(p.activity) ? because2(m, v, p, true) : cap2(place2(p));
+  var saying = (m, v, p) => p.none ? because2(m, v, p, true) : v.best ? timeOf(p, m.now) : p.rating === "Poor" || /pool|walk/.test(p.activity) ? because2(m, v, p, true) : cap2(place2(p));
 
   // apple-tv/brain/likes.js
   var WIDE5 = 1104;
@@ -2211,7 +2198,7 @@
   var DOWN = 73;
   var HEAD = 43;
   var FEW2 = 3;
-  var PLACES3 = BEACHES.filter((b) => !b.bank).map((b) => b.name);
+  var PLACES3 = BEACHES.map((b) => b.name);
   var HEADS = [];
   var CELLS = [];
   var foot = TOP;
@@ -2223,11 +2210,11 @@
   var ALL = { x: 0, y: foot - HEAD + 9, w: WIDE5, h: 62 };
   var last3 = `like ${CELLS.findLast((c) => !c.x).k}`;
   var off = /* @__PURE__ */ new Set();
-  var beaches = () => BEACHES.filter((b) => !off.has(b.bank ? "bank" : b.name));
+  var beaches = () => BEACHES.filter((b) => !off.has(b.name));
   function recall2() {
     off.clear();
     try {
-      for (const k of JSON.parse(tv.saved("off") || "[]")) off.add(k);
+      for (const k of JSON.parse(tv.saved("off") || "[]")) off.add(k === "bank" ? BANK : k);
     } catch {
     }
   }
@@ -2299,7 +2286,7 @@
   var CLEAR = 0.5;
   var COLOUR = 10 * MINUTE;
   var NEAR = 6 * HOUR2;
-  var UP = 20 * MINUTE;
+  var UP2 = 20 * MINUTE;
   var NEARLY = 0.955;
   var word3 = (s) => s >= GREAT3 ? "Great" : s >= GOOD3 ? "Good" : s >= FAIR3 ? "Fair" : "Poor";
   var below2 = 0.01;
@@ -2455,7 +2442,7 @@
   var SOON = HOUR2 / 4;
   var OLD2 = 6 * HOUR2;
   var SKIES = { gold: "sunset", moon: "moonrise" };
-  var CAN = ["surf", "swim", "paddle", "sail", "bank", "pool", "walk", ...Object.keys(SKIES)];
+  var CAN = ["surf", "swim", "paddle", "sail", "pool", "walk", ...Object.keys(SKIES)];
   var good2 = (s) => /Good|Great/.test(s?.rating);
   var rest = new Set(CAN.filter((a) => a !== "walk"));
   function walk2(m, d) {
@@ -2474,7 +2461,7 @@
     return {
       once: true,
       from: e.t,
-      to: rises2 ? e.t + UP : m.days[i].golden[e.key === "sunset" ? 1 : 0][1],
+      to: rises2 ? e.t + UP2 : m.days[i].golden[e.key === "sunset" ? 1 : 0][1],
       rating: e.rating,
       name,
       title: rises2 ? name[0].toUpperCase() + name.slice(1) : `${e.rating} ${name}`,
@@ -2834,7 +2821,7 @@ ${age.trim()}`),
   var blend = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
   function tidal(m) {
     const h = m.f.at(m.now), { rise, set } = m.now > m.days[0].set ? m.days[1] : m.days[0], on = (n) => m.beaches.some(n), soon = (q) => q && q.from < set && q.to > rise ? q : null;
-    const lake2 = m.acts.includes("swim") && on((b) => b.lake) && soon(h.lake), bank2 = m.acts.includes("bank") && soon(h.bank), walk3 = m.acts.includes("walk") && soon(h.walk);
+    const lake2 = m.acts.includes("swim") && on((b) => b.lake) && soon(h.lake), bank2 = on((b) => b.bank) && soon(h.bank), walk3 = m.acts.includes("walk") && soon(h.walk);
     return lake2 ? `Lake fills ${lake2.on ? "until" : "from"} ${at12(lake2.on ? lake2.to : lake2.from)}` : bank2 ? `Sandbank ${bank2.on ? "until" : "from"} ${at12(bank2.on ? bank2.to : bank2.from)}` : walk3 ? `Dog walk ${walk3.on ? "until" : "from"} ${at12(walk3.on ? walk3.to : walk3.from)}` : "";
   }
   function tide2(m, { w, h, c }) {
@@ -2963,7 +2950,7 @@ ${age.trim()}`),
   }
   function best3(m, { v }) {
     const p = v.top, r = m.live.wind, blow2 = r ? `${speed(r.speed)} ${unit()}${r.dir != null && r.speed >= 1 ? ` ${compass(r.dir)}` : ""}` : "";
-    const text = m.change ? `Southerly by ${at12(m.change.by)}` : p && !wait(p) && !p.none && p.rating !== "Poor" && !v.dark ? /bank|pool/.test(p.activity) ? trip(p) : `${trip(p)}, ${place2(p)}` : blow2 ? `Wind ${blow2}` : "Wally Weather";
+    const text = m.change ? `Southerly by ${at12(m.change.by)}` : p && !wait(p) && !p.none && p.rating !== "Poor" && !v.dark ? p.activity === "pool" ? trip(p) : `${trip(p)}, ${place2(p)}` : blow2 ? `Wind ${blow2}` : "Wally Weather";
     return { back: [], k: [], say: cap2(text) };
   }
   var TALL3 = 158;

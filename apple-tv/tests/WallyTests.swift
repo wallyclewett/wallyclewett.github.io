@@ -22,7 +22,7 @@ final class WallyTests: XCTestCase {
         remote.press(.select); expect(app, "surf", "Surf, 2 out of 3 stars, Happy Valley"); wait(1); keep("When the surf's next good")
         XCTAssertTrue(says(app, "wind").contains("5 am"), "The surf's next good at 5 am tomorrow, but the graph says “\(says(app, "wind"))”")
         remote.press(.select); expect(app, "surf", "Surf, 0 out of 3 stars, Too windy, 13 kn")
-        remote.press(.down); expect(app, "sail"); remote.press(.right); expect(app, "bank"); remote.press(.right); expect(app, "boat", "Boat, 1 out of 3 stars")
+        remote.press(.down); expect(app, "sail"); remote.press(.right); expect(app, "boat", "Boat, 1 out of 3 stars")
         remote.press(.select); expect(app, "boat", "Boat, 2 out of 3 stars"); XCTAssertTrue(says(app, "wind").contains("5 pm"), "The boat's next good at 5 pm, but the graph says “\(says(app, "wind"))”")
         remote.press(.down); expect(app, "wind", "5 pm"); remote.press(.select); expect(app, "wind", "11:0") // a press on the graph comes back to now as well
     }
@@ -59,7 +59,7 @@ final class WallyTests: XCTestCase {
         expect(app, "like sail", "Sail, on"); remote.press(.select); expect(app, "like sail", "Sail, off"); keep("Sailing off")
         remote.press(.menu); expect(app, "swim", "Swim, 2 out of 3 stars, Currimundi Lake"); wait(1); keep("Without sailing") // the best of what's left
         XCTAssertFalse(app.descendants(matching: .any)["sail"].exists, "Sailing is off, but the remote can still go to it")
-        find(app, "today", .up); find(app, "likes", .right); find(app, "like all", .down); remote.press(.select); expect(app, "like Bribie Island South", "Bribie Island South, on") // that button goes once there's nothing left to switch on
+        find(app, "today", .up); find(app, "likes", .right); find(app, "like all", .down); remote.press(.select); expect(app, "like Sandbank", "Sandbank, on") // that button goes once there's nothing left to switch on
         remote.press(.menu); expect(app, "sail", "Sail, 3 out of 3 stars, Golden Beach")
     }
 

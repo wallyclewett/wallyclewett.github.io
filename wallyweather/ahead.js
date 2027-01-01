@@ -5,7 +5,7 @@ import { reading, asHour } from './local.js';
 import { HOUR } from './format.js';
 
 const HALF = HOUR / 2, ORDER = ['Poor', 'Fair', 'Good', 'Great'], good = p => /Good|Great/.test(p?.rating), above = (a, b) => ORDER.indexOf(a.rating) > ORDER.indexOf(b.rating);
-const NOT_WALK = new Set(['surf', 'swim', 'paddle', 'sail', 'bank', 'pool']);
+const NOT_WALK = new Set(['surf', 'swim', 'paddle', 'sail', 'pool']);
 export const land = a => SHORE.includes(a), goes = (m, a) => land(a) ? !m.off.has(a) : m.acts.includes(a); // is it one of the shore's own six, and is it switched on?
 export const its = (list, a) => list.find(p => p.activity === a), lost = p => p.none && !p.steps?.length; // `lost` is having no forecast to go by
 // Worked out when something asks, then kept for as long as the outlook it came from.
@@ -49,6 +49,9 @@ export const topPick = (m, i) => once(m, `pick ${i}`, () => i ? m.plans[1].find(
 // The same outlook for just one of the things you sail, so each can have its own stars, best times and beach.
 const NOT_SAIL = new Set([...NOT_WALK, 'walk', ...SHORE].filter(a => a !== 'sail'));
 export const sailing = (m, craft) => once(m, `sailing ${craft}`, () => ({ ...m, kin: undefined, crafts: [craft], off: NOT_SAIL, acts: ['sail'], plans: m.days.map(d => plan(d, m.f.at, m.beaches, m.now, NOT_SAIL, [craft])) }));
+// And for the sandbank alone: how the paddle over rates while its tide's up, whether or not stand-up paddle is switched on. `plan(i)` is its day. Null when the sandbank's switched off.
+const ONLY_PADDLE = new Set([...NOT_WALK, 'walk', ...SHORE].filter(a => a !== 'paddle'));
+export const banked = m => once(m, 'banked', () => { const beaches = m.beaches.filter(b => b.bank); return beaches.length ? { ...m, kin: undefined, only: undefined, beaches, off: ONLY_PADDLE, acts: ['paddle'], plan: i => once(m, `banked ${i}`, () => plan(m.days[i], m.f.at, beaches, m.now, ONLY_PADDLE, m.crafts)) } : null; });
 
 // Every half hour of a day, from first light to last, and how everything rates for the whole of it: the lesser of its two ends, so that a stretch stops where the
 // words say it does. The one we're in is how things are now.

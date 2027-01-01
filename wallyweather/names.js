@@ -1,5 +1,5 @@
 // Finds each beach's name a clear spot on the map. Everything here is in rem, across and down the map.
-import { ratedAt, its } from './ahead.js';
+import { ratedAt, its, banked } from './ahead.js';
 import { whyNot } from './words.js';
 import { at12, shortDay } from './format.js';
 
@@ -9,7 +9,7 @@ const hit = (a, b) => max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3
 
 // The sandbank's tide, with why to stay put (`no`) when the weather's too poor for the paddle over while the tide's up. `t` is the moment on show, or null for right now. Leave it out for all of day `i`.
 export function bankOn(m, bank, t, i = +(bank?.from >= m.days[1].start)) {
-  const p = bank && its(bank.on && t !== undefined ? ratedAt(m, t).all : m.plans[i], 'bank');
+  const one = bank && banked(m), p = one && its(bank.on && t !== undefined ? ratedAt(one, t).all : one.plan(i), 'paddle'); // it's a beach like any other, so this is the paddle there
   return p?.rating === 'Poor' && p.steps?.length && /storm|gust|wind|rain/.test(p.part) ? { ...bank, no: whyNot(p, null, true).split(',')[0].toLowerCase() } : bank;
 }
 // What to say under the names of the places that go by the tide: while it's on, before it starts, and when that's not until the next day, such as "fills Wed 10 am".

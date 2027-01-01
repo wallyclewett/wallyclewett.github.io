@@ -19,7 +19,7 @@ export const SUNSCREEN = '<p class="slather">Sunscreen goes on 20 minutes before
 const DRY = ['Wear a shirt, hat and sunscreen.', 'Wear long sleeves, a hat, sunnies and sunscreen.'];
 const WEAR = { // toasted, then roasted
   surf: ['Wear a rashie and sunscreen.', 'Wear a rashie and sunscreen, with zinc on your face.'], swim: ['Wear a rashie and sunscreen.', 'Wear a rashie and sunscreen, and find some shade once you’re out.'], pool: Array(2).fill('Wear a rashie and sunscreen, or wait for the shade.'),
-  bank: DRY.map(s => `${s} There’s no shade out there.`), run: ['Wear a hat and sunscreen.', 'Wear a hat, sunnies and sunscreen.'], bike: ['Wear sleeves and sunscreen.', 'Wear long sleeves, sunnies and sunscreen.'], play: ['Put hats and sunscreen on everyone.', 'Put hats, long sleeves and sunscreen on everyone.'],
+  run: ['Wear a hat and sunscreen.', 'Wear a hat, sunnies and sunscreen.'], bike: ['Wear sleeves and sunscreen.', 'Wear long sleeves, sunnies and sunscreen.'], play: ['Put hats and sunscreen on everyone.', 'Put hats, long sleeves and sunscreen on everyone.'],
 };
 // How the sun will treat you doing `a` from `t`, for its card. Nothing while it's sweet and staying that way.
 export function sunny(a, t, at) {

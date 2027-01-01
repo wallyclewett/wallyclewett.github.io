@@ -8,9 +8,9 @@ import { MANY } from '../../wallyweather/stars.js';
 import { BRIEFLY, atOnce, whyNot, outing } from '../../wallyweather/words.js';
 import { HOUR, at12, span, speed } from '../../wallyweather/format.js';
 
-export const ACTIVITIES = ['surf', 'swim', 'paddle', 'sail', 'bank', 'pool'], onNow = m => ACTIVITIES.filter(k => m.acts.includes(k)); // the plan's own, for a screen with no room for the rest
+export const ACTIVITIES = ['surf', 'swim', 'paddle', 'sail', 'pool'], onNow = m => ACTIVITIES.filter(k => m.acts.includes(k)); // the plan's own, for a screen with no room for the rest
 // The page's two sets of six, in the order they show. The page has a walk too (`stroll`), which isn't on the TV yet. `up` is the ones that are on, and with a whole set off it's always the other that shows.
-export const SETS = { water: ['surf', 'swim', 'paddle', 'sail', 'bank', 'boat'], shore: ['fish', 'run', 'bike', 'play', 'walk', 'pool'] }, SIDES = Object.keys(SETS);
+export const SETS = { water: ['surf', 'swim', 'paddle', 'sail', 'boat'], shore: ['fish', 'run', 'bike', 'play', 'walk', 'pool'] }, SIDES = Object.keys(SETS);
 export const up = (m, set) => SETS[set].filter(a => goes(m, a)), nameOf = a => NAMES[a] ?? outing({ activity: a })[0], brief = a => BRIEFLY[a] ?? nameOf(a); // `brief` is for where there's only room for a word
 export const side = (m, set) => { const [k, other] = set === 'shore' ? ['shore', 'water'] : ['water', 'shore']; return up(m, k).length || !up(m, other).length ? k : other; };
 // Does the other set have something with three stars when the one that's showing has nothing? The pool's great most afternoons, so it doesn't count.
@@ -45,4 +45,4 @@ export const place = p => { if (land(p.activity)) return p.brief ?? p.where; ret
 export const cap = s => s[0].toUpperCase() + s.slice(1);
 export const because = (m, v, p, few) => p.say ? few ? p.few : p.say : p.none ? whyNot(p, null, few) : atOnce(p, v.on, m.tide?.turns, few); // the shore's come with their own words
 // The place, or the reason, in a few words.
-export const saying = (m, v, p) => p.none ? because(m, v, p, true) : v.best ? timeOf(p, m.now) : p.rating === 'Poor' || /bank|pool|walk/.test(p.activity) ? because(m, v, p, true) : cap(place(p));
+export const saying = (m, v, p) => p.none ? because(m, v, p, true) : v.best ? timeOf(p, m.now) : p.rating === 'Poor' || /pool|walk/.test(p.activity) ? because(m, v, p, true) : cap(place(p));

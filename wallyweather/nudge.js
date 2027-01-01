@@ -10,7 +10,7 @@ import { HOUR, DAY, at12, hourOf, num, span, fullDate, weekday } from './format.
 const AHEAD = HOUR, EARLY = 8, EVENING = 19, BED = 21; // an hour's warning. Anything that starts before 8 am is told at 7 the evening before, and nothing is told after 9
 const TOGETHER = HOUR / 2, SOON = HOUR / 4, OLD = 6 * HOUR; // those within half an hour of each other go in one. With less than a quarter of an hour's warning there's no point
 export const SKIES = { gold: 'sunset', moon: 'moonrise' }; // adding `dawn: 'sunrise'` here, and a switch for it, is all it takes to be told about those too
-export const CAN = ['surf', 'swim', 'paddle', 'sail', 'bank', 'pool', 'walk', ...Object.keys(SKIES)]; // what there can be a nudge about
+export const CAN = ['surf', 'swim', 'paddle', 'sail', 'pool', 'walk', ...Object.keys(SKIES)]; // what there can be a nudge about
 const good = s => /Good|Great/.test(s?.rating);
 
 // The best time for something on one day: { from, to }, with what to call it and why. The plan has most of them.

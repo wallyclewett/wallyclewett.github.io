@@ -74,7 +74,7 @@ const SAME = { heat: h => (h.feels ?? h.temp) < 30 ? 'Warm out' : 'Hot out', col
 const HOLDS = {
   swim: { guards: (h, b) => GUARDED[b.name] ? 'No lifeguards' : 'Easy waves', wind: () => 'A bit choppy', waves: h => h.wave < 1.1 ? 'Hardly any waves' : 'On the rough side', ...SAME }, lake: { tide: ({ t, lake: l }) => (t - l.from) / (l.to - l.from) < .3 ? 'Just starting to fill' : 'Only a small tide', wind: () => 'A bit breezy', ...SAME },
   paddle: { wind: () => 'A bit breezy', flat: () => 'Not quite flat', tide: () => 'Tide’s low', ...SAME }, walk: { warm: () => 'Warm sand for paws', wind: () => 'A bit windy', ...SAME, tide: () => 'Not as much firm sand' },
-  bank: { wind: () => 'A breezy paddle over', tide: h => h.tide > 1.2 ? 'Nearly washing over it' : 'Only just enough water', fun: h => h.wave < 1 ? 'Hardly any waves' : 'Rough', ...SAME, sun: () => 'No shade' },
+  bank: { wind: () => 'A breezy paddle over', tide: h => h.tide > 1.2 ? 'Nearly washing over it' : 'Only just enough water', ...SAME, sun: () => 'No shade' }, // a paddle over to the sandbank
   sail: { wind: h => strength(h, 'sail'), tide: () => 'Tide’s low', rain: SAME.rain },
   // for a kite, a wing or a windsurfer, whose beach says which
   rig: { wind: (h, b) => strength(h, b.craft), gust: h => gusts(h), way: (h, b) => wayOf(h.dir, b.faces), room: (h, b) => b.craft === 'wing' ? 'Shallow for a foil' : 'Not much sand to launch from', waves: () => 'Big waves to get past', rain: SAME.rain },
@@ -90,10 +90,10 @@ function onShore(p) {
   return said ? ALONE[a] ? then : p.say : [COSTS[part](h, a), then].filter(Boolean).join('. ');
 }
 export function because(p, b, day) {
-  const { activity: a, steps: [h] } = p, kind = kindOf(p), k = b.lake && a === 'swim' ? 'lake' : a === 'sail' && kind !== a ? 'rig' : a;
+  const { activity: a, steps: [h] } = p, kind = kindOf(p), k = b.lake && a === 'swim' ? 'lake' : b.bank && a === 'paddle' ? 'bank' : a === 'sail' && kind !== a ? 'rig' : a;
   if (p.rating === 'Poor') {
     if (p.part === 'tide' && a === 'walk') return 'Not enough firm sand';
-    if (/tide|fun/.test(p.part) && a === 'bank') return h.tide > 1.45 ? 'Waves over the top' : 'Not enough water';
+    if (p.part === 'tide' && b.bank) return h.tide > 1.45 ? 'Waves over the top' : 'Not enough water';
     const say = p.few ?? whyNot(p, day, a !== 'swim' || !b.lake); return /^(Too gusty|Too hot|Weak)/.test(say) ? say : say.split(', ')[0];
   }
   if (a === 'surf') return cap(why([spread(a, p.steps, [b])[0]], p.steps).replace(/ keeps? it to .*$|\.$/, '').replace(/\d+\s(knots|km\/h) of wind/, 'the wind').replace(/the angle of the swell/i, 'the swell’s angle'));
@@ -165,7 +165,7 @@ export function beachcard(card, { order, nameOf, called, late, when }) {
   const [comma, stop] = [', ', '. '].map(s => `<span class="unseen">${s}</span>`), row = ({ p, day, ...rest }) => { // the stops are for reading it aloud
     const a = p.activity, none = lost(p), rated = none || p.rating === 'Poor' ? 'none' : p.rating.toLowerCase(), then = none ? '' : later(rest);
     const say = none ? late(a) ? '<span class="wait">Loading</span>' : 'No forecast right now' : because(p, b, day);
-    return `<li><button type="button" data-do="${a}"><span class="disc ${rated}">${activityIcon(kindOf(p))}</span><b class="do">${a === 'bank' ? 'Paddle over' : a === 'sail' ? called(p) : nameOf(a)}</b>${comma}<span class="tag">${none ? '' : stars(p.rating)}</span>${stop}<span class="why">${say}</span>${then ? `${stop}<span class="next">${then}${rest.go ? ` ${stars(rest.go.rating)}` : ''}</span>` : ''}</button></li>`;
+    return `<li><button type="button" data-do="${a}"><span class="disc ${rated}">${activityIcon(kindOf(p))}</span><b class="do">${a === 'sail' ? called(p) : nameOf(a)}</b>${comma}<span class="tag">${none ? '' : stars(p.rating)}</span>${stop}<span class="why">${say}</span>${then ? `${stop}<span class="next">${then}${rest.go ? ` ${stars(rest.go.rating)}` : ''}</span>` : ''}</button></li>`;
   };
   // Again whenever something changes. `title` says which moment the stars are for.
   function tell(m, title) {

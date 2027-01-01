@@ -45,9 +45,10 @@ const saver = new URLSearchParams(location.search).has('saver');
 document.body.classList.toggle('saver', saver);
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('feed-')) localStorage.removeItem(k); } catch { /* nothing to clear */ } // copies kept by the page before this one
 units.knots = store.get('unit', 'kn') === 'kn';
-// Any activity or beach can be switched off. The browser keeps the list of what's off, so anything new starts on. The sandbank goes with its activity.
+// Any activity or beach can be switched off. The browser keeps the list of what's off, so anything new starts on. The sandbank was an activity once: if it was off then, the beach is off now.
 const off = new Set(); try { JSON.parse(store.get('off', '[]')).forEach(k => off.add(k)); } catch { /* unreadable */ }
-const isOn = b => !off.has(b.bank ? 'bank' : b.name);
+if (off.delete('bank')) off.add(BANK);
+const isOn = b => !off.has(b.name);
 // And Sail covers whichever of these you have. It's the sailboat until you say so.
 let crafts = CRAFTS.slice(0, 1); try { const kept = JSON.parse(store.get('craft', '[]')), list = CRAFTS.filter(k => kept.includes(k)); if (list.length) crafts = list; } catch { /* unreadable */ }
 
@@ -181,7 +182,7 @@ const strongest = s => { const say = f => s.from === s.to ? `around ${f(s.from)}
 const fact = (icon, text, name) => `<li title="${name}">${icon}<span class="unseen">${name}: </span>${text}</li>`;
 const when = p => p.all ? 'All day' : p.from <= m.now ? `Now to ${at12(p.to)}` : span(p.from, p.to);
 // Two sets, and the switch beside "Right now" picks which. The shore's own six have their own rules: see shore.js.
-const SETS = { water: ['surf', 'swim', 'paddle', 'sail', 'bank', 'boat'], shore: ['fish', 'stroll', 'run', 'bike', 'play', 'walk', 'pool'] }, nameOf = a => NAMES[a] ?? outing({ activity: a })[0], called = p => BRIEFLY[p.activity] ?? NAMES[p.activity] ?? outing(p)[0]; // "Sail", and "Kite" if that's the one to take
+const SETS = { water: ['surf', 'swim', 'paddle', 'sail', 'boat'], shore: ['fish', 'stroll', 'run', 'bike', 'play', 'walk', 'pool'] }, nameOf = a => NAMES[a] ?? outing({ activity: a })[0], called = p => BRIEFLY[p.activity] ?? NAMES[p.activity] ?? outing(p)[0]; // "Sail", and "Kite" if that's the one to take
 const goes = a => on(m, a), up = k => SETS[k].filter(goes); // the ones that are on
 let set = store.get('set', 'water');
 const side = () => { const [k, other] = set === 'shore' ? ['shore', 'water'] : ['water', 'shore']; return up(k).length || !up(other).length ? k : other; }, acts = () => up(side()); // with a whole set off, it's always the other
@@ -260,7 +261,7 @@ const slide = n => $('board').hidden ? turn(n) : chart.slide(n), go = n => phone
 const blew = o => o ? `${speed(o.speed)} ${unit()} ${o.speed ? compass(o.dir) || 'shifting' : ''}` : '';
 function drawTable() {
   if ($('hours').hidden) return;
-  const tidal = [['lake', 'Lake fills', m.acts.includes('swim') && m.beaches.some(b => b.lake)], ['bank', BANK, m.acts.includes('bank')], ['walk', 'Dog walk', m.acts.includes('walk')]].filter(([, , on]) => on);
+  const tidal = [['lake', 'Lake fills', m.acts.includes('swim') && m.beaches.some(b => b.lake)], ['bank', BANK, m.beaches.some(b => b.bank)], ['walk', 'Dog walk', m.acts.includes('walk')]].filter(([, , on]) => on);
   $('hours').innerHTML = `<table><thead><tr>${['Time', 'Sky', 'Temp', 'UV', 'Rain', 'Wind forecast', 'Gusts', 'Wind so far', 'Airport', 'Cape Moreton', 'Tide', ...tidal.length ? ['At this tide'] : [], 'Wave forecast', 'Biggest', 'Chop', 'Waves measured'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${
     m.f.hours.filter(h => h.t >= m.days[day].start && h.t < m.days[day].start + DAY).map(h => {
       const o = h.t <= m.now && nearest(m.here, h.t, 1200), b = h.t <= m.now && nearest(data.buoy, h.t, HOUR / 2), v = m.tide?.level(h.t), suits = tidal.filter(([k]) => m.tide?.[k].at(h.t)?.on).map(([, name]) => name).join(', ');
@@ -340,7 +341,7 @@ const known = (a, p) => [sunny(a, ratings(null).at, m.f.at), ...FACTS[a]?.(p.ste
 // Every switch: what you do, then where, north to south.
 const flick = (k, name, icon = '') => `<label class="flick">${icon}<span><b>${name}</b><small></small></span><input type="checkbox" role="switch" name="${k}"${off.has(k) ? '' : ' checked'}></label>`;
 const switches = () => `<div class="flicks">${Object.entries({ Water: SETS.water, Shore: SETS.shore }).map(([name, list]) => `<fieldset><legend>${name}</legend>${list.map(a => flick(a, nameOf(a), `<span class="disc">${activityIcon(a)}</span>`) + (a === 'sail' ? rigs.picker(crafts, CRAFTS) : '')).join('')}</fieldset>`).join('')}
-    <fieldset class="places"><legend>Beaches</legend>${BEACHES.filter(b => !b.bank).map(b => flick(b.name, b.name)).join('')}</fieldset></div><button id="all-on" class="big" type="button">Switch everything on</button>`;
+    <fieldset class="places"><legend>Beaches</legend>${BEACHES.map(b => flick(b.name, b.name)).join('')}</fieldset></div><button id="all-on" class="big" type="button">Switch everything on</button>`;
 const RISES = { gold: ['Sunset', 'sunset'], moon: ['Big moonrise', 'moonrise'] }, pic = a => `<span class="disc">${RISES[a] ? horizonIcon(RISES[a][1], .5, '-card') : activityIcon(a === 'sail' ? crafts[0] : a)}</span>`;
 const bells = () => `<div class="flicks bells">${phone.barred}${phone.dawn()}<fieldset><legend>An hour ahead, or the evening before</legend>${[...CAN.filter(a => m.acts.includes(a)), ...Object.keys(RISES)].map(a => phone.bell(a, RISES[a]?.[0] ?? (a === 'sail' && !crafts[1] ? called({ activity: a, craft: crafts[0] }) : nameOf(a)), pic(a))).join('')}</fieldset></div>`;
 const nudge = () => { const made = ['wind', 'weather', 'sea'].map(k => status[k]?.at).filter(Boolean); if (m) phone.nudge(m, made.length && Math.min(...made), () => after(`${made} ${[...off]} ${crafts} ${m.days[1].start}`)); }; // in the iPhone app, a word ahead of time

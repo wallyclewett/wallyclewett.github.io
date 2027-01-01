@@ -1,13 +1,13 @@
 // The switches, on the right of the screen in place of the day: what you do on the water and on the shore, in the same places as their cards, then where, north to south.
 // Whatever is switched off isn't rated, planned for or marked on the map.
-import { BEACHES } from '../../wallyweather/beaches.js';
+import { BEACHES, BANK } from '../../wallyweather/beaches.js';
 import { SHORE } from '../../wallyweather/shore.js';
 import { SETS, nameOf } from './look.js';
 import { group, box, dot, act, words, fit, faint } from './scene.js';
 
 const LEFT = 736, WIDE = 1104, TOP = 199, W = 352, H = 64, ACROSS = 376, DOWN = 73, HEAD = 43, FEW = 3; // `HEAD` is the room for a heading, and `FEW` how many go in a row
 const INK = '#ffffff', SOFT = '#a9c3d2', DARK = '#0a2233', GO = '#2fc796';
-const PLACES = BEACHES.filter(b => !b.bank).map(b => b.name); // the sandbank goes with its activity
+const PLACES = BEACHES.map(b => b.name);
 const HEADS = [], CELLS = []; let foot = TOP;
 for (const [head, list, does] of [['Water', SETS.water, true], ['Shore', SETS.shore, true], ['Beaches', PLACES, false]]) {
   HEADS.push([head, foot - 17.4]);
@@ -19,8 +19,8 @@ export const last = `like ${CELLS.findLast(c => !c.x).k}`; // where the remote g
 
 /* ---------- What's off ---------- */
 export const off = new Set(); // activities by their key, and beaches by name
-export const beaches = () => BEACHES.filter(b => !off.has(b.bank ? 'bank' : b.name));
-export function recall() { off.clear(); try { for (const k of JSON.parse(tv.saved('off') || '[]')) off.add(k); } catch { /* unreadable */ } }
+export const beaches = () => BEACHES.filter(b => !off.has(b.name));
+export function recall() { off.clear(); try { for (const k of JSON.parse(tv.saved('off') || '[]')) off.add(k === 'bank' ? BANK : k); } catch { /* unreadable */ } } // the sandbank was an activity once: if it was off then, the beach is off now
 export function flip(k) { // 'all' switches everything on
   if (k === 'all') off.clear(); else if (!off.delete(k)) off.add(k);
   tv.save('off', JSON.stringify([...off]));

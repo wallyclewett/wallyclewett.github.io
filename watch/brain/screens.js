@@ -57,7 +57,7 @@ function waves(m, scale) {
 }
 
 /* ---------- What's good ---------- */
-export const FULL = ['surf', 'swim', 'paddle', 'sail', 'bank', 'boat', 'fish', 'run', 'bike', 'play', 'walk', 'pool']; // as on the page: Water, then Shore. The page's walk (`stroll`) isn't here yet
+export const FULL = ['surf', 'swim', 'paddle', 'sail', 'boat', 'fish', 'run', 'bike', 'play', 'walk', 'pool']; // as on the page: Water, then Shore. The page's walk (`stroll`) isn't here yet
 const starry = p => lost(p ?? {}) ? 'no forecast' : `${count(p)} out of 3 stars`;
 export const SPOTS = m => { const { all } = ratedAt(m), list = FULL.filter(a => its(all, a)), across = list.length > 9 ? 4 : 3, step = [W / across, list.length > 9 ? 51.5 : 53], d = list.length > 9 ? 36 : 37; return list.map((a, i) => ({ a, d, say: `${nameOf(a)}, ${starry(its(all, a))}`, x: step[0] * (i % across + .5), y: 38 + d / 2 + Math.floor(i / across) * step[1] })); };
 function good(m, scale) {

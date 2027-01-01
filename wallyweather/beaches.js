@@ -24,4 +24,4 @@ export const BEACHES = [
   { name: 'Bribie Island South', brief: 'Bribie South', x: -200, y: 1780, faces: 96, sees: [[56, 125, 'sea'], [237, 303, 'hills']] },
   { name: 'Diamond Head', x: -1215, y: 3000, faces: 109, sees: [[56, 125, 'strip']] }, // the foreshore south of the canal, as far as the June Street boat ramp
 ];
-export const BANK = BEACHES.find(b => b.bank).name; // change its name above, and every screen follows, but for "Great at the sandbank" in words.js
+export const BANK = BEACHES.find(b => b.bank).name; // change its name above, and every screen follows

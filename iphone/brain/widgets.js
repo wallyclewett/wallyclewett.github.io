@@ -81,7 +81,7 @@ const LAKE = '#5fe9d6', PALE = '#8ff3e4', SHOW = 15 * HOUR, hex = v => `#${v.map
 // What the tide is good for next, by day: the lake filling, then the sandbank, then a walk with the dog.
 function tidal(m) {
   const h = m.f.at(m.now), { rise, set } = m.now > m.days[0].set ? m.days[1] : m.days[0], on = n => m.beaches.some(n), soon = q => q && q.from < set && q.to > rise ? q : null;
-  const lake = m.acts.includes('swim') && on(b => b.lake) && soon(h.lake), bank = m.acts.includes('bank') && soon(h.bank), walk = m.acts.includes('walk') && soon(h.walk);
+  const lake = m.acts.includes('swim') && on(b => b.lake) && soon(h.lake), bank = on(b => b.bank) && soon(h.bank), walk = m.acts.includes('walk') && soon(h.walk);
   return lake ? `Lake fills ${lake.on ? 'until' : 'from'} ${at12(lake.on ? lake.to : lake.from)}` : bank ? `Sandbank ${bank.on ? 'until' : 'from'} ${at12(bank.on ? bank.to : bank.from)}` : walk ? `Dog walk ${walk.on ? 'until' : 'from'} ${at12(walk.on ? walk.to : walk.from)}` : '';
 }
 function tide(m, { w, h, c }) {
@@ -176,7 +176,7 @@ function strip(m, { w, h, c }) { // the wind's graph, at its smallest: measured 
 // The line above the clock is only words, which the phone sets itself.
 function best(m, { v }) {
   const p = v.top, r = m.live.wind, blow = r ? `${speed(r.speed)} ${unit()}${r.dir != null && r.speed >= 1 ? ` ${compass(r.dir)}` : ''}` : '';
-  const text = m.change ? `Southerly by ${at12(m.change.by)}` : p && !wait(p) && !p.none && p.rating !== 'Poor' && !v.dark ? /bank|pool/.test(p.activity) ? trip(p) : `${trip(p)}, ${place(p)}` : blow ? `Wind ${blow}` : 'Wally Weather';
+  const text = m.change ? `Southerly by ${at12(m.change.by)}` : p && !wait(p) && !p.none && p.rating !== 'Poor' && !v.dark ? p.activity === 'pool' ? trip(p) : `${trip(p)}, ${place(p)}` : blow ? `Wind ${blow}` : 'Wally Weather';
   return { back: [], k: [], say: cap(text) };
 }
 
