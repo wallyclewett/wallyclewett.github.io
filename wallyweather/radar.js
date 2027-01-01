@@ -33,12 +33,12 @@ export const view = () => `<div class="region">${[1, 0].map(i => `<img class="gr
   <div class="radar-foot"><p class="key"><span>Light</span>${KEY.map(c => `<i style="background: ${c}"></i>`).join('')}<span>Heavy</span></p><p>Weather data by <a href="https://www.rainviewer.com/">RainViewer</a>. Map contains modified Copernicus Sentinel data 2026.</p></div>`;
 
 // `level` is where it was left, 0 close in and 1 further out. `keep` hears when that's changed, `heard` when there's more to say
-// about the rain, and `coming` says whether the page is still waiting for the list of pictures.
-export function radar(card, { level = 0, keep = () => {}, heard = () => {}, coming = () => false } = {}) {
+// about the rain, `coming` says whether the page is still waiting for the list of pictures, and `named` is the rain that the card's words are about.
+export function radar(card, { level = 0, keep = () => {}, heard = () => {}, coming = () => false, named = () => null } = {}) {
   const $ = id => card.querySelector(`#${id}`), put = (el, words) => { if (el.textContent !== words) el.textContent = words; }, now = () => Date.now() / 1000;
   let on = false, ask = null, rain = null, watch = null, region, towns, photos; // what there is while it's open
   let pics = new Map(), free = [], loop = [], busy = false, turn = 0, asked = 0, sure = false, far; // the pictures by time, each with its slot on the graphics chip, and the run of them up to the newest. `far` is where the nearest rain is on the widest of them
-  let t = 0, playing = false, rest = 0, show = 1, held = 0, z = level, goal = level, trip = 0, w = 0, h = 0, S = 1, rem = 16;
+  let t = 0, playing = false, rest = 0, show = 1, held = 0, z = level, goal = level, trip = 0, pointed, w = 0, h = 0, S = 1, rem = 16;
 
   /* ---------- Loading ---------- */
   const help = (...job) => { if (!ask) return JOBS[job[0]](...job.slice(1)); return ask(...job); };
@@ -127,11 +127,13 @@ export function radar(card, { level = 0, keep = () => {}, heard = () => {}, comi
     goal = min(max(n, 0), 1); keep(goal); faces(); cancelAnimationFrame(trip); const from = z, t0 = performance.now(), time = quick || calm.matches ? 0 : GLIDE;
     (function step(at) { const p = time ? min(max((at - t0) / time, 0), 1) : 1; z = from + (goal - from) * ease(p); lay(); if (p < 1 && on) trip = requestAnimationFrame(step); })(t0);
   }
+  // The nearest rain: whatever the card's words are about, so the two always agree, or else what's on the widest picture. `to` is how finely to say how far.
+  const nearby = () => { const n = named(), f = far?.near; return n ? { km: n.km, way: n.way, to: 5 } : f ? { km: f.km * 2, way: f.way, to: 10 } : null; }, about = n => round(n.km / n.to) * n.to || n.to;
   // Rain that's too far off to see close in: a button at the edge of the map, on the side it's on. Press it to zoom out.
   function point() {
-    const b = $('radar-far'), n = far?.near, a = n && n.way * PI / 180, km = n && n.km * 2, k = S / KM; b.hidden = !n || goal > 0 || !w || abs(sin(a) * km * k) < w / 2 && abs(cos(a) * km * k) < h / 2;
+    const b = $('radar-far'), n = nearby(), a = n && n.way * PI / 180, km = n?.km, k = S / KM; pointed = km; b.hidden = !n || goal > 0 || !w || abs(sin(a) * km * k) < w / 2 && abs(cos(a) * km * k) < h / 2;
     if (!b.hidden) {
-      const far = round(km / 10) * 10, html = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40V9M11 22L24 9l13 13" transform="rotate(${round(n.way)} 24 24)"/></svg>Rain ${far} km`; if (b.was !== html) { b.innerHTML = b.was = html; b.setAttribute('aria-label', `Nearest rain ${far} km ${compass(n.way)}. Zoom out to see it`); }
+      const far = about(n), html = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40V9M11 22L24 9l13 13" transform="rotate(${round(n.way)} 24 24)"/></svg>Rain ${far} km`; if (b.was !== html) { b.innerHTML = b.was = html; b.setAttribute('aria-label', `Rain ${far} km ${compass(n.way)}. Zoom out to see it`); }
       const east = n.way < 180, box = region.querySelector(east ? '.zoom' : '.taken'), pad = .7 * rem, up = cos(a) > .4, down = cos(a) < -.4;
       b.style.left = `${east ? w - pad - b.offsetWidth : pad}px`; b.style.top = `${up ? box.offsetTop + box.offsetHeight + .5 * rem : down ? h - pad - b.offsetHeight : h / 2 + rem}px`;
     }
@@ -152,11 +154,11 @@ export function radar(card, { level = 0, keep = () => {}, heard = () => {}, comi
   }
   return {
     open, close() { on = false; turn++; cancelAnimationFrame(trip); watch?.disconnect(); ask?.stop(); rain?.end(); rain = ask = null; pics.clear(); JOBS.clear(); }, // each picture is a few hundred kilobytes, twice over
-    fresh() { if (on) load(); }, tell() { if (on) face(); },
+    fresh() { if (on) load(); }, tell() { if (!on) return; face(); if (nearby()?.km !== pointed) point(); },
     // What the wider pictures add when there's nothing on the closer ones: where the nearest rain is.
     says() {
       if (!far) return ''; if (!far.near) return 'No rain within 200 km.'; const { km, way } = far.near, a = way * PI / 180, [x, y] = far.flow ? arrow(far.flow, WIDE / 2 + sin(a) * km / KM, WIDE / 2 - cos(a) * km / KM) : [], fast = hypot(x, y) * KM * 2 * 6 > 5;
-      return `Nearest rain ${round(km * 2 / 10) * 10} km ${compass(way)}${x == null ? '' : fast ? `, heading ${compass(bearing(x, y))}` : ', hardly moving'}.`;
+      return `Nearest rain ${about({ km: km * 2, to: 10 })} km ${compass(way)}${x == null ? '' : fast ? `, heading ${compass(bearing(x, y))}` : ', hardly moving'}.`;
     },
     move(gone) {
       if (!on || !loop.length || !playing) return; const last = loop.at(-1).t, stop = end();

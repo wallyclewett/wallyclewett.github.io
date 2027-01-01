@@ -119,7 +119,7 @@ let m = null, cursor = null, day = 0; // the day on show: 0 today, 1 tomorrow
 function think() {
   const o = outlook(data, now(), BEACHES.filter(isOn), off); if (cursor < o.days[day].start) cursor = null; // midnight has just taken it off the graph
   const r = data.radar, e = r && expect(r, HERE, Math.max(o.now - r.t, 0) / 60);
-  return { ...o, day, cursor, skies: [0, 1].map(i => skies(o, i)), wet: { here: e?.here, ...rainWords(e, r?.t, o.now) }, rising: o.tide?.turns.find(e => e.t > o.now)?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
+  return { ...o, day, cursor, skies: [0, 1].map(i => skies(o, i)), wet: { here: e?.here, near: e?.later ?? e?.near, ...rainWords(e, r?.t, o.now) }, rising: o.tide?.turns.find(e => e.t > o.now)?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
 }
 // Leaves things be when nothing changed, so icons keep moving smoothly.
 const put = (e, html) => { if (e.was !== html) e.innerHTML = e.was = html; }, fill = (id, html) => put($(id), html);
@@ -338,7 +338,7 @@ function tell() { // again whenever something changes
   if ($('card-facts')) fill('card-facts', known(shown, p));
   if ($('card-map')) fill('card-map', spots(shown, p.where, p.steps && shown === 'bike' ? heading(p.steps) : ''));
 }
-const rainy = radar($('card'), { level: +store.get('radar-zoom', 0) ? 1 : 0, keep: n => store.set('radar-zoom', n), heard: () => { if (shown === 'radar') tell(); }, coming: () => coming('radar') });
+const rainy = radar($('card'), { level: +store.get('radar-zoom', 0) ? 1 : 0, keep: n => store.set('radar-zoom', n), heard: () => { if (shown === 'radar') tell(); }, coming: () => coming('radar'), named: () => m.wet.near });
 const radarSays = () => /^No rain/.test(m.wet.long) && rainy.says() || m.wet.long || (coming('radar') ? 'Loading' : navigator.onLine ? 'Not available right now' : 'No internet'); // the card's pictures reach twice as far
 const PLAIN = { app: ['Send feedback'], radar: ['Rain radar', ' '], likes: ['Activities and beaches', 'Switch off what you don’t want to see'], nudges: ['Nudges', 'An hour ahead, or the evening before'] }; // the cards that aren't about one activity
 function open(a) {

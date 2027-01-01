@@ -44,11 +44,11 @@ export function patches(d) {
   return out;
 }
 // Planes, ships and stray signals make small patches that show up once and vanish, even at the strength of a storm.
-// So a patch needs something near it in the picture before, unless it's big. The words also need it to be a proper shower, `least` dots of it.
+// So a patch needs something near it in the picture before, at least `seed` dots of it, unless it's big. The words also need it to be a proper shower, `least` dots of it.
 const SPECK = 12, SHOWER = 30, STORM = 90, REACH = 20; // dots: 30 is 9 square km
-export function tidy(d, before, least = SPECK) {
+export function tidy(d, before, least = SPECK, seed = SPECK) {
   const out = new Uint8Array(d.length), was = before && new Uint8Array(before.length);
-  if (was) for (const p of patches(before)) if (p.length >= SPECK) for (const i of p) was[i] = 1;
+  if (was) for (const p of patches(before)) if (p.length >= seed) for (const i of p) was[i] = 1;
   const then = was && sums(was, v => v);
   for (const p of patches(d)) if (p.length >= (then ? least : SHOWER) && (!then || p.length >= STORM || p.some(i => { const x = i % WIDE, y = floor(i / WIDE); return then(x - REACH, y - REACH, x + REACH + 1, y + REACH + 1); }))) for (const i of p) out[i] = d[i];
   return out;

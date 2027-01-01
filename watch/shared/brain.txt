@@ -753,10 +753,10 @@
   var SHOWER = 30;
   var STORM = 90;
   var REACH2 = 20;
-  function tidy(d, before, least = SPECK) {
+  function tidy(d, before, least = SPECK, seed = SPECK) {
     const out = new Uint8Array(d.length), was = before && new Uint8Array(before.length);
     if (was) {
-      for (const p of patches(before)) if (p.length >= SPECK) for (const i of p) was[i] = 1;
+      for (const p of patches(before)) if (p.length >= seed) for (const i of p) was[i] = 1;
     }
     const then2 = was && sums(was, (v) => v);
     for (const p of patches(d)) if (p.length >= (then2 ? least : SHOWER) && (!then2 || p.length >= STORM || p.some((i) => {
