@@ -6,7 +6,8 @@
 // alone 3.0 to 3.4. They did better on calm mornings too: when the airport has 4 knots at dawn, the water has about 6. Nothing has checked them on the Passage itself.
 // Central's come from Caloundra Head, read by eye from 1970 to 1992. In the afternoon it had 1.3 times the airport's wind from the south-east, and .7 to .9 of it from the north.
 import { cycle, dot } from './model.js';
-import { HOUR, at12, hourOf, speed } from './format.js';
+import { HOUR, at12, compass, hourOf, speed, unit } from './format.js';
+import { calmAir } from './rose.js';
 
 const rad = Math.PI / 180, clip = v => Math.min(Math.max(v, 0), 1);
 const day = t => clip(Math.min((hourOf(t) - 9) / 3, (24 - hourOf(t)) / 4)); // none until 9 am, all from noon to 8 pm
@@ -49,6 +50,11 @@ export const measured = (airport, cape = []) => (airport ?? []).map((r, i, all) 
 // What goes under a compass: where its wind is, then what it came from, "Airport 12, Cape 26". Once the airport's is old, or there's nothing from the Cape, its time says more.
 export const PASSAGE = 'On the Passage';
 export const stations = ({ t, air, sea }, now) => `Airport ${speed(air.speed)}, ${sea && !(now - t > 50 * 60) ? `Cape ${speed(sea.speed)}` : at12(t)}`;
+// The same with more room: the gusts, and what each station has.
+export function lines(w, gust, cape, now) {
+  const sea = cape?.at(-1), has = o => `${speed(o.speed)} ${unit()} ${compass(o.dir)}`.trim();
+  return [w && !calmAir(w) && gust != null && Math.round(gust) > Math.round(w.speed) && `Gusts to ${speed(gust)}`, w && (w.seen ? `Airport ${has(w.seen.air)}, ${at12(w.seen.t)}` : 'Forecast'), sea && now - sea.t < 2.5 * HOUR && `Cape Moreton ${has(sea)}`].filter(Boolean);
+}
 
 // An hour as it is at one beach, for rating it there.
 export function there(h, beach) {

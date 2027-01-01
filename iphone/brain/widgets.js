@@ -3,7 +3,7 @@
 // take away, what goes in front of it (`k`), and what VoiceOver says (`say`).
 import { sunHeight, moonAt } from '../../wallyweather/model.js';
 import { SAIL_RANGE } from '../../wallyweather/rules.js';
-import { atOnce, uvBand, coverUp, outing, trip } from '../../wallyweather/words.js';
+import { BRIEFLY, atOnce, uvBand, coverUp, outing, trip } from '../../wallyweather/words.js';
 import { weatherIcon, skyName, moonFace } from '../../wallyweather/icons.js';
 import { light } from '../../wallyweather/sky.js';
 import { HOUR, at12, compass, num, speed, unit, units, hourOf } from '../../wallyweather/format.js';
@@ -71,7 +71,7 @@ function rates(m, { w, h, c, v }) {
   const rows = n > 3 ? [v.acts.slice(0, Math.ceil(n / 2)), v.acts.slice(Math.ceil(n / 2))] : [v.acts], d = { 1: 62, 2: 52, 3: 42, 4: 40 }[n] ?? 37, named = rows.length < 2, tall = d + (named ? 34 : 17.4), gap = (h - 33 - 7 - rows.length * tall) / rows.length;
   rows.forEach((row, j) => row.forEach((k, i) => {
     const p = its(v, k), t = tone(p), good = /great|good/.test(t), x = w / 2 + (i - (row.length - 1) / 2) * (n === 4 ? 60 : n === 2 ? 68 : 47.3), top = 33 + gap / 2 + j * (tall + gap), foot = top + d + (named ? 16 : 14.4);
-    out.push(disc(k, k, x, top + d / 2, d, c.tone[t], c), named && into('name ' + k, x, foot, nameOf(p), n > 2 ? 46 : 74, 14.5, 600, c.ink, .5), say(`rate ${k}`, x, foot + (named ? 16.5 : 0), wait(p) ? '–' : p.rating, 14, good ? 600 : 500, good ? c.go : c.soft, .5));
+    out.push(disc(k, k, x, top + d / 2, d, c.tone[t], c), named && into('name ' + k, x, foot, BRIEFLY[k] ?? nameOf(p), n > 2 ? 46 : 74, 14.5, 600, c.ink, .5), say(`rate ${k}`, x, foot + (named ? 16.5 : 0), wait(p) ? '–' : p.rating, 14, good ? 600 : 500, good ? c.go : c.soft, .5));
   }));
   return { back: paper(c, w, h), k: out, say: `${heading(v)}. ${v.acts.map(k => { const p = its(v, k); return `${nameOf(p)} ${wait(p) ? 'not available' : p.rating.toLowerCase()}`; }).join(', ')}.` };
 }
@@ -121,7 +121,7 @@ function where(m, { w, h, c, v }) {
   out.push(say('title', l, 25, heading(v), 14.5, 600, c.soft));
   if (!n) out.push(into('none', l, h / 2, 'Every activity is off', right - l, 14.5, 500, c.soft));
   v.acts.forEach((key, i) => {
-    const p = its(v, key), t = tone(p), y = start + gap + (i + .5) * row, pill = c.pill[t], rated = wait(p) ? '' : p.rating, long = wide(rated, 13.5, 600), text = l + 44, mid = more ? y - 12 : y - 2.5, name = nameOf(p), room = right - text - (rated ? long + (pill ? 14 : 4) + 6 : 0);
+    const p = its(v, key), t = tone(p), y = start + gap + (i + .5) * row, pill = c.pill[t], rated = wait(p) ? '' : p.rating, long = wide(rated, 13.5, 600), text = l + 44, mid = more ? y - 12 : y - 2.5, room = right - text - (rated ? long + (pill ? 14 : 4) + 6 : 0), name = wide(nameOf(p), 16.5, 600) > room ? BRIEFLY[key] ?? nameOf(p) : nameOf(p);
     const few = wait(p) ? 'Not available' : saying(m, v, p), why = more && !wait(p) && p.rating !== 'Poor' ? atOnce(p, v.on, m.tide?.turns, true) : '';
     out.push(disc(key, key, l + 18.5, y, 37, c.tone[t], c), into(`name ${key}`, text, mid, name, room, 16.5, t === 'poor' || t === 'none' ? 500 : 600, t === 'poor' || t === 'none' ? c.soft : c.ink), rated && pill && box(`pill ${key}`, right - long - 14, mid - 14, long + 14, 18.5, 9.25, pill.f ?? '#ffffff00', pill.edge ? { edge: [pill.edge, 1.2] } : {}),
       rated && say(`rate ${key}`, right - (pill ? 7 : 2), mid - .4, rated, 13.5, 600, pill?.ink ?? c.soft, 1), into(`few ${key}`, text, mid + 16.5, few, right - text, 13.5, 500, more ? c.ink : c.soft), why && why !== few && into(`why ${key}`, text, mid + 32.5, why, right - text, 13.5, 500, c.soft));

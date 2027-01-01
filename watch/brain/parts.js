@@ -1,6 +1,6 @@
 // The small pieces that the complications and the app's screens are drawn with. Colours go by name: see inks.js.
 import { SAIL_RANGE } from '../../wallyweather/rules.js';
-import { outing } from '../../wallyweather/words.js';
+import { BRIEFLY, outing } from '../../wallyweather/words.js';
 import { NAMES } from '../../wallyweather/shore.js';
 import { MANY, STAR } from '../../wallyweather/stars.js';
 import { HOUR, at12, clock, compass } from '../../wallyweather/format.js';
@@ -12,7 +12,7 @@ export const sails = m => m.acts.includes('sail'), liked = (m, kn) => sails(m) &
 export const zones = (m, foot, top, stop) => [foot, top, sails(m) ? [[0, 'wind'], [stop(LOW), 'wind'], [stop(LOW), 'go'], [stop(HIGH), 'go'], [stop(HIGH), 'wind'], [1, 'wind']] : [[0, 'wind'], [1, 'wind']]]; // the wind's line: green in the wind you like, unless sailing's off
 const BRIEF = { 'Cloudy here and further out': 'Cloudy all round', 'High cloud to catch the light': 'High cloud to colour', 'Cloud to catch the light': 'Cloud to colour' };
 export const skyOf = e => BRIEF[e.head] ?? e.head; // what the clouds do for a sunrise or sunset, in fewer words where the page's would come out too small
-export const count = p => MANY[p?.rating] ?? 0, nameOf = a => NAMES[a] ?? { walk: 'Dog walk' }[a] ?? outing({ activity: a })[0];
+export const count = p => MANY[p?.rating] ?? 0, nameOf = a => NAMES[a] ?? { walk: 'Dog walk' }[a] ?? outing({ activity: a })[0], brief = a => BRIEFLY[a] ?? nameOf(a); // `brief` is for where there's only room for a word
 export const bare = t => clock(Math.round(t / 60) * 60).replace(/\s?[ap]m$/, ''), short = t => at12(t).replace(/\u00a0[ap]m$/, ''); // 6:44, and 6 or 6:30
 
 // Words at `x`, `y`: size, weight, colour, and where x falls (0 at the start, .5 in the middle, 1 at the end).

@@ -1444,6 +1444,9 @@
     return { ...d, on: on2, share: on2 ? 1 : shaded(t2) };
   }
 
+  // wallyweather/rose.js
+  var { sin, cos: cos2, PI: PI2 } = Math;
+
   // wallyweather/thirds.js
   var rad3 = Math.PI / 180;
   var clip = (v) => Math.min(Math.max(v, 0), 1);
@@ -1939,6 +1942,7 @@
     const [what, link, where2 = s2.beach?.name] = DO[s2.activity];
     return where2 ? [what, link, where2] : [what, "", ""];
   };
+  var BRIEFLY = { paddle: "Paddle" };
   var SHORE = { onshore: "Onshore", offshore: "Offshore", cross: "Cross-shore" };
   var windOf = (steps) => {
     const [low, high] = [Math.min(...steps.map((h) => h.speed)), Math.max(...steps.map((h) => h.speed))], [a, b] = [low, high].map(speed);
@@ -2322,6 +2326,7 @@
   var SIDES = Object.keys(SETS);
   var up = (m2, set) => SETS[set].filter((a) => goes2(m2, a));
   var nameOf = (a) => NAMES2[a] ?? outing({ activity: a })[0];
+  var brief = (a) => BRIEFLY[a] ?? nameOf(a);
   var side = (m2, set) => {
     const [k, other] = set === "shore" ? ["shore", "water"] : ["water", "shore"];
     return up(m2, k).length || !up(m2, other).length ? k : other;
@@ -2804,7 +2809,7 @@
   var LOW2 = TALL3 / REM - 1.4;
   var R = 4.6;
   var ROSE = [EDGE - R - 1.25, OVER + R + 1.2];
-  var { sin, cos: cos2, abs: abs3, min: min6, max: max6, PI: PI2 } = Math;
+  var { sin: sin2, cos: cos3, abs: abs3, min: min6, max: max6, PI: PI3 } = Math;
   var K = 1;
   var AT = [0, 0];
   var fitted = null;
@@ -2849,7 +2854,7 @@
   var ring = (big) => {
     let d = "";
     for (let a = 0; a < 360; a += 10) if (big === !(a % 30)) {
-      const s2 = sin(a * PI2 / 180), c = -cos2(a * PI2 / 180), from3 = R - (a % 90 ? a % 30 ? 0.28 : 0.45 : 0.7);
+      const s2 = sin2(a * PI3 / 180), c = -cos3(a * PI3 / 180), from3 = R - (a % 90 ? a % 30 ? 0.28 : 0.45 : 0.7);
       d += `M${s2 * R * REM} ${c * R * REM}L${s2 * from3 * REM} ${c * from3 * REM}`;
     }
     return d;
@@ -2864,7 +2869,7 @@
     return group("rose", ROSE[0] * REM, ROSE[1] * REM, [
       dot2("dial", 0, 0, R * REM, faint("#042642", 0.42)),
       TICKS,
-      ["N", "E", "S", "W"].map((n, i) => words(n, sin(i * PI2 / 2) * (R - 1.2) * REM, (-cos2(i * PI2 / 2) * (R - 1.2) + 0.33) * REM, n, 0.95 * REM, { w: 600, a: 0.5, f: "#ffffffd9", o: dir != null && abs3((dir - i * 90 + 540) % 360 - 180) < 13 ? 0 : 1 })),
+      ["N", "E", "S", "W"].map((n, i) => words(n, sin2(i * PI3 / 2) * (R - 1.2) * REM, (-cos3(i * PI3 / 2) * (R - 1.2) + 0.33) * REM, n, 0.95 * REM, { w: 600, a: 0.5, f: "#ffffffd9", o: dir != null && abs3((dir - i * 90 + 540) % 360 - 180) < 13 ? 0 : 1 })),
       // the arrow takes the letter's place
       group("needle", 0, 0, [line("head", NEEDLE, { f: "#ff6f2e", c: "#ffffff", w: 0.16 * REM })], { r: turn, o: dir == null ? 0 : 1, spring: 1 }),
       say("knots", 1.05, w ? speed(w.speed) : "–", 4.9, { w: 600, face: "semi", track: -0.02 }),
@@ -3190,7 +3195,7 @@
     const name2 = nameOf(k), text = x + 100, end = -x - 20, rated2 = gone ? 0 : starry(22) + 12, few = gone ? loading(m2, k) ? "Loading…" : "Not available" : saying(m2, v, p);
     const more = gone || c.w < 400 ? few : v.best && !p.none ? `${few}, ${place2(p)}` : p.none ? few : `${cap2(place2(p))}: ${because2(m2, v, p).replace(/^[A-Z](?=[a-z])/, (l) => l.toLowerCase())}`, why = wide(more, 26) > end - text ? few : more;
     const face = (id, ink, colours, soft, more2) => group(id, 0, 0, [
-      words("name", text, y + 38, name2, 34, { w: 600, f: ink, ...fit2(name2, end - text - rated2, 34, 600) }),
+      words("name", text, y + 38, brief(k), 34, { w: 600, f: ink, say: name2, ...fit2(brief(k), end - text - rated2, 34, 600) }),
       !gone && stars("rate", end - starry(22), y + 15, 22, p.rating, colours),
       words("why", text, y + 69, why, 26, { f: soft, ...fit2(why, end - text, 26) })
     ], more2);
@@ -3220,10 +3225,10 @@
   var lanePart = (m2, v, l) => {
     if (!l) return group("lane", LEFT5, 0, []);
     if (l.say) {
-      const p = l.then, say = p ? `${l.say}. Tomorrow:` : l.say, name3 = p && nameOf(p.activity), at2 = 4 + wide(say, 27, 600) + 12, star3 = p && at2 + wide(name3, 27, 600) + 12;
+      const p = l.then, say = p ? `${l.say}. Tomorrow:` : l.say, name3 = p && brief(p.activity), at2 = 4 + wide(say, 27, 600) + 12, star3 = p && at2 + wide(name3, 27, 600) + 12;
       return group("lane", LEFT5, 0, [words("say", 4, FOOT2 - 3, say, 27, { w: 600, f: SOFT4 }), p && [words("name", at2, FOOT2 - 3, name3, 27, { w: 600, f: PALE }), stars("rate", star3, FOOT2 - 23, 20, p.rating), words("when", star3 + starry(20) + 14, FOOT2 - 3, timeOf(p, m2.now), 27, { w: 600, f: GO2 })]]);
     }
-    const { list: list2 } = l, x = v.x, from3 = list2.length ? x(list2[0].t) : x(v.d.first), to = list2.length ? x(list2.at(-1).t) + WIDE8 / 48 : x(v.d.last), name2 = nameOf(l.a), stared = l.rating ? starry(20) + 12 : 0, size = fit2(name2, from3 - 16 - stared, 27, 600), after = to + 14;
+    const { list: list2 } = l, x = v.x, from3 = list2.length ? x(list2[0].t) : x(v.d.first), to = list2.length ? x(list2.at(-1).t) + WIDE8 / 48 : x(v.d.last), name2 = brief(l.a), stared = l.rating ? starry(20) + 12 : 0, size = fit2(name2, from3 - 16 - stared, 27, 600), after = to + 14;
     return group("lane", LEFT5, 0, [
       words("name", 4, FOOT2 - 3, name2, 27, { w: 600, f: PALE, ...size }),
       l.rating && stars("rate", 4 + wide(name2, size.z, 600) + 12, FOOT2 - 23, 20, l.rating),

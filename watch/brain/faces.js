@@ -7,7 +7,7 @@ import { HOUR, DAY, at12, num, speed, unit, units, span, shortDay, compass } fro
 import { group, box, dot, line, wide, curve } from '../../apple-tv/brain/scene.js';
 import { trace } from '../../apple-tv/brain/graph.js';
 import { LASTS, ROLLS } from './then.js';
-import { LOW, HIGH, WIDE, sails, liked, zones, wayOf, count, nameOf, bare, short, say, into, at, ring, soon, arrow, way, water, stars, disc, tideAt, skyOf } from './parts.js';
+import { LOW, HIGH, WIDE, sails, liked, zones, wayOf, count, nameOf, brief, bare, short, say, into, at, ring, soon, arrow, way, water, stars, disc, tideAt, skyOf } from './parts.js';
 
 export const LATE = HOUR / 4; // a sunset is still the one to look at for this long after
 const HALF = HOUR / 2, GAP = HOUR / 12, { max, min, ceil, floor } = Math;
@@ -93,7 +93,7 @@ function now(m, [w, h]) {
   const p = pick(m); if (!p) return none([w, h]); const i = p.tomorrow ? 1 : 0, list = through(m, i).map(s => ({ t: s.t, n: count(its(s.all, p.a)) })), d = 38, x = d + 8, foot = h - 12, tall = 17, step = w / list.length, high = 12.6, long = high * WIDE;
   const px = t => (t - list[0].t) / HALF * step, start = m.days[i].start;
   return { k: [
-    disc('disc', p.a, d / 2, d / 2, d, p.n), into('name', x, 16.4, nameOf(p.a), w - x - long - 6, 18, 600, 'ink', 0), stars('stars', w - long, 3.6, high, p.n), into('when', x, 34, when(p), w - x, 15, 600, p.on ? 'go' : 'soft', 0, 11),
+    disc('disc', p.a, d / 2, d / 2, d, p.n), into('name', x, 16.4, brief(p.a), w - x - long - 6, 18, 600, 'ink', 0), stars('stars', w - long, 3.6, high, p.n), into('when', x, 34, when(p), w - x, 15, 600, p.on ? 'go' : 'soft', 0, 11),
     [0, 1, 2, 3].flatMap(n => [true, false].map(gone => { const some = list.map((q, j) => ({ ...q, x: j * step + .5 })).filter(q => q.n === n && gone === (!i && q.t + HALF <= m.now)); // all the bars of a height are one shape
       return some.length > 0 && line(`bars ${n}${gone}`, some.map(q => bar(q.x, foot, step - 1, n ? tall * n / 3 : 1.6)).join(''), { f: n ? `bar${min(n, 2)}` : 'rule', ...(gone && { o: .35 }), ...(n && { tint: 1 }) }); })),
     !i && m.now > list[0].t && m.now < list.at(-1).t + HALF && box('now', px(m.now) - .9, foot - tall - 2.5, 1.8, tall + 2.5, .9, 'ink'), [6, 9, 12, 15, 18].map(q => say(`hour ${q}`, px(start + q * HOUR), h - 1.2, short(start + q * HOUR), 12, 500, 'soft')),
@@ -156,7 +156,7 @@ function golden(m, [w, h]) {
 // The lot, in three lines: the wind, the tide, and the best thing to do.
 function all(m, [w, h]) {
   const v = m.live.wind, s = tideAt(m), p = pick(m); if (!v && !s && !p) return none([w, h]); const x = 27, z = 17, line1 = v && blowing(v), gust = m.live.gust, high = 11.5, long = high * WIDE, rows = [17.5, 45.5, 73.5];
-  const right = (id, y, text, from, f = 'soft') => text && w - x - from > wide(text, 13, 600) + 6 && say(id, w, y, text, 13, 600, f, 1), low = s && `${s.up ? 'High' : 'Low'} ${at12(s.next.t)}`, does = p && nameOf(p.a);
+  const right = (id, y, text, from, f = 'soft') => text && w - x - from > wide(text, 13, 600) + 6 && say(id, w, y, text, 13, 600, f, 1), low = s && `${s.up ? 'High' : 'Low'} ${at12(s.next.t)}`, does = p && brief(p.a);
   return { k: [
     !v ? [dot('still', 10, rows[0] - 6, 3, 'soft'), say('wind', x, rows[0], 'No wind forecast', z, 600, 'soft', 0)] : [wayOf(v) ? arrow('way', 10, rows[0] - 6, v.dir, 'wind', 1, { tint: 1 }) : dot('still', 10, rows[0] - 6, 3, 'wind'), say('wind', x, rows[0], line1, z, 600, liked(m, v.speed) ? 'go' : 'ink', 0), m.change ? right('gust', rows[0], change(m, w - x - wide(line1, z, 600) - 7, 13), wide(line1, z, 600), 'warn') : right('gust', rows[0], gust == null ? '' : `Gusts ${speed(gust)}`, wide(line1, z, 600))],
     s && [way('turn', 10, rows[1] - 5.4, s.up, 'up', 2), say('tide', x, rows[1], low, z, 600, 'ink', 0), right('level', rows[1], `${num(s.v, 1)} m`, wide(low, z, 600))],
@@ -180,7 +180,7 @@ const inline = {
   waves: m => { const v = m.live.wave, { a, dark, n } = v ? ride(m) : {}; return v ? [`${num(v.h, 1)} m ${swell(v)}`, n != null && `${dark ? 'Dawn' : nameOf(a)} ${rated(n)}`].filter(Boolean).join(' · ') : ''; },
   tide: m => { const s = tideAt(m); return s ? `${s.up ? 'High' : 'Low'} ${at12(s.next.t)} · ${num(s.v, 1)} m` : ''; },
   sun: m => { const e = sunny(m); return e ? `${e.name} ${at12(e.t)}${e.rating ? ` ${rated(count(e))}` : ''}` : ''; },
-  best: m => { const p = pick(m); return p ? `${nameOf(p.a)} ${rated(p.n)} ${p.on ? `to ${at12(p.to)}` : starts(m, p)}` : ''; },
+  best: m => { const p = pick(m); return p ? `${brief(p.a)} ${rated(p.n)} ${p.on ? `to ${at12(p.to)}` : starts(m, p)}` : ''; },
 };
 
 // Every complication there is: what it's about, then its shape.

@@ -7,7 +7,7 @@ import { streaks } from './streaks.js';
 import { calm } from './calm.js';
 import { nudges, coming } from './nudge.js';
 import { stars } from './stars.js';
-import { PASSAGE } from './thirds.js';
+import { PASSAGE, lines } from './thirds.js';
 import { HOUR, at12, clock, compass, speed, unit, units } from './format.js';
 
 const app = window.webkit?.messageHandlers?.wally, root = document.documentElement, upright = matchMedia('(max-width: 659px)'), flat = matchMedia(Math.min(screen.width, screen.height) < 500 ? '(orientation: landscape) and (max-height: 500px)' : 'not all');
@@ -84,8 +84,7 @@ function size() {
 export function now({ wind: w, gust, change, waiting, cape, cells }) {
   if (!tabbed()) return;
   wind = w; if (dial.firstChild) aim(dial, w);
-  const said = !w ? waiting ? '' : 'No wind reading' : PASSAGE, sea = cape?.at(-1), fresh = sea && Date.now() / 1000 - sea.t < 2.5 * HOUR;
-  const words = [!w || calmAir(w) || gust == null || Math.round(gust) <= Math.round(w.speed) ? '' : `Gusts to ${speed(gust)}`, !w ? '' : w.seen ? `Airport ${speed(w.seen.air.speed)} ${unit()} ${compass(w.seen.air.dir)}, ${at12(w.seen.t)}`.replace(' ,', ',') : 'Forecast', fresh ? `Cape Moreton ${speed(sea.speed)} ${unit()} ${compass(sea.dir)}` : ''].filter(Boolean);
+  const said = !w ? waiting ? '' : 'No wind reading' : PASSAGE, words = lines(w, gust, cape, Date.now() / 1000);
   put(told, `<span class="unseen">Wind ${w ? `${speed(w.speed)} ${unit()} ${calmAir(w) ? '' : compass(w.dir)}` : ''}</span><b class="${change ? 'news' : ''}">${change ? `Southerly by ${at12(change.by)}` : said}</b>${words.map(t => `<span>${t}</span>`).join('')}`);
   put(four, cells.map(([icon, name, value, more]) => `<li>${icon}<span class="unseen">${name}: </span><b>${value}</b><span>${more}</span></li>`).join(''));
 }

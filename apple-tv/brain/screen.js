@@ -12,7 +12,7 @@ import { skies, pill } from '../../wallyweather/skies.js';
 import { HOUR, DAY, at12, clock, fullDate, span, compass, num, speed, midnight, weekday } from '../../wallyweather/format.js';
 import { group, box, dot, line, act, words, wide, fit, icon, curve, faint, star, stars, starry, outOf3, ON_LIGHT } from './scene.js';
 import { over, least, spot, settle, trace, across, walls } from './graph.js';
-import { choice, look, up, side, SIDES, beckons, nameOf, timeOf, southerly, place, cap, because, saying } from './look.js';
+import { choice, look, up, side, SIDES, beckons, nameOf, brief, timeOf, southerly, place, cap, because, saying } from './look.js';
 import { sea, rose, beaches, at, TONE } from './map.js';
 import * as likes from './likes.js';
 import * as radar from './radar.js';
@@ -90,7 +90,7 @@ const cardsPart = (m, v) => group('cards', 0, 0, v.acts.map((k, i) => {
   const name = nameOf(k), text = x + 100, end = -x - 20, rated = gone ? 0 : starry(22) + 12, few = gone ? loading(m, k) ? 'Loading…' : 'Not available' : saying(m, v, p);
   const more = gone || c.w < 400 ? few : v.best && !p.none ? `${few}, ${place(p)}` : p.none ? few : `${cap(place(p))}: ${because(m, v, p).replace(/^[A-Z](?=[a-z])/, l => l.toLowerCase())}`, why = wide(more, 26) > end - text ? few : more; // a wide card has room for the place and the reason
   const face = (id, ink, colours, soft, more) => group(id, 0, 0, [
-    words('name', text, y + 38, name, 34, { w: 600, f: ink, ...fit(name, end - text - rated, 34, 600) }), !gone && stars('rate', end - starry(22), y + 15, 22, p.rating, colours), words('why', text, y + 69, why, 26, { f: soft, ...fit(why, end - text, 26) }),
+    words('name', text, y + 38, brief(k), 34, { w: 600, f: ink, say: name, ...fit(brief(k), end - text - rated, 34, 600) }), !gone && stars('rate', end - starry(22), y + 15, 22, p.rating, colours), words('why', text, y + 69, why, 26, { f: soft, ...fit(why, end - text, 26) }),
   ], more);
   return group(k, c.x + c.w / 2, c.y + c.h / 2, [
     box('plate', x, y, c.w, c.h, 24, '#ffffff13'), box('white', x, y, c.w, c.h, 24, '#f5f9fa', { o: 0, on: k, lit: { o: 1 }, shade: [faint('#000812', .6), 22, 44] }),
@@ -113,10 +113,10 @@ const barsOf = (list, x, h) => list.map(q => { const l = x(q.t) + 1.5, r = l + W
 const lanePart = (m, v, l) => {
   if (!l) return group('lane', LEFT, 0, []);
   if (l.say) { // with tomorrow's best beside it
-    const p = l.then, say = p ? `${l.say}. Tomorrow:` : l.say, name = p && nameOf(p.activity), at = 4 + wide(say, 27, 600) + 12, star = p && at + wide(name, 27, 600) + 12;
+    const p = l.then, say = p ? `${l.say}. Tomorrow:` : l.say, name = p && brief(p.activity), at = 4 + wide(say, 27, 600) + 12, star = p && at + wide(name, 27, 600) + 12;
     return group('lane', LEFT, 0, [words('say', 4, FOOT - 3, say, 27, { w: 600, f: SOFT }), p && [words('name', at, FOOT - 3, name, 27, { w: 600, f: PALE }), stars('rate', star, FOOT - 23, 20, p.rating), words('when', star + starry(20) + 14, FOOT - 3, timeOf(p, m.now), 27, { w: 600, f: GO })]]);
   }
-  const { list } = l, x = v.x, from = list.length ? x(list[0].t) : x(v.d.first), to = list.length ? x(list.at(-1).t) + WIDE / 48 : x(v.d.last), name = nameOf(l.a), stared = l.rating ? starry(20) + 12 : 0, size = fit(name, from - 16 - stared, 27, 600), after = to + 14;
+  const { list } = l, x = v.x, from = list.length ? x(list[0].t) : x(v.d.first), to = list.length ? x(list.at(-1).t) + WIDE / 48 : x(v.d.last), name = brief(l.a), stared = l.rating ? starry(20) + 12 : 0, size = fit(name, from - 16 - stared, 27, 600), after = to + 14;
   return group('lane', LEFT, 0, [
     words('name', 4, FOOT - 3, name, 27, { w: 600, f: PALE, ...size }), l.rating && stars('rate', 4 + wide(name, size.z, 600) + 12, FOOT - 23, 20, l.rating),
     list.length > 0 && [

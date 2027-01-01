@@ -1,11 +1,12 @@
 // The brain the iPhone app runs when there's no page to ask: for its nudges, when it looks again by itself, and for the widgets. It gathers the same feeds as the page and works out the same answers.
-// The app calls `wally`, at the foot of this file: `gather` first, then `nudges`, or `widget` for each one.
-import { answered, failed, rang } from '../../apple-tv/brain/host.js'; // first, because it stands in for the browser
-import { data, status, recall, essentials, lookout } from '../../apple-tv/brain/feeds.js';
+// The Mac app runs it too, for the wind in its menu bar. The app calls `wally`, at the foot of this file: `gather` first, then `nudges`, `glance`, or `widget` for each one.
+import { answered, failed, rang, net } from '../../apple-tv/brain/host.js'; // first, because it stands in for the browser
+import { data, status, recall, essentials, lookout, trouble } from '../../apple-tv/brain/feeds.js';
 import * as likes from '../../apple-tv/brain/likes.js';
 import { units, hourOf } from '../../wallyweather/format.js';
 import { outlook } from '../../wallyweather/outlook.js';
 import { nudges, SKIES } from '../../wallyweather/nudge.js';
+import { glance } from './glance.js';
 import { moment } from './moment.js';
 import { LOOKS } from './looks.js';
 import { draw } from './widgets.js';
@@ -23,10 +24,11 @@ const LOCK = /dial|level|strip|best/;
 const kept = (name, empty) => { try { return JSON.parse(tv.saved(name)) ?? empty; } catch { return empty; } };
 const settings = () => { likes.recall(); units.knots = tv.saved('unit') !== 'kmh'; };
 globalThis.wally = {
-  // Whatever's due, then says so. It doesn't wait long for the last one. Cape Moreton is slow the first time, and only warns of a southerly, so that's for the widgets. The cloud further out is for the nudges about sunsets and the moon.
-  gather(widgets) {
-    settings(); recall(); const last = widgets ? 'cape' : kept('nudge', []).some(a => a in SKIES) && 'far';
-    Promise.all([essentials(), last && Promise.race([lookout(last), pause(5000)])]).then(() => tv.gathered());
+  // Whatever's due, then says so. It doesn't wait long for the last one. Cape Moreton is slow the first time, and only warns of a southerly, so that's for the widgets and the Mac. The cloud further out is for the nudges about sunsets and the moon.
+  // With `still` it asks nobody: it goes by what was here last time, and the tide tables, which come with the app. `offline` is when there's no internet, so it can say so.
+  gather(cape, still, offline) {
+    net.onLine = !offline; settings(); recall(); const last = cape ? 'cape' : kept('nudge', []).some(a => a in SKIES) && 'far';
+    Promise.all(still ? [lookout('tide')] : [essentials(), last && Promise.race([lookout(last), pause(5000)])]).then(() => tv.gathered());
   },
   // What to say and when, as the page would: { list, made, now }, or nothing without a forecast. The app keeps what the page said you've asked about, and what it has already told you.
   nudges() {
@@ -34,6 +36,8 @@ globalThis.wally = {
     const t = now(), from = Math.min(...made);
     return JSON.stringify({ list: nudges(outlook(data, t, likes.beaches(), likes.off), new Set(kept('nudge', [])), { said: kept('told', {}), made: from, late: true }), made: from, now: t });
   },
+  // The Mac's menu bar, and the panel under it: see glance.js. Nothing until there's something to say.
+  glance() { const said = glance(outlook(data, now(), likes.beaches(), likes.off), trouble()); return said ? JSON.stringify(said) : ''; },
   // One widget, `w` by `h` points: { entries: [{ at, say, go, looks: { light: '{ back, k }', … } }], next }. Each look is a string, so the app only unpacks the one it's drawing.
   // `one` asks for just the picture for now.
   widget(kind, w, h, one) {

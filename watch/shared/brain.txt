@@ -1140,6 +1140,9 @@
   ];
   var BANK = BEACHES.find((b) => b.bank).name;
 
+  // wallyweather/rose.js
+  var { sin, cos: cos2, PI: PI2 } = Math;
+
   // wallyweather/thirds.js
   var rad3 = Math.PI / 180;
   var clip = (v) => Math.min(Math.max(v, 0), 1);
@@ -1671,6 +1674,7 @@
     const [what, link, where2 = s.beach?.name] = DO[s.activity];
     return where2 ? [what, link, where2] : [what, "", ""];
   };
+  var BRIEFLY = { paddle: "Paddle" };
   var SHORE = { onshore: "Onshore", offshore: "Offshore", cross: "Cross-shore" };
   var windOf = (steps) => {
     const [low, high] = [Math.min(...steps.map((h) => h.speed)), Math.max(...steps.map((h) => h.speed))], [a, b] = [low, high].map(speed);
@@ -2280,7 +2284,7 @@
   }
 
   // watch/brain/parts.js
-  var { sin, cos: cos2, PI: PI2, max: max5, min: min5, ceil } = Math;
+  var { sin: sin2, cos: cos3, PI: PI3, max: max5, min: min5, ceil } = Math;
   var [LOW2, HIGH2] = [SAIL_RANGE[0] - 0.5, SAIL_RANGE[1] + 0.5];
   var sails = (m) => m.acts.includes("sail");
   var liked = (m, kn) => sails(m) && kn != null && kn >= LOW2 && kn < HIGH2;
@@ -2290,11 +2294,12 @@
   var skyOf = (e) => BRIEF2[e.head] ?? e.head;
   var count = (p) => MANY[p?.rating] ?? 0;
   var nameOf2 = (a) => NAMES2[a] ?? { walk: "Dog walk" }[a] ?? outing({ activity: a })[0];
+  var brief = (a) => BRIEFLY[a] ?? nameOf2(a);
   var bare3 = (t) => clock(Math.round(t / 60) * 60).replace(/\s?[ap]m$/, "");
   var short = (t) => at12(t).replace(/\u00a0[ap]m$/, "");
   var say = (id, x, y, s, z, w, f, a = 0.5) => s !== "" && words(id, x, y, s, z, { w, f, a });
   var into = (id, x, y, s, room, z, w, f, a = 0.5, least = 9) => say(id, x, y, s, fit2(s, room, z, w, least).z, w, f, a);
-  var at = (cx, cy, r, deg) => [cx + r * sin(deg * PI2 / 180), cy - r * cos2(deg * PI2 / 180)];
+  var at = (cx, cy, r, deg) => [cx + r * sin2(deg * PI3 / 180), cy - r * cos3(deg * PI3 / 180)];
   var arc2 = (cx, cy, r, from2, to) => {
     const n = max5(1, ceil((to - from2) / 170)), step = (to - from2) / n, p = (i) => at(cx, cy, r, from2 + i * step).join(" ");
     return `M${p(0)}${Array.from({ length: n }, (_, i) => `A${r} ${r} 0 0 1 ${p(i + 1)}`).join("")}`;
@@ -2440,7 +2445,7 @@
     const px = (t) => (t - list[0].t) / HALF5 * step, start2 = m.days[i].start;
     return { k: [
       disc("disc", p.a, d / 2, d / 2, d, p.n),
-      into("name", x, 16.4, nameOf2(p.a), w - x - long - 6, 18, 600, "ink", 0),
+      into("name", x, 16.4, brief(p.a), w - x - long - 6, 18, 600, "ink", 0),
       stars("stars", w - long, 3.6, high, p.n),
       into("when", x, 34, when(p), w - x, 15, 600, p.on ? "go" : "soft", 0, 11),
       [0, 1, 2, 3].flatMap((n) => [true, false].map((gone) => {
@@ -2551,7 +2556,7 @@
     const v = m.live.wind, s = tideAt(m), p = pick(m);
     if (!v && !s && !p) return none([w, h]);
     const x = 27, z = 17, line1 = v && blowing(v), gust = m.live.gust, high = 11.5, long = high * WIDE6, rows2 = [17.5, 45.5, 73.5];
-    const right = (id, y, text, from2, f = "soft") => text && w - x - from2 > wide(text, 13, 600) + 6 && say(id, w, y, text, 13, 600, f, 1), low = s && `${s.up ? "High" : "Low"} ${at12(s.next.t)}`, does = p && nameOf2(p.a);
+    const right = (id, y, text, from2, f = "soft") => text && w - x - from2 > wide(text, 13, 600) + 6 && say(id, w, y, text, 13, 600, f, 1), low = s && `${s.up ? "High" : "Low"} ${at12(s.next.t)}`, does = p && brief(p.a);
     return { k: [
       !v ? [dot2("still", 10, rows2[0] - 6, 3, "soft"), say("wind", x, rows2[0], "No wind forecast", z, 600, "soft", 0)] : [wayOf(v) ? arrow2("way", 10, rows2[0] - 6, v.dir, "wind", 1, { tint: 1 }) : dot2("still", 10, rows2[0] - 6, 3, "wind"), say("wind", x, rows2[0], line1, z, 600, liked(m, v.speed) ? "go" : "ink", 0), m.change ? right("gust", rows2[0], change2(m, w - x - wide(line1, z, 600) - 7, 13), wide(line1, z, 600), "warn") : right("gust", rows2[0], gust == null ? "" : `Gusts ${speed(gust)}`, wide(line1, z, 600))],
       s && [way2("turn", 10, rows2[1] - 5.4, s.up, "up", 2), say("tide", x, rows2[1], low, z, 600, "ink", 0), right("level", rows2[1], `${num(s.v, 1)} m`, wide(low, z, 600))],
@@ -2600,7 +2605,7 @@
     },
     best: (m) => {
       const p = pick(m);
-      return p ? `${nameOf2(p.a)} ${rated2(p.n)} ${p.on ? `to ${at12(p.to)}` : starts(m, p)}` : "";
+      return p ? `${brief(p.a)} ${rated2(p.n)} ${p.on ? `to ${at12(p.to)}` : starts(m, p)}` : "";
     }
   };
   var FACES = { wind: { circle: dial, corner: corner.wind, wide: graph, inline: inline.wind }, waves: { circle: roll, corner: corner.waves, wide: rolls, inline: inline.waves }, tide: { circle: tide2, corner: corner.tide, wide: tides, inline: inline.tide }, best: { circle: best2, corner: corner.best, wide: now2, inline: inline.best }, sun: { circle: sunset, corner: corner.sun, wide: golden, inline: inline.sun }, all: { wide: all } };
