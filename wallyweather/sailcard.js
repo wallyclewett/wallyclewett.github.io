@@ -85,7 +85,7 @@ export function begin(m, day) {
   on = { day: i, craft: (top.find(q => q.k === front) ?? top[0]).k };
 }
 export const sheet = m => { const list = mine(m), many = list.length > 1; return `<div class="sheet rigs"><header><span class="disc"></span><h2 id="card-name" tabindex="-1" autofocus>${many ? 'Sail' : CALLED[list[0]]}<span></span></h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>
-  <div class="sets" role="group" aria-label="Which day"><button type="button" data-when="0">Today</button><button type="button" data-when="1">Tomorrow</button></div>${many ? '<ul id="crafts" class="suns" aria-label="What you sail"></ul>' : ''}<ul id="card-rows"></ul><figure id="card-map" class="spots">${MAP}</figure><ul id="card-facts"></ul>`; };
+  <div class="parts"><div class="sets" role="group" aria-label="Which day"><button type="button" data-when="0">Today</button><button type="button" data-when="1">Tomorrow</button></div>${many ? '<ul id="crafts" class="suns" aria-label="What you sail"></ul>' : ''}<ul id="card-rows"></ul><figure id="card-map" class="spots">${MAP}</figure><ul id="card-facts"></ul></div>`; };
 
 // Everything there is to say about one of them on one day, worked out.
 function work(m, k, i) {
