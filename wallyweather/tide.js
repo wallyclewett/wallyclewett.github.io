@@ -32,7 +32,8 @@ export async function loadTide() {
 // 1. A small offset, scale and time shift, so these heights match the official prediction.
 // 2. Whatever the sea is doing beyond the prediction, assumed to repeat a day later. In the week
 //    to 27 December 2026 that put the tide 2 cm out on average, where the prediction alone was 13.
-export function settle(raw, gauge) {
+// `mouth` says whether Currimundi Lake is open to the sea: see mouth.js.
+export function settle(raw, gauge, mouth) {
   const byTime = new Map(raw.map(r => [r[0], r]));
   let k = [0, 1, 0];
   const pairs = (gauge ?? []).filter(g => g.pred != null && byTime.has(g.t));
@@ -61,7 +62,7 @@ export function settle(raw, gauge) {
   };
   const points = [...said].map(([t, h]) => ({ t, h: h + beyond(t) })), level = between(points), ends = turns(points);
   const predicted = [...said].map(([t, h]) => ({ t, h })), coast = turns(predicted);
-  return { level, turns: ends, lake: lake(level, ends), bank: bank(level, ends), walk: walk(coast), ocean: ocean(between(predicted), coast) };
+  return { level, turns: ends, lake: mouth?.open === false ? CLOSED : lake(level, ends), bank: bank(level, ends), walk: walk(coast), ocean: ocean(between(predicted), coast) };
 }
 const between = points => t => { // the height at any time
   const f = (t - points[0].t) / STEP, i = Math.floor(f);
@@ -71,7 +72,8 @@ const between = points => t => { // the height at any time
 // Currimundi Lake fills once the sea can get over the sand at its mouth: from about when Golden Beach's tide passes .6 m on the way
 // up until three quarters of an hour after it turns, as the lake is still the lower of the two. Small tides hardly get in.
 // Worked out from 43 clear satellite passes between April and December 2026, by when the water inside turns from brown to blue.
-// The sand moves, so it's only good to the half hour. Now and then it shuts the lake off altogether, which nothing here can tell.
+// The sand moves, so it's only good to the half hour. Now and then it closes the lake off altogether, and then nothing gets in.
+const CLOSED = { fills: [], at: () => ({ no: 'mouth closed' }) };
 const BAR = .6, LATE = .75 * HOUR, HALF = HOUR / 2, half = t => Math.round(t / HALF) * HALF;
 function lake(level, ends) {
   const fills = ends.filter(e => e.high && e.h > BAR + .15).map(({ t, h }) => {

@@ -21,7 +21,7 @@ export function timed(b, now, beaches) { // the dog walk is at the first of the 
 }
 // The same for a whole day to come: whatever is on an hour after sunrise, or next before sunset.
 export function timesOn(d, at) {
-  const h = at(d.rise + 3600), by = s => s && s.from < d.set ? s : null;
+  const h = at(d.rise + 3600), by = s => s && (s.no || s.from < d.set) ? s : null;
   return { lake: by(h.lake), bank: by(h.bank), walk: by(h.walk) };
 }
 
