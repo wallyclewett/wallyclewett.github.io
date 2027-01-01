@@ -164,7 +164,7 @@ function look(t) {
   if (!m || t === cursor) return;
   cursor = m.cursor = t; if (t != null) phone.feel('tick');
   document.documentElement.classList.toggle('aimed', t != null);
-  looking ??= requestAnimationFrame(() => { looking = null; drawNow(); chart.mark(cursor); });
+  looking ??= requestAnimationFrame(() => { looking = null; chart.hold(drawNow); chart.mark(cursor); });
 }
 
 /* ---------- Top right: the day, how each activity rates, and a card for the other day ---------- */
@@ -241,7 +241,7 @@ function drawDay() {
 // Swap days: press the card, slide the chart sideways, or walk along it with the arrow keys.
 function turn(n) {
   if (n === day || !m) return;
-  day = m.day = n;
+  day = m.day = n; if (cursor != null && cursor >= m.days[1].start !== !!n) { cursor = m.cursor = null; document.documentElement.classList.remove('aimed'); } // an hour of the day that's gone
   $('day').className = `day ${n ? 'from-right' : 'from-left'}`;
   drawDay(); drawNow(); drawTable();
 }
@@ -280,7 +280,7 @@ function draw() {
   m = think();
   map.know({ water: data.buoy?.findLast(o => o.sst != null)?.sst, air: reading(m, null).temp });
   $('day').className = 'day'; // it only slides in when the day changes
-  drawDay(); drawNow(); drawSources(); drawTable(); tell();
+  chart.hold(() => { drawDay(); drawNow(); drawSources(); drawTable(); }, .5); tell(); // if you're down at the graphs, new words above don't move them
   if ($('hours').hidden) chart.draw(m);
   nudge();
 }
@@ -330,7 +330,7 @@ function tell() { // again whenever something changes
     $('all-on').hidden = !off.size;
     for (const i of $('card').querySelectorAll('.flick:has(.disc) input')) put(i.parentElement.querySelector('small'), i.checked && !goes(i.name) ? 'Its beaches are off' : '');
   }
-  if (shown === 'radar') put($('card-name').querySelector('span'), radarSays());
+  if (shown === 'radar') { put($('card-name').querySelector('span'), radarSays()); rainy.tell(); }
   if (shown === 'sky') return drawSky();
   if (!shown || PLAIN[shown]) return;
   const { p, rated, rows } = story(shown);
@@ -338,13 +338,14 @@ function tell() { // again whenever something changes
   if ($('card-facts')) fill('card-facts', known(shown, p));
   if ($('card-map')) fill('card-map', spots(shown, p.where, p.steps && shown === 'bike' ? heading(p.steps) : ''));
 }
-const radarSays = () => m.wet.long || (coming('radar') ? 'Loading' : navigator.onLine ? 'Not available right now' : 'No internet'), rainy = radar($('card'));
+const rainy = radar($('card'), { level: +store.get('radar-zoom', 0) ? 1 : 0, keep: n => store.set('radar-zoom', n), heard: () => { if (shown === 'radar') tell(); }, coming: () => coming('radar') });
+const radarSays = () => /^No rain/.test(m.wet.long) && rainy.says() || m.wet.long || (coming('radar') ? 'Loading' : navigator.onLine ? 'Not available right now' : 'No internet'); // the card's pictures reach twice as far
 const PLAIN = { app: ['Send feedback'], radar: ['Rain radar', ' '], likes: ['Activities and beaches', 'Switch off what you don’t want to see'], nudges: ['Nudges', 'An hour ahead, or the evening before'] }; // the cards that aren't about one activity
 function open(a) {
   look(null); shown = a;
   const app = a === 'app', plain = PLAIN[a], { what, where, rated } = plain ? { what: plain[0], where: plain[1] } : story(a), times = app ? [[0]] : plain || rated === 'none' ? [] : moments(); // with no rating there's nothing to ask about
   $('card').className = `card ${plain ? a : mapped(a) ? 'mapped' : ''}`;
-  $('card').innerHTML = `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name">${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'likes' ? switches() : a === 'nudges' ? bells() : a === 'radar' ? view() : app ? '' : `<ul id="card-rows"></ul>${mapped(a) ? '<figure id="card-map" class="spots"></figure>' : ''}${FACTS[a] ? '<ul id="card-facts"></ul>' : ''}`}${phone.inApp && CAN.includes(a) ? `<div class="bells one">${phone.bell(a, 'Nudge me when it’s good')}${phone.barred}</div>` : ''}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
+  $('card').innerHTML = `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name" tabindex="-1" autofocus>${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'likes' ? switches() : a === 'nudges' ? bells() : a === 'radar' ? view() : app ? '' : `<ul id="card-rows"></ul>${mapped(a) ? '<figure id="card-map" class="spots"></figure>' : ''}${FACTS[a] ? '<ul id="card-facts"></ul>' : ''}`}${phone.inApp && CAN.includes(a) ? `<div class="bells one">${phone.bell(a, 'Nudge me when it’s good')}${phone.barred}</div>` : ''}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
   tell(); nudge(); if ($('ask')) ask($('ask'), a, times, t => facts(a, t)); if ($('card-map')) listen($('card-map'), a);
   const p = !plain && its(ratings(null).all, a), at = p && (p.near ?? (p.beach?.x == null ? [] : [p.beach.name])); if (at?.length && phone.onShow('map')) map.see(at); // so its beach is on the map
   $('card').showModal(); phone.card(true); if (a === 'radar') rainy.open();
@@ -357,7 +358,7 @@ const telling = () => typing(shown === 'sky' ? sky.key : shown); // halfway thro
 function openSky(key, i) {
   look(null); shown = 'sky'; sky = { key, i };
   $('card').className = 'card';
-  $('card').innerHTML = `<div class="sheet"><header><span id="sky-icon" class="disc"></span><h2 id="card-name"></h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${VIEW}<ul id="card-rows" class="told-3"></ul><ul id="suns" class="suns"></ul><div id="sky-bell"></div><div id="sky-ask" class="ask" hidden></div></div>`;
+  $('card').innerHTML = `<div class="sheet"><header><span id="sky-icon" class="disc"></span><h2 id="card-name" tabindex="-1" autofocus></h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${VIEW}<ul id="card-rows" class="told-3"></ul><ul id="suns" class="suns"></ul><div id="sky-bell"></div><div id="sky-ask" class="ask" hidden></div></div>`;
   tell(); $('card').showModal(); phone.card(true); drawSky();
 }
 function drawSky() {
@@ -449,12 +450,13 @@ wake();
 /* ---------- Movement ---------- */
 // One slow drum for everything: the wind, the swimmers and the rest move 30 times a second, the swell and the other icons 15.
 // Left to the browser the icons redraw 60 times, four times the work for a page that's open all day.
-let beat = 0, last = 0, rested = 0;
+let beat = 0, last = 0, rested = 0, lull = 0;
 (function drum(at = 0) {
   requestAnimationFrame(drum);
   const gone = Math.min(at - last, 100);
-  if (gone < 30) return play(last, true);
-  last = at; rested += gone;
+  if (gone < 30) return play(last - lull, true);
+  last = at; if (chart.sliding()) { lull += gone; return; } // on a phone it all holds still while the graphs slide past, so they slide smoothly
+  at -= lull; rested += gone;
   const full = beat++ % 2 === 0, front = shown && $('card'); // behind an open card everything holds still
   play(at, false, front); if (!front) { if (phone.onShow('map')) map.move(at, gone, full); phone.move(at, gone); }
   if (shown === 'radar') rainy.move(gone);

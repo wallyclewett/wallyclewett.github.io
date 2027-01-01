@@ -24,6 +24,7 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
   let s = { beaches: BEACHES }, W = 0, H = 0, rem = 16, over = 0, low = 0, edge = 0, room = 0, settled = false, later;
   let cloudy = false, sky = null, view = null, facts = {};
   let views = [], framed = 0, at = level, goal = level, trip = 0, still = true; // each level's fit, the point it's at, the level it's going to, and whether it's there
+  const tall = () => { const zoom = buttons.firstElementChild; return zoom.offsetHeight > zoom.offsetWidth; }; // whether + is over −, as on a phone
   const X = x => views[at].x + x * views[at].k, Y = y => views[at].y + y * views[at].k;
 
   function skeleton() {
@@ -152,7 +153,7 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
     const css = getComputedStyle(box), own = k => parseFloat(css.getPropertyValue(k)), pad = side => parseFloat(css[`padding${side}`]) / rem, brow = pad('Top');
     over = own('--over') + brow; low = H / rem - (own('--under') + .3 + pad('Bottom')); edge = W / rem - pad('Right');
     framed = buttons.offsetWidth;
-    const frame = { W, H, rem, over, low, edge, sky: brow + own('--solid') + 1.2, notch: pad('Left'), reach: R, aside: framed / rem, foot: buttons.offsetHeight / rem };
+    const frame = { W, H, rem, over, low, edge, sky: brow + own('--solid') + 1.2, notch: pad('Left'), reach: R, aside: framed / rem, foot: buttons.offsetHeight / rem, shy: (tall() ? framed - buttons.lastElementChild.offsetLeft : framed) / rem }; // on a phone + and − stand beside the others, and names further out can come down as far as them
     box.closest('.now').style.setProperty('--span', height(s.beaches, frame).toFixed(1)); // a phone's map grows to suit. Anywhere else it zooms out a little
     views = LEVELS.map((_, i) => fit(i, s.beaches, frame));
     cancelAnimationFrame(trip); photo(goal); imgs.forEach((_, i) => lay(i));

@@ -30,8 +30,8 @@ export function placesOn(level, on) {
 
 // Fits a level to its part of the screen: how many dots to a metre (`k`), where (-26.81, 153.13) goes (`x`, `y`) and the middle of the compass (`rose`), all in dots.
 // `box` is that part: `W` and `H` in dots, `rem` dots to a rem, then in rem where names can start and stop (`over`, `low`), how far down the photo can start (`sky`), the room on the left that
-// the hardware covers (`notch`), where the compass's side ends (`edge`), how far the compass reaches from its middle (`reach`) and the corner the buttons take (`aside` by `foot`).
-export function fit(level, on, { W, H, rem, over, low, sky, notch, edge, reach, aside, foot }) {
+// the hardware covers (`notch`), where the compass's side ends (`edge`), how far the compass reaches from its middle (`reach`), the corner the buttons take (`aside` by `foot`) and how much of that width the names further out keep above (`shy`).
+export function fit(level, on, { W, H, rem, over, low, sky, notch, edge, reach, aside, foot, shy = aside }) {
   const l = LEVELS[level], wide = W / rem, tall = H / rem, most = min((l.east - l.west - 50) / wide, (l.south - l.north - 100) / (tall - sky)), side = edge - reach - 1.25; // `most` metres to a rem before the photo runs out
   let m, x, y, rose;
   if (!level) {
@@ -42,7 +42,7 @@ export function fit(level, on, { W, H, rem, over, low, sky, notch, edge, reach, 
     // Further out, it takes in all its places, clear of the words above and below. Any far enough east go under the compass, or above the buttons.
     const list = placesOn(level, on), ys = list.map(b => b.y), [first, last] = ys.length ? [min(...ys), max(...ys)] : [-5750, 1780], clear = 2 * reach + 6; // `clear` is how far down the compass and its words go
     const start = m => max(min(notch + l.edge[1] - (l.edge[0] - l.west) / m, 0), wide - (l.east - l.west) / m), across = (b, m) => start(m) + (b.x - l.west) / m;
-    const room = m => [max(...list.map(b => over + (across(b, m) > side - reach - 1.6 ? clear : 1.1) - b.y / m)), min(...list.map(b => low - (across(b, m) + (level > 1 ? 9.5 : .6) > edge - aside - 1.8 ? foot + 2 : 1.6) - b.y / m))]; // how far up and down that lets it go
+    const room = m => [max(...list.map(b => over + (across(b, m) > side - reach - 1.6 ? clear : 1.1) - b.y / m)), min(...list.map(b => low - (across(b, m) + .6 > edge - aside - 1.8 || level > 1 && across(b, m) + 9.5 > edge - shy - 1.8 ? foot + 2 : 1.6) - b.y / m))]; // how far up and down that lets it go
     m = max((last - first) / max(low - over - 2.7, 8), l.least); while (m < most && room(m)[0] > room(m)[1] + .05) m *= 1.01;
     m = min(m, most); const [top, end] = room(m); x = start(m) - l.west / m; y = min(max((over + low) / 2 - (first + last) / 2 / m, top), end); rose = [side, over + reach + 1.2];
   }
