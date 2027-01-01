@@ -10,11 +10,12 @@ import { skies, pill } from './skies.js';
 import { VIEW, skyline } from './skyline.js';
 import { because, atOnce, whyNot, uvBand, coverUp, outing, rainWords, BRIEFLY } from './words.js';
 import { why, others, flats, tideAt } from './why.js';
-import { spread } from './rules.js';
+import { spread, kindOf, CRAFTS } from './rules.js';
 import { NAMES, heading } from './shore.js';
 import { ratedAt, tops, finest, topPick, through, land, goes as on, its, lost } from './ahead.js';
 import { PATH, FACTS, ABOUT } from './places.js';
 import { mapped, spots, listen } from './spots.js';
+import * as rigs from './sailcard.js';
 import { MANY, stars, star, bars } from './stars.js';
 import { seaside } from './map.js';
 import { LEVELS } from './levels.js';
@@ -45,6 +46,8 @@ units.knots = store.get('unit', 'kn') === 'kn';
 // Any activity or beach can be switched off. The browser keeps the list of what's off, so anything new starts on. The sandbank goes with its activity.
 const off = new Set(); try { JSON.parse(store.get('off', '[]')).forEach(k => off.add(k)); } catch { /* unreadable */ }
 const isOn = b => !off.has(b.bank ? 'bank' : b.name);
+// And Sail covers whichever of these you have. It's the sailboat until you say so.
+let crafts = CRAFTS.slice(0, 1); try { const kept = JSON.parse(store.get('craft', '[]')), list = CRAFTS.filter(k => kept.includes(k)); if (list.length) crafts = list; } catch { /* unreadable */ }
 
 /* ---------- Feeds ---------- */
 const data = {}, status = {};
@@ -119,7 +122,7 @@ const soon = () => { queued ??= setTimeout(() => { queued = null; draw(); }, 60)
 const zoomed = v => Math.min(Math.max(Math.round(+v) || 0, 0), LEVELS.length - 1); // the map opens on the level this device left it at, or the closest
 let m = null, cursor = null, day = 0; // the day on show: 0 today, 1 tomorrow
 function think() {
-  const o = outlook(data, now(), BEACHES.filter(isOn), off); if (cursor < o.days[day].start) cursor = null; // midnight has just taken it off the graph
+  const o = outlook(data, now(), BEACHES.filter(isOn), off, crafts); if (cursor < o.days[day].start) cursor = null; // midnight has just taken it off the graph
   const r = data.radar, e = r && expect(r, HERE, Math.max(o.now - r.t, 0) / 60);
   return { ...o, day, cursor, skies: [0, 1].map(i => skies(o, i)), wet: { here: e?.here, near: e?.later ?? e?.near, ...rainWords(e, r?.t, o.now) }, rising: o.tide?.turns.find(e => e.t > o.now)?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
 }
@@ -173,7 +176,7 @@ function look(t) {
 const fact = (icon, text, name) => `<li title="${name}">${icon}<span class="unseen">${name}: </span>${text}</li>`;
 const when = p => p.all ? 'All day' : p.from <= m.now ? `Now to ${at12(p.to)}` : span(p.from, p.to);
 // Two sets, and the switch beside "Right now" picks which. The shore's own six have their own rules: see shore.js.
-const SETS = { water: ['surf', 'swim', 'paddle', 'sail', 'bank', 'boat'], shore: ['fish', 'stroll', 'run', 'bike', 'play', 'walk', 'pool'] }, nameOf = a => NAMES[a] ?? outing({ activity: a })[0];
+const SETS = { water: ['surf', 'swim', 'paddle', 'sail', 'bank', 'boat'], shore: ['fish', 'stroll', 'run', 'bike', 'play', 'walk', 'pool'] }, nameOf = a => NAMES[a] ?? outing({ activity: a })[0], called = p => BRIEFLY[p.activity] ?? NAMES[p.activity] ?? outing(p)[0]; // "Sail", and "Kite" if that's the one to take
 const goes = a => on(m, a), up = k => SETS[k].filter(goes); // the ones that are on
 let set = store.get('set', 'water');
 const side = () => { const [k, other] = set === 'shore' ? ['shore', 'water'] : ['water', 'shore']; return up(k).length || !up(other).length ? k : other; }, acts = () => up(side()); // with a whole set off, it's always the other
@@ -184,7 +187,7 @@ function ratings(t = cursor) {
   const r = ratedAt(m, t);
   return { ...r, title: t != null ? `At ${at12(r.at)}` : r.dark ? `At sunrise<span>, ${at12(r.at)}</span>` : 'Right now' };
 }
-const row = a => `<li><span class="disc">${activityIcon(a)}</span><b class="name"><span class="do"></span> <span class="at"><i></i> <span class="full"></span><span class="brief"></span></span></b><span class="why"></span><span class="few"></span><b class="when"></b><b class="tag"></b><button class="open" type="button" data-do="${a}"><span class="unseen">More about ${nameOf(a)}</span></button></li>`;
+const row = (a, p) => `<li><span class="disc">${activityIcon(kindOf(p))}</span><b class="name"><span class="do"></span> <span class="at"><i></i> <span class="full"></span><span class="brief"></span></span></b><span class="why"></span><span class="few"></span><b class="when"></b><b class="tag"></b><button class="open" type="button" data-do="${a}"><span class="unseen">More about ${BRIEFLY[a] ? nameOf(a) : called(p)}</span></button></li>`;
 // The switch for a list. When nothing in it is great but something in the other one is, the other one gets a star. The pool's great most afternoons, so it doesn't count.
 function swaps(list, all) {
   const box = list.parentElement.querySelector('.sets'), it = side(), great = k => up(k).some(a => a !== 'pool' && its(all, a).rating === 'Great'); box.hidden = !up('water').length || !up('shore').length;
@@ -196,7 +199,7 @@ function drawRates() {
   const { day: on, all, title } = best ? { all: [...m.plans[1], ...tops(m, 1)], title: 'Best times<span> tomorrow</span>' } : then, list = acts(), rows = list.map(k => its(all, k));
   $('rates').className = best && list.length ? 'best' : ''; $('rates').parentElement.classList.toggle('again', !best && !!list.length);
   swaps($('rates'), all);
-  fill('rates', list.map(row).join('') || '<li class="empty">Every activity is off.<button type="button" data-do="likes">Choose some</button></li>');
+  fill('rates', rows.map((p, i) => row(list[i], p)).join('') || '<li class="empty">Every activity is off.<button type="button" data-do="likes">Choose some</button></li>');
   fill('moment', list.length ? title : '');
   rows.forEach((p, i) => {
     const li = $('rates').children[i], part = c => li.querySelector(c), none = lost(p), rated = none ? 'none' : p.rating.toLowerCase(), [what, link, where] = placed(p), wait = none && late(list[i]);
@@ -213,7 +216,7 @@ function drawGlance() {
   const list = acts(); $('glance').parentElement.hidden = !list.length;
   if (!$('glance').offsetWidth) return;
   const { all, title } = ratings(); swaps($('glance'), all);
-  fill('glance', list.map(a => `<li><button type="button" data-do="${a}"><span class="disc">${activityIcon(a)}</span><b>${BRIEFLY[a] ?? nameOf(a).split(' ')[0]}</b><span class="word"></span></button></li>`).join(''));
+  fill('glance', list.map(a => { const p = its(all, a); return `<li><button type="button" data-do="${a}"><span class="disc">${activityIcon(kindOf(p))}</span><b>${called(p).split(' ')[0]}</b><span class="word"></span></button></li>`; }).join(''));
   fill('glance-when', title);
   list.forEach((a, i) => {
     const p = its(all, a), li = $('glance').children[i], none = lost(p), rated = none ? 'none' : p.rating.toLowerCase(), wait = none && late(a);
@@ -237,7 +240,7 @@ function drawDay() {
   fill('other', `<span class="head">${i ? '' : controlIcon('back')}<b class="title"><span class="unseen">Show </span>${dayName(i)}</b>${i ? controlIcon('next') : ''}</span>
     ${v.code == null ? '' : `${dayIcon(o, m.f.hours, m.now)}<span class="temps"><b>${num(v.max)}°</b> <span>${num(v.min)}°</span></span>`}
     ${o.peak ? `<span class="sock">${sockIcon(o.peak.speed, o.peak)}</span><span class="blow"><span class="unseen">Strongest wind </span>${gust(o)}</span>` : ''}
-    ${!m.acts.length ? '' : best ? `<span class="disc ${best.rating.toLowerCase()}">${activityIcon(best.activity)}</span><span class="best"><b>${BRIEFLY[best.activity] ?? nameOf(best.activity)} ${stars(best.rating)}</b> <span>${when(best)}</span></span>` : `<span class="best none">${done ? 'All done for today' : some ? 'Nothing worth the trip' : coming('wind') ? WAIT : 'No forecast yet'}</span>`}`);
+    ${!m.acts.length ? '' : best ? `<span class="disc ${best.rating.toLowerCase()}">${activityIcon(kindOf(best))}</span><span class="best"><b>${called(best)} ${stars(best.rating)}</b> <span>${when(best)}</span></span>` : `<span class="best none">${done ? 'All done for today' : some ? 'Nothing worth the trip' : coming('wind') ? WAIT : 'No forecast yet'}</span>`}`);
 }
 // Swap days: press the card, slide the chart sideways, or walk along it with the arrow keys.
 function turn(n) {
@@ -287,6 +290,7 @@ function draw() {
 }
 
 /* ---------- An activity's card ---------- */
+const southerly = c => `${c.cape ? `It reached Cape Moreton at ${at12(c.cape.t)}, ${speed(c.cape.speed)} ${unit()}. ` : ''}Likely here by ${at12(c.by)}${c.speed == null ? '' : `, about ${speed(c.speed)} ${unit()}`}.`;
 // The list rates the moment. Press one for its best times today and tomorrow.
 let shown = null, picked = null; // `picked` is the hour the weather and sea's card is on, or null for now
 // Surfing also says why it's that beach, and how the others are going: all of them for right now, and the next best for a `session`. Paddling says where else is good right now.
@@ -313,13 +317,13 @@ function story(a) {
     return [p.rating, spot(p), say + (p.say ?? atOnce(p, on, turns)) + (tide && `. ${tide}`), rest];
   };
   const day = i => wait ? '' : bars(through(m, i).map(s => ({ t: s.t, rating: its(s.all, a).rating })), i ? 0 : m.now, at12);
-  const c = a !== 'pool' && m.change, rows = [...c ? [['Southerly coming', '', '', `${c.cape ? `It reached Cape Moreton at ${at12(c.cape.t)}, ${speed(c.cape.speed)} ${unit()}. ` : ''}Likely here by ${at12(c.by)}${c.speed == null ? '' : `, about ${speed(c.speed)} ${unit()}`}.`]] : [], [title, ...right()], ...m.now < m.days[0].set ? [['Best today', ...best(0), day(0)]] : [], ['Best tomorrow', ...best(1), day(1)]];
+  const rows = [...a !== 'pool' && m.change ? [['Southerly coming', '', '', southerly(m.change)]] : [], [title, ...right()], ...m.now < m.days[0].set ? [['Best today', ...best(0), day(0)]] : [], ['Best tomorrow', ...best(1), day(1)]];
   return { p, what, where: ABOUT[a] ?? (roams ? '' : `${link} ${where}`.trim()), rated: lost(p) ? 'none' : p.rating.toLowerCase(), rows: rows.map(([when, rating, first, then, ...more]) => `<li class="${rating.toLowerCase() || 'none'}"><h3>${when}</h3><p>${wait ? WAIT : `${first ? `<b>${first}</b>` : ''}${then}`}</p><b class="tag">${stars(rating)}</b>${more.join('')}</li>`).join('') };
 }
 // What the page says for an activity at one moment, 0 being now. It goes with someone's answer, so a change to the rules can be tried on it.
 function facts(a, t) {
   const r = reading(m, t || null), p = its(ratings(t || null).all, a), { wind, wave, h } = r;
-  return { at: Math.round(t || m.now), where: p && placed(p)[2], rate: p && !lost(p) ? p.rating : null, said: { wind: wind?.speed, gust: r.gust, dir: wind?.dir, wave: wave?.h, period: wave?.period, tide: r.tide, temp: r.temp, feels: r.feels, uv: h.uv, rain: h.rain == null ? null : h.rain * 100, shade: h.pool.share * 100 } };
+  return { at: Math.round(t || m.now), where: p && `${placed(p)[2]}${p.beach?.craft ? `, by ${p.beach.craft}` : ''}`, rate: p && !lost(p) ? p.rating : null, said: { wind: wind?.speed, gust: r.gust, dir: wind?.dir, wave: wave?.h, period: wave?.period, tide: r.tide, temp: r.temp, feels: r.feels, uv: h.uv, rain: h.rain == null ? null : h.rain * 100, shade: h.pool.share * 100 } };
 }
 function moments() { // now, by day, and each hour back to first light
   const { first, set } = m.days[0], list = m.now >= first && m.now <= set ? [[0, 'Right now']] : [];
@@ -330,17 +334,23 @@ function moments() { // now, by day, and each hour back to first light
 const known = (a, p) => FACTS[a](p.steps?.[0], p).map(({ part, head, text, link, warn }) => `<li${warn ? ' class="warn"' : ''}><h3>${part}</h3><p><b>${head}</b>${text}${link ? ` <a href="${link[1]}" target="_blank" rel="noopener">${link[0]}</a>` : ''}</p></li>`).join('');
 // Every switch: what you do, then where, north to south.
 const flick = (k, name, icon = '') => `<label class="flick">${icon}<span><b>${name}</b><small></small></span><input type="checkbox" role="switch" name="${k}"${off.has(k) ? '' : ' checked'}></label>`;
-const switches = () => `<div class="flicks">${Object.entries({ Water: SETS.water, Shore: SETS.shore }).map(([name, list]) => `<fieldset><legend>${name}</legend>${list.map(a => flick(a, nameOf(a), `<span class="disc">${activityIcon(a)}</span>`)).join('')}</fieldset>`).join('')}
+const switches = () => `<div class="flicks">${Object.entries({ Water: SETS.water, Shore: SETS.shore }).map(([name, list]) => `<fieldset><legend>${name}</legend>${list.map(a => flick(a, nameOf(a), `<span class="disc">${activityIcon(a)}</span>`) + (a === 'sail' ? rigs.picker(crafts, CRAFTS) : '')).join('')}</fieldset>`).join('')}
     <fieldset class="places"><legend>Beaches</legend>${BEACHES.filter(b => !b.bank).map(b => flick(b.name, b.name)).join('')}</fieldset></div><button id="all-on" class="big" type="button">Switch everything on</button>`;
-const RISES = { gold: ['Sunset', 'sunset'], moon: ['Big moonrise', 'moonrise'] }, pic = a => `<span class="disc">${RISES[a] ? horizonIcon(RISES[a][1], .5, '-card') : activityIcon(a)}</span>`;
-const bells = () => `<div class="flicks bells">${phone.barred}${phone.dawn()}<fieldset><legend>An hour ahead, or the evening before</legend>${[...CAN.filter(a => m.acts.includes(a)), ...Object.keys(RISES)].map(a => phone.bell(a, RISES[a]?.[0] ?? nameOf(a), pic(a))).join('')}</fieldset></div>`;
-const nudge = () => { const made = ['wind', 'weather', 'sea'].map(k => status[k]?.at).filter(Boolean); if (m) phone.nudge(m, made.length && Math.min(...made), () => after(`${made} ${[...off]} ${m.days[1].start}`)); }; // in the iPhone app, a word ahead of time
-let later = {}; const after = key => (later.key === key ? later : later = { key, o: outlook(data, m.now + DAY, BEACHES.filter(isOn), off) }).o; // the same a day on, kept until there's a new forecast or something's switched
+const RISES = { gold: ['Sunset', 'sunset'], moon: ['Big moonrise', 'moonrise'] }, pic = a => `<span class="disc">${RISES[a] ? horizonIcon(RISES[a][1], .5, '-card') : activityIcon(a === 'sail' ? crafts[0] : a)}</span>`;
+const bells = () => `<div class="flicks bells">${phone.barred}${phone.dawn()}<fieldset><legend>An hour ahead, or the evening before</legend>${[...CAN.filter(a => m.acts.includes(a)), ...Object.keys(RISES)].map(a => phone.bell(a, RISES[a]?.[0] ?? (a === 'sail' && !crafts[1] ? called({ activity: a, craft: crafts[0] }) : nameOf(a)), pic(a))).join('')}</fieldset></div>`;
+const nudge = () => { const made = ['wind', 'weather', 'sea'].map(k => status[k]?.at).filter(Boolean); if (m) phone.nudge(m, made.length && Math.min(...made), () => after(`${made} ${[...off]} ${crafts} ${m.days[1].start}`)); }; // in the iPhone app, a word ahead of time
+let later = {}; const after = key => (later.key === key ? later : later = { key, o: outlook(data, m.now + DAY, BEACHES.filter(isOn), off, crafts) }).o; // the same a day on, kept until there's a new forecast or something's switched
 function flip() { // after any change
-  store.set('off', JSON.stringify([...off])); phone.feel('tap'); draw();
+  store.set('off', JSON.stringify([...off])); store.set('craft', JSON.stringify(crafts)); phone.feel('tap'); draw();
 }
-$('card').addEventListener('change', ({ target: { name, checked } }) => { if (shown === 'likes') { off[checked ? 'delete' : 'add'](name); flip(); } });
-$('card').addEventListener('click', ({ target }) => { if (target.id === 'all-on') { off.clear(); for (const i of $('card').querySelectorAll('input')) i.checked = true; flip(); $('card').querySelector('input').focus(); } });
+$('card').addEventListener('change', ({ target }) => {
+  const { name, value, checked } = target; if (shown !== 'likes') return;
+  if (name !== 'craft') off[checked ? 'delete' : 'add'](name);
+  else if (crafts.length > 1 || checked) crafts = CRAFTS.filter(k => k === value ? checked : crafts.includes(k));
+  else { const sail = $('card').querySelector('input[name="sail"]'); off.add('sail'); sail.checked = false; target.checked = true; sail.focus(); } // with nothing to sail there's no Sail. It's ticked again for when you switch that back on
+  flip();
+});
+$('card').addEventListener('click', ({ target }) => { if (target.id === 'all-on') { off.clear(); for (const i of $('card').querySelectorAll('.flick input')) i.checked = true; flip(); $('card').querySelector('input').focus(); } });
 function tell() { // again whenever something changes
   if (shown === 'likes') {
     $('all-on').hidden = !off.size;
@@ -353,6 +363,7 @@ function tell() { // again whenever something changes
     return fill('card-four', four(picked, true).map(([name, icon, value, , a, b]) => `<li>${icon}<p class="value"><span class="unseen">${name}: </span>${value}</p><p class="more"><b>${a}</b>${b ? `<span>${b}</span>` : ''}</p></li>`).join(''));
   }
   if (!shown || PLAIN[shown]) return;
+  if ($('launches')) return rigs.tell(m, { wait: late('sail') ? WAIT : '', southerly: m.change ? `<li class="none"><h3>Southerly coming</h3><p>${southerly(m.change)}</p></li>` : '' });
   const { p, rated, rows } = story(shown);
   $('card').querySelector('.disc').className = disc(rated); fill('card-rows', rows);
   if ($('card-facts')) fill('card-facts', known(shown, p));
@@ -361,14 +372,14 @@ function tell() { // again whenever something changes
 const rainy = radar($('card'), { level: +store.get('radar-zoom', 0) ? 1 : 0, keep: n => store.set('radar-zoom', n), heard: () => { if (shown === 'radar') tell(); }, coming: () => coming('radar'), named: () => m.wet.near });
 const radarSays = () => /^No rain/.test(m.wet.long) && rainy.says() || m.wet.long || (coming('radar') ? 'Loading' : navigator.onLine ? 'Not available right now' : 'No internet'); // the card's pictures reach twice as far
 const PLAIN = { air: ['Weather and sea', ' '], app: ['Send feedback'], radar: ['Rain radar', ' '], likes: ['Activities and beaches', 'Switch off what you don’t want to see'], nudges: ['Nudges'] }; // the cards that aren't about one activity
-function open(a) {
-  look(null); shown = a;
+function open(a, i = 0) { // `i` is the day to open on, for the one that has a day to itself
+  look(null); shown = a; const more = a === 'sail' && !rigs.simple(m); if (more) rigs.begin(m, i);
   const app = a === 'app', plain = PLAIN[a], { what, where, rated } = plain ? { what: plain[0], where: plain[1] } : story(a), times = app ? [[0]] : plain || rated === 'none' ? [] : moments(); // with no rating there's nothing to ask about
-  $('card').className = `card ${plain ? a : mapped(a) ? 'mapped' : ''}`;
-  $('card').innerHTML = `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name" tabindex="-1" autofocus>${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'air' ? '<ul id="card-four" class="four"></ul>' : a === 'likes' ? switches() : a === 'nudges' ? bells() : a === 'radar' ? view() : app ? '' : `<ul id="card-rows"></ul>${mapped(a) ? '<figure id="card-map" class="spots"></figure>' : ''}${FACTS[a] ? '<ul id="card-facts"></ul>' : ''}`}${phone.inApp && CAN.includes(a) ? `<div class="bells one">${phone.bell(a, 'Nudge me when it’s good')}${phone.barred}</div>` : ''}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
-  tell(); nudge(); if ($('ask')) ask($('ask'), a, times, t => facts(a, t)); if ($('card-map')) listen($('card-map'), a);
+  $('card').className = `card ${plain ? a : more || mapped(a) ? 'mapped' : ''}`;
+  $('card').innerHTML = `${more ? rigs.sheet(m) : `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name" tabindex="-1" autofocus>${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'air' ? '<ul id="card-four" class="four"></ul>' : a === 'likes' ? switches() : a === 'nudges' ? bells() : a === 'radar' ? view() : app ? '' : `<ul id="card-rows"></ul>${mapped(a) ? '<figure id="card-map" class="spots"></figure>' : ''}${FACTS[a] ? '<ul id="card-facts"></ul>' : ''}`}`}${a === 'sail' ? `<button id="my-craft" type="button"><span>What you sail</span> <b>${crafts.map(rigs.nameOf).join(', ')}</b>${controlIcon('next')}</button>` : ''}${phone.inApp && CAN.includes(a) ? `<div class="bells one">${phone.bell(a, 'Nudge me when it’s good')}${phone.barred}</div>` : ''}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
+  tell(); nudge(); if ($('ask')) ask($('ask'), a, times, t => facts(a, t)); if (mapped(a)) listen($('card-map'), a);
   const p = !plain && its(ratings(null).all, a), at = p && (p.near ?? (p.beach?.x == null ? [] : [p.beach.name])); if (at?.length && phone.onShow('map')) map.see(at); // so its beach is on the map
-  $('card').showModal(); phone.card(true); if (a === 'radar') rainy.open();
+  $('card').showModal(); phone.card(true); if (a === 'radar') rainy.open(); if (more) tell();
 }
 
 /* ---------- The sun and moon's card ---------- */
@@ -409,7 +420,12 @@ $('stats').addEventListener('pointerdown', () => { picked = cursor; }); // befor
 $('stats').addEventListener('click', e => { if (!e.detail) picked = cursor; if (m) open('air'); });
 $('card').addEventListener('close', () => { if (shown === 'radar') rainy.close(); shown = null; phone.card(false); });
 $('card').addEventListener('click', e => { if (e.target === $('card') || e.target.closest('.close')) $('card').close(); }); // or press anywhere round it
-for (const id of ['rates', 'glance', 'pin']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && m) open(b.dataset.do); });
+const swap = then => { $('card').addEventListener('close', then, { once: true }); $('card').close(); }; // one card for another
+$('card').addEventListener('click', ({ target }) => {
+  if (target.closest('#my-craft')) swap(() => { open('likes'); $('card').querySelector('.craft').scrollIntoView({ block: 'center' }); });
+  else if ($('launches') && rigs.press(target)) { phone.feel('tap'); tell(); }
+});
+for (const id of ['rates', 'glance', 'pin']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && m) open(b.dataset.do, id === 'rates' ? day : 0); });
 for (const box of document.querySelectorAll('.sets')) box.addEventListener('click', e => { // water or shore
   const next = e.target.closest('button')?.dataset.set; if (!next || !m || next === side()) return;
   set = next; store.set('set', set); phone.feel('tap'); drawNow();
@@ -484,7 +500,7 @@ let beat = 0, last = 0, rested = 0, lull = 0;
   at -= lull; rested += gone;
   const full = beat++ % 2 === 0, front = shown && $('card'); // behind an open card everything holds still
   play(at, false, front); if (!front) { if (phone.onShow('map')) map.move(at, gone, full); phone.move(at, gone); }
-  if (shown === 'radar') rainy.move(gone);
+  if (shown === 'radar') rainy.move(gone); if (shown === 'sail') rigs.move(gone);
   if (!full) return;
   // Read them all, then move them all. One at a time, the browser works the page out again for each.
   const icons = (document.getAnimations?.() ?? []).filter(a => a.animationName && !a.animationName.startsWith('enter')).map(a => [a, a.playState === 'running', a.currentTime]);
@@ -511,8 +527,7 @@ setClouds(canCloud && store.get('clouds') === 'on' && innerWidth >= 560);
 phone.start({ look, go, slide, jump(n) { turn(n); chart.jump(n); }, nudge, draw: () => { drawDay(); drawNow(); }, refresh: () => refresh(() => true), open(a) { // from a link, or the menu under the app's icon
   const suns = ['gold', 'moon', 'sunrise', 'sunset', 'moonrise', 'moonset'].includes(a), then = () => suns ? openSky(...aim(a)) : open(a);
   if (!m || !suns && !['radar', 'likes', 'nudges', ...up('water'), ...up('shore')].includes(a)) return;
-  if (!shown) return then();
-  $('card').addEventListener('close', then, { once: true }); $('card').close();
+  if (shown) swap(then); else then();
 }, rest() { look(null); shut(); if (shown && !telling()) $('card').close(); settle(); } });
 draw(); phone.ready(); refresh(saver ? isDue : () => true); // a screensaver can start many times a day, so it only asks for what's due
 document.fonts.ready.then(soon); // words change size when their font arrives

@@ -2,7 +2,7 @@
 // and in step with their real strength. It has four levels, from Golden Beach out to the whole Sunshine Coast: see levels.js.
 import { BEACHES } from './beaches.js';
 import { calm } from './calm.js';
-import { relation } from './rules.js';
+import { relation, kindOf } from './rules.js';
 import { activityIcon } from './action.js';
 import { swell } from './swell.js';
 import { clouds } from './clouds.js';
@@ -127,7 +127,7 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
     const spots = place(list.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) })));
     marks.querySelector('.names').innerHTML = spots.map(({ words, n, say, x, y, tx, ty, a }) => [words, n, say, x, y, tx, say || a !== .5 || ty > y ? ty : ty + .55, a]).map(([words, n, say, x, y, tx, ty, a]) => `${n ? '' : `<circle class="spot" cx="${x * rem}" cy="${y * rem}" r="${.4 * rem}"/>`}<text x="${tx * rem}" y="${ty * rem}" text-anchor="${['start', 'middle', 'end'][2 * a]}">${words}<tspan class="say" x="${tx * rem}" dy="1.1em">${say}</tspan></text>`).join('');
     marks.setAttribute('aria-label', `Satellite photo, ${LEVELS[at].name}${cloudy ? ', with the last 40 minutes of cloud moving over it' : ''}.${w ? ` Wind on the Passage ${`${speed(w.speed)} ${unit()} ${none ? '' : compass(w.dir)}`.trim()}.${w.seen ? ` Sunshine Coast Airport has ${speed(w.seen.air.speed)}${w.seen.sea ? `, and Cape Moreton ${speed(w.seen.sea.speed)}` : ''}.` : ''}` : ''}${s.change ? ` A southerly is likely by ${at12(s.change.by)}.` : ''} ${list.map(b => `${b.name} ${shore(b)}`.trim()).join(', ')}.`);
-    const html = spots.flatMap(({ b, x, y, side }) => (busy.get(b.name) ?? []).map((p, i) => `<span class="disc ${p.rating.toLowerCase()}" style="left:${(x + side * i * 2.3) * rem}px;top:${y * rem}px">${activityIcon(p.activity)}</span>`)).join('');
+    const html = spots.flatMap(({ b, x, y, side }) => (busy.get(b.name) ?? []).map((p, i) => `<span class="disc ${p.rating.toLowerCase()}" style="left:${(x + side * i * 2.3) * rem}px;top:${y * rem}px">${activityIcon(kindOf(p))}</span>`)).join('');
     if (pins.dataset.now !== html) { pins.innerHTML = html; pins.dataset.now = html; }
     clearTimeout(slow); slow = setTimeout(() => { water.set({ ...s.waves, wind: s.wind }); pose(); }, settled ? 180 : 0); // wait for the pointer to settle
     settled = true;

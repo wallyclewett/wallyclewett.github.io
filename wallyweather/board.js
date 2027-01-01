@@ -1,7 +1,7 @@
 // Today and tomorrow on one time line, a day to a screen: the sky with the tide as its sea, then the wind, then the waves.
 import { paintSky, orbs } from './sky.js';
 import { sunHeight } from './model.js';
-import { SAIL_RANGE, surface } from './rules.js';
+import { SAIL_RANGE, surface, kindOf } from './rules.js';
 import { nearest, reading } from './local.js';
 import { weatherIcon, outside, dropIcon, sockIcon, tideIcon, waveIcon, moonFace, play } from './weather-icons.js';
 import { activityIcon } from './action.js';
@@ -127,9 +127,9 @@ export function board(box, look, turn) {
 
     /* ---------- Wind ---------- */
     const seen = inside(m.here), cape = inside(m.cape).filter(o => o.t <= now), wind = hours.filter(h => h.speed != null), ahead = wind.filter(h => h.t > now), stop = seen.at(-1)?.t ?? now;
-    const most = Math.max(...wind.map(h => h.speed + (h.t > now ? h.margin * .7 : 0)), ...ahead.map(h => (h.gust ?? 0) + .5), ...seen.map(o => o.speed), ...cape.map(o => o.speed + 1), framed ? live.gust ?? 0 : (live.gust ?? 0) / (1 - 1.5 * r / (windB - windT)), SAIL_RANGE[1] + 3); // with room for the words on the gusts right now
+    const most = Math.max(...wind.map(h => h.speed + (h.t > now ? h.margin * .7 : 0)), ...ahead.map(h => (h.gust ?? 0) + .5), ...seen.map(o => o.speed), ...cape.map(o => o.speed + 1), framed ? live.gust ?? 0 : (live.gust ?? 0) / (1 - 1.5 * r / (windB - windT)), SAIL_RANGE[1] + 3), liked = m.range ?? SAIL_RANGE; // with room for the words on the gusts right now. `liked` is the wind for what you sail
     const plain = units.knots ? 10 : 20 / 1.852, max = Math.max(Math.ceil(most / 2) * 2, boxed ? 2 * plain / (1 - .9 * r / (windB - windT)) : 0), y = v => windB - v / max * (windB - windT), each = framed && windB - y(plain) < 1.9 * r ? 2 * plain : plain; // two numbers at the least, though in a gale a phone only has room for every second one
-    const [lo, hi] = SAIL_RANGE.map(y);
+    const [lo, hi] = liked.map(v => Math.max(y(v), windT)); // a kite's goes off the top on most days
     let blow = [], puffs = [], ways = []; // the wind's line, the gusts', and where Cape Moreton's arrows are
     if (wind.length || seen.length) {
       if (sails) out.push(`<rect y="${f1(hi)}" width="${W}" height="${f1(lo - hi)}" class="range"/>`);
@@ -169,7 +169,7 @@ export function board(box, look, turn) {
         const o = t <= now && seen.find(q => Math.abs(q.t - t) < 1200), h = o || hours.find(p => p.t === t);
         if (h?.speed == null || !past(x(t))) continue;
         const cy = windT - (framed ? .55 : boxed ? .7 : 1) * r, gone = t < now ? ' gone' : '';
-        put(x(t) - .15 * r, cy, speed(h.speed), `speed${gone}${sails && h.speed >= SAIL_RANGE[0] - .5 && h.speed <= SAIL_RANGE[1] + .5 ? ' in' : ''}`, 'end');
+        put(x(t) - .15 * r, cy, speed(h.speed), `speed${gone}${sails && h.speed >= liked[0] - .5 && h.speed <= liked[1] + .5 ? ' in' : ''}`, 'end');
         if (h.speed >= 1) arrow(x(t) + (stack ? .57 : .85) * r, cy - .46 * r, h.dir ?? hours.find(p => p.t === t)?.dir, gone, stack ? .9 : 1); // on a phone it keeps close, or it reads as the next number's
       }
     } else put(1.5 * r, (windT + windB) / 2, 'Wind not available right now', 'ink', 'start');
@@ -250,7 +250,7 @@ export function board(box, look, turn) {
     }
 
     /* ---------- Put it together ---------- */
-    const [a, b] = [(SAIL_RANGE[0] - .5) / max, (SAIL_RANGE[1] + .5) / max];
+    const [a, b] = [(liked[0] - .5) / max, Math.min((liked[1] + .5) / max, 1)];
     const zones = (...o) => (sails ? [[0, 'wind', o[0]], [a, 'wind', o[1]], [a, 'go', o[2]], [b, 'go', o[2]], [b, 'strong', o[2]], [1, 'strong', o[2]]] : [[0, 'wind', o[0]], [1, 'wind', o[2]]]).map(([at, c, k]) => `<stop offset="${at.toFixed(3)}" stop-color="var(--l-${c})" stop-opacity="${k}"/>`).join('');
     const across = `gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f1(windB)}" y2="${f1(windT)}"`;
     // The value on each line right now, named like those under the pointer.
@@ -280,7 +280,7 @@ export function board(box, look, turn) {
       const { at, y } = d, taken = [...sky, ...discs.slice(0, i).map(round)], spots = [0, .5, -.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5, 3, -3].flatMap(k => [[Math.abs(k), at + k * r, y], [Math.abs(k) + 1.2, at + k * r, skyB - 1.2 * r]]).sort((a, b) => a[0] - b[0]);
       const free = spots.find(([, at, y]) => !hits(taken, round({ at, y }), 0)); if (free) [, d.at, d.y] = free;
     });
-    labels.innerHTML = `${discs.map(d => `<span class="disc ${d.rating.toLowerCase()}" style="left:${f1(d.at)}px;top:${f1(d.y)}px">${activityIcon(d.activity)}</span>`).join('')}<span class="flag" style="left:${f1(within(nx, now, 2.9))}px;top:${f1(flagY)}px">${clock(now)}</span>`;
+    labels.innerHTML = `${discs.map(d => `<span class="disc ${d.rating.toLowerCase()}" style="left:${f1(d.at)}px;top:${f1(d.y)}px">${activityIcon(kindOf(d))}</span>`).join('')}<span class="flag" style="left:${f1(within(nx, now, 2.9))}px;top:${f1(flagY)}px">${clock(now)}</span>`;
     const taken = [[nx, 0, nx, H], ...all('.live').map(box4), ...chips];
     for (const n of all('.strongest')) {
       const q = n.getBBox(), half = q.width / 2, mid = q.x + half, dot = n.classList.contains('blow') ? +n.getAttribute('y') : null, rise = +n.getAttribute('y') - q.y, page = mid < wide ? 0 : wide, least = page + .3 * r + half, last = page + wide - .3 * r - half, from = Math.min(Math.max(mid, least), last);

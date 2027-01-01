@@ -35,7 +35,7 @@ function best(m, a, i) {
   if (a in SKIES) return show(m, a, i);
   const p = m.plans[i].find(s => s.activity === a), s = p?.over ? p.later : p;
   if (!s || s.none || !good(s)) return null;
-  const [what, , where] = outing(s), roams = /surf|swim|paddle/.test(a);
+  const [what, , where] = outing(s), roams = /surf|swim|paddle/.test(a) || s.beach?.craft;
   return { ...s, name: what.toLowerCase(), title: `${trip(s)}${roams ? ` at ${where}` : ''}`, why: because(s, m.tide?.turns), fills: s.beach?.lake };
 }
 // Each is told once a morning and once an afternoon, however the forecast shifts about, and a big moonrise the evening before as well. `said` is when each was told, or will be.
@@ -52,7 +52,7 @@ export const HOURS = [5, 6, 7, 8];
 const LEFT = HOUR, LATE = 2 * HOUR, STALE = 12 * HOUR, row = n => '★★★☆☆☆'.slice(3 - n, 6 - n);
 const line = (s, at) => { // "Surf at Dicky Beach ★★★ until 7:30 am"
   const [what, link, where] = s.what ? [s.what, s.link, s.where] : outing(s);
-  return [what, ...s.what || /surf|swim|paddle|walk/.test(s.activity) ? [link, where] : [], row(MANY[s.rating]), s.all ? 'all day' : s.from <= at ? `until ${at12(s.to)}` : `from ${at12(s.from)}`].filter(Boolean).join(' ');
+  return [what, ...s.what || /surf|swim|paddle|walk/.test(s.activity) || s.beach?.craft ? [link, where] : [], row(MANY[s.rating]), s.all ? 'all day' : s.from <= at ? `until ${at12(s.to)}` : `from ${at12(s.from)}`].filter(Boolean).join(' ');
 };
 function greet(m, i, at, near, made) {
   const d = m.days[i], w = d.words, fit = list => list.filter(s => s && !s.none && good(s) && (s.from > at || s.to - at >= LEFT)), clear = (a, b) => a.from >= b.to || a.to <= b.from;

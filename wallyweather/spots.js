@@ -9,7 +9,7 @@ const X = x => (x - WEST) * K, Y = y => (y - NORTH) * K, em = v => `${(v / EM).t
 export const mapped = a => Object.hasOwn(SPOTS, a);
 
 // The small ones share a picture of their icon holding still.
-const small = {}, still = a => small[a] ??= (() => {
+const small = {}; export const still = a => small[a] ??= (() => {
   const c = document.createElement('canvas'), pen = (c.width = c.height = 96, c.getContext('2d')); pen.scale(2, 2); draw(pen, a, STILL[a], '#fff');
   return `<img src="${c.toDataURL()}" alt="">`;
 })();
