@@ -5,6 +5,7 @@ import { flow } from './flow.js';
 
 // A patch that never moves, on the wider pictures: where the MacIntyre wind farm turns, 50 km south-west of Warwick. Here in dots from the top left, and how far round it.
 const FARM = [119, 414, 16], { hypot, floor } = Math;
+const SPECK = 12, SEED = 5; // dots. On a wider picture each one covers four times as much, so there a patch needs less near it ten minutes before. Any fewer dots in the patch itself would let in planes and ships
 const kept = new Map(); // by address: each picture's dots as they came, and by name once they're tidied
 
 async function fetched(url) { // twice at most, and never long enough for one bad picture to hold up the rest
@@ -25,7 +26,7 @@ export const JOBS = {
   // One picture, tidied up with the help of the one before it. `name` is which set it's from and when it was taken.
   async picture(name, url, before, wide) {
     const raw = u => once(u, async () => wide ? still(await dots(u)) : dots(u));
-    const d = await once(name, async () => { const [a, b] = await Promise.all([raw(url), before && raw(before).catch(() => null)]); return tidy(a, b); });
+    const d = await once(name, async () => { const [a, b] = await Promise.all([raw(url), before && raw(before).catch(() => null)]); return wide ? tidy(a, b, SPECK, SEED) : tidy(a, b); });
     let wet = 0; for (const v of d) if (v) wet++;
     return { d: d.slice(), wet, near: wide && wet ? nearest(d, [WIDE / 2, WIDE / 2]) : null };
   },
