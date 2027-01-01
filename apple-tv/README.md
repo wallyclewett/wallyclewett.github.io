@@ -29,7 +29,7 @@ Then choose the paid team in Xcode, in place of the free one. The app can go out
 ## The remote
 
 - **Up, down, left and right** go between the tabs along the top, Water and Shore, the activities, the graphs and the strip of sky. The tabs are today, tomorrow, the rain radar, and the switches for your activities and beaches.
-- **On Water and Shore,** left and right change the six activities below. A gold star on the other one means something there has three stars and nothing here does. The Apple TV remembers which you chose.
+- **On Water and Shore,** left and right change the activities below: five on the water, six on the shore. A gold star on the other one means something there has three stars and nothing here does. The Apple TV remembers which you chose.
 - **On an activity,** the map shows where it's good, and the bars show how it rates through the day: the taller, the better. The graph marks its best time or, if it isn't good now, its next chance. Fishing, running, biking, playgrounds and boating have spots of their own, so they take the beaches' place on the map: jetties, the path, parks and ramps.
 - **Press an activity** to see when it's next good: the whole screen goes to that time, later today or tomorrow. If it won't be good on either day, it goes to when tomorrow comes closest, and the card says what's wrong. Press again to come back.
 - **The stars** say how good it is. Three is as good as it gets, and none means give it a miss.
