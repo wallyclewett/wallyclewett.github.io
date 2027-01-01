@@ -2,7 +2,7 @@
 import { reading, nearest } from '../../wallyweather/local.js';
 import { sunHeight, moonAt } from '../../wallyweather/model.js';
 import { SAIL_RANGE } from '../../wallyweather/rules.js';
-import { uvBand } from '../../wallyweather/words.js';
+import { uvBand, sunOf } from '../../wallyweather/words.js';
 import { land, its, lost, through } from '../../wallyweather/ahead.js';
 import { MANY } from '../../wallyweather/stars.js';
 import { timesOn, bankOn } from '../../wallyweather/names.js';
@@ -21,7 +21,7 @@ import * as horizon from './horizon.js';
 const INK = '#ffffff', SOFT = '#a9c3d2', PALE = '#cfe4ef', GO = '#35d3a0', DARK = '#0a2233', WIND = '#ff8a4a', L_WIND = '#ff7f3c', L_GO = '#2fc796', L_STRONG = '#ea4c5c', WATER = '#4fb6f3', LAKE = '#5fe9d6', GOLD = '#ffcf6b';
 const LEFT = 736, WIDE = 1104, TALL = 1080, HALO = [faint('#041e34', .82), 7];
 const [LOW, HIGH] = [SAIL_RANGE[0] - .5, SAIL_RANGE[1] + .5]; // the wind you like, as it rounds
-export const UV = { low: ['#2e8534', '#ffffff'], mid: ['#f5c400', '#2f2500'], high: ['#f7821b', '#331700'], very: ['#dc2f38', '#ffffff'], extreme: ['#8f45c9', '#ffffff'] };
+export const UV = { sweet: ['#2e8534', '#ffffff'], toasty: ['#f7981f', '#331700'], roasty: ['#dc2f38', '#ffffff'] };
 
 /* ---------- Top left: the time ---------- */
 const timePart = (m, v) => group('time', 80, 0, [
@@ -57,11 +57,11 @@ const headPart = (m, s, v) => {
 };
 
 /* ---------- The activities ---------- */
-// The UV by day or the moon by night, then the sun.
+// How strong the sun is by day, or the moon by night, and then when it's up or down.
 function factsOf(m, v) {
-  const { h } = v.r, d = v.d, list = [], uv = v.best ? d.words.uv : h.uv, up = sunHeight(v.t) > -4, add = (say, draw) => list.push({ w: 48 + wide(say, 28), k: x => [draw(x), words(`${list.length} ${say}`, x + 48, 178.2, say, 28)] });
+  const { h } = v.r, d = v.d, list = [], sun = v.best ? sunOf(d, m.f.at) : h.uv == null ? null : uvBand(h.uv), up = sunHeight(v.t) > -4, add = (say, draw) => list.push({ w: 48 + wide(say, 28), k: x => [draw(x), words(`${list.length} ${say}`, x + 48, 178.2, say, 28)] });
   const rise = v.best || v.t < d.rise ? ['sunrise', 'Sunrise', d.rise] : v.t < d.set ? ['sunset', 'Sunset', d.set] : ['sunrise', 'Sunrise', m.days[1].start > v.t ? m.days[1].rise : m.next.rise];
-  if (uv != null && (up || v.best)) { const n = Math.max(0, Math.round(uv)), band = uvBand(n), [back, ink] = UV[band.key]; add(`${band.name} UV`, x => [dot('uv', x + 19, 168, 19, back), words('uv n', x + 19, 178.2, String(n), n > 9 ? 24 : 27, { w: 600, a: .5, f: ink })]); }
+  if (sun && (up || v.best)) { const { key, name } = sun, [back, ink] = UV[key], mark = wide('UV', 23, 600), w = 16 + mark + 8 + wide(name, 27, 600) + 18; list.push({ w, k: x => [box('uv', x, 149, w, 38, 19, back), words('uv mark', x + 16, 177.4, 'UV', 23, { w: 600, f: ink, o: .85 }), words('uv word', x + 24 + mark, 177.4, name, 27, { w: 600, f: ink })] }); }
   else if (!up) { const [name, at] = [['Moonrise', d.moon.rise], ['Moonset', d.moon.set], ['Moonrise', m.days[1].moon.rise], ['Moonset', m.days[1].moon.set]].filter(q => q[1] > v.t).sort((a, b) => a[1] - b[1])[0] ?? ['Moonrise', d.moon.rise]; add(`${name} ${at12(at)}`, x => icon(`moon ${name}`, horizonIcon(name.toLowerCase(), moonAt(at).age), x, 149, 38)); }
   add(`${rise[1]} ${at12(rise[2])}`, x => icon(`sun ${rise[0]}`, horizonIcon(rise[0]), x, 149, 38));
   return list;

@@ -28,7 +28,7 @@ function move(at) { // about thirty times a second, and never with the panel shu
 }
 
 /* ---------- The rest ---------- */
-const PICTURE = { waves: c => waveIcon(c.sea), tide: c => tideIcon(c.full ?? .5, c.rising), uv: c => uvIcon(c.band ?? 'none', c.value) };
+const PICTURE = { waves: c => waveIcon(c.sea), tide: c => tideIcon(c.full ?? .5, c.rising), uv: c => uvIcon(c.band ?? 'none', c.n) };
 const cell = c => `<li>${PICTURE[c.key](c)}<b><span class="unseen">${c.name}: </span>${c.value ?? '–'}${c.unit ? `<small>${c.unit}</small>` : ''}</b>${c.more.map(t => `<span>${t}</span>`).join('')}</li>`;
 const row = r => `<li><span class="disc ${r.rating.toLowerCase()}">${activityIcon(r.key)}</span><p><b>${r.name}</b><span>${r.say}</span></p>${stars(r.rating)}</li>`;
 const list = l => `<section>${l.head ? `<h2>${l.head}</h2>` : ''}${l.rows?.length ? `<ul class="rows">${l.rows.map(row).join('')}</ul>` : `<p>${l.none}</p>`}</section>`;

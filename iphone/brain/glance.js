@@ -6,7 +6,7 @@ import { reading } from '../../wallyweather/local.js';
 import { calmAir } from '../../wallyweather/rose.js';
 import { MANY } from '../../wallyweather/stars.js';
 import { PASSAGE, lines } from '../../wallyweather/thirds.js';
-import { coverUp, uvBand } from '../../wallyweather/words.js';
+import { sunNext, uvBand } from '../../wallyweather/words.js';
 import { SIDES, cap, nameOf, place, timeOf, up, worth } from '../../apple-tv/brain/look.js';
 
 const LASTS = HOUR, FADES = 3 * HOUR; // how old a reading can be and still pass for the wind now (see ../../watch/brain/then.js), and how old before it's not worth a mention
@@ -26,11 +26,11 @@ function air(m, { wind: w, gust }) {
 
 // The waves, the tide and the UV, in the page's words.
 function cells(m, { h, wave, tide }) {
-  const turns = m.tide?.turns ?? [], next = turns.find(e => e.t > m.now), near = [...turns.filter(e => Math.abs(e.t - m.now) < 14 * HOUR).map(e => e.h), tide], [low, high] = [Math.min(...near), Math.max(...near)], uv = h.uv == null ? null : Math.max(0, Math.round(h.uv)), none = ['Not available'];
+  const turns = m.tide?.turns ?? [], next = turns.find(e => e.t > m.now), near = [...turns.filter(e => Math.abs(e.t - m.now) < 14 * HOUR).map(e => e.h), tide], [low, high] = [Math.min(...near), Math.max(...near)], uv = h.uv == null ? null : Math.max(0, Math.round(h.uv)), sun = sunNext(m.now, m.f.at), none = ['Not available'];
   return [
     { key: 'waves', name: 'Waves', ...(wave ? { value: num(wave.h, 1), unit: 'm', sea: { h: wave.h, period: wave.period }, more: [[wave.period != null && `${num(wave.period)} seconds`, compass(wave.dir)].filter(Boolean).join(', '), wave.top != null && `Biggest ${num(wave.top, 1)} m`].filter(Boolean) } : { more: none }) },
     { key: 'tide', name: 'Tide', ...(tide != null && next ? { value: num(tide, 1), unit: 'm', full: (tide - low) / (high - low || 1), rising: next.high, more: [`${next.high ? 'Rising' : 'Falling'} to ${num(next.h, 1)} m`, `${next.high ? 'High' : 'Low'} at ${at12(next.t)}`] } : { more: none }) },
-    { key: 'uv', name: 'UV', ...(uv != null ? { value: String(uv), band: uvBand(uv).key, more: [uvBand(uv).name, coverUp(m.now, m.f.at)].filter(Boolean) } : { more: none }) },
+    { key: 'uv', name: 'UV', ...(uv != null ? { value: uvBand(uv).name, band: uvBand(uv).key, n: uv, more: [sun && `${sun.name} from ${at12(sun.t)}`, sun?.tomorrow ? 'tomorrow' : `UV ${uv}`].filter(Boolean) } : { more: none }) },
   ];
 }
 

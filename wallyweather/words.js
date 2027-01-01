@@ -32,14 +32,23 @@ export function describe(day, hours, now = 0) {
   return { sky: `${sky}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, late, night, max: Math.max(...all.map(h => h.temp)), min: Math.min(...all.map(h => h.temp)), uv: top(known(between(6, 18)), 'uvTop')?.uvTop };
 }
 
-/* ---------- UV ---------- */
-const UV = [[3, 'Low', 'low'], [6, 'Moderate', 'mid'], [8, 'High', 'high'], [11, 'Very high', 'very'], [Infinity, 'Extreme', 'extreme']];
-export const uvBand = v => { const [, name, key] = UV.find(u => Math.round(v) < u[0]); return { name, key }; };
-// The advice in Australia: cover up whenever the UV is 3 or more.
-export function coverUp(t, at) {
-  const strong = s => at(s).uv >= 2.5, on = strong(t);
-  for (let s = Math.ceil(t / 600) * 600; s < t + 20 * HOUR; s += 600) if (strong(s) !== on) return `Cover up ${on ? 'until' : 'from'} ${at12(s)}`;
-  return '';
+/* ---------- The sun ---------- */
+// The UV in three steps, the World Health Organization's own: nothing to do under 3, cover up from there, and from 8 keep out of the middle of the day too.
+const SUN = [[3, 'Sweet', 'sweet'], [8, 'Toasty', 'toasty'], [Infinity, 'Roasty', 'roasty']];
+export const uvBand = v => { const [, name, key] = SUN.find(u => Math.round(v) < u[0]); return { name, key }; };
+const sunAt = (at, t) => { const v = at(t).uv; return v == null ? null : uvBand(v); };
+// What it turns into after `t`, and when, or nothing once the forecast runs out.
+export function sunNext(t, at) {
+  const now = sunAt(at, t);
+  for (let s = Math.ceil(t / 600) * 600; now && s < t + 20 * HOUR; s += 600) { const then = sunAt(at, s); if (then && then.key !== now.key) return { ...then, t: s, tomorrow: midnight(s) > midnight(t) }; }
+  return null;
+}
+// A day's strongest sun, and the hours it's that strong, to the nearest one. It's only `all` day when the day never gets past sweet.
+export function sunOf({ start }, at) {
+  const list = []; for (let t = start + 4 * HOUR; t <= start + 20 * HOUR; t += 600) { const v = at(t).uv; if (v != null) list.push({ t, v }); }
+  if (!list.length) return null;
+  const uv = Math.max(...list.map(s => s.v)), band = uvBand(uv), on = list.filter(s => uvBand(s.v).key === band.key), [from, to] = [on[0], on.at(-1)].map(s => Math.round(s.t / HOUR) * HOUR);
+  return { ...band, uv, from, to, all: band.key === 'sweet' };
 }
 
 /* ---------- The plan ---------- */

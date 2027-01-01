@@ -27,5 +27,5 @@ export const LOOKS = {
   },
 };
 LOOKS.lock = { ...LOOKS.glass, soft: glass(.8), band: glass(.2), axis: glass(.5), under: [glass(.16), glass(.16), glass(.16)] };
-export const UV = { low: ['#2e8534', WHITE], mid: ['#f5c400', '#2f2500'], high: ['#f7821b', '#331700'], very: ['#dc2f38', WHITE], extreme: ['#8f45c9', WHITE] };
+export const UV = { sweet: ['#2e8534', WHITE], toasty: ['#f7981f', '#331700'], roasty: ['#dc2f38', WHITE] };
 export { glass, WHITE };

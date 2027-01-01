@@ -157,11 +157,11 @@ function drop(c, t, { full }, g) {
   c.save(); c.clip(q); c.fillStyle = ink(g.p.rain, g.p.gleam < 1 ? .4 : .27); c.fillRect(0, 0, 48, 48); c.beginPath(); c.moveTo(8, 48); if (full > .01) for (let x = 8; x <= 40; x += 2) c.lineTo(x, y + lap * (swing(t, 4.3, x / 25) + .4 * swing(t, 2.9, -x / 15))); c.lineTo(40, 48); c.fillStyle = down(c, 4, 42, [mix(g.p.rain, WHITE, .22), g.p.rain]); c.fill();
   if (g.fine > .3) { c.strokeStyle = ink(WHITE, .5 * g.fine * g.p.gleam); c.lineWidth = 1.7; c.beginPath(); c.arc(24, 29, 8.9, -.9, .25); c.stroke(); } c.restore();
 }
-// The UV's rays light up one by one, as many as its number, up to twelve. Its colours are the official ones.
+// The UV's rays grow with its number, from buds when it's sweet to licks of flame when it's roasty.
 function uv(c, t, { n, colour, on }, g) {
-  const breath = swing(t, 6.7); glow(c, 24, 24, 12, 23, colour, .22 + .05 * breath);
-  for (let i = 0; i < 12; i++) { const d = i * PI / 6, to = 20.8 + .5 * (i % 2 ? breath : -breath); line(c, [[24 + sin(d) * 17.4, 24 - cos(d) * 17.4], [24 + sin(d) * to, 24 - cos(d) * to]], 2.9, ink(colour, lerp(.26, 1, clamp(n - i)))); }
-  disc(c, 24, 24, 13.6, ink(colour)); c.fillStyle = on; c.font = '600 13.5px Barlow, sans-serif'; c.textAlign = 'center'; c.fillText('UV', 24, 28.8);
+  const heat = clamp(n / 11), breath = swing(t, lerp(6.7, 3.1, heat)), R = lerp(13.9, 12.6, heat); glow(c, 24, 24, 12, 24, colour, lerp(.1, .34, heat) + .05 * breath);
+  for (let i = 0; i < 12; i++) { const d = i * PI / 6, from = R + 3.6, to = from + lerp(.2, i % 2 ? 4.4 : 7, heat) + lerp(.2, .7, heat) * (i % 2 ? breath : -breath); line(c, [[24 + sin(d) * from, 24 - cos(d) * from], [24 + sin(d) * to, 24 - cos(d) * to]], 2.9, ink(colour)); }
+  disc(c, 24, 24, R, ink(colour)); c.fillStyle = on; c.font = '600 13px Barlow, sans-serif'; c.textAlign = 'center'; c.fillText('UV', 24, 28.6);
 }
 
 /* ---------- Sun and moon at the sea ---------- */
@@ -213,8 +213,8 @@ export const tideIcon = (full, rising) => icon('tide', { full: tidy(clamp(full))
 export const waveIcon = sea => icon('waves', { h: tidy(sea?.h ?? .8, 1), period: max(round(sea?.period ?? 8), 3) });
 export const thermoIcon = temp => icon('thermo', { temp: tidy(temp ?? 20, 1) });
 export const dropIcon = (full = 1) => icon('drop', { full: tidy(clamp(full)) });
-const UV = { none: ['#6d8796', '#fff', 0], low: ['#2e8534', '#fff', 2], mid: ['#f5c400', '#201a00', 4], high: ['#f7821b', '#221100', 7], very: ['#dc2f38', '#fff', 9], extreme: ['#8f45c9', '#fff', 12] };
-export const uvIcon = (band, n) => icon('uv', { n: round(n ?? UV[band][2]), colour: hex(UV[band][0]), on: UV[band][1] });
+const UV = { none: ['#6d8796', '#fff', 0], sweet: ['#2e8534', '#fff', 1], toasty: ['#f7981f', '#331700', 5], roasty: ['#dc2f38', '#fff', 11] };
+export const uvIcon = (band, n) => icon('uv', { n: tidy(n ?? UV[band][2], 1), colour: hex(UV[band][0]), on: UV[band][1] });
 // `at` is when it is, for the moon as it will look then, and `rating` how good it should be.
 export const horizonIcon = (name, age = .5, own, { at, rating } = {}) => {
   const { full, tilt } = at == null ? { full: (1 - cos(age * TAU)) / 2, tilt: age < .5 ? -108 : 72 } : moonLook(at);

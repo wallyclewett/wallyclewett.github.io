@@ -1967,11 +1967,21 @@
     const code = storm ? 95 : rain2 > 0.7 ? 63 : rain2 > 0.45 ? 80 : cloudCode(mean2(span2.map((h) => h.cloud)));
     return { sky: `${sky}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain: rain2, code, late, night, max: Math.max(...all.map((h) => h.temp)), min: Math.min(...all.map((h) => h.temp)), uv: top(known2(between2(6, 18)), "uvTop")?.uvTop };
   }
-  var UV = [[3, "Low", "low"], [6, "Moderate", "mid"], [8, "High", "high"], [11, "Very high", "very"], [Infinity, "Extreme", "extreme"]];
+  var SUN2 = [[3, "Sweet", "sweet"], [8, "Toasty", "toasty"], [Infinity, "Roasty", "roasty"]];
   var uvBand = (v) => {
-    const [, name2, key] = UV.find((u) => Math.round(v) < u[0]);
+    const [, name2, key] = SUN2.find((u) => Math.round(v) < u[0]);
     return { name: name2, key };
   };
+  function sunOf({ start: start2 }, at2) {
+    const list2 = [];
+    for (let t2 = start2 + 4 * HOUR2; t2 <= start2 + 20 * HOUR2; t2 += 600) {
+      const v = at2(t2).uv;
+      if (v != null) list2.push({ t: t2, v });
+    }
+    if (!list2.length) return null;
+    const uv2 = Math.max(...list2.map((s2) => s2.v)), band = uvBand(uv2), on2 = list2.filter((s2) => uvBand(s2.v).key === band.key), [from3, to] = [on2[0], on2.at(-1)].map((s2) => Math.round(s2.t / HOUR2) * HOUR2);
+    return { ...band, uv: uv2, from: from3, to, all: band.key === "sweet" };
+  }
   var DO = { surf: ["Surf", "at"], swim: ["Swim", "at"], paddle: ["Stand-up paddle", "at"], sail: ["Sail", "at"], kite: ["Kite", "at"], wing: ["Wing", "at"], windsurf: ["Windsurf", "at"], bank: [BANK, "", "off Golden Beach"], pool: ["Pool", "", "at the resort"], walk: ["Dog walk", "at"] };
   var outing = (s2) => {
     const [what, link, where2 = s2.beach?.name] = DO[kindOf(s2)];
@@ -2269,8 +2279,8 @@
     return Math.max(...v) < 0.5 ? "No wind" : `${range(v, speed)} ${unit()}${way2 ? ` ${compass(meanDir2(steps))}` : ""}`;
   };
   var uv = (steps) => {
-    const v = most(steps, "uv");
-    return steps.length > 1 && v >= 2.5 ? `UV up to ${num(v)}` : `UV ${uvBand(v).name.toLowerCase()}`;
+    const { key, name: name2 } = uvBand(most(steps, "uv"));
+    return key === "sweet" ? "No hat needed" : `${name2} sun`;
   };
   var heading = (steps) => mean3(steps.map((h) => h.speed)) < 4 ? "" : against(meanDir2(steps) ?? 0) || "across";
   var goes = (steps) => {
@@ -2319,7 +2329,7 @@
       rain: "Too wet",
       tide: a === "fish" ? "Slack tide" : `Tide too low, ${num(h.tide, 1)} m`,
       light: "Too bright",
-      sun: `Too much sun, UV ${num(most(steps, "uv"))}`,
+      sun: "You’d get roasted",
       heat: `Too hot, ${at2}${num(Math.max(...steps.map(heat)))}°`,
       cold: `Too cold, ${at2}${num(Math.min(...steps.map(heat)))}°`,
       gust: `Too gusty, ${speed(most(steps, "gust"))} ${unit()}`,
@@ -3192,7 +3202,7 @@
   var TALL5 = 1080;
   var HALO2 = [faint("#041e34", 0.82), 7];
   var [LOW3, HIGH3] = [SAIL_RANGE[0] - 0.5, SAIL_RANGE[1] + 0.5];
-  var UV2 = { low: ["#2e8534", "#ffffff"], mid: ["#f5c400", "#2f2500"], high: ["#f7821b", "#331700"], very: ["#dc2f38", "#ffffff"], extreme: ["#8f45c9", "#ffffff"] };
+  var UV = { sweet: ["#2e8534", "#ffffff"], toasty: ["#f7981f", "#331700"], roasty: ["#dc2f38", "#ffffff"] };
   var timePart = (m2, v) => group("time", 80, 0, [
     words("clock", 0, 144.4, v.live ? clock(v.t) : at12(v.t), 104, { w: 600, face: "semi", track: -0.02 }),
     words("date", 0, 194.4, v.live ? fullDate(v.t) : `${midnight(v.t) === m2.t0 ? "Today" : "Tomorrow"}, ${v.t < m2.now ? "earlier" : "forecast"}`, 32)
@@ -3233,11 +3243,11 @@
     ]);
   };
   function factsOf(m2, v) {
-    const { h } = v.r, d = v.d, list2 = [], uv2 = v.best ? d.words.uv : h.uv, up2 = sunHeight(v.t) > -4, add = (say, draw2) => list2.push({ w: 48 + wide(say, 28), k: (x) => [draw2(x), words(`${list2.length} ${say}`, x + 48, 178.2, say, 28)] });
+    const { h } = v.r, d = v.d, list2 = [], sun2 = v.best ? sunOf(d, m2.f.at) : h.uv == null ? null : uvBand(h.uv), up2 = sunHeight(v.t) > -4, add = (say, draw2) => list2.push({ w: 48 + wide(say, 28), k: (x) => [draw2(x), words(`${list2.length} ${say}`, x + 48, 178.2, say, 28)] });
     const rise = v.best || v.t < d.rise ? ["sunrise", "Sunrise", d.rise] : v.t < d.set ? ["sunset", "Sunset", d.set] : ["sunrise", "Sunrise", m2.days[1].start > v.t ? m2.days[1].rise : m2.next.rise];
-    if (uv2 != null && (up2 || v.best)) {
-      const n = Math.max(0, Math.round(uv2)), band = uvBand(n), [back2, ink] = UV2[band.key];
-      add(`${band.name} UV`, (x) => [dot2("uv", x + 19, 168, 19, back2), words("uv n", x + 19, 178.2, String(n), n > 9 ? 24 : 27, { w: 600, a: 0.5, f: ink })]);
+    if (sun2 && (up2 || v.best)) {
+      const { key, name: name2 } = sun2, [back2, ink] = UV[key], mark = wide("UV", 23, 600), w = 16 + mark + 8 + wide(name2, 27, 600) + 18;
+      list2.push({ w, k: (x) => [box("uv", x, 149, w, 38, 19, back2), words("uv mark", x + 16, 177.4, "UV", 23, { w: 600, f: ink, o: 0.85 }), words("uv word", x + 24 + mark, 177.4, name2, 27, { w: 600, f: ink })] });
     } else if (!up2) {
       const [name2, at2] = [["Moonrise", d.moon.rise], ["Moonset", d.moon.set], ["Moonrise", m2.days[1].moon.rise], ["Moonset", m2.days[1].moon.set]].filter((q) => q[1] > v.t).sort((a, b) => a[1] - b[1])[0] ?? ["Moonrise", d.moon.rise];
       add(`${name2} ${at12(at2)}`, (x) => icon(`moon ${name2}`, horizonIcon(name2.toLowerCase(), moonAt(at2).age), x, 149, 38));

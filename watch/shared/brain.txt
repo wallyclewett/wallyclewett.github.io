@@ -1698,9 +1698,9 @@
     const code = storm ? 95 : rain > 0.7 ? 63 : rain > 0.45 ? 80 : cloudCode(mean2(span2.map((h) => h.cloud)));
     return { sky: `${sky2}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, late: late2, night, max: Math.max(...all2.map((h) => h.temp)), min: Math.min(...all2.map((h) => h.temp)), uv: top(known2(between3(6, 18)), "uvTop")?.uvTop };
   }
-  var UV = [[3, "Low", "low"], [6, "Moderate", "mid"], [8, "High", "high"], [11, "Very high", "very"], [Infinity, "Extreme", "extreme"]];
+  var SUN2 = [[3, "Sweet", "sweet"], [8, "Toasty", "toasty"], [Infinity, "Roasty", "roasty"]];
   var uvBand = (v) => {
-    const [, name, key] = UV.find((u) => Math.round(v) < u[0]);
+    const [, name, key] = SUN2.find((u) => Math.round(v) < u[0]);
     return { name, key };
   };
   var DO = { surf: ["Surf", "at"], swim: ["Swim", "at"], paddle: ["Stand-up paddle", "at"], sail: ["Sail", "at"], kite: ["Kite", "at"], wing: ["Wing", "at"], windsurf: ["Windsurf", "at"], bank: [BANK, "", "off Golden Beach"], pool: ["Pool", "", "at the resort"], walk: ["Dog walk", "at"] };
@@ -1965,8 +1965,8 @@
     return Math.max(...v) < 0.5 ? "No wind" : `${range(v, speed)} ${unit()}${way3 ? ` ${compass(meanDir2(steps))}` : ""}`;
   };
   var uv = (steps) => {
-    const v = most(steps, "uv");
-    return steps.length > 1 && v >= 2.5 ? `UV up to ${num(v)}` : `UV ${uvBand(v).name.toLowerCase()}`;
+    const { key, name } = uvBand(most(steps, "uv"));
+    return key === "sweet" ? "No hat needed" : `${name} sun`;
   };
   var heading = (steps) => mean3(steps.map((h) => h.speed)) < 4 ? "" : against(meanDir2(steps) ?? 0) || "across";
   var goes = (steps) => {
@@ -2015,7 +2015,7 @@
       rain: "Too wet",
       tide: a === "fish" ? "Slack tide" : `Tide too low, ${num(h.tide, 1)} m`,
       light: "Too bright",
-      sun: `Too much sun, UV ${num(most(steps, "uv"))}`,
+      sun: "You’d get roasted",
       heat: `Too hot, ${at2}${num(Math.max(...steps.map(heat)))}°`,
       cold: `Too cold, ${at2}${num(Math.min(...steps.map(heat)))}°`,
       gust: `Too gusty, ${speed(most(steps, "gust"))} ${unit()}`,

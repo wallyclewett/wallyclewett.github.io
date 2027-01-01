@@ -1759,15 +1759,22 @@
     const code = storm ? 95 : rain > 0.7 ? 63 : rain > 0.45 ? 80 : cloudCode(mean2(span2.map((h) => h.cloud)));
     return { sky: `${sky2}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, late, night, max: Math.max(...all2.map((h) => h.temp)), min: Math.min(...all2.map((h) => h.temp)), uv: top(known2(between2(6, 18)), "uvTop")?.uvTop };
   }
-  var UV = [[3, "Low", "low"], [6, "Moderate", "mid"], [8, "High", "high"], [11, "Very high", "very"], [Infinity, "Extreme", "extreme"]];
+  var SUN2 = [[3, "Sweet", "sweet"], [8, "Toasty", "toasty"], [Infinity, "Roasty", "roasty"]];
   var uvBand = (v) => {
-    const [, name, key2] = UV.find((u) => Math.round(v) < u[0]);
+    const [, name, key2] = SUN2.find((u) => Math.round(v) < u[0]);
     return { name, key: key2 };
   };
-  function coverUp(t, at) {
-    const strong = (s) => at(s).uv >= 2.5, on = strong(t);
-    for (let s = Math.ceil(t / 600) * 600; s < t + 20 * HOUR2; s += 600) if (strong(s) !== on) return `Cover up ${on ? "until" : "from"} ${at12(s)}`;
-    return "";
+  var sunAt = (at, t) => {
+    const v = at(t).uv;
+    return v == null ? null : uvBand(v);
+  };
+  function sunNext(t, at) {
+    const now3 = sunAt(at, t);
+    for (let s = Math.ceil(t / 600) * 600; now3 && s < t + 20 * HOUR2; s += 600) {
+      const then = sunAt(at, s);
+      if (then && then.key !== now3.key) return { ...then, t: s, tomorrow: midnight(s) > midnight(t) };
+    }
+    return null;
   }
   var DO = { surf: ["Surf", "at"], swim: ["Swim", "at"], paddle: ["Stand-up paddle", "at"], sail: ["Sail", "at"], kite: ["Kite", "at"], wing: ["Wing", "at"], windsurf: ["Windsurf", "at"], bank: [BANK, "", "off Golden Beach"], pool: ["Pool", "", "at the resort"], walk: ["Dog walk", "at"] };
   var outing = (s) => {
@@ -2032,8 +2039,8 @@
     return Math.max(...v) < 0.5 ? "No wind" : `${range(v, speed)} ${unit()}${way2 ? ` ${compass(meanDir2(steps))}` : ""}`;
   };
   var uv = (steps) => {
-    const v = most(steps, "uv");
-    return steps.length > 1 && v >= 2.5 ? `UV up to ${num(v)}` : `UV ${uvBand(v).name.toLowerCase()}`;
+    const { key: key2, name } = uvBand(most(steps, "uv"));
+    return key2 === "sweet" ? "No hat needed" : `${name} sun`;
   };
   var heading = (steps) => mean3(steps.map((h) => h.speed)) < 4 ? "" : against(meanDir2(steps) ?? 0) || "across";
   var goes = (steps) => {
@@ -2082,7 +2089,7 @@
       rain: "Too wet",
       tide: a === "fish" ? "Slack tide" : `Tide too low, ${num(h.tide, 1)} m`,
       light: "Too bright",
-      sun: `Too much sun, UV ${num(most(steps, "uv"))}`,
+      sun: "You’d get roasted",
       heat: `Too hot, ${at}${num(Math.max(...steps.map(heat)))}°`,
       cold: `Too cold, ${at}${num(Math.min(...steps.map(heat)))}°`,
       gust: `Too gusty, ${speed(most(steps, "gust"))} ${unit()}`,
@@ -2229,20 +2236,20 @@
 
   // wallyweather/icons.js
   var rays = (n, a, b) => [...Array(n)].map((_, i) => `<path d="M0 ${-a}V${-b}" transform="rotate(${i * 360 / n})"/>`).join("");
-  var sunAt = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="i-rays" stroke="var(--i-sun)" stroke-width="2.6" stroke-linecap="round">${rays(8, 13.5, 17.5)}</g><circle r="9.5" fill="var(--i-sun)"/><circle r="9.5" fill="var(--i-sun-2)" class="i-glow"/></g>`;
+  var sunAt2 = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="i-rays" stroke="var(--i-sun)" stroke-width="2.6" stroke-linecap="round">${rays(8, 13.5, 17.5)}</g><circle r="9.5" fill="var(--i-sun)"/><circle r="9.5" fill="var(--i-sun-2)" class="i-glow"/></g>`;
   var moonAt2 = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="i-moon" d="M5.5-11.5A12.5 12.5 0 1 0 11.5 6 10 10 0 0 1 5.5-11.5z" fill="var(--i-moon)"/></g>`;
   var star = (x, y, r, late) => `<path class="i-star" style="animation-delay:${late}s" d="M${x} ${y - r}l${r * 0.28} ${r * 0.72} ${r * 0.72} ${r * 0.28}-${r * 0.72} ${r * 0.28}-${r * 0.28} ${r * 0.72}-${r * 0.28}-${r * 0.72}-${r * 0.72}-${r * 0.28} ${r * 0.72}-${r * 0.28}z" fill="var(--i-moon)"/>`;
   var PUFF = "M13.5 34.5a7.5 7.5 0 0 1-.6-14.98 11 11 0 0 1 21.05-1.98A8.75 8.75 0 0 1 34.25 34.5z";
   var cloud = (dx = 0, dy = 0, k = 1, back = false) => `<g transform="translate(${dx} ${dy}) scale(${k})"><path class="${back ? "i-drift-2" : "i-drift"}" d="${PUFF}" fill="var(--i-cloud${back ? "-2" : ""})"/></g>`;
   var drops = (list, y = 37) => list.map(([x, late]) => `<path class="i-drop" style="animation-delay:${late}s" d="M${x} ${y}l-1.8 5.5" stroke="var(--i-rain)" stroke-width="2.8" stroke-linecap="round"/>`).join("");
   var WEATHER = {
-    clear: (day2) => day2 ? sunAt(24, 24, 1.15) : moonAt2(22, 25, 1.15) + star(37, 13, 4.5, 0) + star(42, 25, 2.8, -1.3),
-    part: (day2) => (day2 ? sunAt(31, 17, 0.82) : moonAt2(32, 15, 0.72) + star(42, 8, 3, -0.7)) + cloud(-1, 3),
+    clear: (day2) => day2 ? sunAt2(24, 24, 1.15) : moonAt2(22, 25, 1.15) + star(37, 13, 4.5, 0) + star(42, 25, 2.8, -1.3),
+    part: (day2) => (day2 ? sunAt2(31, 17, 0.82) : moonAt2(32, 15, 0.72) + star(42, 8, 3, -0.7)) + cloud(-1, 3),
     cloud: () => cloud(15, -1, 0.72, true) + cloud(-1, 4),
     fog: () => cloud(0, -3) + '<path class="i-slide" d="M10 37h26" stroke="var(--i-cloud)" stroke-width="2.8" stroke-linecap="round"/><path class="i-slide i-back" d="M14 43h26" stroke="var(--i-cloud-2)" stroke-width="2.8" stroke-linecap="round"/>',
     drizzle: () => cloud(0, -2) + drops([[19, 0], [30, -0.6]]),
     rain: () => cloud(0, -2) + drops([[16, 0], [24, -0.7], [32, -0.35]]),
-    shower: (day2) => (day2 ? sunAt(32, 14, 0.72) : moonAt2(33, 12, 0.66)) + cloud(-1, 0) + drops([[15, 0], [23, -0.7], [31, -0.35]], 38),
+    shower: (day2) => (day2 ? sunAt2(32, 14, 0.72) : moonAt2(33, 12, 0.66)) + cloud(-1, 0) + drops([[15, 0], [23, -0.7], [31, -0.35]], 38),
     storm: () => cloud(0, -3) + drops([[13, 0], [35, -0.5]], 36) + '<path class="i-bolt" d="M25.5 29l-6.5 9h5l-2.5 8 9-11h-5.5l3-6z" fill="var(--i-sun)"/>'
   };
   var SKY = [
@@ -2546,11 +2553,11 @@ ${age.trim()}`),
     return { ...w && { speed: w.speed, dir: w.dir }, head: m.change ? `Southerly by ${at12(m.change.by)}` : w ? PASSAGE : "No wind reading", news: !!m.change, more: lines(w, gust, m.cape, m.now) };
   }
   function cells(m, { h, wave, tide: tide3 }) {
-    const turns2 = m.tide?.turns ?? [], next = turns2.find((e) => e.t > m.now), near = [...turns2.filter((e) => Math.abs(e.t - m.now) < 14 * HOUR2).map((e) => e.h), tide3], [low2, high] = [Math.min(...near), Math.max(...near)], uv2 = h.uv == null ? null : Math.max(0, Math.round(h.uv)), none = ["Not available"];
+    const turns2 = m.tide?.turns ?? [], next = turns2.find((e) => e.t > m.now), near = [...turns2.filter((e) => Math.abs(e.t - m.now) < 14 * HOUR2).map((e) => e.h), tide3], [low2, high] = [Math.min(...near), Math.max(...near)], uv2 = h.uv == null ? null : Math.max(0, Math.round(h.uv)), sun2 = sunNext(m.now, m.f.at), none = ["Not available"];
     return [
       { key: "waves", name: "Waves", ...wave ? { value: num(wave.h, 1), unit: "m", sea: { h: wave.h, period: wave.period }, more: [[wave.period != null && `${num(wave.period)} seconds`, compass(wave.dir)].filter(Boolean).join(", "), wave.top != null && `Biggest ${num(wave.top, 1)} m`].filter(Boolean) } : { more: none } },
       { key: "tide", name: "Tide", ...tide3 != null && next ? { value: num(tide3, 1), unit: "m", full: (tide3 - low2) / (high - low2 || 1), rising: next.high, more: [`${next.high ? "Rising" : "Falling"} to ${num(next.h, 1)} m`, `${next.high ? "High" : "Low"} at ${at12(next.t)}`] } : { more: none } },
-      { key: "uv", name: "UV", ...uv2 != null ? { value: String(uv2), band: uvBand(uv2).key, more: [uvBand(uv2).name, coverUp(m.now, m.f.at)].filter(Boolean) } : { more: none } }
+      { key: "uv", name: "UV", ...uv2 != null ? { value: uvBand(uv2).name, band: uvBand(uv2).key, n: uv2, more: [sun2 && `${sun2.name} from ${at12(sun2.t)}`, sun2?.tomorrow ? "tomorrow" : `UV ${uv2}`].filter(Boolean) } : { more: none } }
     ];
   }
   function lists(m) {
@@ -2656,7 +2663,7 @@ ${age.trim()}`),
     }
   };
   LOOKS.lock = { ...LOOKS.glass, soft: glass(0.8), band: glass(0.2), axis: glass(0.5), under: [glass(0.16), glass(0.16), glass(0.16)] };
-  var UV2 = { low: ["#2e8534", WHITE], mid: ["#f5c400", "#2f2500"], high: ["#f7821b", "#331700"], very: ["#dc2f38", WHITE], extreme: ["#8f45c9", WHITE] };
+  var UV = { sweet: ["#2e8534", WHITE], toasty: ["#f7981f", "#331700"], roasty: ["#dc2f38", WHITE] };
 
   // wallyweather/sky.js
   var lerp = (a, b, u) => a + (b - a) * u;
@@ -2905,9 +2912,9 @@ ${age.trim()}`),
     out.push(code != null && icon("sky", weatherIcon(code, up2), 8, 8, 54, c.dyes), say("temp", w - 14, 47, deg, 40, 600, c.ink, 1, { face: "semi", track: -0.02 }), code != null && into("name", 14, 78, skyName(code), w - 28, 15.5, 500, c.ink));
     let more = "";
     if (sunny2) {
-      const band = uvBand(uv2), [back, ink] = UV2[band.key], advice = coverUp(m.now, m.f.at), [one, two2] = wide(advice, 13.5) <= w - 62 ? [advice, ""] : [advice.replace(/ [^ ]+$/, ""), advice.split(" ").at(-1)], y = two2 ? 98 : 106;
-      more = `UV ${uv2}, ${band.name.toLowerCase()}. ${advice}.`;
-      out.push(dot2("uv", 14 + 14, y + (two2 ? 12 : 4), 14, c.one ? glass(0.34) : back), say("uv n", 28, y + (two2 ? 17.4 : 9.4), String(uv2), 15.5, 600, c.one ? WHITE : ink, 0.5), into("band", 50, y, `${band.name} UV`, w - 60, 14, 600, c.ink), say("cover", 50, y + 16, one, 13.5, 500, c.soft), two2 && say("cover 2", 50, y + 32, two2, 13.5, 500, c.soft));
+      const band = uvBand(uv2), [back, ink] = UV[band.key], next = sunNext(m.now, m.f.at), advice = next ? `${next.name} from ${at12(next.t)}` : `UV ${uv2}`, [one, two2] = wide(advice, 13.5) <= w - 62 ? [advice, ""] : [advice.replace(/ [^ ]+$/, ""), advice.split(" ").at(-1)], y = two2 ? 98 : 106;
+      more = `The sun’s ${band.name.toLowerCase()}. ${advice}.`;
+      out.push(dot2("uv", 14 + 14, y + (two2 ? 12 : 4), 14, c.one ? glass(0.34) : back), say("uv mark", 28, y + (two2 ? 16.3 : 8.3), "UV", 12.5, 600, c.one ? WHITE : ink, 0.5), into("band", 50, y, band.name, w - 60, 14, 600, c.ink), say("cover", 50, y + 16, one, 13.5, 500, c.soft), two2 && say("cover 2", 50, y + 32, two2, 13.5, 500, c.soft));
     } else if (n.max != null) {
       const rain = `${Math.round(n.rain * 20) * 5}% chance of rain`;
       more = `${late ? "Tomorrow" : "Today"}, top ${num(n.max)} degrees, ${rain}.`;
