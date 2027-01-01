@@ -122,6 +122,7 @@ export const ready = () => { if (inApp) Promise.race([document.fonts.ready, new 
 // `turn` changes the day and `go` slides the graphs to it, `refresh` asks every feed again, and `rest` puts things back as they were when the app opened.
 export function start(with_) {
   page = with_;
+  for (const [what, keys] of [['keydown', true], ['pointerdown', false]]) addEventListener(what, () => root.toggleAttribute('data-keys', keys), true); // a finger needs no ring round what's chosen, but a keyboard does
   if (!inApp) return;
   document.body.append(probe); new ResizeObserver(room).observe(probe); room();
   gusts = streaks(air, 60); document.querySelector('.now').append(hero); document.querySelector('main').append(flip, late); new ResizeObserver(size).observe(hero);
@@ -129,7 +130,6 @@ export function start(with_) {
   document.querySelector('[name=viewport]').content += ', maximum-scale=1, user-scalable=no'; // an app doesn't zoom when you tap twice
   root.classList.add('in-app'); upright.addEventListener('change', lay); flat.addEventListener('change', lay); lay();
   addEventListener('scroll', () => { if (tabbed() && !flat.matches && root.dataset.tab !== 'side') far[root.dataset.tab] = scrollY; }, { passive: true }); // turning the phone moves the page before it says so, so its place is kept as it goes
-  for (const [what, keys] of [['keydown', true], ['pointerdown', false]]) addEventListener(what, () => root.toggleAttribute('data-keys', keys), true); // a finger needs no ring round what's chosen, but a keyboard does
   dress(); tell({ nudge: 'how' });
   window.wally = { show(next) { page.rest(); show(next); }, refresh, open: page.open, nudged(text) { // on a new phone the switches come across, but not whether it's allowed to
     ({ may, told: given } = JSON.parse(text)); if (may === 'ask' && want.size && !asked) { asked = true; tell({ nudge: 'ask' }); } page.nudge();
