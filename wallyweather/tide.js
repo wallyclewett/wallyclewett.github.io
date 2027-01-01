@@ -59,14 +59,14 @@ export function settle(raw, gauge) {
     const days = Math.ceil((t - last) / LAG), then = smooth(t - days * LAG), since = t - last - (days - 1) * LAG;
     return then == null ? smooth(last) ?? 0 : then + jump * Math.exp(-since / (1.5 * HOUR)); // easing across each join
   };
-  const points = [...said].map(([t, h]) => ({ t, h: h + beyond(t) }));
-  const level = t => {
-    const f = (t - points[0].t) / STEP, i = Math.floor(f);
-    return i < 0 || i + 1 >= points.length ? null : points[i].h + (points[i + 1].h - points[i].h) * (f - i);
-  };
-  const ends = turns(points);
-  return { level, turns: ends, lake: lake(level, ends), bank: bank(level, ends), walk: walk(turns([...said].map(([t, h]) => ({ t, h })))) };
+  const points = [...said].map(([t, h]) => ({ t, h: h + beyond(t) })), level = between(points), ends = turns(points);
+  const predicted = [...said].map(([t, h]) => ({ t, h })), coast = turns(predicted);
+  return { level, turns: ends, lake: lake(level, ends), bank: bank(level, ends), walk: walk(coast), ocean: ocean(between(predicted), coast) };
 }
+const between = points => t => { // the height at any time
+  const f = (t - points[0].t) / STEP, i = Math.floor(f);
+  return i < 0 || i + 1 >= points.length ? null : points[i].h + (points[i + 1].h - points[i].h) * (f - i);
+};
 
 // Currimundi Lake fills once the sea can get over the sand at its mouth: from about when Golden Beach's tide passes .6 m on the way
 // up until three quarters of an hour after it turns, as the lake is still the lower of the two. Small tides hardly get in.
@@ -92,7 +92,10 @@ const nextOf = list => t => {
 // over seven lows from 25 to 28 December 2026 it was 15 minutes out on average. For two hours either side the tide stays in the bottom
 // quarter of its range.
 const EARLY = 1.25 * HOUR, STROLL = 2 * HOUR;
-const walk = predicted => byDay(predicted.filter(e => !e.high).map(({ t }) => ({ low: t - EARLY, from: t - EARLY - STROLL, to: t - EARLY + STROLL })), 'first', 'last');
+const walk = ends => byDay(ends.filter(e => !e.high).map(({ t }) => ({ low: t - EARLY, from: t - EARLY - STROLL, to: t - EARLY + STROLL })), 'first', 'last');
+
+// The surf beaches are on the open coast too, so their tide is the same prediction, that much sooner. Heights are still Golden Beach's.
+const ocean = (level, ends) => ({ at: t => level(t + EARLY), turns: ends.map(e => ({ ...e, t: e.t - EARLY })) });
 
 // The sandbank in the Passage is part of the flats at low tide. From about .7 m the rest of them go under and leave it an island, 25 to 45 m wide by
 // 1.2 to 1.4 m with clear water on both sides, and above about 1.5 m the waves wash over it. Worked out from 48 clear satellite passes in 2026. It has

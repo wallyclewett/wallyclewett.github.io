@@ -1,4 +1,4 @@
-// The small map on an activity's card: the path, playgrounds, ramps or jetties, on the photo from the big map's second level.
+// The small map on an activity's card: the walks, the path, playgrounds, ramps or jetties, on the photo from the big map's second level.
 // Point at a spot, or press near one, and it says what's there.
 import { PATH, STRETCHES, STOPS, GYM, SPOTS, EDGE, NOTES } from './places.js';
 import { activityIcon, draw, STILL } from './action.js';
@@ -14,6 +14,7 @@ const small = {}, still = a => small[a] ??= (() => {
   return `<img src="${c.toDataURL()}" alt="">`;
 })();
 const line = (points, cls) => `<path class="${cls}" d="M${points.map(([x, y]) => `${to(X(x))} ${to(Y(y))}`).join('L')}"/>`;
+const stop = (x, y) => `<circle cx="${to(X(x))}" cy="${to(Y(y))}" r="5"/>`;
 const words = (x, y, [name, say, side = 1, dx = 19, dy = say ? -1 : 5.5], cls = '') => { // each bit of small print has a line of its own
   const left = to(X(x) + (side || 1) * dx);
   return `<text class="${cls}" x="${left}" y="${to(Y(y) + dy)}" text-anchor="${side > 0 ? 'start' : side < 0 ? 'end' : 'middle'}">${name}${say ? [].concat(say).map(s => `<tspan class="say" x="${left}" dy="16">${s}</tspan>`).join('') : ''}</text>`;
@@ -26,16 +27,17 @@ const arrows = way => ALONG.map(([x, y]) => {
 }).join('');
 
 const dot = kind => `<i class="disc ${kind}"></i>`, KEY = {
+  stroll: '<span><i class="way"></i>Where to walk now</span>',
   run: `<span><i class="way"></i>Where to run now</span><span>${dot('gym')}Gym spots</span>`, bike: `<span><i class="way"></i>The path</span><span>${dot('ride')}Trails</span>`,
   play: `<span>${dot('sail')}Shade sail</span><span>${dot('part')}Trees, or part</span><span>${dot('none')}None listed</span>`, boat: '', fish: '<span><i class="edge"></i>Fewer rods past here</span>',
 };
 // `where` is the place it's rated for, which stands out, and `way` the way to ride first.
 export function spots(a, where, way) {
-  const [top, high] = /boat|fish/.test(a) ? WATER : FULL, path = /run|bike/.test(a), best = a === 'run' && STRETCHES[where], turned = /north|south/.test(way);
-  const under = path ? `${line(PATH, 'bed')}${line(PATH, best ? 'way rest' : 'way')}${best ? line(best, 'bed') + line(best, 'way') : ''}${STOPS.map(([x, y, name, say, side, dx = 12, dy = -1]) => `<circle cx="${to(X(x))}" cy="${to(Y(y))}" r="5"/>${words(x, y, [name, say, side, dx, dy])}`).join('')}${turned ? arrows(way) : ''}` : a === 'fish' ? line(EDGE, 'edge') : '';
+  const [top, high] = /boat|fish/.test(a) ? WATER : FULL, walks = a === 'stroll', path = walks || /run|bike/.test(a), best = a !== 'bike' && path && STRETCHES[where], turned = /north|south/.test(way);
+  const under = path ? `${line(PATH, 'bed')}${line(PATH, best ? 'way rest' : 'way')}${best ? line(best, 'bed') + line(best, 'way') : ''}${walks ? SPOTS.stroll.map(({ pick }) => stop(...STRETCHES[pick][0]) + stop(...STRETCHES[pick].at(-1))).join('') : STOPS.map(([x, y, name, say, side, dx = 12, dy = -1]) => stop(x, y) + words(x, y, [name, say, side, dx, dy])).join('')}${turned ? arrows(way) : ''}` : a === 'fish' ? line(EDGE, 'edge') : '';
   const list = SPOTS[a].map((s, i) => { // the one it's rated for has a bigger disc, so its name moves out a little
     const on = s.pick && s.pick === where, [name, say, side = 1, dx = 19, dy] = s.label ?? []; return { ...s, i, on, label: name && [name, say, side, side && on ? dx + 7 : dx, dy] };
-  }), key = `${KEY[a]}${turned ? `<span><i class="arrow">▸</i>Go ${way} first</span>` : ''}<span>Press a spot for more</span>`;
+  }), key = `${KEY[a]}${turned ? `<span><i class="arrow">▸</i>Go ${way} first</span>` : ''}<span>Press a ${walks ? 'walk' : 'spot'} for more</span>`;
   return `<div class="land ${a}" style="--high:${high}"><picture><source type="image/avif" srcset="photo.avif"><img src="photo.webp" alt="" style="top:${em(Y(-9000) - top)};width:${em(7200 * K)};height:${em(16400 * K)}"></picture>
     <svg viewBox="0 ${top} ${WIDE} ${high}" aria-hidden="true">${under}${list.map(s => s.label ? words(s.x, s.y, s.label) : '').join('')}${(NOTES[a] ?? []).map(([x, y, ...w]) => words(x, y, w, 'note')).join('')}</svg>
     ${list.map(s => `<button type="button" class="disc ${s.kind ?? ''}${s.on ? ' chosen' : ''}" style="left:${em(X(s.x))};top:${em(Y(s.y) - top)}" data-spot="${s.i}" aria-label="${s.name}. ${s.more}">${s.kind === 'gym' ? GYM : s.on ? activityIcon(a) : still(a)}</button>`).join('')}

@@ -6,7 +6,7 @@ const { max, min } = Math;
 export const LEVELS = [
   { name: 'Golden Beach to Kings Beach', photo: 'photo-near', west: -1700, east: 2100, north: -3600, south: 5400, cell: 25, gap: 1.2 },
   { name: 'Golden Beach to Wurtulla', photo: 'photo', west: -2700, east: 4500, north: -9000, south: 7400, cell: 40, gap: 1, least: 180, edge: [714, 14.4] },
-  { name: 'Golden Beach to Cotton Tree', photo: 'photo-north', west: -9500, east: 9500, north: -27000, south: 14000, cell: 100, gap: .8, least: 300, edge: [714, 9.8] },
+  { name: 'Golden Beach to Cotton Tree', photo: 'photo-north', west: -9500, east: 9500, north: -27000, south: 14000, cell: 100, gap: .8, least: 400, edge: [714, 9.8] },
   { name: 'Golden Beach to Noosa', photo: 'photo-coast', west: -24000, east: 24000, north: -66000, south: 42000, cell: 250, gap: .65, least: 600, edge: [714, 9.2] },
 ];
 export const HOME = LEVELS[1]; // every beach on the list, and nothing further off
@@ -19,7 +19,7 @@ export const AWAY = [
   { name: 'Maroochydore', x: -2470, y: -16690, faces: 80 }, { name: 'Cotton Tree', x: -2830, y: -17550, faces: 45 }, { name: 'Alexandra Headland', brief: 'Alex Headland', x: -1870, y: -15350, faces: 45 }, { name: 'Mooloolaba', x: -890, y: -14350, faces: 49 },
   { name: 'Kawana', x: 630, y: -12070, faces: 90 }, { name: 'Bokarina', x: 550, y: -7870, faces: 85 },
 ];
-const at = name => BEACHES.find(b => b.name === name) ?? AWAY.find(b => b.name === name), kings = at('Kings Beach'), golden = at('Golden Beach'), bribie = at('Bribie Island South');
+const at = name => BEACHES.find(b => b.name === name) ?? AWAY.find(b => b.name === name), kings = at('Kings Beach'), happy = at('Happy Valley'), golden = at('Golden Beach'), bribie = at('Bribie Island South');
 const NAMES = [CLOSE, null, ['Cotton Tree', 'Alexandra Headland', 'Mooloolaba', 'Kawana', 'Bokarina', 'Wurtulla Beach', 'Dicky Beach', 'Kings Beach', 'Golden Beach'], ['Noosa', 'Peregian', 'Coolum', 'Marcoola', 'Maroochydore', 'Mooloolaba', 'Kings Beach']];
 const TOWN = { ...kings, name: 'Caloundra' }; // from out there, one name does for all of it
 // The places on a level, out of the beaches that are switched on.
@@ -35,9 +35,9 @@ export function fit(level, on, { W, H, rem, over, low, sky, notch, edge, reach, 
   const l = LEVELS[level], wide = W / rem, tall = H / rem, most = min((l.east - l.west - 50) / wide, (l.south - l.north - 100) / (tall - sky)), side = edge - reach - 1.25; // `most` metres to a rem before the photo runs out
   let m, x, y, rose;
   if (!level) {
-    // Up close it's all about the water: Golden Beach's shore runs down the left side with the Passage beside it, Kings is at the top, and the open sea gets the rest, with the compass out over it.
+    // Up close it's all about the water: Golden Beach's shore runs down the left side with the Passage beside it, Kings is at the top, and the open sea gets the rest, with the compass out over it, right under Happy Valley's name.
     m = min(max((kings.x - golden.x) / (wide - notch - 8.45), (bribie.y - kings.y) / max(low - over - 2.7, 8), 80), most);
-    x = max(min(notch + 2.55 - golden.x / m, -l.west / m), wide - l.east / m); y = over + 1.6 - kings.y / m; rose = [side, low - foot - 1 - reach - 3.6];
+    x = max(min(notch + 2.55 - golden.x / m, -l.west / m), wide - l.east / m); y = over + 1.6 - kings.y / m;
   } else {
     // Further out, it takes in all its places, clear of the words above and below. Any far enough east go under the compass, or above the buttons.
     const list = placesOn(level, on), ys = list.map(b => b.y), [first, last] = ys.length ? [min(...ys), max(...ys)] : [-5750, 1780], clear = 2 * reach + 6; // `clear` is how far down the compass and its words go
@@ -47,6 +47,7 @@ export function fit(level, on, { W, H, rem, over, low, sky, notch, edge, reach, 
     m = min(m, most); const [top, end] = room(m); x = start(m) - l.west / m; y = min(max((over + low) / 2 - (first + last) / 2 / m, top), end); rose = [side, over + reach + 1.2];
   }
   y = max(min(y, sky - l.north / m), tall - l.south / m); // it can start a little way down, behind the words
+  rose ??= [side, y + happy.y / m + reach + 2.6];
   return { k: rem / m, x: x * rem, y: y * rem, rose: rose.map(v => v * rem) };
 }
 // How tall a phone's map needs to be, in rem, for every beach that's on. It's the same at every level, so nothing below it moves.

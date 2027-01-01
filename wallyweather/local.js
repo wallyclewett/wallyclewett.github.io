@@ -1,6 +1,7 @@
 // Merges every feed into one local forecast: a record an hour, and any time between.
 import { pool } from './shade.js';
 import { tuneWind, windAt, windCarry, windMargin, tuneWaves, waveCarry, BIGGEST, rainHour, skyCode } from './model.js';
+import { winds, usualCape } from './thirds.js';
 
 const HOUR = 3600, rad = Math.PI / 180;
 export const nearest = (list, t, within = HOUR) => {
@@ -22,6 +23,7 @@ const once = (key, inputs, work) => {
 };
 
 // `tide` comes from settle(), or is null. Returns hourly records from `t0` to `t1` and a lookup for any time.
+// The wind in each is the Passage's, with every third's in `by`: see thirds.js. They're worked out from the airport's forecast and from what Cape Moreton should have with it.
 export function build(data, tide, now, t0, t1) {
   const tune = data.wind && once('wind', [data.wind, data.month], () => tuneWind(data.wind, data.month, now));
   const scale = once('waves', [data.sea, data.buoy], () => tuneWaves(data.sea ?? [], data.buoy, now));
@@ -35,6 +37,12 @@ export function build(data, tide, now, t0, t1) {
     return guess == null ? null : { t: r.t, by: r[seen] - guess };
   };
   const windGap = tune && gap(data.airport, wind, 'speed', h => windAt(h, tune).speed, 3);
+  const air = t => { // the airport's wind, on the hour
+    const f = windAt(wind.get(t), tune), on = windGap ? (t - windGap.t) / HOUR : -1, speed = Math.max(0, f.speed + (on > 0 ? windCarry(on) * windGap.by : 0));
+    return { speed, dir: f.dir, gust: f.gust == null ? null : f.gust + speed - f.speed };
+  };
+  // And how far out is the usual guess at Cape Moreton's? That fades as quickly: over five years, half of it was left after two hours and a quarter after six.
+  const cape = data.cape?.at(-1), then = tune && cape && now - cape.t < 3 * HOUR ? nearest(data.airport, cape.t, 1200) ?? (wind.has(cape.t) ? air(cape.t) : null) : null, capeBy = then && cape.speed - usualCape(cape.t, then).speed;
   const waveGap = gap(data.buoy, sea, 'h', h => h.h * scale, 6), periodGap = gap(data.buoy, sea, 'period', h => h.period, 6);
   const seen = data.buoy?.at(-1), turn = (a, b) => ((a - b + 540) % 360) - 180, dirGap = waveGap && seen.dir != null ? turn(seen.dir, between(sea, seen.t, h => h.dir)) : 0;
 
@@ -42,9 +50,9 @@ export function build(data, tide, now, t0, t1) {
   for (let t = t0; t <= t1; t += HOUR) {
     const r = { t }, w = wind.get(t), s = sea.get(t), x = wx.get(t), p = wet.get(t);
     if (w) {
-      const f = windAt(w, tune), on = windGap ? (t - windGap.t) / HOUR : (t - now) / HOUR + 24;
-      const speed = Math.max(0, f.speed + (windGap && on > 0 ? windCarry(on) * windGap.by : 0));
-      Object.assign(r, { speed, dir: f.dir, gust: f.gust == null ? null : f.gust + speed - f.speed, margin: windMargin(tune.sd, on) });
+      const a = air(t), c = usualCape(t, a), all = winds(t, a, { ...c, speed: Math.max(0, c.speed + (then && t >= cape.t ? windCarry((t - cape.t) / HOUR) * capeBy : 0)) });
+      // `tune.sd` is how far out it is at the airport. The step from there to the Passage adds a little more.
+      Object.assign(r, all.south, { by: all, margin: windMargin(Math.hypot(tune.sd, 1.5), windGap ? (t - windGap.t) / HOUR : (t - now) / HOUR + 24) });
     }
     if (s) {
       const on = waveGap ? (t - waveGap.t) / HOUR : -1, carry = on > 0 ? waveCarry(on) : 0;
@@ -67,8 +75,9 @@ export function build(data, tide, now, t0, t1) {
     const a = hours[i], b = hours[i + 1], r = { t };
     for (const k of ['speed', 'gust', 'margin', 'wave', 'top', 'chop', 'period', 'temp', 'feels', 'humidity', 'uv', 'cloud', 'low', 'mid', 'high', 'rain', 'mm']) r[k] = mix(a[k], b[k], u);
     r.dir = mixDir(a.dir, b.dir, u); r.waveDir = mixDir(a.waveDir, b.waveDir, u);
+    const near = (u < .5 ? a : b).by; r.by = a.by && b.by ? Object.fromEntries(Object.keys(a.by).map(k => [k, { speed: mix(a.by[k].speed, b.by[k].speed, u), dir: mixDir(a.by[k].dir, b.by[k].dir, u), gust: mix(a.by[k].gust, b.by[k].gust, u) }])) : near;
     r.code = (u < .5 ? a : b).code ?? null; r.storm = a.storm || b.storm;
-    r.tide = tide?.level(t) ?? null; r.lake = tide?.lake.at(t) ?? null; r.walk = tide?.walk.at(t) ?? null; r.bank = tide?.bank.at(t) ?? null; r.pool = pool(t);
+    r.tide = tide?.level(t) ?? null; r.lake = tide?.lake.at(t) ?? null; r.walk = tide?.walk.at(t) ?? null; r.bank = tide?.bank.at(t) ?? null; r.ocean = tide?.ocean.at(t) ?? null; r.pool = pool(t);
     return r;
   };
   // The cloud further out at any time, from 0 to 1: how clear it is on the light's way here at sunrise, `up`, and at sunset, `down`, and the low cloud out to `sea` under a big moon.
@@ -99,12 +108,12 @@ const muggy = ({ temp, humidity }) => temp + .0201 * humidity * Math.exp(17.27 *
 const felt = (h, air) => { const off = muggy(air) - muggy(h); return h.feels == null ? null : h.feels + off * Math.min(Math.max((Math.abs(off) - 1.5) / 2.5, 0), 1); };
 
 // Conditions at any moment: measured where there's a reading, forecast where there isn't. Leave out `t` for right now.
-// The airport is 25 km north, and gives no direction in light, shifting winds.
-export function reading({ f, airport, buoy, now }, t) {
+// `here` is what the stations measured, made into the Passage's wind by measured() in thirds.js. The airport gives no direction in light, shifting winds.
+export function reading({ f, here, buoy, now }, t) {
   const live = t == null, h = f.at(t ?? now), last = (list, hours) => { const r = list?.at(-1); return r && now - r.t < hours * HOUR ? r : null; };
   const seen = (list, hours, near = 1200) => live ? last(list, hours) : t < now ? nearest(list, t, near) : null;
-  const a = seen(airport, 1.5), b = seen(buoy, 3, HOUR / 2); // the buoy skips a reading now and then
-  const wind = a ? { speed: a.speed, dir: a.dir ?? h.dir, gust: a.gust, seen: a } : h.speed == null ? null : { speed: h.speed, dir: h.dir, gust: h.gust };
+  const a = seen(here, 1.5), b = seen(buoy, 3, HOUR / 2); // the buoy skips a reading now and then
+  const wind = a ? { speed: a.speed, dir: a.dir ?? h.dir, gust: a.gust, by: a.by, seen: a } : h.speed == null ? null : { speed: h.speed, dir: h.dir, gust: h.gust, by: h.by };
   const air = { temp: a?.temp ?? h.temp, humidity: a?.humidity ?? h.humidity };
   return {
     h, wind, tide: h.tide, ...air, feels: felt(h, air),
@@ -113,7 +122,7 @@ export function reading({ f, airport, buoy, now }, t) {
   };
 }
 // The same, laid out as the forecast's hours are, for rating.
-export const asHour = ({ h, wind, wave, gust, temp, feels }) => ({ ...h, temp, feels, ...(wind && { speed: wind.speed, dir: wind.dir, gust: gust ?? h.gust }), ...(wave && { wave: wave.h, period: wave.period, waveDir: wave.dir }) });
+export const asHour = ({ h, wind, wave, gust, temp, feels }) => ({ ...h, temp, feels, ...(wind && { speed: wind.speed, dir: wind.dir, gust: gust ?? h.gust, by: wind.by }), ...(wave && { wave: wave.h, period: wave.period, waveDir: wave.dir }) });
 
 /* ---------- A southerly on its way ---------- */
 const north = r => r?.dir != null && r.speed >= 3 && (r.dir >= 290 || r.dir <= 80);
@@ -121,17 +130,19 @@ export const southerly = (r, least, from = 110) => r?.dir != null && r.speed >= 
 const FOUR = 4 * HOUR;
 // Null, or { by, speed, cape }: when to expect it by, about how strong if the forecast has it, and Cape Moreton's reading from when it swung there, if it has.
 export function change(cape, airport, now, hours = []) {
-  const read = (airport ?? []).filter(r => r.t <= now && now - r.t < FOUR), fresh = now - read.at(-1)?.t <= 1.5 * HOUR, here = fresh ? read : hours.filter(h => h.t <= now && now - h.t < FOUR);
-  if (!here.some(north) || here.some(r => southerly(r, 6))) return null; // it's only on its way while the wind here is still northerly
-  const told = forecast(hours, now), seen = fresh ? moreton(cape, now) : null, by = Math.min(told?.by ?? Infinity, seen?.by ?? Infinity);
+  const up = hours.map(h => ({ ...h, ...h.by?.north, here: h.speed })), read = (airport ?? []).filter(r => r.t <= now && now - r.t < FOUR), fresh = now - read.at(-1)?.t <= 1.5 * HOUR, last = fresh ? read : up.filter(h => h.t <= now && now - h.t < FOUR); // it goes by the airport, where all of this was tried
+  if (!last.some(north) || last.some(r => southerly(r, 6))) return null; // it's only on its way while the wind there is still northerly
+  const told = forecast(up, now), seen = fresh ? moreton(cape, now) : null, by = Math.min(told?.by ?? Infinity, seen?.by ?? Infinity);
   return by > now && by < Infinity ? { by, speed: told?.speed ?? null, cape: seen && { t: seen.t, speed: seen.speed } } : null;
 }
+// Cape Moreton's readings that count for here: once it has swung to a southerly and the airport hasn't, its wind isn't ours yet, so they stop before that.
+export function ours(cape, airport, now) { const swung = change(cape, airport, now)?.cape; return swung ? cape.filter(r => r.t < swung.t) : cape; }
 // The forecast has one starting within eight hours, at 10 knots or more. That came up 48 times in a year at the airport. The southerly was here within
 // an hour of when it said in nine out of ten, and within four in all but one. It gave eight in ten of those that reached 15 knots, about seven hours ahead.
 function forecast(hours, now) {
   const i = hours.findIndex(h => h.t > now - HOUR && southerly(h, 9.5, 130)), h = hours[i];
   if (!h || h.t > now + 8 * HOUR || h.t <= now && southerly(hours[i - 1], 6.6, 130)) return null; // if it should have come by now, the forecast's wrong
-  return { by: h.t + HOUR, speed: Math.max(...hours.slice(i, i + 3).map(q => q.speed ?? 0)) };
+  return { by: h.t + HOUR, speed: Math.max(...hours.slice(i, i + 3).map(q => q.here ?? q.speed ?? 0)) };
 }
 // A change comes up the coast, so Cape Moreton sometimes has it first. When the wind there has swung from a northerly to a southerly and hasn't yet
 // at the airport, this is the reading when it did. From 2018 to 2024 that happened 104 times, and the airport had it within four hours in 80% of

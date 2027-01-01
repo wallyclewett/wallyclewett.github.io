@@ -6,7 +6,7 @@ import { HOUR } from './format.js';
 
 const HALF = HOUR / 2, ORDER = ['Poor', 'Fair', 'Good', 'Great'], good = p => /Good|Great/.test(p?.rating), above = (a, b) => ORDER.indexOf(a.rating) > ORDER.indexOf(b.rating);
 const NOT_WALK = new Set(['surf', 'swim', 'paddle', 'sail', 'bank', 'pool']);
-export const land = a => SHORE.includes(a), goes = (m, a) => land(a) ? !m.off.has(a) : m.acts.includes(a); // is it one of the shore's own five, and is it switched on?
+export const land = a => SHORE.includes(a), goes = (m, a) => land(a) ? !m.off.has(a) : m.acts.includes(a); // is it one of the shore's own six, and is it switched on?
 export const its = (list, a) => list.find(p => p.activity === a), lost = p => p.none && !p.steps?.length; // `lost` is having no forecast to go by
 // Worked out when something asks, then kept for as long as the outlook it came from.
 const kept = new WeakMap(), once = (m, key, work) => { const have = kept.get(m) ?? kept.set(m, new Map()).get(m); if (!have.has(key)) have.set(key, work()); return have.get(key); };

@@ -1,6 +1,6 @@
 // Says the forecast and the plan in plain words.
 import { rainDay, cloudCode } from './model.js';
-import { relation, inRange, SAIL_RANGE } from './rules.js';
+import { relation, inRange, SAIL_RANGE, FLAT } from './rules.js';
 import { BANK } from './beaches.js';
 import { meanDir } from './local.js';
 import { bearing } from './rain.js';
@@ -44,8 +44,9 @@ export function coverUp(t, at) {
 
 /* ---------- The plan ---------- */
 // What to do, and where: "Surf", "at", "Dicky Beach".
-const DO = { surf: ['Surf', 'at'], swim: ['Swim', 'at'], paddle: ['Paddle', 'to', 'Bribie Island'], sail: ['Sail', 'at'], bank: [BANK, '', 'off Golden Beach'], pool: ['Pool', '', 'at the resort'], walk: ['Dog walk', 'at'] };
+const DO = { surf: ['Surf', 'at'], swim: ['Swim', 'at'], paddle: ['Stand-up paddle', 'at'], sail: ['Sail', 'at'], bank: [BANK, '', 'off Golden Beach'], pool: ['Pool', '', 'at the resort'], walk: ['Dog walk', 'at'] };
 export const outing = s => { const [what, link, where = s.beach?.name] = DO[s.activity]; return where ? [what, link, where] : [what, '', '']; };
+export const BRIEFLY = { paddle: 'Paddle' }; // where there's only room for a word
 export const trip = s => `${s.rating} ${{ bank: 'at the sandbank', pool: 'pool swim' }[s.activity] ?? s.activity}`; // "Great sail"
 const SHORE = { onshore: 'Onshore', offshore: 'Offshore', cross: 'Cross-shore' };
 const windOf = steps => {
@@ -66,7 +67,8 @@ const FOR = {
     const gust = Math.max(...s.steps.map(h => h.gust ?? 0));
     return `${windOf(s.steps)}${gust ? `, gusts ${speed(gust)}` : ''}. ${sure(mean(s.steps.map(inRange)))}% sure`;
   },
-  paddle: (s, turns) => { // the high or low tide nearest the middle of it
+  paddle: (s, turns) => { // the high or low tide nearest the middle of it, or off an open beach, the waves
+    if (s.beach && !FLAT.includes(s.beach.name) && !s.beach.bank) return `${num(mean(s.steps.map(h => h.wave)), 1)} m waves. ${windOf(s.steps)}`;
     const mid = (s.from + s.to) / 2, turn = (turns ?? []).reduce((a, b) => !a || Math.abs(b.t - mid) < Math.abs(a.t - mid) ? b : a, null);
     return `${turn ? `${turn.high ? 'High' : 'Low'} tide ${at12(turn.t)}. ` : ''}${windOf(s.steps)}`;
   },
@@ -84,7 +86,7 @@ export function atOnce(s, day, turns, few) {
   if (s.activity === 'bank') return few ? `Best until ${at12(h.bank.to)}` : `Tide up until ${at12(h.bank.to)}. ${wind}`;
   if (s.activity === 'walk') return `${few ? 'Until' : 'Firm sand until'} ${at12(h.walk.to)}`;
   if (few) return s.activity === 'surf' ? `${num(h.wave, 1)} m, ${wind === 'No wind' ? 'no wind' : relation(h.dir, s.beach.faces).replace('cross', 'cross-shore')}` : s.activity === 'paddle' ? wind : because(s).split('. ')[0];
-  return s.activity === 'paddle' ? `${windOf(s.steps)}${h.tide == null ? '' : `. Tide ${num(h.tide, 1)} m, ${turns?.find(e => e.t > h.t)?.high ? 'rising' : 'falling'}`}` : because(s);
+  return s.activity === 'paddle' && FLAT.includes(s.beach?.name) ? `${windOf(s.steps)}${h.tide == null ? '' : `. Tide ${num(h.tide, 1)} m, ${turns?.find(e => e.t > h.t)?.high ? 'rising' : 'falling'}`}` : because(s);
 }
 
 // Why it isn't worth going, through a day or at one moment.
@@ -99,6 +101,7 @@ function reason(s, day, few) {
   if (part === 'size') return wave < 1 ? `Too small, ${num(wave, 1)} m` : `Too big, ${num(wave, 1)} m`;
   if (part === 'period') return `Weak swell, ${num(mean(steps.map(h => h.period)))} s`;
   if (part === 'waves') return `Too ${wave < .5 ? 'flat' : 'rough'}, ${num(wave, 1)} m`;
+  if (part === 'flat') return `Not flat, ${num(wave, 1)} m waves`;
   if (part === 'rain') return 'Too wet';
   if (part === 'wind' && activity === 'sail' && most < .5) return 'No wind';
   if (part === 'wind' && activity === 'sail') return most < SAIL_RANGE[0] + .5 ? `Too light, ${one ? blow(steps) : `${speed(most)} ${unit()} at most`}` : calm > SAIL_RANGE[1] - .5 ? `Too strong, ${one ? blow(steps) : `${speed(calm)} ${unit()} or more`}` : few ? 'Too changeable' : `Only touches ${rangeText()} briefly`;

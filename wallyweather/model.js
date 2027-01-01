@@ -14,8 +14,8 @@
 
 const HOUR = 3600, DAY = 86400;
 const hourOf = t => ((t + 10 * HOUR) % DAY) / HOUR; // Queensland is UTC+10 all year
-const cycle = t => { const a = hourOf(t) * Math.PI / 12; return [1, Math.cos(a), Math.sin(a), Math.cos(2 * a), Math.sin(2 * a)]; };
-const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+export const cycle = t => { const a = hourOf(t) * Math.PI / 12; return [1, Math.cos(a), Math.sin(a), Math.cos(2 * a), Math.sin(2 * a)]; };
+export const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 
 // Least squares, gently pulled towards zero so a quiet month can't mislead it.
 function fit(X, y, pull = 3) {

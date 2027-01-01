@@ -3,8 +3,8 @@ import { paintSky, orbs } from './sky.js';
 import { sunHeight } from './model.js';
 import { SAIL_RANGE, surface } from './rules.js';
 import { nearest, reading } from './local.js';
-import { weatherIcon, dropIcon, sockIcon, tideIcon, waveIcon, moonFace } from './icons.js';
-import { activityIcon, play } from './action.js';
+import { weatherIcon, outside, dropIcon, sockIcon, tideIcon, waveIcon, moonFace, play } from './weather-icons.js';
+import { activityIcon } from './action.js';
 import { starsAt, WIDE } from './stars.js';
 import { calm } from './calm.js';
 import { tabbed } from './phone.js';
@@ -27,11 +27,11 @@ function reach(p, a, b) {
 }
 
 // `look(t)` hears which hour is under the pointer, and `turn(n)` which day has slid into view: 0 today, 1 tomorrow.
-// On a phone each graph has a card of its own. The cards, their titles and the switch between the days hold still, and only the lines slide.
+// Each graph has a card of its own, on every screen. The cards, their titles and their scales hold still, and only the lines slide. A phone's titles say what the lines come to as well, as there's no room beside them.
 export function board(box, look, turn) {
   box.innerHTML = '<div class="days" role="group" aria-label="Which day"><i></i><button type="button" aria-pressed="true">Today</button><button type="button" aria-pressed="false">Tomorrow</button></div><div class="frames" aria-hidden="true"></div><div class="names" aria-hidden="true"></div><div class="scroll" tabindex="0" role="group" aria-label="Sky, tide, wind and waves through the day, then tomorrow. Use the left and right arrow keys to see any hour, and how each activity rates then."><div class="reel" aria-hidden="true"><canvas class="sky"></canvas><svg class="plot"></svg><div class="strip"></div><div class="labels"></div><i class="page"></i><i class="page"></i></div></div>';
   const [pick, frames, names, scroll] = box.children, [thumb, ...ends] = pick.children, reel = scroll.firstChild, [canvas, svg, strip, labels] = reel.children;
-  let scale = null, painted = null, last = null, framed = false, page = 0, goal = 0, laid = 0, held = false, late = null; // the day on show, the one it's sliding to, how wide each is, whether a finger's down, and what's waiting to be drawn
+  let scale = null, painted = null, last = null, framed = false, page = 0, goal = 0, laid = 0, held = false, late = null, boxed = false; // the day on show, the one it's sliding to, how wide each is, whether a finger's down, and what's waiting to be drawn
 
   function draw(m) {
     if (held && framed) { late = m; return; } // not under a finger: the slide would catch on it
@@ -48,17 +48,24 @@ export function board(box, look, turn) {
     const damp = t => Math.round((hours.find(p => p.t === t)?.rain ?? 0) * 20) * 5; // the chance of rain, to the nearest 5%
 
     /* ---------- Heights ---------- */
-    const css = getComputedStyle(box), own = k => (parseFloat(css.getPropertyValue(k)) || 0) * r, dry = !ticks.some(t => damp(t) >= 15), top = own('--lead') + own('--strip') - (dry ? own('--dry') : 0); framed = own('--framed') > 0; // on a phone, a dry day's row of raindrops goes to the graphs
-    const feet = own('--feet'), foot = surfs ? (framed ? 2 : 1.7) * r : framed ? .4 * r + feet : .3 * r, room = H - top - 11.7 * r - feet - foot; // on a phone, what the titles, the numbers and the gaps leave for the lines
-    const skyH = framed ? Math.max(.34 * room, 7.5 * r) : Math.max(own('--air'), Math.min((H - top) * (own('--share') / r || .28), 16 * r)), skyB = framed ? Math.round(top + skyH) : top + skyH, squat = !framed && skyH < 8 * r; // a phone on its side has a low sky, so its words and pictures have to share
-    const two = hour < 1.5 * r, stack = gap * hour < 5.4 * r, waveB = H - foot, waveT = waveB - (framed ? .22 * room : own('--waves')), wordsT = waveT - (stack ? 2.8 : 1.9) * r; // the wave numbers stack when there's no room side by side
-    const windT = skyB + (framed ? 5.4 : 3.8) * r, windB = framed ? waveT - 6.3 * r - feet : wordsT - .6 * r, flagY = skyB + (framed ? -.18 : .15) * r;
-    const cards = framed ? [[0, skyB], [skyB + 1.1 * r, windB + .4 * r + feet], [windB + 1.1 * r + feet, H]] : [], axis = [], rung = (at, words) => axis.push(`<span class="num" style="top:${f1(at)}px">${words}</span>`);
+    const css = getComputedStyle(box), own = k => (parseFloat(css.getPropertyValue(k)) || 0) * r, dry = !ticks.some(t => damp(t) >= 15), top = own('--lead') + own('--strip') - (dry ? own('--dry') : 0); framed = own('--framed') > 0; boxed = framed || own('--boxed') > 0; // `framed` is a phone, and `boxed` anywhere with cards. On a phone, a dry day's row of raindrops goes to the graphs
+    const feet = own('--feet'), under = feet ? .4 * r + feet : .5 * r, foot = surfs ? (boxed ? 2 : 1.7) * r : boxed ? under : .3 * r, room = H - top - 11.7 * r - feet - foot; // on a phone, what the titles, the numbers and the gaps leave for the lines
+    const two = hour < 1.5 * r, stack = gap * hour < 5.4 * r, left = H - top - (stack ? 7.2 : 6.3) * r - under - foot; // the wave numbers stack when there's no room side by side. Off a phone, `left` is what the numbers and the gaps leave for the lines
+    // Off a phone the sky gets what its names and pictures need, and the wind always gets the most of the rest.
+    const skyH = framed ? Math.max(.34 * room, 7.5 * r) : boxed ? Math.min(Math.max(.34 * left, Math.min(9.4 * r, .375 * left)), 16 * r) : Math.max(own('--air'), Math.min((H - top) * own('--share') / r, 16 * r));
+    const skyB = boxed ? Math.round(top + skyH) : top + skyH, squat = !boxed && skyH < 8 * r; // a phone on its side has a low sky, so its words and pictures have to share
+    const waveB = H - foot, waveT = waveB - Math.max(2 * r, framed ? .22 * room : boxed ? Math.min(.39 * (left - skyH), 7.2 * r) : own('--waves')), wordsT = waveT - (stack ? 2.8 : 1.9) * r;
+    const windT = skyB + (framed ? 5.4 : boxed ? 3.3 : 3.8) * r, windB = Math.max(windT + 3 * r, framed ? waveT - 6.3 * r - feet : boxed ? waveT - (stack ? 3.9 : 3) * r - under : wordsT - .6 * r), flagY = skyB + (framed ? -.18 : boxed ? -.3 : .15) * r; // neither is ever less than a sliver: halfway through a turn there's no room at all
+    const cards = framed ? [[0, skyB], [skyB + 1.1 * r, windB + .4 * r + feet], [windB + 1.1 * r + feet, H]] : boxed ? [[0, skyB], [skyB + .8 * r, windB + under], [windB + under + .7 * r, H]] : [];
+    // The scale's numbers sit on their lines at the left of both days, or at the right while the line for now would run into them. `chips` is where, so that words and arrows keep clear. Off a phone the titles are in the rows of numbers, so the first of those make way.
+    const swap = boxed && nx < 3.6 * r, axis = [], chips = [], rung = (at, words) => { axis.push(`<span class="num" style="top:${f1(at)}px">${words}</span>`); if (boxed) for (const from of swap ? [wide, W] : [0, wide]) { const ends = [.4 * r, (1.1 + .5 * words.length) * r].map(k => from + (swap ? -k : k)); chips.push([Math.min(...ends), at - .6 * r, Math.max(...ends), at + .6 * r]); } };
+    box.classList.toggle('swap', swap);
+    const past = px => framed || !boxed || px % wide > 8.4 * r;
 
     /* ---------- Hours, weather, temperature and rain ---------- */
     strip.innerHTML = ['Today', 'Tomorrow'].map((name, i) => `<b class="name" style="left:${f1(i * wide)}px">${name}</b>`).join('') + ticks.map(t => {
       const h = f.hours.find(p => p.t === t), wet = damp(t);
-      return `<div class="tick${t < now - gap / 2 * HOUR ? ' gone' : ''}" style="left:${f1(x(t))}px"><span>${at12(t)}</span>${h?.temp == null ? '' : `${weatherIcon(h.code, sunHeight(t) > -1, Math.abs(t - now) <= gap / 2 * HOUR ? 'live' : 'still')}<b>${num(h.temp)}°</b>`}${wet >= 15 ? `<i>${dropIcon()}${wet}%</i>` : ''}</div>`;
+      return `<div class="tick${t < now - gap / 2 * HOUR ? ' gone' : ''}" style="left:${f1(x(t))}px"><span>${at12(t)}</span>${h?.temp == null ? '' : `${weatherIcon(h.code, sunHeight(t) > -1, Math.abs(t - now) <= gap / 2 * HOUR ? 'live' : 'still', outside(t, h))}<b>${num(h.temp)}°</b>`}${wet >= 15 ? `<i>${dropIcon(wet / 100)}${wet}%</i>` : ''}</div>`;
     }).join('');
 
     /* ---------- Sky and sea ---------- */
@@ -77,7 +84,7 @@ export function board(box, look, turn) {
     const glows = days.flatMap((d, i) => d.golden.map((g, n) => [...g, i, m.skies[i].find(e => e.key === (n ? 'sunset' : 'sunrise'))])).map(([a, b, i, e]) => {
       const p = [], good = /Good|Great/.test(e?.rating); for (let i = 0; i <= 8; i++) { const t = a + (b - a) * i / 8; p.push([x(t), arcY(sunHeight(t))]); }
       out.push(`<path d="${curve(p)}" class="gilt"/>`);
-      return { a, b, at: within(x((a + b) / 2), a, 3.6), y: arcY(6), name: good ? e.name : 'Golden hour', more: e ? ` data-sky="${e.key}" data-day="${i}"` : '', rated: good ? ` data-stars="${e.rating}"` : '' };
+      return { a, b, at: within(x((a + b) / 2), a, 3.6), y: Math.max(arcY(6), top + 5.9 * r), name: good ? e.name : 'Golden hour', more: e ? ` data-sky="${e.key}" data-day="${i}"` : '', rated: good ? ` data-stars="${e.rating}"` : '' };
     });
     let prior = -Infinity;
     const tides = turns.filter(e => e.t >= t0 && e.t < t1).map(e => {
@@ -111,7 +118,7 @@ export function board(box, look, turn) {
     for (const { t, h, high, at, up, y } of tides) {
       const base = y - (up ? 3 * r : 0), over = up ? ' over' : '';
       out.push(`<circle cx="${f1(x(t))}" cy="${f1(y)}" r="${.27 * r}" fill="#fff"/>`);
-      const named = framed && high && !up && skyB - y > 3.4 * r, by = named ? 1 : 0; if (named) put(at, base + 1.15 * r, 'High tide', 'on-sea'); // there's no column on a phone to name it
+      const named = boxed && high && !up && skyB - y > 3.4 * r, by = named ? 1 : 0; if (named) put(at, base + 1.15 * r, 'High tide', 'on-sea'); // there's no column on a phone to name it
       put(at, base + (1.2 + by) * r, `${num(h, 1)} m`, `on-sea big${over}`); put(at, base + (2.1 + by) * r, at12(t), `on-sea${over}`);
     }
 
@@ -119,14 +126,14 @@ export function board(box, look, turn) {
     const arrows = [], arrow = (cx, cy, dir, cls, size = 1) => { if (dir != null) arrows.push({ x: cx - .6 * r, y: cy - .6 * r, width: 1.2 * r, height: 1.2 * r }) && out.push(`<path transform="translate(${f1(cx)} ${f1(cy)}) rotate(${Math.round(dir + 180)}) scale(${.066 * size * r})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="way${cls}"/>`); };
 
     /* ---------- Wind ---------- */
-    const seen = inside(m.airport), cape = inside(m.cape).filter(o => o.t <= now), wind = hours.filter(h => h.speed != null), ahead = wind.filter(h => h.t > now), stop = seen.at(-1)?.t ?? now;
+    const seen = inside(m.here), cape = inside(m.cape).filter(o => o.t <= now), wind = hours.filter(h => h.speed != null), ahead = wind.filter(h => h.t > now), stop = seen.at(-1)?.t ?? now;
     const most = Math.max(...wind.map(h => h.speed + (h.t > now ? h.margin * .7 : 0)), ...ahead.map(h => (h.gust ?? 0) + .5), ...seen.map(o => o.speed), ...cape.map(o => o.speed + 1), framed ? live.gust ?? 0 : (live.gust ?? 0) / (1 - 1.5 * r / (windB - windT)), SAIL_RANGE[1] + 3); // with room for the words on the gusts right now
-    const max = Math.ceil(most / 2) * 2, y = v => windB - v / max * (windB - windT), plain = units.knots ? 10 : 20 / 1.852, each = framed && windB - y(plain) < 1.9 * r ? 2 * plain : plain; // in a gale a phone has room for every second one
+    const plain = units.knots ? 10 : 20 / 1.852, max = Math.max(Math.ceil(most / 2) * 2, boxed ? 2 * plain / (1 - .9 * r / (windB - windT)) : 0), y = v => windB - v / max * (windB - windT), each = framed && windB - y(plain) < 1.9 * r ? 2 * plain : plain; // two numbers at the least, though in a gale a phone only has room for every second one
     const [lo, hi] = SAIL_RANGE.map(y);
     let blow = [], puffs = [], ways = []; // the wind's line, the gusts', and where Cape Moreton's arrows are
     if (wind.length || seen.length) {
       if (sails) out.push(`<rect y="${f1(hi)}" width="${W}" height="${f1(lo - hi)}" class="range"/>`);
-      for (let v = 0; v <= max; v += each) { out.push(`<path d="M0 ${f1(y(v))}H${W}" class="${v ? 'grid' : 'axis'}"/>`); if (v || !framed) rung(y(v), Math.round(toUnit(v))); }
+      for (let v = 0; v <= max; v += each) { out.push(`<path d="M0 ${f1(y(v))}H${W}" class="${v ? 'grid' : 'axis'}"/>`); if (boxed ? v && y(v) > windT + .85 * r : true) rung(y(v), `${Math.round(toUnit(v))}`); }
       // The best line we have: measured until now, forecast after.
       const at = p => [x(p.t), y(p.speed)], done = seen.map(at), carry = !ahead.length && seen.length && live.wind?.seen ? [[nx, y(live.wind.speed)]] : [], start = seen.length && now - stop < 3 * HOUR ? [done.at(-1)] : [];
       const to = [...start, ...wind.filter(h => h.t > Math.max(stop, start.length ? 0 : now)).map(at)];
@@ -142,7 +149,7 @@ export function board(box, look, turn) {
       if (done.length > 1) out.push(`<path d="${curve([...done, ...carry])}" class="seen"/>`); // without a forecast, the last reading carries on to now
       // Cape Moreton's wind, out to sea: a fine line, with an arrow an hour, or every second one on a phone, pointing where it's going.
       if (cape.length) {
-        const flags = cape.filter((o, i) => o.dir != null && (!two || (cape.length - 1 - i) % 2 === 0) && !(framed && x(o.t) < .5 * r)); ways = flags.map(o => at(o)).map(([a, b]) => [a - .4 * r, b - .4 * r, a + .4 * r, b + .4 * r]);
+        const flags = cape.filter((o, i) => o.dir != null && (!two || (cape.length - 1 - i) % 2 === 0) && !(boxed && x(o.t) < .5 * r)); ways = flags.map(o => at(o)).map(([a, b]) => [a - .4 * r, b - .4 * r, a + .4 * r, b + .4 * r]);
         out.push(`<path d="${curve(cape.map(at))}" class="cape"/>`, ...flags.map(o => `<path transform="translate(${at(o).map(f1)}) rotate(${Math.round(o.dir + 180)}) scale(${(.05 * r).toFixed(2)})" d="M0-9L6.5 7.5 0 4-6.5 7.5z" class="cape-way"/>`));
         const o = cape.at(-1); put(0, 0, `Cape Moreton <tspan class="big">${speed(o.speed)} ${unit()} ${compass(o.dir)}</tspan>${now - o.t > 1.5 * HOUR ? ` at ${at12(o.t)}` : ''}`, 'halo cape-name', 'end');
       }
@@ -160,8 +167,8 @@ export function board(box, look, turn) {
       // Speed and direction every few hours: measured where we have it.
       for (const t of ticks) {
         const o = t <= now && seen.find(q => Math.abs(q.t - t) < 1200), h = o || hours.find(p => p.t === t);
-        if (h?.speed == null) continue;
-        const cy = windT - (framed ? .55 : 1) * r, gone = t < now ? ' gone' : '';
+        if (h?.speed == null || !past(x(t))) continue;
+        const cy = windT - (framed ? .55 : boxed ? .7 : 1) * r, gone = t < now ? ' gone' : '';
         put(x(t) - .15 * r, cy, speed(h.speed), `speed${gone}${sails && h.speed >= SAIL_RANGE[0] - .5 && h.speed <= SAIL_RANGE[1] + .5 ? ' in' : ''}`, 'end');
         if (h.speed >= 1) arrow(x(t) + (stack ? .57 : .85) * r, cy - .46 * r, h.dir ?? hours.find(p => p.t === t)?.dir, gone, stack ? .9 : 1); // on a phone it keeps close, or it reads as the next number's
       }
@@ -169,11 +176,12 @@ export function board(box, look, turn) {
 
     /* ---------- Waves ---------- */
     const waves = hours.filter(h => h.wave != null), buoy = inside(m.buoy).filter(b => b.t <= now), read = buoy.at(-1)?.t ?? 0, on = waves.filter(h => h.t > read), biggest = h => h.top ?? h.wave;
-    const tall = Math.max(1.6, ...waves.map(biggest), ...buoy.map(b => Math.max(b.top ?? b.h, b.one ?? 0))) * 1.06, waveY = v => waveB - v / tall * (waveB - waveT);
+    // Its scale has a number every half metre if they fit, and two at the least, which can take a little more headroom.
+    const deep = waveB - waveT, highest = Math.max(1.6, ...waves.map(biggest), ...buoy.map(b => Math.max(b.top ?? b.h, b.one ?? 0))) * 1.06, step = [.5, 1, 1.5, 2, 3].find(n => n / highest * deep > (framed ? 1.25 : 1.4) * r) ?? 4, tall = Math.max(highest, boxed ? 2 * step / (1 - .6 * r / deep) : 0), waveY = v => waveB - v / tall * deep;
     let line = [], tops = [], chop = [];
     if (waves.length || buoy.length > 1) {
-      const step = [.5, 1, 2].find(n => n / tall * (waveB - waveT) > 1.5 * r) ?? 4, spot = k => p => [x(p.t), waveY(p[k])], under = p => `${curve(p)}L${f1(p.at(-1)[0])} ${f1(waveB)}L${f1(p[0][0])} ${f1(waveB)}z`;
-      for (let v = 0; waveY(v) > waveT - .2 * r; v += step) { out.push(`<path d="M0 ${f1(waveY(v))}H${W}" class="${v ? 'grid' : 'axis'}"/>`); if (v && waveY(v) > waveT + .8 * r) rung(waveY(v), `${v} m`); }
+      const spot = k => p => [x(p.t), waveY(p[k])], under = p => `${curve(p)}L${f1(p.at(-1)[0])} ${f1(waveB)}L${f1(p[0][0])} ${f1(waveB)}z`;
+      for (let v = 0; waveY(v) > waveT - .2 * r; v += step) { out.push(`<path d="M0 ${f1(waveY(v))}H${W}" class="${v ? 'grid' : 'axis'}"/>`); if (v && waveY(v) > waveT + (boxed ? .55 : .8) * r) rung(waveY(v), `${v} m`); }
       // Usual height, with the biggest waves above it and the chop raised by local wind below. Measured until now, forecast after.
       const start = buoy.length && now - read < 3 * HOUR ? [spot('h')(buoy.at(-1))] : [], to = [...start, ...on.map(spot('wave'))];
       const carry = !on.length && start.length ? [{ t: now, h: live.wave.h, top: live.wave.top }] : [], readings = [...buoy, ...carry];
@@ -189,7 +197,7 @@ export function board(box, look, turn) {
       if (buoy.length > 1) out.push(`<path d="${curve(readings.map(spot('h')))}" class="seen"/>`);
       for (const t of ticks) {
         const o = t <= now && nearest(buoy, t, HOUR / 2), h = hours.find(p => p.t === t), v = o ? o.h : h?.wave;
-        if (v == null) continue;
+        if (v == null || !past(x(t))) continue;
         const cx = x(t), cy = wordsT + 1.3 * r, gone = t < now ? ' gone' : '', dir = o?.dir ?? h?.waveDir, beat = o?.period ?? h?.period, period = beat == null ? '' : `${num(beat)} s`;
         if (stack) { put(cx, cy, num(v, 1), `speed${gone}`); arrow(cx - .72 * r, cy + .74 * r, dir, ` wet${gone}`); put(cx + .02 * r, cy + 1.06 * r, period, `beat${gone}`, 'start'); }
         else { const snug = gap * hour < 6.2 * r ? .25 * r : 0; put(cx - .15 * r + snug, cy, num(v, 1), `speed${gone}`, 'end'); arrow(cx + .85 * r, cy - .46 * r, dir, ` wet${gone}`); put(cx + 1.75 * r - snug, cy, period, `beat${gone}`, 'start'); } // where it's tight, a long swell's 12 s would run into the next number
@@ -204,9 +212,9 @@ export function board(box, look, turn) {
         if (worst?.chop >= .15) put(x(worst.t), waveB, `Chop ${num(worst.chop, 1)} m`, 'ink strongest rough');
       }
       // Say where the readings come from, if there's room between their line and the chop.
-      const room = (x(Math.min(now, t0 + DAY)) - x(t0)) / r, long = room > 17.5, near = l => l.filter(([px]) => px < x(t0) + (long ? 17 : 9) * r).map(q => q[1]);
+      const from = boxed && !swap ? 3.5 * r : .7 * r, room = (x(Math.min(now, t0 + DAY)) - from) / r, long = room > 16.8, near = l => l.filter(([px]) => px < from + (long ? 16.3 : 8.3) * r).map(q => q[1]);
       const noteY = Math.max(...near(buoy.map(spot('h')))) + 1.35 * r;
-      if (buoy.length > 1 && room > 9.5 && noteY < Math.min(waveB, ...near(chop)) - .35 * r) put(x(t0) + .7 * r, noteY, long ? 'Measured by the Caloundra wave buoy' : 'Measured by buoy', 'note', 'start');
+      if (buoy.length > 1 && room > 8.8 && noteY < Math.min(waveB, ...near(chop)) - .35 * r) put(from, noteY, long ? 'Measured by the Caloundra wave buoy' : 'Measured by buoy', 'note', 'start');
     } else put(1.5 * r, waveB - r, 'Waves not available right now', 'ink', 'start');
     // What the wind does to the surf while it's light. Spells under an hour and a half join the one before.
     const HALF = HOUR / 2, runs = [];
@@ -247,7 +255,7 @@ export function board(box, look, turn) {
     const across = `gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f1(windB)}" y2="${f1(windT)}"`;
     // The value on each line right now, named like those under the pointer.
     scale = { t0, t1, x, r, nx, within, top, flagY, lines: { wind: blow, gust: puffs, wave: line, most: tops }, y: { tide: v => top + seaY(v), wind: y, gust: y, wave: waveY, most: waveY }, waveT, waveB, windT, windB, squat };
-    const plots = framed ? [[top, skyB], [windT, windB], [waveT, waveB + (surfs ? 1.65 : 0) * r]] : [[top, skyB + .2 * r], [skyB + 3.3 * r, H]]; // how far down the page the line for a moment goes
+    const plots = boxed ? [[top, skyB], [windT, windB], [waveT, waveB + (surfs ? 1.65 : 0) * r]] : [[top, skyB + .2 * r], [skyB + 3.3 * r, H]]; // how far down the page the line for a moment goes
     const [side, turned] = beside(nx, now), marks = values(live, nx, side), here = marks.map(({ k, at, words, base }) =>
       `${/^w/.test(k) ? `<circle cx="${f1(nx)}" cy="${f1(at)}" r="${.36 * r}" class="pulse"/>` : ''}<circle cx="${f1(nx)}" cy="${f1(at)}" r="${.36 * r}" class="dot"/>${words && `<text x="${f1(nx + side)}" y="${f1(base)}" class="halo live ${k}" text-anchor="${turned}">${words}</text>`}`).join('');
     if (framed) { // the most tomorrow gets to, for the titles
@@ -273,7 +281,7 @@ export function board(box, look, turn) {
       const free = spots.find(([, at, y]) => !hits(taken, round({ at, y }), 0)); if (free) [, d.at, d.y] = free;
     });
     labels.innerHTML = `${discs.map(d => `<span class="disc ${d.rating.toLowerCase()}" style="left:${f1(d.at)}px;top:${f1(d.y)}px">${activityIcon(d.activity)}</span>`).join('')}<span class="flag" style="left:${f1(within(nx, now, 2.9))}px;top:${f1(flagY)}px">${clock(now)}</span>`;
-    const taken = [[nx, 0, nx, H], ...all('.live').map(box4)];
+    const taken = [[nx, 0, nx, H], ...all('.live').map(box4), ...chips];
     for (const n of all('.strongest')) {
       const q = n.getBBox(), half = q.width / 2, mid = q.x + half, dot = n.classList.contains('blow') ? +n.getAttribute('y') : null, rise = +n.getAttribute('y') - q.y, page = mid < wide ? 0 : wide, least = page + .3 * r + half, last = page + wide - .3 * r - half, from = Math.min(Math.max(mid, least), last);
       // They go under their own line if there's room, else above it. The biggest wave's can also squeeze in under its line, as the numbers are just above.
@@ -309,7 +317,7 @@ export function board(box, look, turn) {
       if (best) { for (const n of value.hasAttribute('x') ? [named, value] : [named]) n.setAttribute('x', f1(best.end)); named.setAttribute('y', f1(best.base)); taken.push(box4(named)); } else for (const n of all('[class*=cape]')) n.remove();
     }
     for (const n of all('.puff, .note')) if (hits(taken, box4(n))) n.remove();
-    const said = all('.halo, .note').map(box4).map(([a, b, c, d]) => [a, b + .2 * (d - b), c, d - .15 * (d - b)]); all('.cape-way').forEach((n, i) => { if (hits(said, ways[i], 0)) n.remove(); }); // an arrow behind words would poke out from under them
+    const said = all('.halo, .note').map(box4).map(([a, b, c, d]) => [a, b + .2 * (d - b), c, d - .15 * (d - b)]); all('.cape-way').forEach((n, i) => { if (hits([...said, ...chips], ways[i], 0)) n.remove(); }); // an arrow behind words would poke out from under them
     // If words are in the way of the tide's value, it tries a little higher, under the line, then the other side.
     const level = svg.querySelector('.live.tide'); sky.push(...discs.map(round));
     if (level) {
@@ -330,19 +338,12 @@ export function board(box, look, turn) {
     rule('.hours:not(.high)', lines.flatMap(px => [down(px, windT, windB), down(px, waveT, waveB + (surfs ? 1.65 : 0) * r)]));
     const row = (at, icon, name) => `<p class="row" style="top:${f1(at)}px">${icon}<b>${name}</b></p>`;
     frames.innerHTML = cards.map(([a, b]) => `<i style="top:${f1(a)}px;height:${f1(b - a)}px"></i>`).join('');
-    const title = (at, icon, name) => `<div class="title" style="top:${f1(at)}px">${icon}<b>${name}</b><p></p><p></p></div>`;
-    names.innerHTML = framed ? `<i class="corner" style="top:${f1(skyB)}px"></i>${title(cards[1][0], sockIcon(14), 'Wind')}${title(cards[2][0], waveIcon(), 'Waves')}${axis.join('')}` : row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(.55, m.rising, '-graph'), 'Tide') + row(skyB + .35 * r, sockIcon(14), 'Wind') + row(wordsT - (stack ? .1 : .9) * r, waveIcon(), 'Waves') + axis.join('');
+    const sock = sockIcon(live.wind?.speed ?? 14, { ...live.wind, gust: live.gust }), near = turns.filter(e => Math.abs(e.t - now) < 14 * HOUR).map(e => e.h).concat(live.tide ?? []), low1 = Math.min(...near), full = live.tide == null ? .5 : (live.tide - low1) / (Math.max(...near) - low1 || 1);
+    const title = (at, icon, name) => `<div class="title" style="top:${f1(at)}px">${icon}<b>${name}</b>${framed ? '<p></p><p></p>' : ''}</div>`, corner = at => `<i class="corner" style="top:${f1(at)}px"></i>`;
+    const heads = framed ? [cards[1][0], cards[2][0]] : [windT - .7 * r, wordsT + 1.3 * r].map(base => base - 1.17 * r); // beside the numbers, each title stands on the same line as they do
+    names.innerHTML = boxed ? `${corner(skyB)}${framed ? '' : corner(cards[1][1]) + (surfs ? '' : corner(H))}${title(heads[0], sock, 'Wind')}${title(heads[1], waveIcon(live.wave), 'Waves')}${axis.join('')}` : row(top + .1 * r, weatherIcon(2, true, 'still'), 'Sky') + row(skyB - 4.4 * r, tideIcon(full, m.rising), 'Tide') + row(skyB + .35 * r, sock, 'Wind') + row(wordsT - (stack ? .1 : .9) * r, waveIcon(live.wave), 'Waves') + axis.join('');
     if (framed) {
       scale.words = all(':scope > text:is(.on-sea, .halo, .note, .strongest):not(.live)').map(n => [n, box4(n)]);
-      // The scale's numbers hold still as the days slide by. Each day has them all over their rules or all under, whichever keeps more of them, and leaves out any that its words cover or its lines run through.
-      const from = names.getBoundingClientRect(), nums = [...names.querySelectorAll('.num:not(.surf)')].map(n => { const q = n.getBoundingClientRect(); return { n, a: q.left - from.left, b: q.top - from.top, c: q.right - from.left, d: q.bottom - from.top }; });
-      scale.nums = [0, wide].map(by => new Map([[blow, puffs, cape.map(o => [x(o.t), y(o.speed)]), wind.map(h => [x(h.t), y(h.speed)])], [line, tops, chop]].flatMap((lines, wet) => {
-        const [over, below] = [0, 1.3].map(low => nums.filter(({ a, b, c, d }) => {
-          const up = b + low * (d - b), foot = d + low * (d - b), runs = l => { const [high, deep] = reach(l, a + by, c + by); return l[0][0] < c + by && l.at(-1)[0] > a + by && deep > up && high < foot + .05 * r; };
-          return d > windB + r === !!wet && foot < (wet ? waveB : windB) && !hits([...scale.words.map(w => w[1]), ...ways], [a + by, up, c + by, foot], .2 * r) && !lines.some(l => l.length > 1 && runs(l));
-        }).map(q => [q.n, !!low]));
-        return below.length > over.length ? below : over;
-      })));
     }
     if (page !== m.day) jump(m.day); // changed while the table was showing
     follow(scroll.scrollLeft / laid); mark(m.cursor);
@@ -365,11 +366,14 @@ export function board(box, look, turn) {
   function follow(p) {
     p = Math.min(Math.max(p || 0, 0), 1); thumb.style.transform = `translateX(${(100 * p).toFixed(2)}%)`;
     names.querySelectorAll('.title p').forEach((q, i) => { q.style.opacity = Math.min(Math.max(i % 2 ? 2.6 * p - 1.6 : 1 - 2.6 * p, 0), 1).toFixed(3); });
-    const still = 1 - 9 * Math.min(p, 1 - p), pill = labels.querySelector('.flag'), shown = scale?.nums?.[Math.round(p)]; for (const q of names.querySelectorAll('.num')) { q.style.opacity = !framed ? '' : shown && !shown.has(q) && !q.matches('.surf') ? 0 : Math.max(still, 0).toFixed(3); q.classList.toggle('low', !!shown?.get(q)); } // the scale would sit on top of whatever's sliding past
+    const pill = labels.querySelector('.flag');
     if (pill) pill.style.opacity = framed && p ? Math.max(1 - 5 * p, 0).toFixed(3) : '';
     box.classList.toggle('ahead', framed && p > .99); // late at night, the marks for now would poke into tomorrow
+    clear(p);
     ends.forEach((b, i) => { const on = `${i === Math.round(p)}`; if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
   }
+  // The scale's numbers make way for the line under the pointer.
+  const clear = (p = scroll.scrollLeft / laid) => { const at = boxed && scale && last?.cursor != null ? scale.x(last.cursor) - Math.round(p) * laid : NaN; box.classList.toggle('over', box.classList.contains('swap') ? at > laid - 3.2 * scale.r : at < 3.2 * scale?.r); };
   // The words above the graphs take more room on some days than others. On a phone the graphs hold their place on the screen while those change, if they're at least this far up it.
   function hold(change, far = 1) {
     const was = box.getBoundingClientRect(); change();
@@ -431,7 +435,7 @@ export function board(box, look, turn) {
     if (d) {
       const under = c.base === c.above, top = Math.min(d.above, under ? c.base - 1.25 * r : Infinity);
       d.base = !under && d.below < c.roof ? d.below : top > waveT + .9 * r ? top : d.at + 1.35 * r;
-      if (Math.abs(c.base - d.base) < 1.2 * r) d.words = '';
+      if (c.base - d.base < 1.2 * r) d.words = ''; // nor do they go under the usual waves' words, where they'd read as the smaller
     }
     if (framed) for (const q of [a, b, c, d]) if (q) q.words = ''; // they're in the titles
     return Object.values(out);
@@ -447,7 +451,7 @@ export function board(box, look, turn) {
     g.setAttribute('visibility', t == null ? 'hidden' : 'visible');
     box.classList.toggle('looking', t != null);
     flag.hidden = t != null && Math.abs(scale.x(t) - scale.nx) < 5.3 * scale.r; // the pointer's own flag is in its place
-    if (framed) say(t);
+    if (framed) say(t); clear();
     for (const [n] of scale.words ?? []) n.classList.remove('under');
     if (t == null) return;
     const { x, within } = scale, at = x(t), [side, turned] = beside(at, t), list = values(reading(last, t), at, side);

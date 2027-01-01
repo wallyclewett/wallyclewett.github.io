@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wally Weather</title>
-<meta name="description" content="Today and tomorrow in Caloundra and Golden Beach: weather, wind, tide and waves, and how they rate for surfing, swimming, paddling, sailing, boating, fishing, running, riding, playgrounds and more.">
+<meta name="description" content="Today and tomorrow in Caloundra and Golden Beach: weather, wind, tide and waves, and how they rate for surfing, swimming, paddling, sailing, boating, fishing, walking, running, riding, playgrounds and more.">
 <meta name="theme-color" content="#042642">
 <link rel="icon" href="icon-64.png" sizes="64x64">
 <link rel="icon" href="icon.svg" sizes="any" type="image/svg+xml">
@@ -59,8 +59,11 @@
 <link rel="modulepreload" href="stars.js">
 <link rel="modulepreload" href="streaks.js">
 <link rel="modulepreload" href="swell.js">
+<link rel="modulepreload" href="thirds.js">
 <link rel="modulepreload" href="tide.js">
 <link rel="modulepreload" href="upcoast.js">
+<link rel="modulepreload" href="weather-icons.js">
+<link rel="modulepreload" href="why.js">
 <link rel="modulepreload" href="words.js">
 <!-- /scripts -->
 <script>{ let n = 0; try { n = +localStorage.zoom || 0; } catch {} document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', type: 'image/avif', href: `${['photo-near', 'photo', 'photo-north', 'photo-coast'][n] ?? 'photo-near'}.avif` })); } // the photo for the level the map was left on: see levels.js</script>
@@ -79,14 +82,16 @@
     <div class="layers"><span class="zoom layer"><button id="further" type="button"></button><button id="closer" type="button"></button></span><button id="radar" class="layer" type="button"></button><button id="clouds" class="layer clouds" type="button"></button></div>
     <p class="photo-credit">Contains modified <a href="https://dataspace.copernicus.eu/">Copernicus Sentinel</a> data 2026<span>. Clouds: JMA, NOAA</span><small>Aerial photo © <a href="https://www.data.qld.gov.au/dataset/queensland-imagery-latest-state-program-public-basemap-service">State of Queensland</a> 2022, <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>, adapted</small></p>
   </div>
-  <div id="stats" class="stats" aria-live="off"></div>
+  <button id="stats" class="slim stats" type="button"></button>
+  <div id="pin" class="glance pin" aria-hidden="true"><h2></h2><ul></ul></div>
 </aside>
 
 <main>
   <div class="top">
     <section id="day" class="day" aria-labelledby="day-name">
-      <header><div id="about"></div><ul id="rises" class="rises" aria-label="Sun and moon"></ul></header>
-      <div class="rates"><div class="which"><h3 id="moment"></h3><div class="sets" role="group" aria-label="Which activities" hidden><button type="button" data-set="water">Water</button><button type="button" data-set="shore">Shore</button></div></div><button id="gold" class="gold" type="button"><span id="glow"></span><span id="glow-when"></span><span id="glow-wait"></span><i></i></button><ul id="rates"></ul></div>
+      <header><div id="about"></div></header>
+      <button id="gold" class="slim gold" type="button"><span id="glow"></span><span id="glow-when"></span><span id="glow-wait"></span><i></i></button>
+      <div class="rates"><div class="which"><h3 id="moment"></h3><div class="sets" role="group" aria-label="Which activities" hidden><button type="button" data-set="water">Water</button><button type="button" data-set="shore">Shore</button></div></div><ul id="rates"></ul></div>
     </section>
     <button id="other" class="other" type="button"></button>
   </div>

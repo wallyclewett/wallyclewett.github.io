@@ -1,5 +1,5 @@
-// Where to run, ride, play, launch a boat and fish: the path, the spots on each card's map, and what's worth knowing. In metres east and south of (-26.81, 153.13), like beaches.js.
-// It comes from the council's pages, the state's fishing and boating pages, and OpenStreetMap, all read in late December 2026. A few have no published spot, so they're where their address is.
+// Where to walk, run, ride, play, launch a boat and fish: the path, the spots on each card's map, and what's worth knowing. In metres east and south of (-26.81, 153.13), like beaches.js.
+// It comes from the council's pages, the state's fishing and boating pages, and OpenStreetMap, all read in late December 2026 and on New Year's Day. A few have no published spot, so they're where their address is.
 import { heading } from './shore.js';
 import { units } from './format.js';
 
@@ -9,8 +9,9 @@ const COUNCIL = 'https://www.sunshinecoast.qld.gov.au/experience-sunshine-coast/
 // The council's Coastal Pathway, from Bells Creek at the southern end of Golden Beach to Currimundi Lake: 13.9 km. No point on it has moved more than 9 m.
 export const PATH = [[-1842, 3428], [-1737, 3460], [-1692, 3449], [-1647, 3473], [-1549, 3469], [-1454, 3403], [-1246, 3017], [-1184, 2777], [-1080, 2594], [-1078, 2518], [-1098, 2533], [-1167, 2521], [-1154, 2400], [-1087, 2380], [-1075, 2353], [-1032, 2323], [-1028, 2285], [-1012, 2274], [-1018, 2250], [-956, 2132], [-915, 2115], [-896, 2061], [-867, 1927], [-886, 1880], [-867, 1837], [-856, 1753], [-868, 1732], [-860, 1510], [-825, 1354], [-884, 1156], [-888, 971], [-937, 1004], [-888, 971], [-874, 734], [-788, 436], [-737, 90], [-692, -54], [-628, -161], [-584, -269], [-613, -326], [-559, -405], [-528, -409], [-495, -461], [-463, -463], [-460, -485], [-434, -461], [-403, -466], [-410, -448], [-435, -444], [-410, -448], [-399, -466], [-381, -554], [-144, -538], [-90, -478], [-3, -457], [63, -421], [71, -399], [114, -382], [148, -396], [143, -385], [222, -346], [290, -261], [337, -277], [364, -260], [458, -297], [630, -308], [661, -329], [726, -321], [951, -459], [991, -530], [1111, -680], [1174, -744], [1261, -789], [1260, -813], [1276, -833], [1409, -816], [1526, -863], [1635, -829], [1667, -804], [1797, -851], [1934, -821], [2017, -842], [2042, -866], [2034, -907], [1961, -1040], [1876, -1110], [1890, -1132], [1948, -1145], [1884, -1238], [1839, -1363], [1820, -1374], [1799, -1493], [1780, -1527], [1774, -1602], [1788, -1632], [1792, -1770], [1749, -1880], [1810, -2014], [1813, -2072], [1739, -2133], [1350, -2193], [1340, -2214], [1227, -2284], [1206, -2219], [1257, -2209], [1268, -2231], [1257, -2209], [1206, -2219], [1227, -2284], [1175, -2325], [966, -2423], [858, -2420], [905, -2847], [916, -2865], [924, -2851], [981, -2889], [924, -2851], [864, -2953], [859, -3027], [840, -3065], [851, -3103], [807, -3169], [821, -3282], [765, -3284], [744, -3390], [780, -3405], [784, -3425], [753, -3540], [799, -3545], [818, -3528], [743, -3576], [705, -3579], [575, -3821], [568, -3896], [592, -3948], [626, -3966], [615, -4099], [646, -4174], [645, -4316], [626, -4363], [549, -4449], [589, -4677], [587, -4718], [545, -4701]];
 const near = (x, y) => PATH.reduce((a, [p, q], i) => { const d = Math.hypot(p - x, q - y); return d < a.d ? { d, i } : a; }, { d: Infinity }).i, stretch = (from, to) => PATH.slice(near(...from), near(...to) + 1);
-// The parts of it worth running, by the names shore.js gives them.
-export const STRETCHES = { 'Golden Beach to Bulcock': stretch([-1842, 3428], [148, -396]), 'Kings Beach to Moffat': stretch([1111, -680], [1268, -2231]) };
+// The parts of it worth running, then the four walks, by the names shore.js gives them.
+export const STRETCHES = { 'Golden Beach to Bulcock': stretch([-1842, 3428], [148, -396]), 'Kings Beach to Moffat': stretch([1111, -680], [1268, -2231]),
+  'Golden Beach Esplanade': stretch([-1842, 3428], [-628, -161]), 'Bulcock to Kings': stretch([148, -396], [1409, -816]), 'Kings to Moffat': stretch([1409, -816], [1268, -2231]), 'Dicky to Currimundi Lake': stretch([981, -2889], [545, -4701]) };
 // Places along it, and how far from the southern end. After each name's words comes where they go: 1 for the right, -1 for the left and 0 for the middle, then how far across and down, in dots.
 export const STOPS = [
   [-1080, 2610, 'Military Jetty', '1.3 km', 1], [-720, -200, 'Leach Park', '4.7 km', -1], [160, -400, 'Bulcock Beach', '5.9 km', -1, 14, -20], [1960, -1160, 'Shelly Beach', '8.5 km', -1, 14, -12],
@@ -26,6 +27,12 @@ const GYMS = [
 ];
 const ALL_ABILITIES = 'Fully fenced and under shade sails. Made for all abilities.';
 export const SPOTS = {
+  stroll: [ // each in the middle of its walk. The council measures the middle two the same as we do. It starts the top one further up, at Ann Street, and has a shorter loop at Golden Beach
+    { x: 681, y: -3624, name: 'Dicky to Currimundi Lake', more: '2.4 km each way, through shady bushland from Ann Street on.', label: ['Dicky to the lake', '2.4 km, shady', 1], pick: 'Dicky to Currimundi Lake' },
+    { x: 1804, y: -1464, name: 'Kings to Moffat', more: '2.9 km each way, round the cliffs and past Shelly Beach.', label: ['Kings to Moffat', '2.9 km, cliffs', -1], pick: 'Kings to Moffat' },
+    { x: 829, y: -384, name: 'Bulcock to Kings', more: '1.6 km each way, along the boardwalks at Bulcock Beach and Happy Valley.', label: ['Bulcock to Kings', '1.6 km, boardwalks', 0, 0, 34], pick: 'Bulcock to Kings' },
+    { x: -877, y: 1902, name: 'Golden Beach Esplanade', more: '4.7 km from end to end, beside the Passage, past parks and playgrounds.', label: ['Golden Beach Esplanade', '4.7 km, beside the Passage', 1], pick: 'Golden Beach Esplanade' },
+  ],
   run: GYMS,
   bike: [{ x: -1643, y: -2579, kind: 'ride', name: 'Sugar Bag', more: 'About 5 easy, 6 intermediate and 4 difficult to extreme trails, and a pump track.', label: ['Sugar Bag', ['bike trails', 'and pump track'], 0, 0, 34] }],
   play: [ // `kind` is its shade: a sail over it, trees or a part, or none that the council lists
@@ -77,10 +84,17 @@ export const NOTES = { boat: [[330, 1160, 'The bar', ['always dangerous,', 'so n
 export const GYM = '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-linecap="round" aria-hidden="true"><path d="M15 24h18" stroke-width="3.4"/><path d="M14.4 16.4v15.2M33.6 16.4v15.2" stroke-width="4.6"/><path d="M9.2 19.8v8.4M38.8 19.8v8.4" stroke-width="3.8"/></svg>';
 
 /* ---------- Worth knowing ---------- */
-export const ABOUT = { run: '13.9 km of path, and three gym spots', bike: 'The path, and Sugar Bag’s trails', play: '25 playgrounds, and which have shade', boat: 'Seven public ramps', fish: 'Jetties, sizes and rules' };
+export const ABOUT = { stroll: 'Four walks along the coast', run: '13.9 km of path, and three gym spots', bike: 'The path, and Sugar Bag’s trails', play: '25 playgrounds, and which have shade', boat: 'Seven public ramps', fish: 'Jetties, sizes and rules' };
 const WAY = { north: ['North first', 'It’s against you going out, then it blows you home.'], south: ['South first', 'Then it blows you home. There’s only a couple of kilometres of path that way from Golden Beach, so for longer start at Currimundi Lake.'], across: ['Either way', 'The wind’s across the path, so it’s the same out and back.'], '': ['Either way', 'There’s hardly any wind.'] };
-// For each, what it's about, the short of it, the rest, and a page to read. `h` is the moment it's rating, or nothing with no forecast, and `warn` turns it amber.
+const WHY = { // what each walk has going for it, by what shore.js says it suits
+  sun: ['Shade while the sun’s strong', 'The path runs through coastal bushland.'], wind: ['Trees to break the wind', 'The path runs through coastal bushland.'], dawn: ['The sun comes up over the sea', 'The path follows the cliffs.'],
+  still: ['Calm water beside you', 'There’s hardly any wind, and Bribie Island keeps the swell out.'], '': ['Boardwalks by the beach', 'The one at Happy Valley has seats, and a view from Caloundra Head to Bribie Island.'],
+};
+// For each, what it's about, the short of it, the rest, and a page to read. `h` is the moment it's rating, or nothing with no forecast, `p` is the rating, and `warn` turns it amber.
 export const FACTS = {
+  stroll: (h, p) => [...h ? [{ part: 'Why there', head: WHY[p.suits][0], text: WHY[p.suits][1] }] : [],
+    { part: 'Look out for', head: 'Turtles, and whales June to October', text: 'You can spot them from the cliffs between Kings and Moffat.', link: ['Council’s page', `${COUNCIL}pathways-tracks-and-trails/coastal-pathway`] },
+    { part: 'Prams and wheelchairs', head: 'All but Kings to Moffat', text: 'The council calls the other three accessible.' }],
   run: () => [{ part: 'The path', head: 'Golden Beach to Currimundi Lake', text: 'It follows the water nearly all the way.', link: ['Council’s page', `${COUNCIL}pathways-tracks-and-trails/coastal-pathway`] },
     { part: 'Gym spots', head: 'Golden Beach, Kings Beach and the lake', text: 'The Kings Beach one is under a shade sail.' }],
   bike: h => [...h ? [{ part: 'Which way', head: WAY[heading([h])][0], text: WAY[heading([h])][1] }] : [],

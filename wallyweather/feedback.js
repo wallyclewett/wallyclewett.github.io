@@ -12,6 +12,7 @@ const CHOICES = {
   bank: ['better', 'worse', 'shallow', 'deep', 'windier', 'busy'],
   boat: ['better', 'worse', 'windier', 'gusty', 'rough', 'shallow'],
   fish: ['better', 'worse', 'bites', 'windier', 'sun', 'busy'],
+  stroll: ['better', 'worse', 'sun', 'windier', 'wet', 'busy'],
   run: ['better', 'worse', 'sun', 'windier', 'wet', 'busy'],
   bike: ['better', 'worse', 'windier', 'gusty', 'sun', 'busy'],
   play: ['better', 'worse', 'sun', 'wet', 'windier', 'busy'],

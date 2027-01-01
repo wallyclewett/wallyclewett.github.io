@@ -1,4 +1,4 @@
-// The rest of the things to do, drawn like those in action.js and with its tools: a runner, someone on a bike, a child on a swing, a small boat with
+// The rest of the things to do, drawn like those in action.js and with its tools: someone out for a walk, a runner, someone on a bike, a child on a swing, a small boat with
 // its outboard going, and someone fishing off a jetty. Each is a function of time on a 48 by 48 grid.
 import { DO, STILL, pose, ease, limb, ball, fill, erase, behind, bend, line, below, lump, chance, TAU, DEG } from './action.js';
 
@@ -36,6 +36,37 @@ function path(c, ground, gone) {
   behind(c, .16, c => { below(x => 29.5 + .5 * sin(TAU * (x + gone * .12) / 13) + .3 * sin(TAU * (x + gone * .2) / 5.7), ground + .3)(c); });
   behind(c, .34, c => { for (let i = 0; i < 4; i++) { const x = 58 - part((gone + i * 20) / 80) * 80; c.rect(x, ground + 2.7, 8, 1.1); } });
   behind(c, .26, c => c.rect(0, ground + .3, 48, 9));
+}
+
+/* ---------- Walking ---------- */
+// This goes by measurements too. A foot is down for three fifths of each stride, so at every step there's a moment when both are. The knee's nearly straight as the heel lands, gives 20 degrees as it takes the weight, and bends
+// a bit over 60 on its way through. The body's lowest as a foot lands and highest as the other one passes it. The back's upright, and the arms hang nearly straight and swing the opposite way to the legs.
+const STEP = 1.08, PACE = 29.4; // seconds and units to a stride
+const TREAD = [[0, 6.7, 1.75, -21], [.04, 5.52, 1.6, -9], [.08, 4.35, 1.52, 0], [.2, .82, 1.52, 0], [.33, -3, 1.52, 0], [.42, -5.55, 1.92, 8], [.5, -7.63, 2.53, 21], [.56, -8.6, 3.49, 44], [.6, -8.86, 4.25, 64], [.65, -8, 5.3, 63], [.7, -6, 5.1, 55], [.75, -3.2, 3.95, 38], [.8, .05, 2.75, 18], [.85, 3.05, 2.2, 2], [.9, 5.5, 2.2, -12], [.95, 6.75, 2.2, -20]]; // as for the runner's
+function stroll(c, t) {
+  const p = t / STEP, high = .4 * cos(2 * TAU * p), hip = [23.4, GROUND - 19.06 + high], chest = [hip[0] + .6, hip[1] - 9.7], head = [chest[0] + 1, chest[1] - 6 + .1 * high], gone = PACE * p;
+  const leg = q => {
+    const [x, y, point] = pose(TREAD, q, true), [knee, at] = joint(hip, [hip[0] + x, GROUND - y], 9.1, 9, [1, -.1]), a = point * DEG, front = [at[0] + 2.9 * cos(a) - .5 * sin(a), at[1] + 2.9 * sin(a) + .5 * cos(a)];
+    return [[...hip, 2.9], [...knee, 2.1], [...at, 1.45], [...front, 1.15], [front[0] + 1.3 * cos(a * .5), front[1] + 1.3 * sin(a * .5), .85]];
+  };
+  const arm = q => {
+    const swing = cos(TAU * q), a = (-4 + 21 * swing) * DEG, bent = (24 + 13 * swing) * DEG, top = [chest[0] - .2, chest[1] + .9], elbow = [top[0] + 6 * sin(a), top[1] + 6 * cos(a)];
+    return [[...top, 1.9], [...elbow, 1.5], [elbow[0] + 5.6 * sin(a + bent), elbow[1] + 5.6 * cos(a + bent), 1.3]];
+  };
+  const hat = (c, g = 0) => { // a wide one, and its brim gives a little with each step
+    const at = (x, y) => [head[0] + x, head[1] - 1.5 + y + (x / 6) ** 2 * (1.1 + .3 * cos(2 * TAU * (p - .12)))]; limb(c, [-6, -3, 0, 3, 6.2].map(x => [...at(x, 0), .8 - .035 * abs(x)]), g); limb(c, [[...at(-1.5, -1.2), 1.95], [...at(1.3, -1.2), 1.95]], g);
+  };
+  const body = (c, g = 0) => { limb(c, [[...hip, 3], [...chest, 3.1]], g); limb(c, [[...chest, 1.8], [head[0] - .2, head[1] + 1, 1.6]], g); ball(c, head, 3.5 + g); hat(c, g); };
+  const near = leg(p), far = leg(p + .5), front = arm(p + .5), back = arm(p);
+  fill(c, .6, c => { limb(c, far); limb(c, back); });
+  erase(c, 1, c => { body(c, .8); limb(c, near, .8); });
+  fill(c, 1, c => { body(c); limb(c, near); });
+  erase(c, 1, c => limb(c, front, .8)); fill(c, 1, c => limb(c, front));
+  // The boardwalk going past underneath, with its rail, and the sea beyond it.
+  const along = (gap, x0 = 0) => Array.from({ length: Math.ceil(56 / gap) + 1 }, (_, i) => 52 - part((gone + x0) / gap) * gap - i * gap);
+  behind(c, .5, c => c.rect(0, GROUND + .3, 48, 2.3)); erase(c, .8, c => { for (const x of along(5.2)) c.rect(x, GROUND + .3, .55, 2.3); });
+  behind(c, .32, c => { c.rect(0, 20.8, 48, 1); c.rect(0, 30.6, 48, .7); for (const x of along(26, 16)) { c.rect(x, 20.8, 1.2, GROUND - 20.5); c.rect(x - .3, GROUND + 2.6, 1.8, 9); } });
+  behind(c, .18, c => { below(x => 29.5 + .5 * sin(TAU * (x + gone * .12) / 13) + .3 * sin(TAU * (x + gone * .2) / 5.7))(c); });
 }
 
 /* ---------- Riding ---------- */
@@ -98,20 +129,20 @@ function play(c, t) {
 }
 
 /* ---------- Boating ---------- */
-// A tinnie up on the plane, someone at the tiller. The bow rides high and the hull slaps from wave to wave, throwing water out from where it lands, about half way along.
+// A runabout up on the plane, someone at the wheel behind the windscreen. The bow rides high and the hull slaps from wave to wave, throwing water out from where it lands, about half way along.
 const QUICK = 34, SLAP = 27 / QUICK; // it meets one wave after another
 function boat(c, t) {
   const gone = QUICK * t, beat = t / SLAP, sea = x => 35.4 - .7 * sin(TAU * (x + gone) / 27) - .28 * sin(TAU * (x + gone) / 11.3 + 1), lift = .6 * sin(TAU * (beat - .1)) + .3 * sin(TAU * t / 2.1);
   const tilt = (5.6 + 1.5 * sin(TAU * (beat + .12)) + .6 * sin(TAU * t / 2.1 + 1)) * DEG, at = (x, y) => [13.4 + x * cos(tilt) - y * sin(tilt), 35.6 - lift - y * cos(tilt) - x * sin(tilt)];
-  const sheer = u => at(29.4 * u, 6 + 2.5 * u ** 2), keel = u => at(.5 + 27.6 * u, -1.7 + (u > .5 ? 8.1 * ((u - .5) / .5) ** 2.3 : 0)), side = (u, k) => { const [a, b] = [sheer(u), keel(u)]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
+  const sheer = u => at(29.4 * u, 6 + 1.5 * ease(.42, .6, u) + 1.3 * u ** 2), keel = u => at(.5 + 27.6 * u, -1.7 + (u > .5 ? 8.1 * ((u - .5) / .5) ** 2.3 : 0)), side = (u, k) => { const [a, b] = [sheer(u), keel(u)]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
   const hull = (c, g = 0) => { line(c, u => { const [x, y] = sheer(u); return [x, y - g]; }, 16); const [x, y] = at(30, 8.1); c.quadraticCurveTo(x + .3 + g, y, ...keel(1)); line(c, u => keel(1 - u), 24, 'lineTo'); c.closePath(); };
-  const up = .35 * lift, hip = at(5.6, 7.4), chest = at(5.5 + up, 15.3 - up), head = at(7.3 + up, 21.6 - 1.3 * up), tiller = at(1.6, 10.3), shoulder = at(5.4 + up, 16.1 - up), knee = at(12, 10.4), rail = at(12.8, 9.6);
-  const [elbow] = joint(shoulder, tiller, 5, 4.6, [-1, -.4]), arm = [[...shoulder, 2], [...elbow, 1.6], [...tiller, 1.4]], [bent] = joint(at(6.4 + up, 15.8), rail, 5, 5, [-.3, 1]);
-  const person = (c, g = 0) => { limb(c, [[...hip, 3], [...knee, 2.1], [...at(12.6, 4), 1.6]], g); limb(c, [[...hip, 3.1], [...chest, 3.3]], g); limb(c, [[...chest, 1.9], [...head, 1.7]], g); ball(c, head, 3.6 + g); limb(c, [[...at(7.8 + up, 22.9 - 1.3 * up), 1.4], [...at(12.6 + up, 22.2 - 1.3 * up), .6]], g); }; // in a cap
-  const motor = (c, g = 0) => { limb(c, [[...at(-3.2, 11.4), 2.3], [...at(-2.4, 7.8), 1.9]], g); limb(c, [[...at(-2, 10.6), .8], [...at(1.6, 10.3), .8]], g); limb(c, [[...at(-2, 6), 1.2], [...at(-1.6, -4), 1]], g); };
-  fill(c, .6, c => limb(c, [[...at(6.4 + up, 15.8), 1.8], [...bent, 1.45], [...rail, 1.3]]));
-  fill(c, 1, c => person(c)); erase(c, 1, c => motor(c, .8)); fill(c, 1, motor); erase(c, 1, c => limb(c, arm, .8)); fill(c, 1, c => limb(c, arm));
-  erase(c, 1, c => hull(c, .9)); fill(c, 1, hull);
+  const up = .35 * lift, hip = at(7.6, 6.4), chest = at(7.5 + up, 14.6 - up), head = at(9 + up, 21 - 1.3 * up), shoulder = at(7.9 + up, 15.3 - up), wheel = at(14.3, 12.3);
+  const [elbow] = joint(shoulder, wheel, 4.2, 4.1, [.1, 1]), arm = [[...shoulder, 1.9], [...elbow, 1.55], [...wheel, 1.35]];
+  const person = (c, g = 0) => { limb(c, [[...hip, 3], [...chest, 3.3]], g); limb(c, [[...chest, 1.9], [...head, 1.7]], g); ball(c, head, 3.6 + g); limb(c, [[...at(9.5 + up, 22.3 - 1.3 * up), 1.4], [...at(14.3 + up, 21.6 - 1.3 * up), .6]], g); }; // in a cap
+  const cowl = c => { c.moveTo(...at(-4.7, 8.6)); c.quadraticCurveTo(...at(-5.2, 13.6), ...at(-2.4, 13.9)); c.quadraticCurveTo(...at(.3, 14), ...at(.3, 11)); c.lineTo(...at(.1, 8.6)); c.closePath(); }, screen = [[...at(19.2, 7.4), .85], [...at(15.9, 15), .75]];
+  fill(c, 1, c => { person(c); cowl(c); limb(c, [[...at(-2, 8.6), 1.4], [...at(-1.6, -4), 1.05]]); }); erase(c, .6, c => limb(c, [[...at(-5, 10.3), .42], [...at(.6, 10.4), .42]]));
+  erase(c, 1, c => limb(c, arm, .8)); fill(c, 1, c => limb(c, arm));
+  erase(c, 1, c => hull(c, .9)); erase(c, 1, c => limb(c, screen, .75)); fill(c, 1, c => { hull(c); limb(c, screen); });
   erase(c, .45, c => { line(c, u => side(.03 + .88 * u, .34), 16); line(c, u => side(.91 - .88 * u, .34 + .09), 16, 'lineTo'); c.closePath(); }); // a pressed line along the side
   erase(c, .7, below(x => sea(x) + .4));
   // White water: thrown out where the hull lands and swept back along it, then heaped up behind the motor and running away.
@@ -163,5 +194,5 @@ function fish(c, t) {
   behind(c, .3, below(sea)); behind(c, .2, below(x => 42 - .5 * sin(TAU * (x / 21 - t / 2.6))));
 }
 
-Object.assign(DO, { run, bike, play, boat, fish });
-Object.assign(STILL, { run: .3, bike: .12, play: .42, boat: .3, fish: 1 });
+Object.assign(DO, { stroll, run, bike, play, boat, fish });
+Object.assign(STILL, { stroll: .04, run: .3, bike: .12, play: .42, boat: .3, fish: 1 });
