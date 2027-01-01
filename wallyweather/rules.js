@@ -3,7 +3,7 @@
 import { BANK, BEACHES } from './beaches.js';
 import { there } from './thirds.js';
 
-export const SAIL_RANGE = [12, 18];               // the wind you like
+export const SAIL_RANGE = [12, 18];               // the wind you like, in the sailboat
 const HOURS = { surf: [5, 11], swim: [5, 11], sail: [8, 18], paddle: [5, 19], bank: [6, 18], pool: [7, 19] }; // earliest start and latest finish, while it's light
 const AT_LAKE = [5, 18], LATER = .85;             // the tide sets the time for the lake, though a morning swim still comes first
 const SESSION = { surf: [2, 1.5, 1], swim: [1], sail: [3, 2.5, 2], paddle: [2, 1.5], bank: [2.5, 2, 1.5], pool: [1.5, 1] }; // hours, longest first
@@ -37,6 +37,21 @@ export const LIKES = { 'Moffat Beach': [[.4, .92], [1, 1]], 'Happy Valley': [[.9
 
 const POOL = { name: 'Pool' };
 
+// What you can sail. Everyone starts with the first, the sailboat, and ticks the others if they have them. They're all `sail`, so there's one of them on the page: the best of what's ticked.
+export const CRAFTS = ['sail', 'kite', 'wing', 'windsurf'];
+const BOAT = CRAFTS.slice(0, 1);
+// `wind` is in knots, and `gusts` how far they go over it. Makers' charts and riding schools have kites and wings going from 12 knots or so, and everyone's happy by 15 or 16. `likes` is the green on the wind's graph.
+// `from` is where each launches, and with the stars equal the first wins: kites where there's the most sand, the others on flat water. It's from riders' guides, some of them older than the sand that closed
+// the channel at Bulcock, so it's a first guess for someone who rides here to put right. Bulcock is left out, as it's closed in now and full of swimmers.
+const RIGS = {
+  kite: { wind: [[10, 0], [12, .45], [15, .9], [17, 1], [26, 1], [31, .4], [36, 0]], gusts: [[7, 1], [12, .6], [17, .1]], likes: [14, 27], from: ['Dicky Beach', 'Currimundi Beach', 'Golden Beach', 'Happy Valley'] },
+  wing: { wind: [[10, 0], [12, .5], [14, .9], [16, 1], [25, 1], [31, .45], [36, 0]], gusts: [[8, 1], [14, .7], [20, .3]], likes: [14, 26], from: ['Golden Beach', 'Dicky Beach', 'Currimundi Beach', 'Happy Valley'] },
+  windsurf: { wind: [[10, 0], [12, .4], [15, .75], [18, 1], [28, 1], [34, .5], [40, 0]], gusts: [[8, 1], [14, .7], [20, .3]], likes: [15, 29], from: ['Golden Beach', 'Dicky Beach', 'Currimundi Beach', 'Happy Valley'] },
+};
+const LAUNCHES = Object.fromEntries(Object.entries(RIGS).map(([craft, { from }]) => [craft, from.map(n => ({ ...BEACHES.find(b => b.name === n), craft }))])); // each is a beach that knows what it's for
+export const kindOf = p => p.beach?.craft ?? p.craft ?? p.activity; // 'kite' for a sail that's best by kite
+export const windFor = (crafts = BOAT) => { const all = crafts.map(k => RIGS[k]?.likes ?? SAIL_RANGE); return [Math.min(...all.map(r => r[0])), Math.max(...all.map(r => r[1]))]; };
+
 const HOUR = 3600, HALF = 1800;
 // Straight lines between [value, score] points, flat beyond the ends.
 export const ramp = (v, ...pts) => {
@@ -49,6 +64,9 @@ export const ramp = (v, ...pts) => {
 };
 const apart = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 export const relation = (wind, faces) => { const d = apart(wind, faces); return d < 60 ? 'onshore' : d > 120 ? 'offshore' : 'cross'; };
+// The same in a rider's words, by how far round the wind is from straight on.
+const WAYS = [[20, 'Straight onshore'], [70, 'Cross-onshore'], [100, 'Cross-shore'], [125, 'Cross-offshore'], [181, 'Offshore']];
+export const wayOf = (wind, faces) => WAYS.find(([most]) => apart(wind, faces) < most)[1];
 // What each of those would give, or a mix of two near where they meet, so a few degrees' swing can't turn a mess into glass.
 const by = (wind, faces, onshore, cross, offshore) => wind == null ? cross : ramp(apart(wind, faces), [45, onshore], [75, cross], [105, cross], [135, offshore]);
 
@@ -76,6 +94,19 @@ const LAKE = h => ({
   sun: ramp(h.uv ?? 0, [7, 1], [12, .85]),
   rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]) * pour(h),
 });
+// For a kite, a wing or a windsurfer.
+const RIGGED = (h, b) => {
+  const { wind, gusts } = RIGS[b.craft], flat = FLAT.includes(b.name), tide = h.tide ?? .8;
+  return {
+    storm: +!h.storm,
+    wind: ramp(h.speed, ...wind),
+    gust: ramp((h.gust ?? h.speed) - h.speed, ...gusts),
+    way: h.dir == null ? 1 : ramp(apart(h.dir, b.faces), [10, .5], [30, 1], [100, 1], [125, .4], [140, 0]), // across the beach, or a bit onto it. Straight on, it's hard to get away, and off it takes you out to sea
+    room: b.craft === 'kite' ? ramp(tide, [.9, 1], [1.5, .8]) : b.craft === 'wing' && flat ? ramp(tide, [.3, .5], [.6, .85], [.8, 1]) : 1, // sand to launch a kite from, and water under a foil
+    waves: flat ? 1 : ramp(h.wave ?? 1, [1.8, 1], [3, .4]), // to get out through
+    rain: ramp(h.rain ?? 0, [.4, 1], [.8, .7]) * pour(h),
+  };
+};
 // What matters for each activity. The score is the product of the parts.
 const PARTS = {
   surf: (h, b) => ({
@@ -97,7 +128,7 @@ const PARTS = {
     sun: ramp(h.uv ?? 0, [7, 1], [12, .85]),
     rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]) * pour(h),
   }),
-  sail: h => ({
+  sail: (h, b) => b.craft ? RIGGED(h, b) : ({
     storm: +!h.storm,
     gust: +!(h.gust > 30),
     wind: Math.min(1, inRange(h) / .82), // .82 is as sure as a forecast gets
@@ -146,20 +177,26 @@ const product = l => Object.values(l).reduce((a, b) => a * b, 1), weakest = l =>
 const ready = { surf: h => h.wave != null && h.speed != null, swim: h => h.wave != null && h.speed != null, sail: h => h.speed != null, paddle: h => h.speed != null, bank: h => h.speed != null && h.tide != null, pool: h => h.temp != null, walk: h => h.walk != null };
 
 const word = (activity, score) => score >= GREAT ? 'Great' : score >= GOOD ? 'Good' : score >= FAIR[activity] ? 'Fair' : 'Poor';
-export const spotsFor = (activity, beaches = BEACHES) => PLACES[activity].map(n => n === POOL.name ? POOL : beaches.find(b => b.name === n)).filter((b, i, all) => b && !(HOME.includes(activity) && all.slice(0, i).some(Boolean))), only = spots => spots.length === 1 ? spots[0] : undefined;
+const placesFor = (activity, beaches) => PLACES[activity].map(n => n === POOL.name ? POOL : beaches.find(b => b.name === n)).filter((b, i, all) => b && !(HOME.includes(activity) && all.slice(0, i).some(Boolean))), only = spots => spots.length === 1 ? spots[0] : undefined;
+// Where each can be done, with `crafts` for what you sail.
+export const spotsFor = (activity, beaches = BEACHES, crafts = BOAT) => activity === 'sail' ? crafts.flatMap(k => LAUNCHES[k]?.filter(l => beaches.some(b => b.name === l.name)) ?? placesFor(activity, beaches)) : placesFor(activity, beaches);
 // The activities to rate: all but those switched `off`, and any whose beaches are all off. `beaches` is the list of those that are on.
-export const active = (beaches, off) => Object.keys(PLACES).filter(a => !off?.has(a) && spotsFor(a, beaches).length);
+export const active = (beaches, off, crafts) => Object.keys(PLACES).filter(a => !off?.has(a) && spotsFor(a, beaches, crafts).length);
+const unknown = spots => ({ beach: only(spots), ...(spots[0]?.craft && { craft: spots[0].craft }) }); // with no forecast, all there is to say is where it would be, if there's only one place, and what you'd sail
 const LIGHT = { surf: 'first', swim: 'rise', sail: 'rise', paddle: 'rise', bank: 'rise', pool: 'rise', walk: 'first' }; // surfers and dogs can start at first light
 
-// A paddle stays at home, the first of its spots that's on, unless somewhere else gets more stars.
-const stay = (activity, home, best) => activity === 'paddle' && home && word(activity, home.score) === word(activity, best.score) ? home : best;
+// Which of several spots to go with: the best, but a paddle stays at `home`, the first of its spots that's on, unless somewhere else gets more stars. For what you sail it's the first of those with the most.
+function choose(activity, all, home) {
+  const best = all.reduce((a, b) => b.score > a.score ? b : a), rated = word(activity, best.score), same = q => word(activity, q.score) === rated;
+  return activity === 'paddle' && home && same(home) ? home : activity === 'sail' && rated !== 'Poor' ? all.find(same) : best;
+}
 
 // How each activity rates at one moment, at its best beach. `day` has `first` light, `rise` and `set`. `part` is what holds it back most.
-export function rate(h, day, beaches, off) {
-  return active(beaches, off).map(activity => {
-    const spots = spotsFor(activity, beaches);
-    if (!ready[activity](h)) return { activity, none: true, beach: only(spots) };
-    const all = spots.map(beach => { const l = parts(activity, h, beach); return { beach, score: Math.max(0, product(l)), part: weakest(l) }; }), best = stay(activity, all[0], all.reduce((a, b) => b.score > a.score ? b : a));
+export function rate(h, day, beaches, off, crafts) {
+  return active(beaches, off, crafts).map(activity => {
+    const spots = spotsFor(activity, beaches, crafts);
+    if (!ready[activity](h)) return { activity, none: true, ...unknown(spots) };
+    const all = spots.map(beach => { const l = parts(activity, h, beach); return { beach, score: Math.max(0, product(l)), part: weakest(l) }; }), best = choose(activity, all, all[0]);
     const dark = h.t < day[LIGHT[activity]] || h.t > day[activity === 'walk' ? 'last' : 'set'];
     return { activity, ...best, ...(dark && { score: 0, part: 'dark' }), rating: word(activity, dark ? 0 : best.score), steps: [there(h, best.beach)] };
   });
@@ -179,7 +216,7 @@ export function lasting(p, now, day, at, plan) {
 const whole = run => .6 * run.reduce((a, b) => a + b, 0) / run.length + .4 * Math.min(...run);
 
 // Every beach for an activity, best first: how each rates over those `steps`, and the `parts` that made it.
-export const spread = (activity, steps, beaches) => spotsFor(activity, beaches).map(beach => {
+export const spread = (activity, steps, beaches, crafts) => spotsFor(activity, beaches, crafts).map(beach => {
   const each = steps.filter(ready[activity]).map(h => parts(activity, h, beach)), score = each.length ? Math.max(0, whole(each.map(product))) : 0;
   return { beach, score, rating: word(activity, score), parts: Object.fromEntries(Object.keys(each[0] ?? {}).map(k => [k, each.reduce((n, p) => n + p[k], 0) / each.length])) };
 }).sort((a, b) => b.score - a.score);
@@ -191,13 +228,10 @@ function sessions(activity, times, at, spots) {
   steps.forEach((h, i) => SESSION[activity].forEach((length, n) => {
     const j = i + length * 2;
     if (steps[j]?.t !== h.t + length * HOUR) return;
-    let best = null, home = null;
-    spots.forEach((beach, k) => {
-      const run = scores[k].slice(i, j + 1), score = whole(run); if (score < WORTH[activity] || Math.min(...run) <= .2 || k && best?.score >= score) return;
-      best = { activity, beach, score, worth: score * (1 - .06 * n) * (EXTRA[activity] ?? 1), from: h.t, to: steps[j].t, steps: steps.slice(i, j + 1) }; if (!k) home = best;
-    });
-    best &&= stay(activity, home, best);
-    if (best) out.push({ ...best, steps: best.steps.map(h => there(h, best.beach)) });
+    const all = []; spots.forEach((beach, k) => { const run = scores[k].slice(i, j + 1), score = whole(run); if (score >= WORTH[activity] && Math.min(...run) > .2) all.push({ beach, score }); });
+    if (!all.length) return;
+    const { beach, score } = choose(activity, all, all.find(q => q.beach === spots[0]));
+    out.push({ activity, beach, score, worth: score * (1 - .06 * n) * (EXTRA[activity] ?? 1), from: h.t, to: steps[j].t, steps: steps.slice(i, j + 1).map(h => there(h, beach)) });
   }));
   return { out, steps, spots, scores };
 }
@@ -205,20 +239,20 @@ function sessions(activity, times, at, spots) {
 // If there's no session, which part spoiled it? The sandbank and the pool are judged on the hours they have their tide or shade, if there are any.
 const ITS_TIME = { bank: h => h.bank?.on, pool: h => h.pool.on };
 function spoiler(activity, { steps: all, spots, scores }) {
-  if (!all.length) return { part: 'none', steps: all, beach: only(spots) };
+  if (!all.length) return { part: 'none', steps: all, ...unknown(spots) };
   const total = scores.map(s => s.reduce((a, b) => a + b, 0)), k = activity === 'paddle' ? 0 : total.indexOf(Math.max(...total)), sum = {}, its = ITS_TIME[activity] ? all.filter(ITS_TIME[activity]) : [], steps = its.length > 2 ? its : all;
   for (const h of steps) for (const [p, v] of Object.entries(parts(activity, h, spots[k]))) sum[p] = (sum[p] ?? 0) + v;
   return { part: weakest(sum), steps: steps.map(h => there(h, spots[k])), beach: spots[k] };
 }
 
-const clash = (a, b) => { const pack = a.beach === b.beach ? 0 : HALF; return a.from < b.to + pack && b.from < a.to + pack; };
+const clash = (a, b) => { const pack = a.beach.name === b.beach.name ? 0 : HALF; return a.from < b.to + pack && b.from < a.to + pack; };
 
 // `day` has `start` (midnight), `first` and `last` light, `rise` and `set`. `at(t)` gives conditions at any time.
 // Returns one entry per activity in time order. `spare` marks one that's good, but only while something better is on, `over` one that's been, with its next chance `later`, and `none` the ones to skip, and why.
-export function plan(day, at, beaches, now = 0, off) {
+export function plan(day, at, beaches, now = 0, off, crafts) {
   const times = (from, to) => { const l = []; for (let t = Math.ceil(from / HALF) * HALF; t <= to; t += HALF) l.push(t); return l; };
   const light = (k, [a, b]) => times(Math.max(day.start + a * HOUR, day[LIGHT[k]]), Math.min(day.start + b * HOUR, day.set));
-  const all = Object.fromEntries(active(beaches, off).filter(k => HOURS[k]).map(k => [k, sessions(k, light(k, HOURS[k]), at, spotsFor(k, beaches).filter(b => !b.lake || k !== 'swim'))]));
+  const all = Object.fromEntries(active(beaches, off, crafts).filter(k => HOURS[k]).map(k => [k, sessions(k, light(k, HOURS[k]), at, spotsFor(k, beaches, crafts).filter(b => !b.lake || k !== 'swim'))]));
   const noon = day.start + HOURS.swim[1] * HOUR, lakes = beaches.filter(b => b.lake);
   if (all.swim && lakes.length) {
     const lake = sessions('swim', light('swim', AT_LAKE), at, lakes), late = lake.out.map(s => s.to > noon ? { ...s, worth: s.worth * LATER } : s);

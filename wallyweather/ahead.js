@@ -1,6 +1,6 @@
 // How each activity rates at any moment, its best time from here on, and its stars through the day. Every screen asks here, so they can't disagree.
 import { SHORE, moment, shoreNow, shoreBest, best } from './shore.js';
-import { rate, rank, lasting } from './rules.js';
+import { rate, rank, lasting, plan } from './rules.js';
 import { reading, asHour } from './local.js';
 import { HOUR } from './format.js';
 
@@ -11,14 +11,14 @@ export const its = (list, a) => list.find(p => p.activity === a), lost = p => p.
 // Worked out when something asks, then kept for as long as the outlook it came from.
 const kept = new WeakMap(), once = (m, key, work) => { const have = kept.get(m) ?? kept.set(m, new Map()).get(m); if (!have.has(key)) have.set(key, work()); return have.get(key); };
 // The watch draws dozens of moments from one outlook, its `kin`, so they share the forecast's ratings.
-const rated = (m, t, day) => once(m.kin ?? m, `rated ${t}`, () => rate(m.f.at(t), day, m.beaches, m.off));
+const rated = (m, t, day) => once(m.kin ?? m, `rated ${t}`, () => rate(m.f.at(t), day, m.beaches, m.off, m.crafts));
 
 // Everything that's on, at `t` or right now. After dark, right now is the next sunrise. Each is only worked out once.
 export function ratedAt(m, t = null) {
   const [a, b] = m.days, dark = t != null ? null : m.now < a.first ? a.rise : m.now > a.set ? b.rise : null, when = t ?? dark, at = when ?? m.now;
   return { dark, ...once(when == null ? m : m.kin ?? m, `at ${when}`, () => {
     const day = m.days.findLast(d => at >= d.start) ?? a, h = asHour(reading(m, when)), own = SHORE.filter(k => goes(m, k)), full = own.length && moment(h, m.f.at);
-    return { at, day, all: [...rate(h, day, m.beaches, m.off), ...own.map(k => shoreNow(k, full, day))] };
+    return { at, day, all: [...rate(h, day, m.beaches, m.off, m.crafts), ...own.map(k => shoreNow(k, full, day))] };
   }) };
 }
 // The day's best time for each of the shore's, and for a dog walk. The plan covers the rest. `i` is 0 for what's left of today, and 1 for tomorrow.
@@ -45,6 +45,10 @@ export const finest = (m, a, i) => once(m, `${a} ${i}`, () => {
 
 // The one thing to do: the best of the plan's, from now until dark, or tomorrow. Null when nothing's worth it.
 export const topPick = (m, i) => once(m, `pick ${i}`, () => i ? m.plans[1].find(p => p.pick) ?? null : m.plans[0].map(p => finest(m, p.activity, 0)).filter(p => p && !p.none).reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null));
+
+// The same outlook for just one of the things you sail, so each can have its own stars, best times and beach.
+const NOT_SAIL = new Set([...NOT_WALK, 'walk', ...SHORE].filter(a => a !== 'sail'));
+export const sailing = (m, craft) => once(m, `sailing ${craft}`, () => ({ ...m, kin: undefined, crafts: [craft], off: NOT_SAIL, acts: ['sail'], plans: m.days.map(d => plan(d, m.f.at, m.beaches, m.now, NOT_SAIL, [craft])) }));
 
 // Every half hour of a day, from first light to last, and how everything rates for the whole of it: the lesser of its two ends, so that a stretch stops where the
 // words say it does. The one we're in is how things are now.
