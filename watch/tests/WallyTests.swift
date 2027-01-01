@@ -4,9 +4,9 @@ import XCTest
 final class WallyTests: XCTestCase {
     @MainActor func testFourScreens() throws {
         let app = try open()
-        expect(app, "wind", "Wind 12 knots from the NE, measured, gusts 16"); wait(1); keep("Wind")
+        expect(app, "wind", "Wind 13 knots from the NE, measured, gusts 17"); wait(1); keep("Wind")
         app.swipeLeft(); expect(app, "waves", "Waves 1.0 metres, 9 seconds apart, from the E, measured. Surf, 0 out of 3 stars"); wait(1); keep("Waves")
-        app.swipeLeft(); expect(app, "good", "Sail, 3 out of 3 stars. Now to 5 pm"); wait(1); keep("What's good")
+        app.swipeLeft(); expect(app, "good", "Sail, 3 out of 3 stars. Now to 5:30 pm"); wait(1); keep("What's good")
         app.swipeLeft(); expect(app, "tide", "High at 12:54 pm. Sunset at 6:44 pm, 2 out of 3 stars"); wait(1); keep("Tide and sun")
         app.swipeLeft(); XCTAssertTrue(app.switches["Surf"].waitForExistence(timeout: 10), "The switches aren't there"); keep("Switches")
     }
@@ -14,13 +14,13 @@ final class WallyTests: XCTestCase {
     /// Turning the crown goes on through today and tomorrow, and every screen goes with it.
     @MainActor func testTurningTheCrown() throws {
         let app = try open()
-        expect(app, "wind", "Wind 12 knots"); let ahead = turn(app, 1) ? 1.0 : -1.0
+        expect(app, "wind", "Wind 13 knots"); let ahead = turn(app, 1) ? 1.0 : -1.0
         XCTAssertTrue(ahead > 0 || turn(app, -1), "The crown does nothing. It says “\(says(app, "wind"))”"); wait(1); keep("Wind, later"); print("Turning it \(ahead > 0 ? "up" : "down") goes on through the day")
         let then = String(says(app, "wind").prefix { $0 != "." })
         app.swipeLeft(); expect(app, "waves", then); wait(1); keep("Waves, later"); app.swipeLeft(); expect(app, "good", then); wait(1); keep("What's good, later"); app.swipeLeft(); expect(app, "tide", then); wait(1); keep("Tide and sun, later")
         for _ in 0..<3 { app.swipeRight(); wait(0.5) }; expect(app, "wind", then)
         for _ in 0..<12 where !says(app, "wind").hasPrefix("Wind") { XCUIDevice.shared.rotateDigitalCrown(delta: -ahead); wait(0.5) }
-        expect(app, "wind", "Wind 12 knots from the NE, measured") // all the way back is right now
+        expect(app, "wind", "Wind 13 knots from the NE, measured") // all the way back is right now
         for _ in 0..<12 where !says(app, "wind").hasPrefix("Wed") { XCUIDevice.shared.rotateDigitalCrown(delta: 3 * ahead); wait(0.5) }
         expect(app, "wind", "Wed"); wait(1); keep("Wind, tomorrow")
     }
@@ -29,7 +29,7 @@ final class WallyTests: XCTestCase {
     @MainActor func testAnActivity() throws {
         let app = try open()
         expect(app, "wind", "Wind"); app.swipeLeft(); expect(app, "waves", "Waves"); app.swipeLeft(); expect(app, "good", "Sail"); app.buttons["sail"].tap()
-        expect(app, "about", "Sail, 3 out of 3 stars. 12 kn NE, gusts 16"); wait(1); keep("Sailing")
+        expect(app, "about", "Sail, 3 out of 3 stars. 13 kn NE, gusts 17"); wait(1); keep("Sailing")
         back(app); expect(app, "good", "Sail"); app.buttons["pool"].tap(); expect(app, "about", "Pool, 0 out of 3 stars. Shade from 1:30 pm"); wait(1); keep("Pool")
         back(app); expect(app, "good", "Sail")
     }

@@ -25,7 +25,7 @@ export function answers(data, now) {
     ahead: { from: start, step: 1800, top: each.map(e => e.some(p => LETTER[p?.rating] && p.rating !== 'Poor') ? best(e) : '-').join(''), ...Object.fromEntries(DO.map((k, i) => [k, each.map(e => LETTER[e[i]?.rating] ?? '-').join('')])), where: Object.fromEntries(DO.map((k, i) => [k, runs(each.map(e => e[i] && place(e[i])))])) },
     plan: [plan(0), plan(1)],
     hours: { from: today.start, wind: hourly(t => whole(m.f.at(t).speed)), gust: hourly(t => whole(m.f.at(t).gust)), dir: hourly(t => whole(m.f.at(t).dir / 10)), tide: hourly(t => tenth(m.tide?.level(t))), uv: hourly(t => t < today.start + 2 * DAY ? whole(asHour(reading(m, t)).uv) : 0) },
-    seen: (m.airport ?? []).filter(q => q.t >= today.start && q.t <= now && q.speed != null).map(q => [Math.round((q.t - today.start) / 60), whole(q.speed)]), // measured, by the minute of the day
+    seen: (m.here ?? []).filter(q => q.t >= today.start && q.t <= now && q.speed != null).map(q => [Math.round((q.t - today.start) / 60), whole(q.speed)]), // measured, by the minute of the day
     turns: (m.tide?.turns ?? []).filter(e => e.t > today.start && e.t < today.start + 2 * DAY).map(e => [whole(e.t), tenth(e.h), +!!e.high]),
     sun: [today, tomorrow].map(d => [whole(d.rise), whole(d.set)]), top: [today, tomorrow].map(d => [whole(d.words.max), whole(d.words.min)]),
   };

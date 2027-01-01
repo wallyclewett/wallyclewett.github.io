@@ -1,7 +1,8 @@
 // The map panel, on the left of the screen: the compass, the beaches, and a pin wherever it's worth going.
 // The app itself draws the photo, the swell and the wind under them, from what `sea` says (see Shader.swift).
 import { arrange, timed } from '../../wallyweather/names.js';
-import { at12, compass, speed, breeze } from '../../wallyweather/format.js';
+import { PASSAGE, stations } from '../../wallyweather/thirds.js';
+import { at12, compass, speed } from '../../wallyweather/format.js';
 import { sunHeight } from '../../wallyweather/model.js';
 import { PATH, STRETCHES, STOPS, SPOTS } from '../../wallyweather/places.js';
 import { group, dot, line, act, words, wide, faint } from './scene.js';
@@ -49,7 +50,7 @@ const ring = big => { let d = ''; for (let a = 0; a < 360; a += 10) if (big === 
 const TICKS = [line('fine', ring(false), { c: '#ffffffcc', w: .07 * REM }), line('bold', ring(true), { c: '#ffffffcc', w: .13 * REM })];
 const NEEDLE = `M0 ${(-R + 1.15) * REM}L${1.05 * REM} ${(-R - .7) * REM}q${-1.05 * REM} ${.55 * REM} ${-2.1 * REM} 0z`;
 const EDGED = [faint('#021626', .62), .24 * REM], EDGED2 = [faint('#021626', .6), .24 * REM];
-export function rose(w, waiting, change) { // `change` is a southerly on its way
+export function rose(w, now, waiting, change) { // `change` is a southerly on its way
   const still = !w || w.speed < 1, dir = still ? null : w.dir, say = (id, y, s, z, more) => words(id, 0, y * REM, s, z * REM, { a: .5, ...more });
   if (dir != null) turn += ((dir - turn + 540) % 360 + 360) % 360 - 180; // the short way round
   return group('rose', ROSE[0] * REM, ROSE[1] * REM, [
@@ -58,8 +59,8 @@ export function rose(w, waiting, change) { // `change` is a southerly on its way
     group('needle', 0, 0, [line('head', NEEDLE, { f: '#ff6f2e', c: '#ffffff', w: .16 * REM })], { r: turn, o: dir == null ? 0 : 1, spring: 1 }),
     say('knots', 1.05, w ? speed(w.speed) : '–', 4.9, { w: 600, face: 'semi', track: -.02 }),
     say('from', 2.3, `knots${dir == null ? '' : ` ${compass(dir)}`}`, 1.1),
-    say('breeze', R + 2, change ? `Southerly by ${at12(change.by)}` : !w ? waiting ? 'Loading…' : 'No wind reading' : w.seen && w.gust ? `Gusts to ${speed(w.gust)}` : breeze(w.speed), 1.2, { w: 600, halo: EDGED2, ...(change && { f: '#ffd98a' }) }), // the airport only mentions gusts well above the wind
-    w && say('source', R + 3.25, w.seen ? `Airport, ${at12(w.seen.t)}` : w.gust ? `Gusts to ${speed(w.gust)}` : 'Forecast', 1, { f: '#d5ecf7', halo: EDGED2 }),
+    say('breeze', R + 2, change ? `Southerly by ${at12(change.by)}` : w ? PASSAGE : waiting ? 'Loading…' : 'No wind reading', 1.2, { w: 600, halo: EDGED2, ...(change && { f: '#ffd98a' }) }),
+    w && say('source', R + 3.25, w.seen ? stations(w.seen, now) : w.gust ? `Gusts to ${speed(w.gust)}` : 'Forecast', 1, { f: '#d5ecf7', halo: EDGED2 }),
   ]);
 }
 

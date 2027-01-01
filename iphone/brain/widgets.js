@@ -176,7 +176,7 @@ function strip(m, { w, h, c }) { // the wind's graph, at its smallest: measured 
 // The line above the clock is only words, which the phone sets itself.
 function best(m, { v }) {
   const p = v.top, r = m.live.wind, blow = r ? `${speed(r.speed)} ${unit()}${r.dir != null && r.speed >= 1 ? ` ${compass(r.dir)}` : ''}` : '';
-  const text = m.change ? `Southerly by ${at12(m.change.by)}` : p && !wait(p) && !p.none && p.rating !== 'Poor' && !v.dark ? /bank|pool/.test(p.activity) ? trip(p) : `${trip(p)}${p.activity === 'paddle' ? ' ' : ', '}${place(p)}` : blow ? `Wind ${blow}` : 'Wally Weather';
+  const text = m.change ? `Southerly by ${at12(m.change.by)}` : p && !wait(p) && !p.none && p.rating !== 'Poor' && !v.dark ? /bank|pool/.test(p.activity) ? trip(p) : `${trip(p)}, ${place(p)}` : blow ? `Wind ${blow}` : 'Wally Weather';
   return { back: [], k: [], say: cap(text) };
 }
 

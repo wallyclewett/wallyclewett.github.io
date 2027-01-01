@@ -63,14 +63,14 @@ final class WallyTests: XCTestCase {
 
     /// Flip the switch on a card, and iOS says when it's good, ahead of time and with the app shut. Press what it says and that card opens.
     @MainActor func testNudges() throws {
-        let app = try open(at: "2026-12-30T09:59:20+10:00")
+        let app = try open(at: "2026-12-30T11:59:20+10:00")
         expect(app, "Right now"); spot(app, "Sail", in: app.webViews.buttons).tap(); XCTAssertTrue(app.webViews.switches.firstMatch.waitForExistence(timeout: 5)); app.webViews.switches.firstMatch.tap(); allow()
-        expect(app, "Next at 10 am"); wait(1); keep("Nudge me"); XCUIDevice.shared.press(.home)
-        nudge("Great sail from 11 am").tap(); expect(app, "Nudge me when"); expect(app, "at Golden Beach"); keep("What it opened")
+        expect(app, "Next at 12 pm"); wait(1); keep("Nudge me"); XCUIDevice.shared.press(.home)
+        nudge("Great sail from 1 pm").tap(); expect(app, "Nudge me when"); expect(app, "at Golden Beach"); keep("What it opened")
     }
 
     /// With no page to ask, the app's own copy of its sums finds what to say. A real iPhone picks when it looks, so here it's told to as soon as it opens, and the page is kept out of it.
-    @MainActor func testLookingAgain() throws { _ = try open(nowhere, at: "2026-12-29T19:20:00+10:00", more: ["-WallyLook", "YES"], asked: #"["surf","swim","sail"]"#); allow(); nudge("Tomorrow: swim and surf") }
+    @MainActor func testLookingAgain() throws { _ = try open(nowhere, at: "2026-12-29T19:20:00+10:00", more: ["-WallyLook", "YES"], asked: #"["surf","swim","sail"]"#); allow(); nudge("Tomorrow: surf and swim") }
 
     /// With nothing to open, it says so and tries again when asked.
     @MainActor func testNoInternet() throws {

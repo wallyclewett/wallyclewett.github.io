@@ -383,7 +383,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   .looking .plot > :is(.halo, .strongest, .note, .on-sea):not(.live) { opacity: 1; } .looking .plot > text.under { opacity: 0 !important; } .looking .plot > :is(.now-line, .dot, .pulse) { opacity: .25; } .ahead .plot > :is(.now-line, .dot, .pulse) { visibility: hidden; } /* the hour you press has the one strong line, and only the words it runs into make way */
 }
 
-@media (max-width: 659px) { .rates li:has([data-do="boat"]) .full { display: none; } .rates li:has([data-do="boat"]) .brief { display: inline; } } /* so "Boat from Power Boat Club" keeps to a line */
+@media (max-width: 659px) { .rates li:has([data-do="boat"]) .full { display: none; } .rates li:has([data-do="boat"]) .brief { display: inline; } .rates .do .whole { display: none; } .rates .do .brief { display: inline; } } /* so "Boat from Power Boat Club" and "Paddle at Golden Beach" keep to a line */
 
 /* ---------- Anything bigger ---------- */
 @media (min-width: 660px) {

@@ -11,14 +11,14 @@ const left = (plan, t) => plan.map(p => p.none || p.over || p.to - HOUR / 2 > t 
 
 export function world(data, start, beaches, off) {
   const o = outlook(data, start, beaches, off), after = o.t0 + 2 * DAY, third = { start: after, ...sun(after), moon: moon(after) };
-  for (const k of ['airport', 'buoy']) o[k] = (o[k] ?? []).filter(r => r.t <= start + 600); // a station with its clock wrong must never look measured all day
+  for (const k of ['here', 'buoy']) o[k] = (o[k] ?? []).filter(r => r.t <= start + 600); // a station with its clock wrong must never look measured all day
   const tomorrow = { ...o, t0: o.t0 + DAY, days: [o.days[1], third], plans: [o.plans[1], []] };
   const done = new Map(), once = t => { if (!done.has(t)) done.set(t, moment(t)); return done.get(t); };
   const moment = t => {
     if (t >= after) return null;
     const m = { ...(midnight(t) > o.t0 ? tomorrow : o), kin: o }, old = (list, most) => t - (list?.at(-1)?.t ?? 0) >= most;
     m.now = t; m.start = start; m.last = t >= o.t0 + DAY; m.plans = [left(m.plans[0], t), m.plans[1]]; // `last` is the last day there's a plan for
-    m.measured = o.airport; if (old(o.airport, LASTS)) m.airport = []; m.felt = o.buoy; if (old(o.buoy, ROLLS)) m.buoy = [];
+    m.measured = o.here; if (old(o.here, LASTS)) m.here = []; m.felt = o.buoy; if (old(o.buoy, ROLLS)) m.buoy = [];
     m.live = reading(m); m.sure = !!m.live.wind?.seen; m.wet = m.buoy.length > 0; // the wind, and the waves: measured, not forecast
     if (m.change && (t >= m.change.by || southerly(m.live.wind, 6))) m.change = null; return m; // it's come
   };

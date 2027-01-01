@@ -9,6 +9,6 @@ const MINUTE = 60;
 // `start` is now, and `t` is now or later. `air` keeps every reading, for the graph's line.
 export function moment(data, t, start, beaches, off) {
   const o = outlook(data, t, beaches, off), later = t > start, old = (list, most) => later && t - (list?.at(-1)?.t ?? 0) > most;
-  const m = { ...o, next: sun(o.t0 + 2 * DAY), air: o.airport, late: later ? 50 * MINUTE : 1.6 * HOUR, ...(old(o.airport, 50 * MINUTE) && { airport: [] }), ...(old(o.buoy, 95 * MINUTE) && { buoy: [] }) };
+  const m = { ...o, next: sun(o.t0 + 2 * DAY), air: o.here, late: later ? 50 * MINUTE : 1.6 * HOUR, ...(old(o.here, 50 * MINUTE) && { here: [] }), ...(old(o.buoy, 95 * MINUTE) && { buoy: [] }) };
   m.live = reading(m); return m;
 }

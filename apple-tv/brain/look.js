@@ -35,7 +35,7 @@ export function look(m, s) {
 /* ---------- In words ---------- */
 export const timeOf = (p, now) => p.now ? 'Now' : p.all ? 'All day' : p.from <= now ? `Now to ${at12(p.to)}` : span(p.from, p.to);
 export const southerly = (m, few) => m.change && `Southerly likely by ${at12(m.change.by)}${few || m.change.speed == null ? '' : `, about ${speed(m.change.speed)} kn`}`;
-export const place = p => { if (land(p.activity)) return p.brief ?? p.where; const [, , where] = outing(p); return p.activity === 'paddle' ? `to ${where}` : where; };
+export const place = p => { if (land(p.activity)) return p.brief ?? p.where; return outing(p)[2]; };
 export const cap = s => s[0].toUpperCase() + s.slice(1);
 export const because = (m, v, p, few) => p.say ? few ? p.few : p.say : p.none ? whyNot(p, null, few) : atOnce(p, v.on, m.tide?.turns, few); // the shore's come with their own words
 // The place, or the reason, in a few words.

@@ -7,11 +7,11 @@ final class WallyTests: XCTestCase {
     @MainActor func testGettingAround() throws {
         let app = try open()
         expect(app, "sail", "Sail, 3 out of 3 stars, Golden Beach"); wait(4); keep("Today") // it starts on the best of the six
-        remote.press(.up); expect(app, "surf", "Surf, 0 out of 3 stars, Too windy, 12 kn")
+        remote.press(.up); expect(app, "surf", "Surf, 0 out of 3 stars, Too windy, 13 kn")
         remote.press(.right); expect(app, "swim", "Swim, 2 out of 3 stars, Currimundi Lake")
         remote.press(.up); expect(app, "water", "Water"); remote.press(.up); expect(app, "today", "Today") // the half and the day that are showing, though others are nearer
         remote.press(.right); expect(app, "tomorrow", "Tomorrow"); wait(1); keep("Tomorrow")
-        XCTAssertTrue(says(app, "sail").contains("11 am to 2 pm"), "Tomorrow's sail says “\(says(app, "sail"))”")
+        XCTAssertTrue(says(app, "sail").contains("1 to 4 pm"), "Tomorrow's sail says “\(says(app, "sail"))”")
         remote.press(.menu); expect(app, "sail", "Sail, 3 out of 3 stars, Golden Beach") // Back comes home to right now
     }
 
@@ -22,7 +22,7 @@ final class WallyTests: XCTestCase {
         XCTAssertTrue(says(app, "water").contains("something there has 3 stars"), "Sailing has three stars and nothing on the shore does, but the switch says “\(says(app, "water"))”")
         remote.press(.down); expect(app, "fish", "Fish, 1 out of 3 stars, Golden Beach"); wait(1); keep("Fishing")
         remote.press(.right); expect(app, "run", "Run, 0 out of 3 stars, Too hot, 32°"); wait(1); keep("Running")
-        remote.press(.right); expect(app, "bike", "Bike, 1 out of 3 stars, Golden Beach path"); remote.press(.down); expect(app, "pool", "Pool, 0 out of 3 stars, Shade from 1:30 pm")
+        remote.press(.right); expect(app, "bike", "Bike, 0 out of 3 stars, Sun and wind"); remote.press(.down); expect(app, "pool", "Pool, 0 out of 3 stars, Shade from 1:30 pm")
         remote.press(.left); expect(app, "walk", "Dog walk, 0 out of 3 stars, From 5 pm"); remote.press(.left); expect(app, "play", "Play, 1 out of 3 stars, Ayliffe Park"); wait(1); keep("Playgrounds")
         find(app, "today", .up); remote.press(.down); expect(app, "shore") // down from the tabs goes to the half that's showing, though Water is nearer
         remote.press(.up); expect(app, "today"); remote.press(.right); expect(app, "tomorrow", "Tomorrow"); wait(1); keep("Shore, tomorrow")
@@ -32,7 +32,7 @@ final class WallyTests: XCTestCase {
 
     @MainActor func testTimeAlongTheGraph() throws {
         let app = try open()
-        expect(app, "sail"); remote.press(.down); expect(app, "wind", "12 knots, Gusts 16"); expect(app, "wind", "Waves 1.0 m, 9 s E, Biggest 1.8 m"); expect(app, "wind", "Cape Moreton 15 kn NE")
+        expect(app, "sail"); remote.press(.down); expect(app, "wind", "13 knots, Gusts 17"); expect(app, "wind", "Waves 1.0 m, 9 s E, Biggest 1.8 m"); expect(app, "wind", "Cape Moreton 18 kn NE")
         remote.press(.right); remote.press(.right); expect(app, "wind", "12 pm"); keep("Noon") // half an hour each
         remote.press(.right, forDuration: 1.5); wait(1); let later = says(app, "wind")
         XCTAssertFalse(later.contains("12 pm") || later.contains("12:30 pm"), "Holding the button goes on and on, but it got no further than “\(later)”"); keep("Later")
@@ -97,7 +97,7 @@ final class WallyTests: XCTestCase {
         let now = pictures.matching(NSPredicate(format: "NOT label BEGINSWITH 'To'")).firstMatch, tomorrow = pictures.matching(NSPredicate(format: "label BEGINSWITH 'Tomorrow'")).firstMatch
         func openTomorrow() {
             pick(tomorrow); remote.press(.select); expect(app, "tomorrow", "Tomorrow")
-            XCTAssertTrue(says(app, "sail").contains("11 am to 2 pm"), "It opened on tomorrow, but the sail says “\(says(app, "sail"))”")
+            XCTAssertTrue(says(app, "sail").contains("1 to 4 pm"), "It opened on tomorrow, but the sail says “\(says(app, "sail"))”")
         }
         pick(tomorrow); let end = Date().addingTimeInterval(20) // about ten seconds after the remote has been off the icon and back, the Apple TV asks for the pictures again
         while Date() < end { XCTAssertTrue(tomorrow.hasFocus, "The home screen went back to its first picture"); wait(0.5) }

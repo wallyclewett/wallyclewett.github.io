@@ -132,7 +132,7 @@ const lanePart = (m, v, l) => {
 const FLOOR = 804, MARKS = [3, 6, 9, 12, 15, 18, 21];
 let FOOT, NUMBERS, ROOF, BASE, CREST; // the foot of the bars through the day, the wind's numbers, the top and foot of its graph, and the top of the waves'. With fewer cards there's more room, and most of it goes to the wind
 const settleIn = cards => { const rows = Math.min(Math.ceil(cards / 3), 2); FOOT = TOP + rows * DOWN + 28; NUMBERS = rows ? FOOT + 43 : 250; ROOF = NUMBERS + 21; BASE = [624, 650, 678][rows]; CREST = BASE + 52; };
-function windLine(m, d) { const l = trace(m, [d.start, d.start + DAY], m.airport, h => h.speed, m.live.wind?.speed, 1.6 * HOUR); return { ...l, seen: l.fresh ? [...l.seen, ...l.here] : l.seen }; }
+function windLine(m, d) { const l = trace(m, [d.start, d.start + DAY], m.here, h => h.speed, m.live.wind?.speed, 1.6 * HOUR); return { ...l, seen: l.fresh ? [...l.seen, ...l.here] : l.seen }; }
 export function windShape(m, d) {
   const l = windLine(m, d), out = d.start === m.t0 ? (m.cape ?? []).filter(o => o.t >= d.start - HOUR && o.t <= m.now) : [], most = Math.max(0, ...[...l.seen, ...l.next].map(q => q[1]), ...out.map(o => o.speed)), roof = Math.max(20, 5 * Math.ceil((most + .8) / 5));
   const x = t => (t - d.start) / DAY * WIDE, y = v => BASE - v / roof * (BASE - ROOF), P = list => list.filter(q => q[0] <= d.start + DAY + HOUR).map(([t, v]) => [x(t), y(v)]), seen = P(l.seen), next = P(l.next), all = !seen.length ? next : next.length ? [...seen, ...next.slice(1)] : seen;
@@ -153,7 +153,7 @@ const windPart = (m, v, c) => {
   ], { clip: [0, ROOF - 20, WIDE, BASE - ROOF + 20, 4] }));
   out.push(line('floor', `M0 ${BASE}H${WIDE}`, { c: '#ffffff66', w: 2 }));
   for (const h of MARKS) {
-    const t = d.start + h * HOUR, o = today && t <= m.now && nearest(m.airport, t, 1200), q = o || m.f.hours.find(p => p.t === t), gone = t < m.now; if (q?.speed == null) continue;
+    const t = d.start + h * HOUR, o = today && t <= m.now && nearest(m.here, t, 1200), q = o || m.f.hours.find(p => p.t === t), gone = t < m.now; if (q?.speed == null) continue;
     out.push(words(`n ${h}`, x(t) - 3, NUMBERS, speed(q.speed), 46, { w: 600, face: 'semi', a: 1, f: inside(q.speed) ? GO : gone ? SOFT : INK }));
     if (q.speed >= 1) out.push(group(`way ${h}`, x(t) + 22, NUMBERS - 15, [line('arrow', 'M0-9L6.5 7.5 0 4-6.5 7.5z', { f: WIND })], { s: 1.62, r: ((q.dir ?? m.f.at(t).dir ?? 0) + 180) % 360, o: gone ? .55 : 1 }));
   }
@@ -363,7 +363,7 @@ export function screen(m, s, trouble) {
   // It's worth a pin wherever something in this set has a star, and for today's dog walk with either set. The path shows with the shore's, and its own five have their spots besides, while the remote's on them.
   const pins = [...v.acts, ...(v.best || v.acts.includes('walk') ? [] : ['walk'])].map(k => its(v.rates, k)).filter(p => p && !p.none && p.rating !== 'Poor'), path = set === 'shore' && v.acts.some(k => /run|bike/.test(k)), only = v.focus && land(v.focus) ? its(v.rates, v.focus) : null;
   const left = [
-    group('map', 0, 0, [rose(v.r.wind, m.waiting, change), part('beaches', `${m.beaches.map(b => b.name)} ${pins.map(p => p.activity + at(m.beaches, p) + p.rating)} ${JSON.stringify([lake, bank, walk, path, only && [only.activity, only.where, only.rating]])}`, () => beaches(m.beaches, pins, { lake, bank, walk }, path, only))]),
+    group('map', 0, 0, [rose(v.r.wind, m.now, m.waiting, change), part('beaches', `${m.beaches.map(b => b.name)} ${pins.map(p => p.activity + at(m.beaches, p) + p.rating)} ${JSON.stringify([lake, bank, walk, path, only && [only.activity, only.where, only.rating]])}`, () => beaches(m.beaches, pins, { lake, bank, walk }, path, only))]),
     timePart(m, v), headPart(m, s, v),
   ], all = { sea: sea(m.beaches, v.r.wind, v.r.wave, v.t), on: v.top?.activity ?? 'wind' };
   if (s.view) { // the day waits, unseen, for its turn

@@ -11,8 +11,9 @@ import { LEVELS, AWAY, placesOn, fit, height, between, pointAt } from './levels.
 import { R, rose as dial, aim, calmAir } from './rose.js';
 import { streaks } from './streaks.js';
 import { pinch } from './pinch.js';
-import { at12, compass, speed, unit, breeze } from './format.js';
+import { at12, compass, speed, unit } from './format.js';
 import { meanDir } from './local.js';
+import { PASSAGE, stations } from './thirds.js';
 
 const BEST = ['Fair', 'Good', 'Great'], SHORE = { onshore: 'onshore', offshore: 'offshore', cross: 'cross-shore' };
 const { abs, min, max, floor, round } = Math, pen = document.createElement('canvas').getContext('2d'), ease = (a, b, v) => { const u = min(max((v - a) / (b - a), 0), 1); return u * u * (3 - 2 * u); };
@@ -106,8 +107,8 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
     const w = s.wind, none = calmAir(w), put = (c, text) => { marks.querySelector(c).textContent = text; };
     aim(marks, w);
     marks.querySelector('.breeze').classList.toggle('news', !!s.change);
-    put('.breeze', s.change ? `Southerly by ${at12(s.change.by)}` : !w ? s.waiting ? '' : 'No wind reading' : w.seen && w.gust ? `Gusts to ${speed(w.gust)}` : breeze(w.speed)); // the airport only mentions gusts well above the wind
-    put('.source', !w ? '' : w.seen ? `Airport, ${at12(w.seen.t)}` : w.gust ? `Gusts to ${speed(w.gust)}` : 'Forecast');
+    put('.breeze', s.change ? `Southerly by ${at12(s.change.by)}` : w ? PASSAGE : s.waiting ? '' : 'No wind reading');
+    put('.source', !w ? '' : w.seen ? stations(w.seen, s.now) : w.gust ? `Gusts to ${speed(w.gust)}` : 'Forecast');
     if (!still) return; // the rest waits until it's there
 
     const way = s.path && at < 2 ? `M${s.path.map(([x, y]) => `${X(x).toFixed(1)} ${Y(y).toFixed(1)}`).join('L')}` : ''; // the path for running and riding
@@ -120,12 +121,12 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
     // What the wind does at each. Further out, each place has its own. When the icons are for another time, sunrise or tomorrow, so are the words beside them, and a place without one is just its name.
     const then = b => { const all = new Set((busy.get(b.name) ?? []).map(({ steps }) => steps.every(calmAir) ? '' : SHORE[relation(meanDir(steps), b.faces)])); return all.size === 1 ? [...all][0] : ''; };
     const shore = b => {
-      const own = AWAY.includes(b) ? s.coast?.(b.name) : w; if (at > 1) return !own || own.dir == null && !calmAir(own) ? '' : calmAir(own) ? 'calm' : `${speed(own.speed)} ${unit()} ${SHORE[relation(own.dir, b.faces)]}`;
-      return timed(b, s, s.beaches) || (b.lake || b.bank ? '' : s.later ? then(b) : none || w.dir == null ? '' : SHORE[relation(w.dir, b.faces)]);
+      const own = AWAY.includes(b) ? s.coast?.(b.name) : w?.by?.[b.third ?? 'south'] ?? w; if (at > 1) return !own || own.dir == null && !calmAir(own) ? '' : calmAir(own) ? 'calm' : `${speed(own.speed)} ${unit()} ${SHORE[relation(own.dir, b.faces)]}`;
+      return timed(b, s, s.beaches) || (b.lake || b.bank ? '' : s.later ? then(b) : none || (own.dir ?? w.dir) == null ? '' : SHORE[relation(own.dir ?? w.dir, b.faces)]);
     };
     const spots = place(list.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) })));
     marks.querySelector('.names').innerHTML = spots.map(({ words, n, say, x, y, tx, ty, a }) => [words, n, say, x, y, tx, say || a !== .5 || ty > y ? ty : ty + .55, a]).map(([words, n, say, x, y, tx, ty, a]) => `${n ? '' : `<circle class="spot" cx="${x * rem}" cy="${y * rem}" r="${.4 * rem}"/>`}<text x="${tx * rem}" y="${ty * rem}" text-anchor="${['start', 'middle', 'end'][2 * a]}">${words}<tspan class="say" x="${tx * rem}" dy="1.1em">${say}</tspan></text>`).join('');
-    marks.setAttribute('aria-label', `Satellite photo, ${LEVELS[at].name}${cloudy ? ', with the last 40 minutes of cloud moving over it' : ''}.${w ? ` Wind ${speed(w.speed)} ${unit()} ${compass(w.dir)}, ${breeze(w.speed).toLowerCase()}.` : ''}${s.change ? ` A southerly is likely by ${at12(s.change.by)}.` : ''} ${list.map(b => `${b.name} ${shore(b)}`.trim()).join(', ')}.`);
+    marks.setAttribute('aria-label', `Satellite photo, ${LEVELS[at].name}${cloudy ? ', with the last 40 minutes of cloud moving over it' : ''}.${w ? ` Wind on the Passage ${`${speed(w.speed)} ${unit()} ${none ? '' : compass(w.dir)}`.trim()}.${w.seen ? ` Sunshine Coast Airport has ${speed(w.seen.air.speed)}${w.seen.sea ? `, and Cape Moreton ${speed(w.seen.sea.speed)}` : ''}.` : ''}` : ''}${s.change ? ` A southerly is likely by ${at12(s.change.by)}.` : ''} ${list.map(b => `${b.name} ${shore(b)}`.trim()).join(', ')}.`);
     const html = spots.flatMap(({ b, x, y, side }) => (busy.get(b.name) ?? []).map((p, i) => `<span class="disc ${p.rating.toLowerCase()}" style="left:${(x + side * i * 2.3) * rem}px;top:${y * rem}px">${activityIcon(p.activity)}</span>`)).join('');
     if (pins.dataset.now !== html) { pins.innerHTML = html; pins.dataset.now = html; }
     clearTimeout(slow); slow = setTimeout(() => { water.set({ ...s.waves, wind: s.wind }); pose(); }, settled ? 180 : 0); // wait for the pointer to settle

@@ -12,11 +12,11 @@
     wave_height: () => 1, wave_direction: () => 90, wave_period: () => 8, wave_peak_period: () => 9, wind_wave_height: () => .3, swell_wave_height: () => .9, secondary_swell_wave_height: () => .2,
   };
   const past = (gap, count, late = 0) => Array.from({ length: count }, (_, i) => (Math.floor((at / 1000 - late) / gap) - i) * gap); // the latest first
-  // Cape Moreton's wind, 15 knots from the north-east. It comes in the weather services' own packed format: one station's report, with nothing in it but the time and the wind (the page's cape.js has the layout).
+  // Cape Moreton's wind, 18 knots from the north-east. It comes in the weather services' own packed format: one station's report, with nothing in it but the time and the wind (the page's cape.js has the layout).
   const file = t => { const d = new Date(t * 1000), h = d.getUTCHours(), k = h % 6 ? h % 3 ? 'N' : 'I' : 'M'; return `data/de-dwd-gts-to-wis2/data/core/I/S/${k}/K/09/AMMC/A_IS${k}K09AMMC${d.toISOString().slice(8, 13).replace('T', '')}00_C_EDZW`; };
   const report = t => {
     const d = new Date(t * 1000), body = new Uint8Array(177).fill(255); // all ones means missing
-    for (const [from, bits, value] of [[0, 7, 94], [7, 10, 594], [179, 12, d.getUTCFullYear()], [191, 4, d.getUTCMonth() + 1], [195, 6, d.getUTCDate()], [201, 5, d.getUTCHours()], [206, 6, 0], [557, 8, 0], [565, 8, 0], [1007, 9, 45], [1016, 12, 77]])
+    for (const [from, bits, value] of [[0, 7, 94], [7, 10, 594], [179, 12, d.getUTCFullYear()], [191, 4, d.getUTCMonth() + 1], [195, 6, d.getUTCDate()], [201, 5, d.getUTCHours()], [206, 6, 0], [557, 8, 0], [565, 8, 0], [1007, 9, 45], [1016, 12, 93]])
       for (let i = 0; i < bits; i++) if (!(value >> bits - 1 - i & 1)) body[from + i >> 3] &= ~(128 >> (from + i & 7));
     return new Uint8Array([66, 85, 70, 82, 0, 0, 224, 4, 0, 0, 22, ...Array(19).fill(0), 0, 0, 9, 0, 0, 1, 128, 0xc7, 0x50, 0, 0, 181, 0, ...body, 55, 55, 55, 55]);
   };

@@ -33,7 +33,7 @@ function best(m, a, i) {
   if (a in SKIES) return show(m, a, i);
   const p = m.plans[i].find(s => s.activity === a), s = p?.over ? p.later : p;
   if (!s || s.none || !good(s)) return null;
-  const [what, , where] = outing(s), roams = /surf|swim/.test(a);
+  const [what, , where] = outing(s), roams = /surf|swim|paddle/.test(a);
   return { ...s, name: what.toLowerCase(), title: `${trip(s)}${roams ? ` at ${where}` : ''}`, why: because(s, m.tide?.turns), fills: s.beach?.lake };
 }
 // Each is told once a morning and once an afternoon, however the forecast shifts about, and a big moonrise the evening before as well. `said` is when each was told, or will be.
