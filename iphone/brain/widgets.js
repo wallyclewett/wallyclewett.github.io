@@ -147,8 +147,8 @@ function sky(m, { w, h, c }) {
   out.push(code != null && icon('sky', weatherIcon(code, up), 8, 8, 54, c.dyes), say('temp', w - 14, 47, deg, 40, 600, c.ink, 1, { face: 'semi', track: -.02 }), code != null && into('name', 14, 78, skyName(code), w - 28, 15.5, 500, c.ink));
   let more = '';
   if (sunny) {
-    const band = uvBand(uv), [back, ink] = UV[band.key], next = sunNext(m.now, m.f.at), advice = next ? `${next.name} from ${at12(next.t)}` : `UV ${uv}`, [one, two] = wide(advice, 13.5) <= w - 62 ? [advice, ''] : [advice.replace(/ [^ ]+$/, ''), advice.split(' ').at(-1)], y = two ? 98 : 106; more = `The sun’s ${band.name.toLowerCase()}. ${advice}.`;
-    out.push(dot('uv', 14 + 14, y + (two ? 12 : 4), 14, c.one ? glass(.34) : back), say('uv mark', 28, y + (two ? 16.3 : 8.3), 'UV', 12.5, 600, c.one ? WHITE : ink, .5), into('band', 50, y, band.name, w - 60, 14, 600, c.ink), say('cover', 50, y + 16, one, 13.5, 500, c.soft), two && say('cover 2', 50, y + 32, two, 13.5, 500, c.soft));
+    const band = uvBand(uv), [back, ink] = UV[band.key], next = sunNext(m.now, m.f.at), advice = next ? `${next.name} from ${at12(next.t)}` : '', [one, two] = wide(advice, 13.5) <= w - 62 ? [advice, ''] : [advice.replace(/ [^ ]+$/, ''), advice.split(' ').at(-1)], y = two ? 98 : 106; more = `UV ${uv}, ${band.name.toLowerCase()}.${advice && ` ${advice}.`}`;
+    out.push(dot('uv', 14 + 14, y + (two ? 12 : 4), 14, c.one ? glass(.34) : back), say('uv n', 28, y + (two ? 17.4 : 9.4), String(uv), 15.5, 600, c.one ? WHITE : ink, .5), into('band', 50, y, `${band.name} UV`, w - 60, 14, 600, c.ink), one && say('cover', 50, y + 16, one, 13.5, 500, c.soft), two && say('cover 2', 50, y + 32, two, 13.5, 500, c.soft));
   } else if (n.max != null) {
     const rain = `${Math.round(n.rain * 20) * 5}% chance of rain`; more = `${late ? 'Tomorrow' : 'Today'}, top ${num(n.max)} degrees, ${rain}.`;
     out.push(say('day', 14, 102, late ? 'Tomorrow' : 'Today', 14, 600, c.ink), say('top', 14, 119, `Top ${num(n.max)}°, low ${num(n.min)}°`, 13.5, 500, c.soft), into('rain', 14, 135, rain, w - 26, 13.5, 500, c.soft));

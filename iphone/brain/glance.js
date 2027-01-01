@@ -30,7 +30,7 @@ function cells(m, { h, wave, tide }) {
   return [
     { key: 'waves', name: 'Waves', ...(wave ? { value: num(wave.h, 1), unit: 'm', sea: { h: wave.h, period: wave.period }, more: [[wave.period != null && `${num(wave.period)} seconds`, compass(wave.dir)].filter(Boolean).join(', '), wave.top != null && `Biggest ${num(wave.top, 1)} m`].filter(Boolean) } : { more: none }) },
     { key: 'tide', name: 'Tide', ...(tide != null && next ? { value: num(tide, 1), unit: 'm', full: (tide - low) / (high - low || 1), rising: next.high, more: [`${next.high ? 'Rising' : 'Falling'} to ${num(next.h, 1)} m`, `${next.high ? 'High' : 'Low'} at ${at12(next.t)}`] } : { more: none }) },
-    { key: 'uv', name: 'UV', ...(uv != null ? { value: uvBand(uv).name, band: uvBand(uv).key, n: uv, more: [sun && `${sun.name} from ${at12(sun.t)}`, sun?.tomorrow ? 'tomorrow' : `UV ${uv}`].filter(Boolean) } : { more: none }) },
+    { key: 'uv', name: 'UV', ...(uv != null ? { value: String(uv), band: uvBand(uv).key, n: uv, more: [uvBand(uv).name, sun && `${sun.name} from ${at12(sun.t)}`].filter(Boolean) } : { more: none }) },
   ];
 }
 

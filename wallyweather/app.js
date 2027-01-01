@@ -8,7 +8,7 @@ import { nearest, reading } from './local.js';
 import { moonAt, sunHeight } from './model.js';
 import { skies, pill } from './skies.js';
 import { VIEW, skyline } from './skyline.js';
-import { because, atOnce, whyNot, uvBand, sunNext, sunOf, outing, rainWords, BRIEFLY } from './words.js';
+import { because, atOnce, whyNot, uvBand, sunNext, outing, rainWords, BRIEFLY } from './words.js';
 import { why, others, flats, tideAt } from './why.js';
 import { spread, kindOf, CRAFTS } from './rules.js';
 import { NAMES, heading } from './shore.js';
@@ -30,7 +30,7 @@ import { loadRadar, radar, view } from './radar.js';
 import { expect, HERE } from './rain.js';
 import { asking, ask, sendOn, typing } from './feedback.js';
 import { CAN } from './nudge.js';
-import { wardrobe, SUNSCREEN, sunny } from './sunwear.js';
+import { scale, wardrobe, SUNSCREEN, sunny } from './sunwear.js';
 import * as phone from './phone.js';
 import { OPTION, locate, locating, closest, closer, away, distance, nearFirst } from './here.js';
 import { HOUR, DAY, at12, clock, fullDate, weekday, shortDay, hourOf, midnight, span, compass, num, units, speed, unit } from './format.js';
@@ -142,10 +142,10 @@ const WAIT = '<span class="wait">Loading</span>', coming = (...ks) => ks.some(k 
 function four(at, full) {
   const t = at ?? m.now, r = reading(m, at), { h, wave, temp } = r, none = (...ks) => coming(...ks) ? WAIT : 'Not available';
   const next = m.tide?.turns.find(e => e.t > t), near = (m.tide?.turns ?? []).filter(e => Math.abs(e.t - t) < 14 * HOUR).map(e => e.h), lo = Math.min(...near, r.tide ?? 9), hi = Math.max(...near, r.tide ?? 0);
-  const sst = data.buoy?.findLast(o => o.sst != null)?.sst, band = h.uv == null ? { key: 'none', name: '–' } : uvBand(h.uv), then = full && sunNext(t, m.f.at);
+  const sst = data.buoy?.findLast(o => o.sst != null)?.sst, uv = h.uv == null ? null : Math.max(0, Math.round(h.uv)), band = uv == null ? { key: 'none' } : uvBand(uv), then = full && sunNext(t, m.f.at);
   return [
     ['Temperature', thermoIcon(temp), temp == null ? '–' : `${num(temp)}°`, '', temp == null ? none('weather', 'airport') : `Feels like ${num(r.feels ?? temp)}°`, r.humidity == null ? '' : `Humidity ${num(r.humidity)}%`],
-    ['UV', full ? uvIcon(band.key, h.uv) : '', full ? `<span class="in-word">${band.name}</span>` : chip(band), '', h.uv == null ? none('weather') : then ? `${then.name} from ${at12(then.t)}` : `UV ${num(Math.max(0, h.uv))}`, then ? then.tomorrow ? 'tomorrow' : `UV ${num(Math.max(0, h.uv))}` : '', wardrobe(band.key) && wardrobe(band.key) + SUNSCREEN],
+    ['UV', full ? uvIcon(band.key, h.uv) : badge(band.key), uv ?? '–', band.name?.toLowerCase(), band.name ?? none('weather'), then ? `${then.name} from ${at12(then.t)}` : '', uv == null ? '' : scale(uv) + (wardrobe(band.key) && wardrobe(band.key) + SUNSCREEN)], // the number on the page, and what it means in the card
     ['Tide', tideIcon(r.tide == null ? .5 : (r.tide - lo) / (hi - lo || 1), next?.high), r.tide == null ? '–' : `${num(r.tide, 1)}<small>m</small>`, next && (next.high ? 'rising' : 'falling'), next ? `${next.high ? 'Rising' : 'Falling'} to ${num(next.h, 1)} m` : none('tide'), next ? `${next.high ? 'High' : 'Low'} at ${at12(next.t)}` : ''],
     ['Waves', waveIcon(wave), wave ? `${num(wave.h, 1)}<small>m</small>` : '–', '', wave ? [wave.period != null && `${num(wave.period)} seconds`, compass(wave.dir)].filter(Boolean).join(', ') : none('sea', 'buoy'), wave ? [`Biggest ${num(wave.top, 1)} m`, at == null && sst != null && `water ${num(sst)}°`].filter(Boolean).join(', ') : ''],
   ];
@@ -177,9 +177,7 @@ function look(t) {
 }
 
 /* ---------- Top right: the day, how each activity rates, and a card for the other day ---------- */
-const chip = ({ key, name }, mark = '<i aria-hidden="true">UV</i>') => `<span class="uv uv-${key}">${mark}${name}</span>`;
-// The day's strongest sun. Its hours go without am and pm, and give way first when there isn't room.
-const strongest = s => { const say = f => s.from === s.to ? `around ${f(s.from)}` : f === at12 ? span(s.from, s.to) : `${f(s.from)} to ${f(s.to)}`; return `<li class="sun" title="Strongest sun, UV ${num(s.uv)}"><span class="unseen">Strongest sun: </span>${chip(s, '')}${s.all ? '' : `<span class="unseen"> ${say(at12)}</span><span aria-hidden="true">${say(t => at12(t).slice(0, -3))}</span>`}</li>`; };
+const badge = key => `<span class="uv uv-${key}" aria-hidden="true">UV</span>`;
 const fact = (icon, text, name) => `<li title="${name}">${icon}<span class="unseen">${name}: </span>${text}</li>`;
 const when = p => p.all ? 'All day' : p.from <= m.now ? `Now to ${at12(p.to)}` : span(p.from, p.to);
 // Two sets, and the switch beside "Right now" picks which. The shore's own six have their own rules: see shore.js.
@@ -235,12 +233,12 @@ function drawGlance() {
 new IntersectionObserver(l => { const e = l.at(-1); document.documentElement.classList.toggle('past', !e.isIntersecting && e.boundingClientRect.top < 0); }).observe($('glance').parentElement); // that only happens once the row itself is out of sight
 const dayName = i => i ? 'Tomorrow' : 'Today', gust = d => `${speed(d.peak.speed)} ${unit()} ${compass(d.peak.dir)}, ${at12(d.peak.t)}`;
 function drawDay() {
-  const d = m.days[day], w = d.words, sun = sunOf(d, m.f.at);
+  const d = m.days[day], w = d.words;
   fill('about', `${w.code == null ? '' : dayIcon(d, m.f.hours, m.now)}
       <h2 id="day-name">${dayName(day)}<span>${phone.tabbed() && phone.said() || weekday(d.start + HOUR)}</span></h2>
       ${w.max == null ? '' : `<p class="temps"><b>${num(w.max)}°</b><span>${num(w.min)}°</span></p>`}
       <p class="words">${w.sky?.replace('. ', '. <br>') ?? (coming('weather') ? WAIT : 'Weather not available right now.')}</p>
-      <ul class="facts">${w.rain == null ? '' : fact(dropIcon(w.rain), `${Math.round(w.rain * 20) * 5}%`, w.late ? 'Chance of rain tonight' : 'Chance of rain, daytime')}${d.peak ? fact(sockIcon(d.peak.speed, d.peak), gust(d), `Strongest wind, ${d.peak.seen ? 'so far' : 'forecast'}`) : ''}${sun ? strongest(sun) : ''}${d.wave == null ? '' : fact(waveIcon({ h: d.wave, period: m.f.at(d.start + 12 * HOUR)?.period }), `${num(d.wave, 1)} m`, 'Waves, on average by day')}</ul>`);
+      <ul class="facts">${w.rain == null ? '' : fact(dropIcon(w.rain), `${Math.round(w.rain * 20) * 5}%`, w.late ? 'Chance of rain tonight' : 'Chance of rain, daytime')}${d.peak ? fact(sockIcon(d.peak.speed, d.peak), gust(d), `Strongest wind, ${d.peak.seen ? 'so far' : 'forecast'}`) : ''}${w.uv == null ? '' : fact(badge(uvBand(w.uv).key), `${num(w.uv)}`, `Highest UV, ${uvBand(w.uv).name.toLowerCase()}`)}${d.wave == null ? '' : fact(waveIcon({ h: d.wave, period: m.f.at(d.start + 12 * HOUR)?.period }), `${num(d.wave, 1)} m`, 'Waves, on average by day')}</ul>`);
   // The other day, small: press it to swap.
   const i = 1 - day, o = m.days[i], v = o.words, best = topPick(m, i), done = m.plans[i].some(p => p.over), some = m.plans[i].some(p => p.steps.length);
   $('other').className = `other${i ? '' : ' back'}`;
@@ -266,7 +264,7 @@ function drawTable() {
   $('hours').innerHTML = `<table><thead><tr>${['Time', 'Sky', 'Temp', 'UV', 'Rain', 'Wind forecast', 'Gusts', 'Wind so far', 'Airport', 'Cape Moreton', 'Tide', ...tidal.length ? ['At this tide'] : [], 'Wave forecast', 'Biggest', 'Chop', 'Waves measured'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${
     m.f.hours.filter(h => h.t >= m.days[day].start && h.t < m.days[day].start + DAY).map(h => {
       const o = h.t <= m.now && nearest(m.here, h.t, 1200), b = h.t <= m.now && nearest(data.buoy, h.t, HOUR / 2), v = m.tide?.level(h.t), suits = tidal.filter(([k]) => m.tide?.[k].at(h.t)?.on).map(([, name]) => name).join(', ');
-      return `<tr${h.t === Math.floor(m.now / HOUR) * HOUR ? ' class="at-now"' : ''}><th scope="row">${shortDay(h.t)} ${at12(h.t)}</th><td>${h.code == null ? '–' : skyName(h.code)}</td><td>${h.temp == null ? '–' : `${num(h.temp)}°`}</td><td>${h.uv == null ? '–' : `${num(h.uv)}, ${uvBand(h.uv).name.toLowerCase()}`}</td><td>${h.rain == null ? '–' : `${Math.round(h.rain * 20) * 5}%`}</td><td>${h.speed == null ? '–' : `${speed(h.speed)} ${unit()} ${compass(h.dir)}`}</td><td>${h.gust == null ? '–' : speed(h.gust)}</td><td>${blew(o)}</td><td>${blew(o && o.air)}</td><td>${blew(h.t <= m.now && nearest(data.cape, h.t, 600))}</td><td>${v == null ? '–' : `${num(v, 1)} m`}</td>${tidal.length ? `<td>${suits}</td>` : ''}<td>${h.wave == null ? '–' : `${num(h.wave, 1)} m, ${num(h.period)} s ${compass(h.waveDir)}`}</td><td>${h.top == null ? '–' : `${num(h.top, 1)} m`}</td><td>${h.chop == null ? '–' : `${num(h.chop, 1)} m`}</td><td>${b ? `${num(b.h, 1)} m, ${num(b.period)} s ${compass(b.dir)}` : ''}</td></tr>`;
+      return `<tr${h.t === Math.floor(m.now / HOUR) * HOUR ? ' class="at-now"' : ''}><th scope="row">${shortDay(h.t)} ${at12(h.t)}</th><td>${h.code == null ? '–' : skyName(h.code)}</td><td>${h.temp == null ? '–' : `${num(h.temp)}°`}</td><td>${h.uv == null ? '–' : num(h.uv)}</td><td>${h.rain == null ? '–' : `${Math.round(h.rain * 20) * 5}%`}</td><td>${h.speed == null ? '–' : `${speed(h.speed)} ${unit()} ${compass(h.dir)}`}</td><td>${h.gust == null ? '–' : speed(h.gust)}</td><td>${blew(o)}</td><td>${blew(o && o.air)}</td><td>${blew(h.t <= m.now && nearest(data.cape, h.t, 600))}</td><td>${v == null ? '–' : `${num(v, 1)} m`}</td>${tidal.length ? `<td>${suits}</td>` : ''}<td>${h.wave == null ? '–' : `${num(h.wave, 1)} m, ${num(h.period)} s ${compass(h.waveDir)}`}</td><td>${h.top == null ? '–' : `${num(h.top, 1)} m`}</td><td>${h.chop == null ? '–' : `${num(h.chop, 1)} m`}</td><td>${b ? `${num(b.h, 1)} m, ${num(b.period)} s ${compass(b.dir)}` : ''}</td></tr>`;
     }).join('')}</tbody></table>`;
 }
 function drawSources() {
@@ -471,7 +469,7 @@ menu.addEventListener('focusout', e => { if (e.relatedTarget && !menu.contains(e
 menu.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { shut(); menu.firstElementChild.focus(); } });
 const fullName = () => { $('full').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; };
 fullName();
-$('other').onclick = () => go(1 - day);
+$('other').onclick = () => { look(null); go(1 - day); }; // a finger leaves its hour behind, where a mouse takes it away
 // Clouds stay as you left them, except on a phone, where they start off to save data.
 let cloudy = false;
 function setClouds(yes) {

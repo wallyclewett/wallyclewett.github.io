@@ -1967,8 +1967,8 @@
     return Math.max(...v) < 0.5 ? "No wind" : `${range(v, speed)} ${unit()}${way3 ? ` ${compass(meanDir2(steps))}` : ""}`;
   };
   var uv = (steps) => {
-    const { key, name } = uvBand(most(steps, "uv"));
-    return key === "sweet" ? "No hat needed" : `${name} sun`;
+    const v = most(steps, "uv");
+    return uvBand(v).key === "sweet" ? "No hat needed" : steps.length > 1 ? `UV up to ${num(v)}` : `UV ${num(v)}`;
   };
   var heading = (steps) => mean3(steps.map((h) => h.speed)) < 4 ? "" : against(meanDir2(steps) ?? 0) || "across";
   var goes = (steps) => {
@@ -2017,7 +2017,7 @@
       rain: "Too wet",
       tide: a === "fish" ? "Slack tide" : `Tide too low, ${num(h.tide, 1)} m`,
       light: "Too bright",
-      sun: "You’d get roasted",
+      sun: `Too much sun, UV ${num(most(steps, "uv"))}`,
       heat: `Too hot, ${at2}${num(Math.max(...steps.map(heat)))}°`,
       cold: `Too cold, ${at2}${num(Math.min(...steps.map(heat)))}°`,
       gust: `Too gusty, ${speed(most(steps, "gust"))} ${unit()}`,

@@ -8,7 +8,7 @@ import { ratedAt, finest, lost } from './ahead.js';
 import { reading, asHour } from './local.js';
 import { there } from './thirds.js';
 import { why, tideAt, from } from './why.js';
-import { uvBand, whyNot } from './words.js';
+import { whyNot } from './words.js';
 import { timed } from './names.js';
 import { MANY, stars } from './stars.js';
 import { calmAir } from './rose.js';
@@ -71,7 +71,7 @@ export function going(m, b, order) {
 
 /* ---------- In words ---------- */
 // The top of the card has the wind, the waves and the tide, so a row leaves those figures out and says what they do there. What has a star or two says what's costing it the rest: the part of its score that's lowest.
-const SAME = { heat: h => (h.feels ?? h.temp) < 30 ? 'Warm out' : 'Hot out', cold: () => 'Cool out', sun: h => `${uvBand(h.uv).name} sun`, rain: () => 'Showers about' };
+const SAME = { heat: h => (h.feels ?? h.temp) < 30 ? 'Warm out' : 'Hot out', cold: () => 'Cool out', sun: h => `UV ${num(h.uv)}`, rain: () => 'Showers about' };
 const HOLDS = {
   swim: { guards: (h, b) => GUARDED[b.name] ? 'No lifeguards' : 'Easy waves', wind: () => 'A bit choppy', waves: h => h.wave < 1.1 ? 'Hardly any waves' : 'On the rough side', ...SAME }, lake: { tide: ({ t, lake: l }) => (t - l.from) / (l.to - l.from) < .3 ? 'Just starting to fill' : 'Only a small tide', wind: () => 'A bit breezy', ...SAME },
   paddle: { wind: () => 'A bit breezy', flat: () => 'Not quite flat', tide: () => 'Tide’s low', ...SAME }, walk: { warm: () => 'Warm sand for paws', wind: () => 'A bit windy', ...SAME, tide: () => 'Not as much firm sand' },

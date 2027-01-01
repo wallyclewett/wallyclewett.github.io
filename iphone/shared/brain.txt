@@ -2041,8 +2041,8 @@
     return Math.max(...v) < 0.5 ? "No wind" : `${range(v, speed)} ${unit()}${way2 ? ` ${compass(meanDir2(steps))}` : ""}`;
   };
   var uv = (steps) => {
-    const { key: key2, name } = uvBand(most(steps, "uv"));
-    return key2 === "sweet" ? "No hat needed" : `${name} sun`;
+    const v = most(steps, "uv");
+    return uvBand(v).key === "sweet" ? "No hat needed" : steps.length > 1 ? `UV up to ${num(v)}` : `UV ${num(v)}`;
   };
   var heading = (steps) => mean3(steps.map((h) => h.speed)) < 4 ? "" : against(meanDir2(steps) ?? 0) || "across";
   var goes = (steps) => {
@@ -2091,7 +2091,7 @@
       rain: "Too wet",
       tide: a === "fish" ? "Slack tide" : `Tide too low, ${num(h.tide, 1)} m`,
       light: "Too bright",
-      sun: "You’d get roasted",
+      sun: `Too much sun, UV ${num(most(steps, "uv"))}`,
       heat: `Too hot, ${at}${num(Math.max(...steps.map(heat)))}°`,
       cold: `Too cold, ${at}${num(Math.min(...steps.map(heat)))}°`,
       gust: `Too gusty, ${speed(most(steps, "gust"))} ${unit()}`,
@@ -2560,7 +2560,7 @@ ${age.trim()}`),
     return [
       { key: "waves", name: "Waves", ...wave ? { value: num(wave.h, 1), unit: "m", sea: { h: wave.h, period: wave.period }, more: [[wave.period != null && `${num(wave.period)} seconds`, compass(wave.dir)].filter(Boolean).join(", "), wave.top != null && `Biggest ${num(wave.top, 1)} m`].filter(Boolean) } : { more: none } },
       { key: "tide", name: "Tide", ...tide3 != null && next ? { value: num(tide3, 1), unit: "m", full: (tide3 - low2) / (high - low2 || 1), rising: next.high, more: [`${next.high ? "Rising" : "Falling"} to ${num(next.h, 1)} m`, `${next.high ? "High" : "Low"} at ${at12(next.t)}`] } : { more: none } },
-      { key: "uv", name: "UV", ...uv2 != null ? { value: uvBand(uv2).name, band: uvBand(uv2).key, n: uv2, more: [sun2 && `${sun2.name} from ${at12(sun2.t)}`, sun2?.tomorrow ? "tomorrow" : `UV ${uv2}`].filter(Boolean) } : { more: none } }
+      { key: "uv", name: "UV", ...uv2 != null ? { value: String(uv2), band: uvBand(uv2).key, n: uv2, more: [uvBand(uv2).name, sun2 && `${sun2.name} from ${at12(sun2.t)}`].filter(Boolean) } : { more: none } }
     ];
   }
   function lists(m) {
@@ -2915,9 +2915,9 @@ ${age.trim()}`),
     out.push(code != null && icon("sky", weatherIcon(code, up2), 8, 8, 54, c.dyes), say("temp", w - 14, 47, deg, 40, 600, c.ink, 1, { face: "semi", track: -0.02 }), code != null && into("name", 14, 78, skyName(code), w - 28, 15.5, 500, c.ink));
     let more = "";
     if (sunny2) {
-      const band = uvBand(uv2), [back, ink] = UV[band.key], next = sunNext(m.now, m.f.at), advice = next ? `${next.name} from ${at12(next.t)}` : `UV ${uv2}`, [one, two2] = wide(advice, 13.5) <= w - 62 ? [advice, ""] : [advice.replace(/ [^ ]+$/, ""), advice.split(" ").at(-1)], y = two2 ? 98 : 106;
-      more = `The sun’s ${band.name.toLowerCase()}. ${advice}.`;
-      out.push(dot2("uv", 14 + 14, y + (two2 ? 12 : 4), 14, c.one ? glass(0.34) : back), say("uv mark", 28, y + (two2 ? 16.3 : 8.3), "UV", 12.5, 600, c.one ? WHITE : ink, 0.5), into("band", 50, y, band.name, w - 60, 14, 600, c.ink), say("cover", 50, y + 16, one, 13.5, 500, c.soft), two2 && say("cover 2", 50, y + 32, two2, 13.5, 500, c.soft));
+      const band = uvBand(uv2), [back, ink] = UV[band.key], next = sunNext(m.now, m.f.at), advice = next ? `${next.name} from ${at12(next.t)}` : "", [one, two2] = wide(advice, 13.5) <= w - 62 ? [advice, ""] : [advice.replace(/ [^ ]+$/, ""), advice.split(" ").at(-1)], y = two2 ? 98 : 106;
+      more = `UV ${uv2}, ${band.name.toLowerCase()}.${advice && ` ${advice}.`}`;
+      out.push(dot2("uv", 14 + 14, y + (two2 ? 12 : 4), 14, c.one ? glass(0.34) : back), say("uv n", 28, y + (two2 ? 17.4 : 9.4), String(uv2), 15.5, 600, c.one ? WHITE : ink, 0.5), into("band", 50, y, `${band.name} UV`, w - 60, 14, 600, c.ink), one && say("cover", 50, y + 16, one, 13.5, 500, c.soft), two2 && say("cover 2", 50, y + 32, two2, 13.5, 500, c.soft));
     } else if (n.max != null) {
       const rain = `${Math.round(n.rain * 20) * 5}% chance of rain`;
       more = `${late ? "Tomorrow" : "Today"}, top ${num(n.max)} degrees, ${rain}.`;

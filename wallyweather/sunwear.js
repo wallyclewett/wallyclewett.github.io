@@ -1,6 +1,6 @@
-// What to wear for the sun: three things when it's toasty and five when it's roasty, in little pictures, and in words for each thing you do.
+// What a UV number means, on three steps from sweet to roasty, and what to wear for it: three things when it's toasty and five when it's roasty, in little pictures, and in words for each thing you do.
 import { uvBand, sunNext } from './words.js';
-import { HOUR, at12 } from './format.js';
+import { HOUR, at12, num } from './format.js';
 
 // The steps are the World Health Organization's. The Cancer Council's advice here is all five from "toasty" up.
 const cut = (d, w = 1.9) => `<path d="${d}" fill="none" stroke="var(--uv)" stroke-width="${w}"/>`, solid = d => `<path d="${d}"/>`; // `cut` is in the disc's own colour, so it looks cut out
@@ -13,6 +13,9 @@ const PICTURES = {
 };
 const FOR = { toasty: ['shirt', 'sunscreen', 'hat'], roasty: ['shirt', 'sunscreen', 'hat', 'sunnies', 'shade'] };
 export const wardrobe = key => FOR[key] ? `<ul class="wear uv-${key}" aria-label="What to wear">${FOR[key].map(k => `<li><svg viewBox="0 0 48 48" aria-hidden="true">${PICTURES[k][1]}</svg>${PICTURES[k][0]}</li>`).join('')}</ul>` : '';
+// The number on a bar of the three steps, each as long as the numbers in it, and what it'll do to you. It's as strong here in summer as the far end of the bar.
+const STEPS = [['sweet', 'Sweet', '0 to 2', 'You’re sweet. No hat needed.'], ['toasty', 'Toasty', '3 to 7', 'You’ll get toasted. Cover up, and find some shade.'], ['roasty', 'Roasty', '8 and up', 'You’ll get roasted. Cover up, and keep out of the midday sun if you can.']], END = 14;
+export const scale = uv => { const { key } = uvBand(uv); return `<div class="scale"><ol>${STEPS.map(([k, name, from]) => `<li class="uv-${k}"${k === key ? ' aria-current="true"' : ''}><b>${name}</b> <span>${from}</span></li>`).join('')}</ol><i class="uv-${key}" style="left:${(100 * Math.min(Math.max(uv, .35) + .5, END - .35) / END).toFixed(1)}%" aria-hidden="true"></i></div><p class="means">${STEPS.find(s => s[0] === key)[3]}</p>`; };
 // From the Cancer Council's own page on using it.
 export const SUNSCREEN = '<p class="slather">Sunscreen goes on 20 minutes before, then every two hours. <a href="https://www.cancer.org.au/cancer-information/causes-and-prevention/sun-safety/sunscreen/advice" target="_blank" rel="noopener">Cancer Council</a></p>';
 
@@ -25,7 +28,8 @@ const WEAR = { // toasted, then roasted
 export function sunny(a, t, at) {
   const { uv, pool } = at(t); if (uv == null || a === 'pool' && pool.share > .5) return null;
   const { key } = uvBand(uv), next = sunNext(t, at), soon = next && next.t < t + 2.5 * HOUR && { then: next.key, when: at12(next.t) }, [toasted, roasted] = WEAR[a] ?? DRY; // about as long as you'd be out
-  if (key === 'sweet') return soon && { part: 'The sun', head: `You’re sweet until ${soon.when}`, text: `After that, ${toasted[0].toLowerCase()}${toasted.slice(1)}` };
-  if (key === 'toasty') return { part: 'The sun', head: !soon ? 'You’ll get toasted' : soon.then === 'sweet' ? `You’ll get toasted until ${soon.when}` : `You’ll get toasted, then roasted from ${soon.when}`, text: soon?.then === 'roasty' ? roasted : toasted };
-  return { part: 'The sun', head: soon ? `You’ll get roasted, then toasted from ${soon.when}` : 'You’ll get roasted', text: roasted, warn: true };
+  const part = `UV ${num(Math.max(0, uv))}`; // the number the page shows, then what it'll do to you
+  if (key === 'sweet') return soon && { part, head: `You’re sweet until ${soon.when}`, text: `After that, ${toasted[0].toLowerCase()}${toasted.slice(1)}` };
+  if (key === 'toasty') return { part, head: !soon ? 'You’ll get toasted' : soon.then === 'sweet' ? `You’ll get toasted until ${soon.when}` : `You’ll get toasted, then roasted from ${soon.when}`, text: soon?.then === 'roasty' ? roasted : toasted };
+  return { part, head: soon ? `You’ll get roasted, then toasted from ${soon.when}` : 'You’ll get roasted', text: roasted, warn: true };
 }
