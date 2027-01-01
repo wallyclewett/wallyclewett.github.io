@@ -5,13 +5,16 @@ export function streaks(canvas, count) {
   const dust = Array.from({ length: count }, () => ({ x: Math.random(), y: Math.random(), age: Math.random(), pace: .75 + Math.random() * .6 })), c = canvas.getContext('2d');
   let W = 0, H = 0, rem = 16;
   function fit(w, h, r, dpr) { [W, H, rem] = [w, h, r]; canvas.width = W * dpr; canvas.height = H * dpr; c.scale(dpr, dpr); }
-  function blow(dt, at, wind, colour) { // `dt` in seconds, `at` in milliseconds
+  function blow(dt, at, winds, colour) { // `dt` in seconds, `at` in milliseconds. `winds` is one, or a few from the top down, each with how far down it goes (`to`)
     c.clearRect(0, 0, W, H);
-    if (wind?.dir == null || wind.speed < .5) return;
-    const a = (wind.dir + 180) * PI / 180, v = 7.5 * rem * (Math.min(wind.speed, 40) / 15) ** 1.5, tail = rem * (.4 + wind.speed * .15), paths = [new Path2D(), new Path2D(), new Path2D()];
+    const all = [winds].flat().map(w => w?.dir == null || w.speed < .5 ? { ...w, v: 0 } : { ...w, a: (w.dir + 180) * PI / 180, v: 7.5 * rem * (Math.min(w.speed, 40) / 15) ** 1.5, tail: rem * (.4 + w.speed * .15) });
+    if (!all.some(w => w.v)) return;
+    const paths = [new Path2D(), new Path2D(), new Path2D()];
     for (const p of dust) {
-      p.age += dt * (.16 + wind.speed * .012) * p.pace;
+      const { speed = 0, a, v, tail } = all.find(w => !(p.y * H > w.to));
+      p.age += dt * (.16 + speed * .012) * p.pace;
       if (p.age > 1) { p.age = 0; p.x = Math.random(); p.y = Math.random(); }
+      if (!v) continue;
       const b = a + .17 * sin(p.y * 7 + p.x * 4 + at / 4200), dx = sin(b), dy = -cos(b);
       p.x = (p.x + dx * v * p.pace * dt / W + 1) % 1; p.y = (p.y + dy * v * p.pace * dt / H + 1) % 1;
       const x = p.x * W, y = p.y * H, fade = sin(p.age * PI), len = tail * p.pace * fade;

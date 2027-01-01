@@ -43,14 +43,14 @@ svg { display: block; overflow: hidden; }
 .icon { display: block; width: 2rem; height: 2rem; flex: none; }
 
 /* ---------- Now, over the map ---------- */
-/* The map keeps its beaches clear of the words above (--over) and below it (--under), in rem. It's plain sea as far down as --solid, where the photo can start. --span is how tall the beaches need it, from map.js. */
+/* The map keeps its beaches clear of the words above (--over) and below it (--under), in rem. It's plain sea as far down as --solid, where the photo can start. --span is how tall that leaves the map on a phone: enough for every level, whatever is switched off. */
 .now { --over: 20.3; --under: 2.2; --solid: 7.3; --span: 38; position: relative; overflow: hidden; overflow: clip; min-height: 0; display: flex; flex-direction: column; height: calc((var(--over) + var(--under) + 3 + var(--span)) * 1rem + var(--notch-t)); color: #fff; background: rgb(var(--deep)); isolation: isolate; --ground: photo; --water: #7fd0ff; --wind: #ff6f2e; --soon: rgba(255, 255, 255, .18); }
 #map, #map > * { position: absolute; }
 #map { inset: 0; z-index: -1; padding: var(--notch-t) var(--notch-r) 0 var(--notch-l); }
 #map > * { inset: 0; width: 100%; height: 100%; } .veil { opacity: 0; transition: opacity .7s, filter 1.5s; } .cloudy .veil { opacity: 1; }
 /* Zooming: two photos melt into each other while the names, pins and waves clear off, then settle. The map takes the pinch, and leaves the page its scroll. */
 #map { touch-action: pan-y; } .photos { isolation: isolate; } .photos img { position: absolute; transform-origin: 0 0; } .zooming .photos img { will-change: transform, opacity; }
-#map :is(.pins, .names, .ways) { transition: opacity .35s; } .swell { transition: opacity .6s; } #map .swell.dry { opacity: 0; transition: opacity .15s; } #map.zooming :is(.pins, .names, .ways, .veil) { opacity: 0; transition: opacity .12s; }
+#map :is(.pins, .names, .thirds, .ways) { transition: opacity .35s; } .swell { transition: opacity .6s; } #map .swell.dry { opacity: 0; transition: opacity .15s; } #map.zooming :is(.pins, .names, .thirds, .ways, .veil) { opacity: 0; transition: opacity .12s; }
 [data-theme="dark"] #map .swell { opacity: .55; }
 #map img { max-width: none; transition: filter 1.5s; }
 [data-theme="dark"] #map img { filter: brightness(.46) saturate(.82) contrast(1.06); } [data-theme="dark"] .veil { filter: brightness(.6) hue-rotate(180deg) sepia(.4) hue-rotate(180deg); } /* moonlit: a little blue */
@@ -62,6 +62,7 @@ svg { display: block; overflow: hidden; }
 #map .spot { fill: #fff; stroke: rgba(2, 22, 38, .55); stroke-width: .16rem; }
 .ways path, .land > svg path { fill: none; stroke: #ffcf6b; stroke-linecap: round; stroke-linejoin: round; } .ways path { stroke-width: .17rem; } .ways .bed { stroke: rgba(2, 22, 38, .5); stroke-width: .36rem; } /* the path along the water */
 :is(#map, .big-rose) .rose text { text-anchor: middle; stroke: none; }
+#map .border { opacity: .5; } #map .third text { text-anchor: end; } #map .third .own { font-weight: 500; font-size: .95rem; } #map .third tspan:first-child { font: 600 1.5rem "Barlow Semi", sans-serif; } .third .to { fill: var(--wind); stroke: #fff; stroke-width: 1.8; stroke-linejoin: round; transition: transform .9s cubic-bezier(.3, 1.3, .5, 1), opacity .4s; } /* each third of the coast */
 #map .dial { fill: rgba(var(--deep), .42); }
 :is(#map, .big-rose) .ticks { stroke: rgba(255, 255, 255, .8); }
 :is(#map, .big-rose) .rose .point { font-size: .95rem; fill: rgba(255, 255, 255, .85); transition: opacity .4s; }

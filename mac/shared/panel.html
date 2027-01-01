@@ -1366,17 +1366,20 @@ button:focus-visible { outline: 2px solid var(--water); outline-offset: -2px; }
       canvas.height = H * dpr;
       c.scale(dpr, dpr);
     }
-    function blow(dt, at, wind2, colour) {
+    function blow(dt, at, winds, colour) {
       c.clearRect(0, 0, W, H);
-      if (wind2?.dir == null || wind2.speed < 0.5) return;
-      const a = (wind2.dir + 180) * PI4 / 180, v = 7.5 * rem * (Math.min(wind2.speed, 40) / 15) ** 1.5, tail = rem * (0.4 + wind2.speed * 0.15), paths = [new Path2D(), new Path2D(), new Path2D()];
+      const all2 = [winds].flat().map((w) => w?.dir == null || w.speed < 0.5 ? { ...w, v: 0 } : { ...w, a: (w.dir + 180) * PI4 / 180, v: 7.5 * rem * (Math.min(w.speed, 40) / 15) ** 1.5, tail: rem * (0.4 + w.speed * 0.15) });
+      if (!all2.some((w) => w.v)) return;
+      const paths = [new Path2D(), new Path2D(), new Path2D()];
       for (const p of dust) {
-        p.age += dt * (0.16 + wind2.speed * 0.012) * p.pace;
+        const { speed: speed2 = 0, a, v, tail } = all2.find((w) => !(p.y * H > w.to));
+        p.age += dt * (0.16 + speed2 * 0.012) * p.pace;
         if (p.age > 1) {
           p.age = 0;
           p.x = Math.random();
           p.y = Math.random();
         }
+        if (!v) continue;
         const b = a + 0.17 * sin4(p.y * 7 + p.x * 4 + at / 4200), dx = sin4(b), dy = -cos4(b);
         p.x = (p.x + dx * v * p.pace * dt / W + 1) % 1;
         p.y = (p.y + dy * v * p.pace * dt / H + 1) % 1;
