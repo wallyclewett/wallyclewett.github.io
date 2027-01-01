@@ -29,8 +29,8 @@ function reach(p, a, b) {
 // `look(t)` hears which hour is under the pointer, and `turn(n)` which day has slid into view: 0 today, 1 tomorrow.
 // Each graph has a card of its own, on every screen. The cards, their titles and their scales hold still, and only the lines slide. A phone's titles say what the lines come to as well, as there's no room beside them.
 export function board(box, look, turn) {
-  box.innerHTML = '<div class="days" role="group" aria-label="Which day"><i></i><button type="button" aria-pressed="true">Today</button><button type="button" aria-pressed="false">Tomorrow</button></div><div class="frames" aria-hidden="true"></div><div class="names" aria-hidden="true"></div><div class="scroll" tabindex="0" role="group" aria-label="Sky, tide, wind and waves through the day, then tomorrow. Use the left and right arrow keys to see any hour, and how each activity rates then."><div class="reel" aria-hidden="true"><canvas class="sky"></canvas><svg class="plot"></svg><div class="strip"></div><div class="labels"></div><i class="page"></i><i class="page"></i></div></div>';
-  const [pick, frames, names, scroll] = box.children, [thumb, ...ends] = pick.children, reel = scroll.firstChild, [canvas, svg, strip, labels] = reel.children;
+  box.innerHTML = '<div class="days" role="group" aria-label="Which day"><i></i><button type="button" aria-pressed="true">Today</button><button type="button" aria-pressed="false">Tomorrow</button></div><div class="frames" aria-hidden="true"></div><div class="names" aria-hidden="true"></div><div class="scroll" tabindex="0" role="group" aria-label="Sky, tide, wind and waves through the day, then tomorrow. Use the left and right arrow keys to see any hour, and how each activity rates then."><div class="reel" aria-hidden="true"><canvas class="sky"></canvas><svg class="plot"></svg><div class="strip"></div><div class="labels"></div><i class="page"></i><i class="page"></i></div><a class="beacon" href="https://www.bom.gov.au/products/IDQ60901/IDQ60901.99496.shtml" target="_blank" rel="noopener" draggable="false" title="Live wind at the North West 10 beacon, on the Bureau’s site">North West 10<span class="unseen"> beacon’s live wind, on the Bureau’s site</span><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 35 35 13M17 13h18v18"/></svg></a></div>';
+  const [pick, frames, names, scroll] = box.children, [thumb, ...ends] = pick.children, [reel, beacon] = scroll.children, [canvas, svg, strip, labels] = reel.children;
   let scale = null, painted = null, last = null, framed = false, page = 0, goal = 0, laid = 0, held = false, late = null, boxed = false; // the day on show, the one it's sliding to, how wide each is, whether a finger's down, and what's waiting to be drawn
 
   function draw(m) {
@@ -295,6 +295,10 @@ export function board(box, look, turn) {
         const at = !to && px >= least && px <= last ? sit(px, high) : null, b = at != null && [px - half, at - rise, px + half, at - rise + q.height];
         if (b && !hits(taken, b, (dot != null ? .8 : .3) * r) && !(clear && hits(ways, b, 0)) && !(dot != null && Math.max(b[1] - dot, dot - b[3]) > 1.6 * r)) { to = [px, at]; taken.push(b); } // any further from its dot and it'd name something else
       }
+      if (!to && n.classList.contains('rough')) for (let by = 0; !to && by < wide / 2; by += .25 * r) for (const px of [from - by, from + by]) { // no room under the chop's line or over it, so its name lies along the bottom, across the line, with an edge to read it by
+        const at = waveB - foot, b = !to && px >= least && px <= last && [px - half, at - rise, px + half, at - rise + q.height];
+        if (b && !hits(taken, b)) { to = [px, at]; taken.push(b); n.classList.add('halo'); }
+      }
       if (to) { n.setAttribute('x', f1(to[0])); n.setAttribute('y', f1(to[1])); } else n.remove();
     }
     // Cape Moreton's name goes by the end of its line, wherever it covers the least, on two lines if there isn't room for one. Before dawn there's no room at all, so the line goes too.
@@ -318,6 +322,13 @@ export function board(box, look, turn) {
     }
     for (const n of all('.puff, .note')) if (hits(taken, box4(n))) n.remove();
     const said = all('.halo, .note').map(box4).map(([a, b, c, d]) => [a, b + .2 * (d - b), c, d - .15 * (d - b)]); all('.cape-way').forEach((n, i) => { if (hits([...said, ...chips], ways[i], 0)) n.remove(); }); // an arrow behind words would poke out from under them
+    // The Bureau shows the wind out in the Bay only on its own page, so the graph has a way there: at the top of today's wind or the bottom, in the first spot that's clear of words, and of the lines if it can be.
+    const w = beacon.offsetWidth, h = beacon.offsetHeight;
+    if (w) {
+      const words = [...taken, ...all(':scope > text').map(box4)], lines = [blow, puffs, cape.map(o => [x(o.t), y(o.speed)])].filter(l => l.length), spots = [windT + .35 * r, windB - h - .35 * r].flatMap(up => Array.from({ length: Math.max(1, Math.floor((wide - w - 1.2 * r) / (.5 * r))) }, (_, i) => [(.7 + .5 * i) * r, up]));
+      const free = ([a, up]) => !hits(words, [a, up, a + w, up + h], .5 * r), clear = s => free(s) && lines.every(l => { const [p, q] = reach(l, s[0], s[0] + w); return q < s[1] - .1 * r || p > s[1] + h + .1 * r; }), [a, up] = spots.find(clear) ?? spots.find(free) ?? spots[0];
+      beacon.style.translate = `${f1(a)}px ${f1(up)}px`;
+    }
     // If words are in the way of the tide's value, it tries a little higher, under the line, then the other side.
     const level = svg.querySelector('.live.tide'); sky.push(...discs.map(round));
     if (level) {
@@ -474,18 +485,19 @@ export function board(box, look, turn) {
     if (!scale || px < left || px > right) return null;
     return orNow(scale.t0 + (framed ? Math.round(scroll.scrollLeft / width) : page) * DAY + Math.min(Math.round((px - left) / width * 48), 47) * 1800);
   }
-  // In the iPhone app a finger drags along the hours, since the bar changes the day. Up and down still scrolls the page.
-  let press = null;
-  box.addEventListener('pointerdown', e => { press = e.pointerType !== 'mouse' && tabbed() ? { x: e.clientX, y: e.clientY } : null; });
-  for (const end of ['pointerup', 'pointercancel']) box.addEventListener(end, () => { press = null; });
+  // A finger drags along the hours, and up and down still scrolls the page. The day changes with the switch, with a swipe along the row of hours above the sky, or in the iPhone app with its bar.
+  let press = null, touched = false;
+  box.addEventListener('pointerdown', e => { touched = e.pointerType !== 'mouse'; press = touched ? { x: e.clientX, y: e.clientY, turns: !tabbed() && e.clientY < canvas.getBoundingClientRect().top } : null; });
+  box.addEventListener('pointercancel', () => { press = null; });
+  box.addEventListener('pointerup', e => { const by = press?.on && press.turns ? e.clientX - press.x : 0; press = null; if (Math.abs(by) >= 40) { look(null); slide(+(by < 0)); } });
   box.addEventListener('pointermove', e => {
-    if (e.pointerType === 'mouse') return look(pick.contains(e.target) ? null : under(e));
+    if (e.pointerType === 'mouse') return look(pick.contains(e.target) || beacon.contains(e.target) ? null : under(e));
     if (!press) return;
     const across = Math.abs(e.clientX - press.x); press.on ||= across > 6 && across > Math.abs(e.clientY - press.y);
-    if (press.on) look(under(e, true));
+    if (press.on && !press.turns) look(under(e, true));
   });
-  const back = ({ clientX: x, clientY: y }) => { const q = framed && last.cursor != null && svg.querySelector('.cursor .hour').getBoundingClientRect(), r = scale?.r; return q && x > q.left - .4 * r && x < q.right + .4 * r && y > q.top - .9 * r && y < q.bottom + .9 * r; }; // press the hour itself to go back to now
-  box.addEventListener('click', e => { if (!pick.contains(e.target)) look(back(e) ? null : under(e)); });
+  const back = ({ clientX: x, clientY: y }) => { const q = (framed || touched) && last.cursor != null && svg.querySelector('.cursor .hour').getBoundingClientRect(), r = scale?.r; return q && x > q.left - .4 * r && x < q.right + .4 * r && y > q.top - .9 * r && y < q.bottom + .9 * r; }; // press the hour itself to go back to now
+  box.addEventListener('click', e => { if (!pick.contains(e.target) && !beacon.contains(e.target)) look(back(e) ? null : under(e)); });
   box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') look(null); });
   box.addEventListener('focusout', () => look(null));
   box.addEventListener('keydown', e => {

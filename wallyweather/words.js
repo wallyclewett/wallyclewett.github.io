@@ -42,13 +42,6 @@ export function sunNext(t, at) {
   for (let s = Math.ceil(t / 600) * 600; now && s < t + 20 * HOUR; s += 600) { const then = sunAt(at, s); if (then && then.key !== now.key) return { ...then, t: s, tomorrow: midnight(s) > midnight(t) }; }
   return null;
 }
-// A day's strongest sun, and the hours it's that strong, to the nearest one. It's only `all` day when the day never gets past sweet.
-export function sunOf({ start }, at) {
-  const list = []; for (let t = start + 4 * HOUR; t <= start + 20 * HOUR; t += 600) { const v = at(t).uv; if (v != null) list.push({ t, v }); }
-  if (!list.length) return null;
-  const uv = Math.max(...list.map(s => s.v)), band = uvBand(uv), on = list.filter(s => uvBand(s.v).key === band.key), [from, to] = [on[0], on.at(-1)].map(s => Math.round(s.t / HOUR) * HOUR);
-  return { ...band, uv, from, to, all: band.key === 'sweet' };
-}
 
 /* ---------- The plan ---------- */
 // What to do, and where: "Surf", "at", "Dicky Beach".
