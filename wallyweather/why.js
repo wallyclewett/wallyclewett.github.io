@@ -66,7 +66,7 @@ function behind(s, best, g) {
   const likes = LIKES[s.beach.name]; return Array(2).fill(likes[0][1] < likes.at(-1)[1] ? 'Better with more tide' : 'Better with less tide');
 }
 
-// The other beaches, best first, as { name, rating, reason }. Neighbours with the same stars share a line, and so do all that have none. If that's still too many, or they're all
+// The other beaches, best first, as { name, rating, reason, names }, `names` being each beach's own. Neighbours with the same stars share a line, and so do all that have none. If that's still too many, or they're all
 // going the same, so do any with the same stars for the same reason.
 const NEAR = [['Wurtulla Beach', 'Currimundi Beach'], ['Dicky Beach', 'Ballinger Beach'], ['Moffat Beach'], ['Kings Beach'], ['Happy Valley', 'Bribie Island North', 'Bribie Island South']], LINES = 4, LONG = 30;
 const called = names => { // "Dicky and Ballinger", "Happy Valley and Bribie"
@@ -89,7 +89,7 @@ export function others([best, ...rest], steps) {
     if (same) same.push(l); else groups.push([l]);
   }
   return groups.flatMap(ls => {
-    const names = ls.flatMap(l => l.names), rating = ls[0].rating, short = called(names), line = (name, l) => ({ name, rating, reason: most(l.flatMap(o => o.reasons)) });
+    const names = ls.flatMap(l => l.names), rating = ls[0].rating, short = called(names), line = (name, l) => ({ name, rating, reason: most(l.flatMap(o => o.reasons)), names: l.flatMap(o => o.names) });
     if (ls.length > 1 && (names.length === rest.length || !MANY[rating])) return line('Everywhere else', ls);
     if (ls.length < 2 || short.length <= LONG) return line(short, ls);
     return names.length > rest.length / 2 ? line('Most others', ls) : ls.map(l => line(called(l.names), [l]));
@@ -104,7 +104,7 @@ export function flats([best, ...rest], steps) {
     const reason = sea && way === 'offshore' && blows >= 4 ? 'Offshore, so stay close in' : gap(best, s, k) < .05 ? 'Much the same' : k === 'flat' ? 'Small waves' : k === 'tide' ? 'Better with more tide' : way === 'offshore' ? 'Into the wind on the way back' : best.beach.lake ? 'Less sheltered' : 'A bit windier';
     const mate = lines.find(l => l.rating === s.rating && l.reason === reason); if (mate) mate.names.push(s.beach.name); else lines.push({ names: [s.beach.name], rating: s.rating, reason });
   }
-  return lines.map(({ names, ...l }) => ({ name: names.length > 2 && names.length === rest.length ? 'Everywhere else' : names.length > 4 ? 'Most others' : names.length > 1 ? list(names.map(short)) : names[0], ...l }));
+  return lines.map(({ names, ...l }) => ({ name: names.length > 2 && names.length === rest.length ? 'Everywhere else' : names.length > 4 ? 'Most others' : names.length > 1 ? list(names.map(short)) : names[0], names, ...l }));
 }
 
 // What the tide's doing at the surf beaches, from the `ocean` side's in tide.js. It's good to about half an hour.

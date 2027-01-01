@@ -13,6 +13,7 @@ import { still } from './spots.js';
 import { streaks } from './streaks.js';
 import { calm } from './calm.js';
 import { HOUR, at12, clock, compass, fullDate, num, span, speed, unit, units, weekday } from './format.js';
+import { sunny } from './sunwear.js';
 
 const HALF = HOUR / 2, CALLED = { sail: 'Sailboat', kite: 'Kite', wing: 'Wing', windsurf: 'Windsurf' }, RIG = { kite: 'kite', wing: 'wing', windsurf: 'sail' };
 export const nameOf = k => CALLED[k];
@@ -85,7 +86,7 @@ export function begin(m, day) {
   on = { day: i, craft: (top.find(q => q.k === front) ?? top[0]).k };
 }
 export const sheet = m => { const list = mine(m), many = list.length > 1; return `<div class="sheet rigs"><header><span class="disc"></span><h2 id="card-name" tabindex="-1" autofocus>${many ? 'Sail' : CALLED[list[0]]}<span></span></h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>
-  <div class="sets" role="group" aria-label="Which day"><button type="button" data-when="0">Today</button><button type="button" data-when="1">Tomorrow</button></div>${many ? '<ul id="crafts" class="suns" aria-label="What you sail"></ul>' : ''}<ul id="card-rows"></ul><figure id="card-map" class="spots">${MAP}</figure><ul id="card-facts"></ul>`; };
+  <div class="parts"><div class="sets" role="group" aria-label="Which day"><button type="button" data-when="0">Today</button><button type="button" data-when="1">Tomorrow</button></div>${many ? '<ul id="crafts" class="suns" aria-label="What you sail"></ul>' : ''}<ul id="card-rows"></ul><figure id="card-map" class="spots">${MAP}</figure><ul id="card-facts"></ul></div>`; };
 
 // Everything there is to say about one of them on one day, worked out.
 function work(m, k, i) {
@@ -120,7 +121,7 @@ export function tell(m, { wait, southerly }) {
   // Every launch on the map, for the same time.
   const all = steps.length ? spread('sail', steps, m.beaches, [k]).filter(q => q.beach.y < NORTH + DEEP).map(q => ({ ...q, say: big(way(q.beach) + waterAt(q.beach)) })) : [];
   $('card-map').hidden = !all.length; $('card-map').lastElementChild.hidden = k === 'sail'; card.classList.toggle('mapped', !!all.length); put($('launches'), all.length ? launches(k, all, beach, wind, m.beaches.find(b => b.name === 'Bulcock Beach')) : ''); blown(wind);
-  const facts = none(s) || wait ? [] : [blowing(m, w), water(m, w)].filter(Boolean);
+  const sun = sunny('sail', from, m.f.at), facts = none(s) || wait ? [] : [blowing(m, w), water(m, w), sun && [sun.part, sun.head, sun.text, sun.warn]].filter(Boolean);
   put($('card-facts'), facts.map(([part, head, text, warn]) => `<li${warn ? ' class="warn"' : ''}><h3>${part}</h3><p><b>${head}</b>${text}</p></li>`).join('')); $('card-facts').hidden = !facts.length;
 }
 function blowing(m, { i, from, steps, wind }) {

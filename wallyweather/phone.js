@@ -10,6 +10,7 @@ import { horizonIcon } from './weather-icons.js';
 import { stars } from './stars.js';
 import { PASSAGE, lines } from './thirds.js';
 import { HOUR, at12, clock, compass, speed, unit, units } from './format.js';
+import { able as skills, heard as where } from './here.js';
 
 const app = window.webkit?.messageHandlers?.wally, root = document.documentElement, upright = matchMedia('(max-width: 659px)'), flat = matchMedia(Math.min(screen.width, screen.height) < 500 ? '(orientation: landscape) and (max-height: 500px)' : 'not all');
 const TABS = { now: ['Now', 'cloud.sun.fill'], map: ['Map', 'map.fill'], today: ['Today', 'chart.xyaxis.line'], tomorrow: ['Tomorrow', 'sunrise.fill'] }; // each one's name, and which of Apple's symbols goes with it
@@ -149,8 +150,8 @@ export function start(with_) {
   offer.innerHTML = `${sun('-offer')}<p><b>Want a good morning?</b><span>The day’s best, waiting on your Lock Screen at 6 am</span></p><div class="pair"><button class="big" type="button">Not now</button><button class="big send" type="button">Turn on</button></div>`; offer.hidden = true;
   dress(); tell({ nudge: 'how' });
   window.wally = { show(next) { page.rest(); show(next); }, refresh, open: page.open, nudged(text) { // on a new phone the switches come across, but not whether it's allowed to
-    const word = JSON.parse(text); ({ may, told: given } = word); able = !!word.can?.includes('morning'); if ((want.size || hour) && !asked) allow(); page.nudge();
-  }, top: () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }) };
+    const word = JSON.parse(text); ({ may, told: given } = word); able = !!word.can?.includes('morning'); skills(word.can); if ((want.size || hour) && !asked) allow(); page.nudge();
+  }, where, top: () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }) };
   // Back after a while: start again from now. After a few hours, take the newest version of the page too.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { away = Date.now(); return; }

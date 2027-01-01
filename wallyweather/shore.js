@@ -20,8 +20,8 @@ const against = dir => { const d = Math.abs(((dir - ALONG + 540) % 360) - 180); 
 export const suits = (h, day) => { const { speed } = there(h); return h.uv >= 6 || sunny(h) && heat(h) >= 28 ? 'sun' : speed >= 16 ? 'wind' : h.t < day.rise + HALF && !(h.cloud > 80) ? 'dawn' : speed < 5 ? 'still' : ''; };
 const TREES = ['Dicky to Currimundi Lake', 'Ballinger Beach', 'Currimundi Beach', 'Dicky Beach', 'Currimundi Lake'];
 const WALKS = { sun: TREES, wind: TREES, dawn: ['Kings to Moffat', 'Shelly Beach', 'Moffat Beach', 'Kings Beach'], still: ['Golden Beach Esplanade', 'Diamond Head', 'Golden Beach'], '': ['Bulcock to Kings', 'Bulcock Beach', 'Happy Valley', 'Kings Beach'] };
-// Kings to Moffat is open to the sea, so it gets that third's wind: see thirds.js. The rest get the Passage's, and so does the path to the lake, as its trees keep the extra off.
-const OPEN = { third: 'central' }, EXPOSED = new Set(['Kings to Moffat', 'Kings Beach to Moffat', 'Kings Beach']);
+// Kings to Moffat is open to the sea, so it gets the open beaches' wind: see thirds.js. The rest get the Passage's, and so does the path to the lake, as its trees keep the extra off.
+const OPEN = { open: true }, EXPOSED = new Set(['Kings to Moffat', 'Kings Beach to Moffat', 'Kings Beach']);
 const blown = (a, h, day, beach) => { const [where] = spot(a, h, day, beach); return { ...there(h, EXPOSED.has(where) ? OPEN : null), bare: a === 'play' && where === 'Kings Beach' }; };
 // Every place for each, and which is best at a moment. The sandbanks and Bribie Island keep most wind off the ramps. A southerly has a kilometre of open water to the Power Boat Club, and less than half that to Maloja Avenue.
 const PLACES = {
@@ -142,7 +142,7 @@ export function shoreBest(a, day, at, now = 0, live = null, beach) {
 /* ---------- In words ---------- */
 const range = (list, f) => { const [a, b] = [Math.min(...list), Math.max(...list)].map(v => f(v)); return a === b ? a : `${a} to ${b}`; };
 const blow = (steps, way = true) => { const v = steps.map(h => h.speed); return Math.max(...v) < .5 ? 'No wind' : `${range(v, speed)} ${unit()}${way ? ` ${compass(meanDir(steps))}` : ''}`; };
-const uv = steps => { const v = most(steps, 'uv'); return steps.length > 1 && v >= 2.5 ? `UV up to ${num(v)}` : `UV ${uvBand(v).name.toLowerCase()}`; };
+const uv = steps => { const { key, name } = uvBand(most(steps, 'uv')); return key === 'sweet' ? 'No hat needed' : `${name} sun`; };
 // Which way to ride so the wind brings you home, or nothing when there's hardly any.
 export const heading = steps => mean(steps.map(h => h.speed)) < 4 ? '' : against(meanDir(steps) ?? 0) || 'across';
 const goes = steps => { const way = heading(steps); return !way ? '' : way === 'across' ? 'Across the path' : `Go ${way} first`; };
@@ -170,7 +170,7 @@ function words(p, day, few) {
     const [x, y] = worst.map(([k]) => a === 'fish' && k === 'tide' ? 'slack tide' : THING[k]), one = `${x[0].toUpperCase()}${x.slice(1)}`, both = `${one} and ${y}`; return few && both.length > 20 ? one : both;
   }
   const at = few && steps.length === 1 ? '' : 'feels like ';
-  return { rain: 'Too wet', tide: a === 'fish' ? 'Slack tide' : `Tide too low, ${num(h.tide, 1)} m`, light: 'Too bright', sun: `Too much sun, UV ${num(most(steps, 'uv'))}`,
+  return { rain: 'Too wet', tide: a === 'fish' ? 'Slack tide' : `Tide too low, ${num(h.tide, 1)} m`, light: 'Too bright', sun: 'You’d get roasted',
     heat: `Too hot, ${at}${num(Math.max(...steps.map(heat)))}°`, cold: `Too cold, ${at}${num(Math.min(...steps.map(heat)))}°`,
     gust: `Too gusty, ${speed(most(steps, 'gust'))} ${unit()}`, wind: `Too windy, ${blow(steps, !few)}` }[part];
 }

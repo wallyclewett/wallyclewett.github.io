@@ -19,7 +19,7 @@
   --warn: #9a5200; --gold: #fdeecf; --gold-ink: #6b3f00; --gold-ink-2: #7a5a24; --star: #f0a21c; --star-edge: #d98a08; --star-off: #b98a2c;
   --ground: paper; /* what the icons sit on, for their colours in weather-icons.js: paper, night or photo */
 }
-.uv-none { --uv: #5d7787; --uv-ink: #fff; } .uv-low { --uv: #2e8534; --uv-ink: #fff; } .uv-mid { --uv: #f5c400; --uv-ink: #2f2500; } .uv-high { --uv: #f7821b; --uv-ink: #331700; } .uv-very { --uv: #dc2f38; --uv-ink: #fff; } .uv-extreme { --uv: #8f45c9; --uv-ink: #fff; }
+.uv-none { --uv: #5d7787; --uv-ink: #fff; } .uv-sweet { --uv: #2e8534; --uv-ink: #fff; } .uv-toasty { --uv: #f7981f; --uv-ink: #331700; } .uv-roasty { --uv: #dc2f38; --uv-ink: #fff; }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #07131c; --ink: #e9f1f4; --ink-2: #93a9b6; --line: #162937; --axis: #38505f;
@@ -43,14 +43,14 @@ svg { display: block; overflow: hidden; }
 .icon { display: block; width: 2rem; height: 2rem; flex: none; }
 
 /* ---------- Now, over the map ---------- */
-/* The map keeps its beaches clear of the words above (--over) and below it (--under), in rem. It's plain sea as far down as --solid, where the photo can start. --span is how tall the beaches need it, from map.js. */
+/* The map keeps its beaches clear of the words above (--over) and below it (--under), in rem. It's plain sea as far down as --solid, where the photo can start. --span is how tall that leaves the map on a phone: enough for every level, whatever is switched off. */
 .now { --over: 20.3; --under: 2.2; --solid: 7.3; --span: 38; position: relative; overflow: hidden; overflow: clip; min-height: 0; display: flex; flex-direction: column; height: calc((var(--over) + var(--under) + 3 + var(--span)) * 1rem + var(--notch-t)); color: #fff; background: rgb(var(--deep)); isolation: isolate; --ground: photo; --water: #7fd0ff; --wind: #ff6f2e; --soon: rgba(255, 255, 255, .18); }
 #map, #map > * { position: absolute; }
 #map { inset: 0; z-index: -1; padding: var(--notch-t) var(--notch-r) 0 var(--notch-l); }
 #map > * { inset: 0; width: 100%; height: 100%; } .veil { opacity: 0; transition: opacity .7s, filter 1.5s; } .cloudy .veil { opacity: 1; }
 /* Zooming: two photos melt into each other while the names, pins and waves clear off, then settle. The map takes the pinch, and leaves the page its scroll. */
 #map { touch-action: pan-y; } .photos { isolation: isolate; } .photos img { position: absolute; transform-origin: 0 0; } .zooming .photos img { will-change: transform, opacity; }
-#map :is(.pins, .names, .ways) { transition: opacity .35s; } .swell { transition: opacity .6s; } #map .swell.dry { opacity: 0; transition: opacity .15s; } #map.zooming :is(.pins, .names, .ways, .veil) { opacity: 0; transition: opacity .12s; }
+#map :is(.pins, .names, .thirds, .ways) { transition: opacity .35s; } .swell { transition: opacity .6s; } #map .swell.dry { opacity: 0; transition: opacity .15s; } #map.zooming :is(.pins, .names, .thirds, .ways, .veil) { opacity: 0; transition: opacity .12s; }
 [data-theme="dark"] #map .swell { opacity: .55; }
 #map img { max-width: none; transition: filter 1.5s; }
 [data-theme="dark"] #map img { filter: brightness(.46) saturate(.82) contrast(1.06); } [data-theme="dark"] .veil { filter: brightness(.6) hue-rotate(180deg) sepia(.4) hue-rotate(180deg); } /* moonlit: a little blue */
@@ -65,6 +65,7 @@ svg { display: block; overflow: hidden; }
 #map .spot { fill: #fff; stroke: rgba(2, 22, 38, .55); stroke-width: .16rem; }
 .ways path, .land > svg path { fill: none; stroke: #ffcf6b; stroke-linecap: round; stroke-linejoin: round; } .ways path { stroke-width: .17rem; } .ways .bed { stroke: rgba(2, 22, 38, .5); stroke-width: .36rem; } /* the path along the water */
 :is(#map, .big-rose) .rose text { text-anchor: middle; stroke: none; }
+#map .border { opacity: .5; } #map .third text { text-anchor: end; } #map .third .own { font-weight: 500; font-size: .95rem; } #map .third tspan:first-child { font: 600 1.5rem "Barlow Semi", sans-serif; } .third .to { fill: var(--wind); stroke: #fff; stroke-width: 1.8; stroke-linejoin: round; transition: transform .9s cubic-bezier(.3, 1.3, .5, 1), opacity .4s; } /* each third of the coast */
 #map .dial { fill: rgba(var(--deep), .42); }
 :is(#map, .big-rose) .ticks { stroke: rgba(255, 255, 255, .8); }
 :is(#map, .big-rose) .rose .point { font-size: .95rem; fill: rgba(255, 255, 255, .85); transition: opacity .4s; }
@@ -108,10 +109,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .stats b, .value { font: 600 1.65rem/1 "Barlow Semi", sans-serif; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; } :is(.stats, .value) small { margin-left: .12em; font: 500 .62em Barlow, sans-serif; letter-spacing: 0; }
 /* The radar and cloud buttons sit above the readings. The clouds' shows the time of the picture once they're on. */
 .layers { position: absolute; right: 0; bottom: calc((var(--under) + .3) * 1rem); display: grid; gap: .45rem; }
-.zoom.layer { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 0; overflow: hidden; } .zoom.layer:is(:hover, :active) { background: rgba(4, 30, 54, .62); scale: none; } .zoom button { display: grid; place-items: center; width: 3.1rem; height: 100%; } .zoom button + button { box-shadow: -1px 0 rgba(255, 255, 255, .22); } .zoom button:hover { background: rgba(255, 255, 255, .14); } .zoom button:active { background: rgba(255, 255, 255, .3); } .zoom button:disabled { background: none; cursor: default; } .zoom :disabled svg { opacity: .35; }
+.zoom.layer { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-content: stretch; padding: 0; overflow: hidden; } .zoom.layer:is(:hover, :active) { background: rgba(4, 30, 54, .62); scale: none; } .zoom button { display: grid; place-items: center; width: 3.1rem; height: 100%; } .zoom button + button { box-shadow: -1px 0 rgba(255, 255, 255, .22); } .zoom button:hover { background: rgba(255, 255, 255, .14); } .zoom button:active { background: rgba(255, 255, 255, .3); } .zoom button:disabled { background: none; cursor: default; } .zoom :disabled svg { opacity: .35; }
 .layer { display: grid; justify-items: center; align-content: center; min-width: 4rem; height: 3.3rem; padding: .3rem .2rem .35rem; border-radius: 1rem; background: rgba(4, 30, 54, .62); transition: opacity .5s; } .layer:hover { background: rgba(4, 30, 54, .9); } .layer:active { scale: .96; }
 .layer svg { width: 1.4rem; height: 1.4rem; } .layer b { font-size: 1rem; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
-.photo-credit { position: absolute; inset: auto auto .6rem 0; font-size: max(.7rem, 9px); line-height: 1.15; color: #b9d2df; white-space: nowrap; } .layers:not(:has(.on)) ~ .photo-credit span { display: none; } .photo-credit small { display: block; font-size: inherit; } :root:not([data-level="1"]) .photo-credit small { display: none; }
+.photo-credit { pointer-events: none; position: absolute; inset: auto auto .6rem 0; font-size: max(.7rem, 9px); line-height: 1.15; color: #b9d2df; white-space: nowrap; } .layers:not(:has(.on)) ~ .photo-credit span { display: none; } .photo-credit a { pointer-events: auto; } .photo-credit small { display: block; font-size: inherit; } :root:not([data-level="1"]) .photo-credit small { display: none; }
 
 /* ---------- Activities ---------- */
 /* How good something is, in three stars: see stars.js. */
@@ -145,9 +146,11 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .temps b { font-weight: 600; } .temps span { color: var(--ink-2); font-weight: 500; font-size: .56em; }
 .day .words { grid-column: 1 / -1; font-size: 1.25rem; font-weight: 500; margin-top: .55rem; text-wrap: pretty; }
 @container day (max-width: 28.5rem) { #about > .icon { width: 5.2rem; height: 5.2rem; margin: -.4rem .5rem -.3rem -.4rem; } .day h2 { font-size: 2.6rem; } .day .temps { font-size: 3.5rem; } }
-.facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem .7rem; margin-top: .6rem; font-size: 1.12rem; font-weight: 500; }
-.facts li { display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem .5rem; margin-top: .6rem; font-size: 1.12rem; font-weight: 500; }
+.facts li { display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
 .facts .icon { width: 1.75rem; height: 1.75rem; }
+.facts .sun { flex-wrap: wrap; align-content: flex-start; row-gap: 1rem; height: 1.75rem; overflow: hidden; } .facts .uv { margin-block: .06rem; padding-inline: .5rem; } .facts .sun > [aria-hidden] { display: none; }
+@media (min-width: 660px) { .facts { flex-wrap: nowrap; } .facts .sun > [aria-hidden] { display: inline; } } /* the sun's hours wrap out of sight where they don't fit */
 /* The other day, small: press it to swap. */
 .other { display: grid; grid-template: "icon head temps" auto "icon blow temps" auto "disc best best" auto / auto minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 0 .8rem; width: 100%; height: auto; padding: .7rem 1.1rem .8rem .8rem; font: 500 1.05rem/1.2 Barlow, sans-serif; text-align: left; white-space: nowrap; color: var(--ink); background: var(--card); border-radius: 1.4rem; transition: background .2s; --soon: var(--card-2); }
 .other:hover { background: var(--card-2); } .other:active { scale: .985; }
@@ -161,7 +164,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .other .disc { grid-area: disc; justify-self: center; } .other :is(.disc, .best) { margin-top: .6rem; }
 .other .best { grid-area: best; } .other .best b { display: block; font-weight: 600; } .other .best .stars { margin-left: .15em; } .other .best span { color: var(--ink-2); }
 .other .best.none { grid-column: 1 / -1; color: var(--ink-2); padding: .5rem 0 .3rem .3rem; }
-.uv { font: 600 .85rem/1 Barlow, sans-serif; background: var(--uv); color: var(--uv-ink); border-radius: .3rem; padding: .28rem .38rem; }
+.uv { display: inline-flex; align-items: baseline; gap: .3rem; padding: .26rem .6rem .32rem .5rem; border-radius: 1rem; font: 600 1.08rem/1 Barlow, sans-serif; letter-spacing: 0; white-space: nowrap; color: var(--uv-ink); background: var(--uv); } .uv i { font-size: .74em; font-style: normal; letter-spacing: .02em; }
 /* Water or shore: which are on show. */
 .which { display: flex; align-items: center; gap: .4rem; } .which :is(h2, h3) { min-width: 5.2em; white-space: nowrap; } /* room for "At 12:45 pm", so the switch holds still */ .sets { display: flex; flex: none; padding: .14rem; border-radius: 1.2rem; background: var(--card-2); }
 .sets button::after { content: ""; position: absolute; inset: -.75rem -.2rem; } .sets button { position: relative; padding: .22rem .8rem .26rem; border-radius: 1rem; font-size: 1.02rem; font-weight: 600; line-height: 1.2; color: var(--ink-2); } .sets [aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 .06rem .25rem rgba(4, 38, 66, .22); } [data-theme="dark"] .sets [aria-pressed="true"] { background: #35566a; color: #fff; }
@@ -284,9 +287,11 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .fail { color: var(--strong); font-weight: 600; }
 
 /* ---------- An activity's card ---------- */
-.card { width: min(33rem, 100% - 2rem); max-width: none; max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 0; border-radius: 1.8rem; color: var(--ink); background: var(--paper); box-shadow: 0 1.5rem 5rem rgba(0, 14, 28, .5); overscroll-behavior: contain; } .card::backdrop { background: rgba(2, 20, 36, .5); }
-.sheet { padding: 1.4rem 1.5rem 1.5rem; }
-.sheet header { display: flex; align-items: center; gap: 1rem; } .sheet .disc { width: 4rem; height: 4rem; } .sheet h2 { flex: 1; font-size: 1.9rem; font-weight: 600; line-height: 1.05; letter-spacing: -.01em; } .sheet h2 span { display: block; margin-top: .15rem; font-size: 1.25rem; font-weight: 500; line-height: 1.2; letter-spacing: 0; color: var(--ink-2); }
+.card { width: min(33rem, 100% - 2rem); max-width: none; max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 0; border-radius: 1.8rem; color: var(--ink); background: var(--paper); box-shadow: 0 1.5rem 5rem rgba(0, 14, 28, .5); overscroll-behavior: contain; scroll-padding: 7.5rem 0 1rem; } .card::backdrop { background: rgba(2, 20, 36, .5); }
+.sheet { --top: 1.4rem; --fade: .4rem; padding: var(--top) 1.5rem 1.5rem; }
+/* Its name and the × stay put while the rest goes past, fading as it goes under. */
+.sheet header { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 1rem; margin: calc(-1 * var(--top)) -1.5rem calc(-1 * var(--fade)); padding: var(--top) 1.5rem var(--fade); border-radius: 1.8rem 1.8rem 0 0; background: var(--sheet); } .sheet header::after { content: ""; position: absolute; inset: 100% 0 auto; height: var(--fade); background: linear-gradient(var(--sheet), transparent); pointer-events: none; }
+.sheet .disc { width: 4rem; height: 4rem; } .sheet h2 { flex: 1; font-size: 1.9rem; font-weight: 600; line-height: 1.05; letter-spacing: -.01em; } .sheet h2 span { display: block; margin-top: .15rem; font-size: 1.25rem; font-weight: 500; line-height: 1.2; letter-spacing: 0; color: var(--ink-2); }
 .sheet h2:focus { outline: none; } /* the card's name has the focus as it opens, so nothing's ringed until you use the keys */
 .close { display: grid; place-items: center; align-self: start; width: max(2.6rem, 44px); height: max(2.6rem, 44px); margin: -.4rem -.5rem 0 0; border-radius: 50%; } .close svg { width: 1.5rem; height: 1.5rem; color: var(--ink-2); } .close:active { background: var(--press); }
 #card-rows { margin-top: 1rem; } #card-rows li { display: grid; grid-template: "part tag" auto "says tag" auto / minmax(0, 1fr) 4.6rem; column-gap: .8rem; align-items: center; padding: .75rem 0 .8rem; border-top: 1px solid var(--line); font-size: 1.15rem; line-height: 1.3; } #card-rows li:last-child { padding-bottom: 0; }
@@ -300,9 +305,13 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 #card-rows .others { grid-column: 1 / -1; margin-top: .6rem; } #card-rows .others + .bars { margin-top: 1rem; } #card-rows .others li { grid-template: none / minmax(0, 1fr) auto; padding: .42rem 0; line-height: 1.25; } #card-rows .others li:last-child { padding-bottom: 0; }
 #card-rows .others p { grid-area: auto; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .6rem; } #card-rows .others b { font-size: 1.15rem; font-weight: 500; } #card-rows .others span { font-size: 1.05rem; color: var(--ink-2); } #card-rows .others .stars { font-size: 1rem; }
 /* The weather and sea's card: each number, and the rest of it beside. */
-.four { margin-top: 1rem; } .four li { display: grid; grid-template-columns: 2.9rem 6.9rem minmax(0, 1fr); align-items: center; column-gap: .9rem; min-height: 5.2rem; border-top: 1px solid var(--line); } .four li:last-child { margin-bottom: -.7rem; } .four .icon { width: 2.9rem; height: 2.9rem; } .value { font-size: 2.9rem; } .more { font-size: 1.15rem; line-height: 1.3; color: var(--ink-2); } .more b { display: block; font-size: 1.25rem; font-weight: 600; color: var(--ink); }
+.four { margin-top: 1rem; } .four > li { display: grid; grid-template-columns: 2.9rem 6.9rem minmax(0, 1fr); align-items: center; column-gap: .9rem; min-height: 5.2rem; border-top: 1px solid var(--line); } .four > li:last-child { margin-bottom: -.7rem; } .four .icon { width: 2.9rem; height: 2.9rem; } .value { font-size: 2.9rem; } .value:has(.in-word) { font-size: 2.1rem; } .more { font-size: 1.15rem; line-height: 1.3; color: var(--ink-2); } .more b { display: block; font-size: 1.25rem; font-weight: 600; color: var(--ink); }
+/* What to wear for the sun, on discs of its own colour. */
+.four > li:has(.wear) { grid-template-rows: 5.2rem auto auto; } .wear { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; } .wear:not(:has(:nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wear li { display: grid; justify-items: center; gap: .4rem; font-size: 1.02rem; font-weight: 500; line-height: 1.2; }
+.wear svg { display: block; width: 3.5rem; height: 3.5rem; border-radius: 50%; color: var(--uv-ink); background: var(--uv); fill: currentColor; stroke-linecap: round; stroke-linejoin: round; } .wear text { font: 700 9.6px Barlow, sans-serif; text-anchor: middle; fill: var(--uv); }
+.slather { grid-column: 1 / -1; margin: .75rem 0 1rem; font-size: 1.05rem; line-height: 1.3; color: var(--ink-2); text-wrap: pretty; } .slather a { white-space: nowrap; color: var(--go-ink); }
 /* The sun and moon's card: the day, and its four to choose from. Then the view that way, painted from the forecast, with the bearings along the bottom of it, the clouds, and where to look and when. */
-.sheet > .sets { margin-top: .9rem; } :is(.sheet, .dawn) > .sets { border-radius: 1.4rem; } :is(.sheet, .dawn) > .sets button { flex: 1; padding-block: .42rem .46rem; border-radius: 1.26rem; font-size: 1.12rem; } :is(.sheet, .dawn) > .sets button::after { inset: -.5rem 0; }
+:is(.sheet, .parts) > .sets { margin-top: .9rem; } :is(.sheet, .parts, .dawn) > .sets { border-radius: 1.4rem; } :is(.sheet, .parts, .dawn) > .sets button { flex: 1; padding-block: .42rem .46rem; border-radius: 1.26rem; font-size: 1.12rem; } :is(.sheet, .parts, .dawn) > .sets button::after { inset: -.5rem 0; }
 .skyline { position: relative; height: clamp(7.3rem, 100dvh - var(--rest, 40.3rem) - var(--home), 12.4rem); /* a short screen gets a shorter picture before it has to scroll */ margin-top: 1rem; border-radius: 1.2rem; background: #16324a; } .skyline :is(canvas, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .skyline text { font: 600 .87rem Barlow, sans-serif; fill: #fff; text-anchor: middle; } .skyline .to { font-size: 1rem; fill: #0a2233; } .in-app .skyline { --rest: 44.6rem; }
 #sky-icon { background: none; } #sky-icon .icon { width: 114%; height: 114%; margin: -7%; }
@@ -312,7 +321,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .suns em { min-height: 1.2em; } .suns .stars { margin-top: .15em; } .suns button:active { background: var(--press); } .suns [aria-pressed="true"] { background: var(--on, var(--card)); }
 /* Switches for what shows. */
 /* What's worth knowing about an activity, and the map of where to do it. */
-#card-facts { margin-top: .75rem; } #card-facts li { padding: .7rem 0 .75rem; border-top: 1px solid var(--line); font-size: 1.12rem; line-height: 1.3; } #card-facts li:last-child { padding-bottom: 0; } #card-facts h3 { font-size: 1.05rem; font-weight: 500; color: var(--ink-2); } #card-facts p { text-wrap: pretty; } #card-facts b { display: block; font-size: 1.2rem; font-weight: 600; } #card-facts a { white-space: nowrap; color: var(--go-ink); }
+#card-facts { margin-top: .75rem; } #card-facts:empty { display: none; } #card-facts li { padding: .7rem 0 .75rem; border-top: 1px solid var(--line); font-size: 1.12rem; line-height: 1.3; } #card-facts li:last-child { padding-bottom: 0; } #card-facts h3 { font-size: 1.05rem; font-weight: 500; color: var(--ink-2); } #card-facts p { text-wrap: pretty; } #card-facts b { display: block; font-size: 1.2rem; font-weight: 600; } #card-facts a { white-space: nowrap; color: var(--go-ink); }
 #card-facts .warn b { color: var(--warn); }
 .spots { container-type: inline-size; margin-top: 1.1rem; } .land { position: relative; aspect-ratio: 450 / var(--high); border-radius: 1.2rem; font-size: calc(100cqw * 16 / 450); line-height: 1.2; color: #fff; background: #0b3a58; cursor: default; }
 .land picture { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; } .land picture img { position: absolute; left: 0; max-width: none; } /* only the photo is clipped: a moving icon inside two rounded clips smears the card's corners */ [data-theme="dark"] .land picture img { filter: brightness(.72) saturate(.9); } .land svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -328,11 +337,11 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 #all-on { width: 100%; margin-top: 1.3rem; }
 /* What you sail, under Sail's switch: a round tick on each. And the quiet line on Sail's card that leads here. */
 .craft { padding: .1rem 0 1rem; } .flick:not(:has(:checked)) + .craft { display: none; } .craft p { margin-bottom: .55rem; font-size: 1.05rem; color: var(--ink-2); } .craft > div { display: grid; grid-template-columns: repeat(4, 1fr); } .craft label { position: relative; display: grid; justify-items: center; gap: .35rem; font-size: 1.05rem; line-height: 1.2; cursor: pointer; } .craft b { font-weight: 500; } .craft .disc { width: 3.6rem; height: 3.6rem; }
-.craft input { appearance: none; -webkit-appearance: none; position: absolute; top: 2.3rem; left: calc(50% + .7rem); display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border: .14rem solid var(--axis); border-radius: 50%; background: var(--paper); cursor: pointer; } .craft input:checked { border-color: var(--sheet); background: var(--tick); } .craft input:checked::before { content: ""; width: .36rem; height: .66rem; margin: -.14rem 0 0; border: solid #fff; border-width: 0 .17rem .17rem 0; rotate: 42deg; }
+.craft input { scroll-margin-top: 2.6rem; appearance: none; -webkit-appearance: none; position: absolute; top: 2.3rem; left: calc(50% + .7rem); display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border: .14rem solid var(--axis); border-radius: 50%; background: var(--paper); cursor: pointer; } .craft input:checked { border-color: var(--sheet); background: var(--tick); } .craft input:checked::before { content: ""; width: .36rem; height: .66rem; margin: -.14rem 0 0; border: solid #fff; border-width: 0 .17rem .17rem 0; rotate: 42deg; }
 .craft label:not(:has(:checked)) { color: var(--ink-2); } .craft label:not(:has(:checked)) .disc { background: var(--disc-none); }
 #my-craft { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: max(3rem, 44px); margin-top: .8rem; border-top: 1px solid var(--line); font-size: 1.12rem; line-height: 1.25; text-align: left; } #my-craft span { color: var(--ink-2); } #my-craft b { flex: 1; font-weight: 600; text-align: right; } #my-craft svg { flex: none; width: 1.3rem; height: 1.3rem; margin-right: -.3rem; color: var(--ink-2); } .card:has(#my-craft) .sheet { padding-bottom: .7rem; }
-/* Sail's card for kites, wings and windsurfers. Its name and the × stay put while the rest goes past. */
-.rigs header { position: sticky; top: 0; z-index: 4; margin: -1.4rem -1.5rem 0; padding: 1.4rem 1.5rem .5rem; border-radius: 1.8rem 1.8rem 0 0; background: var(--sheet); } .rigs > .sets { margin-top: .4rem; } .rigs h2 .stars { margin-right: .15em; vertical-align: -.08em; }
+/* Sail's card for kites, wings and windsurfers. */
+.rigs h2 .stars { margin-right: .15em; vertical-align: -.08em; }
 #crafts { margin-top: .7rem; } #crafts .disc { width: 3.3rem; height: 3.3rem; margin-bottom: .35rem; } #crafts img { display: block; width: 100%; height: 100%; } #crafts b { font-size: 1.15rem; } #crafts .stars { font-size: 1.02rem; margin: .18rem 0 .22rem; } #crafts span:not(.disc) { white-space: normal; text-wrap: balance; } #crafts i { display: block; font-style: normal; color: var(--ink); }
 .rigs #card-rows p > span { white-space: nowrap; } .rigs #card-rows li:has(.bars) > p { grid-column: 1 / -1; } .rigs #card-rows li:has(.bars) > p b { padding-right: 5.4rem; } .rigs #card-rows li:has(.bars) { align-items: start; } .rigs #card-rows li:has(.bars) > .tag { grid-row: 2; padding-top: .3rem; }
 .bars:has(+ .sizes) { margin-bottom: 2.9rem; } .bars:has(+ .sizes) span { top: calc(100% + 1.8rem); } .sizes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; height: 1.35rem; margin: -2.6rem 0 1.45rem; } .sizes i { overflow: hidden; border-radius: .3rem; font-style: normal; font-size: .95rem; font-weight: 600; line-height: 1.35rem; text-align: center; color: var(--size-ink); background: var(--size); } .sizes .yes { color: #fff; background: var(--tick); }
@@ -371,9 +380,9 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .ask label { display: grid; gap: .3rem; font-weight: 500; color: var(--ink-2); } .ask :is(textarea, input, select) { width: 100%; padding: .55rem .8rem; border: .1rem solid var(--axis); border-radius: .9rem; font: 500 max(1.15rem, 16px)/1.3 Barlow, sans-serif; color: var(--ink); background: var(--paper); resize: none; } .ask :is(input, select) { min-height: max(2.6rem, 44px); padding-block: 0; } .ask select { width: auto; border-radius: 1.4rem; } /* an iPhone zooms in on anything under 16 */
 .sheet header img { width: 4rem; height: 4rem; border-radius: 21.9%; }
 /* A beach's card: the beach from the air with its wind over it, its name and the sea, how everything there rates, then what's worth knowing. Its top is clear over the photo, and takes a small name once the big one has gone. */
-.card.beach { scroll-padding: 7.5rem 0 1rem; } .card.beach .sheet > header { position: sticky; top: 0; z-index: 4; align-items: center; height: max(3.6rem, 44px + .8rem); margin: -1.4rem -1.5rem 0; padding: 0 .7rem 0 1.5rem; border-radius: 1.8rem 1.8rem 0 0; background: none; transition: background .2s, box-shadow .2s; } .beach header b { flex: 1; font-size: 1.25rem; font-weight: 600; opacity: 0; transition: opacity .2s; }
+.card.beach .sheet > header { align-items: center; height: max(3.6rem, 44px + .8rem); margin-bottom: 0; padding: 0 .7rem 0 1.5rem; background: none; transition: background .2s, box-shadow .2s; } .beach header b { flex: 1; font-size: 1.25rem; font-weight: 600; opacity: 0; transition: opacity .2s; }
 .beach .close { align-self: center; margin: 0; color: #fff; background: rgba(4, 30, 54, .62); scale: .84; transition: background .2s; } .beach .close svg { color: inherit; } .beach .close:active { background: rgba(4, 30, 54, .9); }
-.card.beach .past.past { background: var(--sheet); box-shadow: 0 1px var(--line); } .beach .past b { opacity: 1; } .beach .past .close { color: var(--ink-2); background: var(--press); }
+.beach header::after { display: none; } .card.beach .past.past { background: var(--sheet); box-shadow: 0 1px var(--line); } .beach .past b { opacity: 1; } .beach .past .close { color: var(--ink-2); background: var(--press); }
 .beach .sheet { padding-bottom: 0; } .aerial { position: relative; height: 14rem; margin: calc(-1 * max(3.6rem, 44px + .8rem)) -1.5rem 0; overflow: hidden; background: #1c6f86; --ground: photo; } .aerial :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; } .aerial img { object-fit: cover; opacity: 0; transition: opacity .35s; } .aerial .here { opacity: 1; } [data-theme="dark"] .aerial img { filter: brightness(.72) saturate(.9); }
 .windy { position: absolute; left: 1.5rem; bottom: 1.1rem; display: flex; align-items: center; gap: .45rem; height: 2.3rem; padding: 0 1rem 0 .7rem; border-radius: 1.2rem; font-size: 1.15rem; font-weight: 500; white-space: nowrap; color: #fff; background: rgba(4, 30, 54, .7); } .windy b { font-weight: 600; } .windy i svg { width: 1.3rem; height: 1.3rem; color: #ff9a62; } .windy:not(:has(i)) { padding-left: 1rem; }
 .beach h2 { margin-top: 1rem; font-size: 2.1rem; } .beach h2 b { font-weight: inherit; } .beach h2 .sea { margin-top: .3rem; font-size: 1.15rem; line-height: 1.3; } .beach .sea span { display: inline-block; margin: 0; font: inherit; } .beach h2 em { display: block; font-style: normal; color: var(--warn); }
@@ -388,6 +397,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 /* ---------- A phone: how it rates comes first ---------- */
 @media (max-width: 659px) {
   .now { --over: 22.4; --solid: 8.6; z-index: 2; } .glance { display: block; padding-top: .9rem; } .now:has(.glance[hidden]) { --over: 12.5; --solid: 0; }
+  .stats::after { inset: min(0px, 3.3rem - 44px) 0 0; } /* the map's first name starts right under the readings, so on a small phone the row's press area grows upwards only, and the name keeps all of its own */
   .layers { grid-template-rows: repeat(2, auto); grid-auto-flow: column; align-items: end; } .layers .zoom { grid-row: 1 / 3; grid-auto-flow: row; grid-auto-rows: 1fr; min-width: 0; height: 100%; } .layers .zoom button { width: max(3.3rem, 44px); min-height: 44px; } .layers .zoom svg { width: 1.7rem; height: 1.7rem; } .layers .zoom button + button { order: -1; box-shadow: 0 1px rgba(255, 255, 255, .22); } /* closer over further, beside the radar over the clouds */
   #stale:not(:empty) { display: block; } #date:has(+ #stale:not(:empty)) { display: none; } /* old readings matter more than the date */
   .card { width: 100%; margin: auto 0 0; border-radius: 1.8rem 1.8rem 0 0; } .sheet { padding-bottom: calc(1.8rem + var(--home)); }
@@ -431,8 +441,8 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   .rates .tag { font-size: 1.03rem; }
   ul:not(.best) .when { display: none; } .best .when { grid-area: why; } .best li:not(:has(.when:empty)) :is(.why, .few) { display: none; }
   .board { --strip: 6.7; } .strip .name { display: none; }
-  .card.mapped { width: min(62rem, 100% - 2rem); } .mapped .sheet { display: grid; grid-template: "head head" auto "rows map" auto "facts map" 1fr / minmax(0, 1fr) minmax(20rem, 26rem); column-gap: 1.8rem; } .mapped header { grid-area: head; } .mapped #card-rows { grid-area: rows; } .mapped .spots { grid-area: map; } .mapped #card-facts { grid-area: facts; } .mapped .ask { grid-column: 1 / -1; }
-  .mapped .rigs { grid-template: "head head" auto "sets map" auto "crafts map" auto "rows map" auto "facts map" 1fr / minmax(0, 1fr) minmax(20rem, 26rem); } .rigs > .sets { grid-area: sets; } #crafts { grid-area: crafts; } .rigs .spots { margin-top: .4rem; } .rigs :is(#my-craft, .bells) { grid-column: 1 / -1; }
+  #card-rows > li { padding-block: .65rem .7rem; } .card.mapped { width: min(62rem, 100% - 2rem); } .mapped .parts { display: grid; grid-template: "rows map" auto "facts map" 1fr / minmax(0, 1fr) minmax(20rem, 26rem); column-gap: 1.8rem; } .mapped #card-rows { grid-area: rows; } .mapped .spots { grid-area: map; } .mapped #card-facts { grid-area: facts; }
+  .mapped .rigs .parts { grid-template: "sets map" auto "crafts map" auto "rows map" auto "facts map" 1fr / minmax(0, 1fr) minmax(20rem, 26rem); } .rigs .sets { grid-area: sets; } #crafts { grid-area: crafts; } .rigs .spots { margin-top: .9rem; }
   .card.beach { width: min(46rem, 100% - 2rem); } .aerial { height: min(23rem, 45dvh); } .beach .credit { padding-bottom: 1.4rem; } .doing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.4rem; } .doing li:nth-child(2)::before { display: none; } .doing li:not(.empty) > button { align-content: start; } .doing .disc { align-self: start; margin-top: .2rem; } .know div { grid-template-columns: 8.4rem minmax(0, 1fr); }
   .card.radar { width: min(62rem, 100% - 2rem); } .card.likes { width: min(66rem, 100% - 2rem); } .flicks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .flicks .places { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-template: repeat(7, auto) / 1fr 1fr; column-gap: 2.4rem; } #all-on { width: auto; padding: 0 1.8rem; }
   .tick .icon { width: 2.5rem; height: 2.5rem; } .tick b { font-size: 1.4rem; }
@@ -443,6 +453,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   .rates :is(.why, .at .full) { display: none; } .rates :is(.few, .at .brief) { display: block; }
   .rates ul { column-gap: .8rem; } .rates li { column-gap: .45rem; } .rates .disc { width: 2.6rem; height: 2.6rem; } .rates .do { font-family: "Barlow Semi", sans-serif; font-size: 1.16rem; } .rates .tag { font-size: .92rem; }
 }
+@container rates (max-width: 30rem) { .rates .do .whole { display: none; } .rates .do .brief { display: inline; } } /* "Paddle" */
 /* Seven go three across where that fits, in those few words, so the graphs hold still when you swap. Anywhere narrower gets another row. */
 @container rates (max-width: 33.99rem) { .rates ul:has(> :nth-child(7)) { grid-template-rows: repeat(4, 1fr); } }
 @container rates (max-width: 52rem) { ul:has(> :nth-child(7)) :is(.why, .at .full) { display: none; } ul:has(> :nth-child(7)) :is(.few, .at .brief) { display: block; } }
@@ -485,7 +496,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   :is(.open, .close, .suns button):hover, .doing li > button:hover::before { background: var(--press); }
 }
 /* The switches have a row more too, so on a wide screen they sit closer, and it all still fits. */
-@media (min-width: 1000px) and (min-aspect-ratio: 5/4) { .card.likes { max-height: calc(100dvh - 1rem); } .likes .sheet { padding-top: 1.1rem; padding-bottom: 1rem; } .likes .flicks { margin-top: .6rem; row-gap: .6rem; } .likes .flick { min-height: max(3.4rem, 44px); } .likes #all-on { margin-top: .6rem; } }
+@media (min-width: 1000px) and (min-aspect-ratio: 5/4) { .card.likes { max-height: calc(100dvh - 1rem); } .likes .sheet { --top: 1.1rem; --fade: .3rem; padding-bottom: 1rem; } .likes .flicks { margin-top: .6rem; row-gap: .6rem; } .likes .flick { min-height: max(3.3rem, 44px); } .likes #all-on { margin-top: .6rem; } }
 /* A laptop has the least room to give that row, so its rows sit closer. From 1757/1000 on, the three columns fit. */
 @media (min-width: 1000px) and (min-aspect-ratio: 3/2) and (max-aspect-ratio: 1757/1000) { #rates:has(> :nth-child(7)) li { min-height: max(3.75rem, 44px); } #rates:has(> :nth-child(7)) :is(.do, .at, .few, .when) { line-height: 1.12; } }
 /* Fingers need bigger buttons than a pointer does. */
@@ -559,11 +570,37 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   :is(.from-right, .from-left) > *, :is(.from-right, .from-left) > .rates > * { animation: enter .35s cubic-bezier(.2, .8, .3, 1); } .from-right { --from: 3rem; } .from-left { --from: -3rem; }
   .pulse { animation: pulse 2.8s ease-out infinite; transform-origin: center; }
   :is(.wait, .waiting :is(.why, .few, .word)) { animation: wait 1.6s ease-in-out infinite; }
+  .wear g { transform-box: fill-box; transform-origin: 50% 50%; animation: enter-billow 2.9s ease-in-out infinite alternate; } .wear .billow { transform-origin: 50% 0; } .wear .squeeze { animation: enter-squeeze 5.3s ease-in-out infinite; } .wear .doff { transform-origin: 50% 90%; animation: enter-doff 6.1s ease-in-out 1s infinite; } .wear .glint { animation-name: enter-glint; } .wear .sway { transform-origin: 50% 100%; animation-duration: 3.7s; }
   .card[open] { animation: enter-up .3s cubic-bezier(.2, .8, .3, 1); } .card[open]::backdrop { animation: enter-fade .3s; }
 }
 @keyframes enter { from { transform: translateX(var(--from)); opacity: 0; } }
 @keyframes enter-up { from { transform: translateY(3rem); opacity: 0; } } @keyframes enter-fade { from { opacity: 0; } }
 @keyframes wait { 50% { opacity: .45; } }
 @keyframes pulse { 0% { transform: none; opacity: .5; } 70%, 100% { transform: scale(3.6); opacity: 0; } }
+@keyframes enter-billow { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } } @keyframes enter-squeeze { 0%, 74%, 100% { transform: none; } 83% { transform: scale(.92, 1.03); } 90% { transform: scale(1.03, .98); } } @keyframes enter-doff { 0%, 68%, 100% { transform: none; } 78%, 88% { transform: translateY(-7%) rotate(-10deg); } } @keyframes enter-glint { from { transform: translateX(-2px); } to { transform: translateX(3px); } } /* a shirt and a shade in the breeze, a squeeze of sunscreen, and a tip of the hat */
 @keyframes enter-round { to { transform: rotate(360deg); } } /* called "enter" so an open card doesn't hold it still */
 [data-move="off"] *, [data-move="off"] *::before { animation: none !important; transition: none !important; }
+
+/* ---------- Where you are: the arrow, the blue dot, the words that answer a press, and how far a beach is. See here.js ---------- */
+:root { --here: #0b62c8; } :root[data-theme="dark"], .now, .options { --here: #7ebcff; }
+#locate svg { width: 1.45rem; height: 1.45rem; } #locate[data-state="found"] svg { color: var(--here); } #locate[data-state="busy"] svg { opacity: .55; }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-move="off"]) #locate[data-state="busy"] svg { opacity: 1; animation: wait 1.6s ease-in-out infinite; } } /* looking for you */
+.brand #locate { position: relative; z-index: 3; min-width: 0; width: 2.4rem; height: 2.4rem; margin-left: auto; padding: 0; overflow: visible; border-radius: 50%; background: rgba(255, 255, 255, .16); } .brand #locate + .menu { margin-left: 0; } /* beside Options, and got up like it */
+.brand #locate::after { content: ""; position: absolute; inset: min(0px, (2.4rem - 44px) / 2); } .brand #locate:active { background: rgba(255, 255, 255, .34); }
+.whereat { z-index: 1; pointer-events: none; } .wherering, .wheredot { z-index: 2; pointer-events: none; } .whereat > * { pointer-events: auto; } /* the dot's over the names and under the icons, its ring is under both, and its press is under the beaches' own */
+.me { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border-radius: 50%; } :is(.wherering, .wheredot) > span { position: absolute; left: 0; top: 0; }
+:is(.wherering, .wheredot) span > * { position: absolute; translate: -50% -50%; border-radius: 50%; } .wheredot b, .wherering em { width: max(1.3rem, 18px); height: max(1.3rem, 18px); background: #0a84ff; }
+.wheredot b { border: max(.2rem, 2.5px) solid #fff; box-shadow: 0 .1rem .5rem rgba(0, 20, 36, .6); }
+.wherering i { width: max(var(--ring, 0px), 4.2rem); height: max(var(--ring, 0px), 4.2rem); background: rgba(10, 132, 255, .34); box-shadow: inset 0 0 0 max(.14rem, 2px) rgba(110, 180, 255, .95); } /* how sure it is, and never so small that an icon hides it */
+.whereabouts { position: absolute; right: 0; bottom: calc(100% + .5rem); z-index: 1; width: max-content; max-width: 21rem; margin: 0; padding: .6rem 1.1rem; border-radius: 1.4rem; background: rgba(4, 30, 54, .92); box-shadow: 0 .3rem 1.2rem rgba(0, 10, 20, .45); color: #fff; font-size: 1.1rem; font-weight: 500; line-height: 1.25; text-wrap: balance; }
+.whereabouts:empty, .whereabouts:has(> [data-near]) { padding: 0; } .whereabouts:empty { box-shadow: none; }
+.whereabouts > [data-near] { display: flex; align-items: center; gap: .15rem; min-height: max(2.9rem, 44px); padding: 0 .7rem 0 1.1rem; border-radius: inherit; font-weight: 600; text-align: left; white-space: nowrap; } .whereabouts > [data-near]:active { background: rgba(255, 255, 255, .16); }
+.whereabouts svg { flex: none; width: 1.1rem; height: 1.1rem; opacity: .7; } .whereabouts [data-where] { display: block; margin: .4rem 0 .1rem; padding: .4rem 1rem; border-radius: 2rem; background: rgba(255, 255, 255, .16); font-weight: 600; }
+.private { margin: -.1rem 0 .15rem; font-size: .95rem; line-height: 1.3; color: #b9d2df; text-wrap: pretty; } .private.wrong { color: #ffc46b; }
+.howfar, .beach .sea .howfar { color: var(--here); white-space: nowrap; } .howfar svg { display: inline; width: .8em; height: .8em; margin-right: .3em; vertical-align: -.05em; } small.howfar { font-size: .9em; font-weight: 500; }
+@media (max-width: 659px) { /* on a phone it's over closer and further, and the radar and the clouds keep the bottom two rows */
+  .layers:has(#locate:not([hidden])) { grid-template-rows: repeat(3, auto); } .layers:has(#locate:not([hidden])) .zoom { grid-area: 2 / 1 / 4; } .layers #locate { grid-area: 1 / 1; min-width: 0; }
+  .layers:has(#locate:not([hidden])) #radar { grid-area: 2 / 2; } .layers:has(#locate:not([hidden])) #clouds { grid-area: 3 / 2; } .layers:has(#locate:not([hidden])):has(#clouds[hidden]) #radar { grid-row: 3; }
+}
+@media (hover: hover) { .brand #locate:hover { background: #fff; color: #0a2233; } .brand #locate:hover svg { color: inherit; } }
+@media (min-width: 1000px) and (min-aspect-ratio: 5/4) and (hover: hover) { .idle .brand #locate:not(:focus-visible) { opacity: 0; } } /* it rests with Options */

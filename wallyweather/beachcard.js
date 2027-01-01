@@ -8,7 +8,7 @@ import { ratedAt, finest, lost } from './ahead.js';
 import { reading, asHour } from './local.js';
 import { there } from './thirds.js';
 import { why, tideAt, from } from './why.js';
-import { whyNot } from './words.js';
+import { uvBand, whyNot } from './words.js';
 import { timed } from './names.js';
 import { MANY, stars } from './stars.js';
 import { calmAir } from './rose.js';
@@ -16,6 +16,7 @@ import { streaks } from './streaks.js';
 import { activityIcon } from './action.js';
 import { controlIcon } from './weather-icons.js';
 import { HOUR, at12, compass, num, speed, unit } from './format.js';
+import { howFar } from './here.js';
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1), named = name => BEACHES.find(b => b.name === name);
 
@@ -70,11 +71,11 @@ export function going(m, b, order) {
 
 /* ---------- In words ---------- */
 // The top of the card has the wind, the waves and the tide, so a row leaves those figures out and says what they do there. What has a star or two says what's costing it the rest: the part of its score that's lowest.
-const SAME = { heat: h => (h.feels ?? h.temp) < 30 ? 'Warm out' : 'Hot out', cold: () => 'Cool out', sun: () => 'Strong sun', rain: () => 'Showers about' };
+const SAME = { heat: h => (h.feels ?? h.temp) < 30 ? 'Warm out' : 'Hot out', cold: () => 'Cool out', sun: h => `${uvBand(h.uv).name} sun`, rain: () => 'Showers about' };
 const HOLDS = {
   swim: { guards: (h, b) => GUARDED[b.name] ? 'No lifeguards' : 'Easy waves', wind: () => 'A bit choppy', waves: h => h.wave < 1.1 ? 'Hardly any waves' : 'On the rough side', ...SAME }, lake: { tide: ({ t, lake: l }) => (t - l.from) / (l.to - l.from) < .3 ? 'Just starting to fill' : 'Only a small tide', wind: () => 'A bit breezy', ...SAME },
   paddle: { wind: () => 'A bit breezy', flat: () => 'Not quite flat', tide: () => 'Tide’s low', ...SAME }, walk: { warm: () => 'Warm sand for paws', wind: () => 'A bit windy', ...SAME, tide: () => 'Not as much firm sand' },
-  bank: { wind: () => 'A breezy paddle over', tide: h => h.tide > 1.2 ? 'Nearly washing over it' : 'Only just enough water', fun: h => h.wave < 1 ? 'Hardly any waves' : 'Rough', ...SAME, sun: () => 'No shade' },
+  bank: { wind: () => 'A breezy paddle over', tide: h => h.tide > 1.2 ? 'Nearly washing over it' : 'Only just enough water', ...SAME, sun: () => 'No shade' }, // a paddle over to the sandbank
   sail: { wind: h => strength(h, 'sail'), tide: () => 'Tide’s low', rain: SAME.rain },
   // for a kite, a wing or a windsurfer, whose beach says which
   rig: { wind: (h, b) => strength(h, b.craft), gust: h => gusts(h), way: (h, b) => wayOf(h.dir, b.faces), room: (h, b) => b.craft === 'wing' ? 'Shallow for a foil' : 'Not much sand to launch from', waves: () => 'Big waves to get past', rain: SAME.rain },
@@ -90,10 +91,10 @@ function onShore(p) {
   return said ? ALONE[a] ? then : p.say : [COSTS[part](h, a), then].filter(Boolean).join('. ');
 }
 export function because(p, b, day) {
-  const { activity: a, steps: [h] } = p, kind = kindOf(p), k = b.lake && a === 'swim' ? 'lake' : a === 'sail' && kind !== a ? 'rig' : a;
+  const { activity: a, steps: [h] } = p, kind = kindOf(p), k = b.lake && a === 'swim' ? 'lake' : b.bank && a === 'paddle' ? 'bank' : a === 'sail' && kind !== a ? 'rig' : a;
   if (p.rating === 'Poor') {
     if (p.part === 'tide' && a === 'walk') return 'Not enough firm sand';
-    if (/tide|fun/.test(p.part) && a === 'bank') return h.tide > 1.45 ? 'Waves over the top' : 'Not enough water';
+    if (p.part === 'tide' && b.bank) return h.tide > 1.45 ? 'Waves over the top' : 'Not enough water';
     const say = p.few ?? whyNot(p, day, a !== 'swim' || !b.lake); return /^(Too gusty|Too hot|Weak)/.test(say) ? say : say.split(', ')[0];
   }
   if (a === 'surf') return cap(why([spread(a, p.steps, [b])[0]], p.steps).replace(/ keeps? it to .*$|\.$/, '').replace(/\d+\s(knots|km\/h) of wind/, 'the wind').replace(/the angle of the swell/i, 'the swell’s angle'));
@@ -165,14 +166,14 @@ export function beachcard(card, { order, nameOf, called, late, when }) {
   const [comma, stop] = [', ', '. '].map(s => `<span class="unseen">${s}</span>`), row = ({ p, day, ...rest }) => { // the stops are for reading it aloud
     const a = p.activity, none = lost(p), rated = none || p.rating === 'Poor' ? 'none' : p.rating.toLowerCase(), then = none ? '' : later(rest);
     const say = none ? late(a) ? '<span class="wait">Loading</span>' : 'No forecast right now' : because(p, b, day);
-    return `<li><button type="button" data-do="${a}"><span class="disc ${rated}">${activityIcon(kindOf(p))}</span><b class="do">${a === 'bank' ? 'Paddle over' : a === 'sail' ? called(p) : nameOf(a)}</b>${comma}<span class="tag">${none ? '' : stars(p.rating)}</span>${stop}<span class="why">${say}</span>${then ? `${stop}<span class="next">${then}${rest.go ? ` ${stars(rest.go.rating)}` : ''}</span>` : ''}</button></li>`;
+    return `<li><button type="button" data-do="${a}"><span class="disc ${rated}">${activityIcon(kindOf(p))}</span><b class="do">${a === 'sail' ? called(p) : nameOf(a)}</b>${comma}<span class="tag">${none ? '' : stars(p.rating)}</span>${stop}<span class="why">${say}</span>${then ? `${stop}<span class="next">${then}${rest.go ? ` ${stars(rest.go.rating)}` : ''}</span>` : ''}</button></li>`;
   };
   // Again whenever something changes. `title` says which moment the stars are for.
   function tell(m, title) {
     if (!m.beaches.includes(b)) return;
     wind = air(m, b); const { change: c } = m, none = '<li class="empty">Everything here is off.<button type="button" data-do="likes">Choose some</button></li>';
     fill($('.windy'), !wind ? '' : `${wind.dir == null || calmAir(wind) ? '' : `<i style="rotate:${Math.round(wind.dir + 180) % 360}deg">${ARROW}</i>`}<b>${wind.words}</b> ${wind.does}`); $('.windy').hidden = !wind;
-    fill($('h2 .unseen'), `. ${wind ? `${[wind.words, wind.does.toLowerCase()].filter(Boolean).join(', ')}. ` : ''}`); fill($('.sea'), `${sea(m, b)}${c ? `<em>Southerly likely by ${at12(c.by)}${c.speed == null ? '' : `, about ${speed(c.speed)} ${unit()}`}.</em>` : ''}`);
+    fill($('h2 .unseen'), `. ${wind ? `${[wind.words, wind.does.toLowerCase()].filter(Boolean).join(', ')}. ` : ''}`); fill($('.sea'), `${howFar(b)}${sea(m, b)}${c ? `<em>Southerly likely by ${at12(c.by)}${c.speed == null ? '' : `, about ${speed(c.speed)} ${unit()}`}.</em>` : ''}`);
     fill($('.when'), title); fill($('.doing'), going(m, b, order).map(row).join('') || none);
     fill($('.know'), facts(m, b).map(([part, text]) => `<div><dt>${part}</dt><dd>${text}</dd></div>`).join(''));
     if (calm.matches) still();

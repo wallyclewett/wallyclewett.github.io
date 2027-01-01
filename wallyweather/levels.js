@@ -21,6 +21,9 @@ export const AWAY = [
 ];
 const at = name => BEACHES.find(b => b.name === name) ?? AWAY.find(b => b.name === name), kings = at('Kings Beach'), happy = at('Happy Valley'), golden = at('Golden Beach'), bribie = at('Bribie Island South');
 const NAMES = [CLOSE, null, ['Cotton Tree', 'Alexandra Headland', 'Mooloolaba', 'Kawana', 'Bokarina', 'Wurtulla Beach', 'Dicky Beach', 'Kings Beach', 'Golden Beach'], ['Noosa', 'Peregian', 'Coolum', 'Marcoola', 'Maroochydore', 'Mooloolaba', 'Kings Beach']];
+// Where the thirds of the coast meet (thirds.js), in metres like the rest: Point Arkwright, then Point Cartwright. Mooloolaba's beach is level with that point's tip, so its line is 900 m short of it, and Mooloolaba is plainly above it.
+// Each third's name and its wind take BESIDE, in rem, next to a line: see borders.js. Only the outer two levels have them. The closer two are all South.
+export const BORDERS = [-29174, -13600], BESIDE = 3.5;
 const TOWN = { ...kings, name: 'Caloundra' }; // from out there, one name does for all of it
 // The places on a level, out of the beaches that are switched on.
 export function placesOn(level, on) {
@@ -33,29 +36,26 @@ export function placesOn(level, on) {
 // the hardware covers (`notch`), where the compass's side ends (`edge`), how far the compass reaches from its middle (`reach`), the corner the buttons take (`aside` by `foot`) and how much of that width the names further out keep above (`shy`).
 export function fit(level, on, { W, H, rem, over, low, sky, notch, edge, reach, aside, foot, shy = aside }) {
   const l = LEVELS[level], wide = W / rem, tall = H / rem, most = min((l.east - l.west - 50) / wide, (l.south - l.north - 100) / (tall - sky)), side = edge - reach - 1.25; // `most` metres to a rem before the photo runs out
-  let m, x, y, rose;
+  const clear = 2 * reach + 6; let m, x, y, rose; // `clear` is how far down the compass and its words go
   if (!level) {
     // Up close it's all about the water: Golden Beach's shore runs down the left side with the Passage beside it, Kings is at the top, and the open sea gets the rest, with the compass out over it, right under Happy Valley's name.
     m = min(max((kings.x - golden.x) / (wide - notch - 8.45), (bribie.y - kings.y) / max(low - over - 2.7, 8), 80), most);
     x = max(min(notch + 2.55 - golden.x / m, -l.west / m), wide - l.east / m); y = over + 1.6 - kings.y / m;
   } else {
     // Further out, it takes in all its places, clear of the words above and below. Any far enough east go under the compass, or above the buttons.
-    const list = placesOn(level, on), ys = list.map(b => b.y), [first, last] = ys.length ? [min(...ys), max(...ys)] : [-5750, 1780], clear = 2 * reach + 6; // `clear` is how far down the compass and its words go
+    // On the outer two the compass leaves the top, which is another third's. The third level has it above the buttons, with the line at Point Cartwright and the South's name clear above it.
+    // The furthest has no compass, only each third's name and wind, and the South still keeps enough sea under its line for those: above the buttons, or on a phone beside them.
+    const list = placesOn(level, on), ys = list.map(b => b.y), [first, last] = ys.length ? [min(...ys), max(...ys)] : [-5750, 1780];
     const start = m => max(min(notch + l.edge[1] - (l.edge[0] - l.west) / m, 0), wide - (l.east - l.west) / m), across = (b, m) => start(m) + (b.x - l.west) / m;
-    const room = m => [max(...list.map(b => over + (across(b, m) > side - reach - 1.6 ? clear : 1.1) - b.y / m)), min(...list.map(b => low - (across(b, m) + .6 > edge - aside - 1.8 || level > 1 && across(b, m) + 9.5 > edge - shy - 1.8 ? foot + 2 : 1.6) - b.y / m))]; // how far up and down that lets it go
+    const line = m => level < 2 ? Infinity : (level < 3 ? low - foot - clear : shy < aside ? low : low - foot) - BESIDE - BORDERS[1] / m; // as far down as that line lets the map come
+    const room = m => [max(...list.map(b => over + (level < 2 && across(b, m) > side - reach - 1.6 ? clear : 1.1) - b.y / m)), min(line(m), ...list.map(b => low - (across(b, m) + .6 > edge - aside - 1.8 || level > 1 && across(b, m) + 9.5 > edge - shy - 1.8 ? foot + 2 : 1.6) - b.y / m))]; // how far up and down that lets it go
     m = max((last - first) / max(low - over - 2.7, 8), l.least); while (m < most && room(m)[0] > room(m)[1] + .05) m *= 1.01;
-    m = min(m, most); const [top, end] = room(m); x = start(m) - l.west / m; y = min(max((over + low) / 2 - (first + last) / 2 / m, top), end); rose = [side, over + reach + 1.2];
+    m = min(m, most); const [top, end] = room(m); x = start(m) - l.west / m; y = min(max((over + low) / 2 - (first + last) / 2 / m, top), end); rose = [side, level < 2 ? over + reach + 1.2 : low - foot - reach - 4.6];
   }
   y = max(min(y, sky - l.north / m), tall - l.south / m); // it can start a little way down, behind the words
   rose ??= [side, y + happy.y / m + reach + 2.6];
   return { k: rem / m, x: x * rem, y: y * rem, rose: rose.map(v => v * rem) };
 }
-// How tall a phone's map needs to be, in rem, for every beach that's on. It's the same at every level, so nothing below it moves.
-export function height(on, { W, rem, notch, edge, reach }) {
-  const m = 230, ys = on.map(b => b.y), last = max(...ys), start = max(min(notch + HOME.edge[1] - (HOME.edge[0] - HOME.west) / m, 0), W / rem - (HOME.east - HOME.west) / m);
-  return ys.length ? max((last - min(...ys)) / m, ...on.filter(b => start + (b.x - HOME.west) / m > edge - 2 * reach - 2.85).map(b => 2 * reach + 6 + (last - b.y) / m - 1.1), 24) : 24;
-}
-
 // Where the map is at any point between two levels, `u` being 0 at the closest and 3 at the furthest. It zooms about the one spot that doesn't move, at an even pace.
 export function between(views, u) {
   const i = min(Math.floor(u), LEVELS.length - 1), a = views[i], b = views[i + 1], f = u - i;
