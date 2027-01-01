@@ -61,7 +61,7 @@ const headPart = (m, s, v) => {
 function factsOf(m, v) {
   const { h } = v.r, d = v.d, list = [], sun = v.best ? sunOf(d, m.f.at) : h.uv == null ? null : uvBand(h.uv), up = sunHeight(v.t) > -4, add = (say, draw) => list.push({ w: 48 + wide(say, 28), k: x => [draw(x), words(`${list.length} ${say}`, x + 48, 178.2, say, 28)] });
   const rise = v.best || v.t < d.rise ? ['sunrise', 'Sunrise', d.rise] : v.t < d.set ? ['sunset', 'Sunset', d.set] : ['sunrise', 'Sunrise', m.days[1].start > v.t ? m.days[1].rise : m.next.rise];
-  if (sun && (up || v.best)) { const { key, name } = sun, [back, ink] = UV[key], mark = wide('UV', 23, 600), w = 16 + mark + 8 + wide(name, 27, 600) + 18; list.push({ w, k: x => [box('uv', x, 149, w, 38, 19, back), words('uv mark', x + 16, 177.4, 'UV', 23, { w: 600, f: ink, o: .85 }), words('uv word', x + 24 + mark, 177.4, name, 27, { w: 600, f: ink })] }); }
+  if (sun && (up || v.best)) { const { key, name } = sun, [back, ink] = UV[key], mark = wide('UV', 23, 600), w = 16 + mark + 8 + wide(name, 27, 600) + 18; list.push({ w, k: x => [box('uv', x, 149, w, 38, 19, back), words('uv mark', x + 16, 177.4, 'UV', 23, { w: 600, f: ink }), words('uv word', x + 24 + mark, 177.4, name, 27, { w: 600, f: ink })] }); }
   else if (!up) { const [name, at] = [['Moonrise', d.moon.rise], ['Moonset', d.moon.set], ['Moonrise', m.days[1].moon.rise], ['Moonset', m.days[1].moon.set]].filter(q => q[1] > v.t).sort((a, b) => a[1] - b[1])[0] ?? ['Moonrise', d.moon.rise]; add(`${name} ${at12(at)}`, x => icon(`moon ${name}`, horizonIcon(name.toLowerCase(), moonAt(at).age), x, 149, 38)); }
   add(`${rise[1]} ${at12(rise[2])}`, x => icon(`sun ${rise[0]}`, horizonIcon(rise[0]), x, 149, 38));
   return list;

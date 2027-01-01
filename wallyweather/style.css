@@ -161,7 +161,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .other .disc { grid-area: disc; justify-self: center; } .other :is(.disc, .best) { margin-top: .6rem; }
 .other .best { grid-area: best; } .other .best b { display: block; font-weight: 600; } .other .best .stars { margin-left: .15em; } .other .best span { color: var(--ink-2); }
 .other .best.none { grid-column: 1 / -1; color: var(--ink-2); padding: .5rem 0 .3rem .3rem; }
-.uv { display: inline-flex; align-items: baseline; gap: .3rem; padding: .26rem .6rem .32rem .5rem; border-radius: 1rem; font: 600 1.08rem/1 Barlow, sans-serif; letter-spacing: 0; white-space: nowrap; color: var(--uv-ink); background: var(--uv); } .uv i { font-size: .74em; font-style: normal; letter-spacing: .02em; opacity: .85; }
+.uv { display: inline-flex; align-items: baseline; gap: .3rem; padding: .26rem .6rem .32rem .5rem; border-radius: 1rem; font: 600 1.08rem/1 Barlow, sans-serif; letter-spacing: 0; white-space: nowrap; color: var(--uv-ink); background: var(--uv); } .uv i { font-size: .74em; font-style: normal; letter-spacing: .02em; }
 /* Water or shore: which are on show. */
 .which { display: flex; align-items: center; gap: .4rem; } .which :is(h2, h3) { min-width: 5.2em; white-space: nowrap; } /* room for "At 12:45 pm", so the switch holds still */ .sets { display: flex; flex: none; padding: .14rem; border-radius: 1.2rem; background: var(--card-2); }
 .sets button::after { content: ""; position: absolute; inset: -.75rem -.2rem; } .sets button { position: relative; padding: .22rem .8rem .26rem; border-radius: 1rem; font-size: 1.02rem; font-weight: 600; line-height: 1.2; color: var(--ink-2); } .sets [aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 .06rem .25rem rgba(4, 38, 66, .22); } [data-theme="dark"] .sets [aria-pressed="true"] { background: #35566a; color: #fff; }
@@ -424,7 +424,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   .rates .tag { font-size: 1.03rem; }
   ul:not(.best) .when { display: none; } .best .when { grid-area: why; } .best li:not(:has(.when:empty)) :is(.why, .few) { display: none; }
   .board { --strip: 6.7; } .strip .name { display: none; }
-  .card.mapped { width: min(62rem, 100% - 2rem); } .mapped .parts { display: grid; grid-template: "rows map" auto "facts map" 1fr / minmax(0, 1fr) minmax(20rem, 26rem); column-gap: 1.8rem; } .mapped #card-rows { grid-area: rows; } .mapped .spots { grid-area: map; } .mapped #card-facts { grid-area: facts; }
+  #card-rows > li { padding-block: .65rem .7rem; } .card.mapped { width: min(62rem, 100% - 2rem); } .mapped .parts { display: grid; grid-template: "rows map" auto "facts map" 1fr / minmax(0, 1fr) minmax(20rem, 26rem); column-gap: 1.8rem; } .mapped #card-rows { grid-area: rows; } .mapped .spots { grid-area: map; } .mapped #card-facts { grid-area: facts; }
   .mapped .rigs .parts { grid-template: "sets map" auto "crafts map" auto "rows map" auto "facts map" 1fr / minmax(0, 1fr) minmax(20rem, 26rem); } .rigs .sets { grid-area: sets; } #crafts { grid-area: crafts; } .rigs .spots { margin-top: .9rem; }
   .card.radar { width: min(62rem, 100% - 2rem); } .card.likes { width: min(66rem, 100% - 2rem); } .flicks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .flicks .places { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-template: repeat(7, auto) / 1fr 1fr; column-gap: 2.4rem; } #all-on { width: auto; padding: 0 1.8rem; }
   .tick .icon { width: 2.5rem; height: 2.5rem; } .tick b { font-size: 1.4rem; }

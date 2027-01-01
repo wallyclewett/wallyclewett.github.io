@@ -3253,7 +3253,7 @@
     const rise = v.best || v.t < d.rise ? ["sunrise", "Sunrise", d.rise] : v.t < d.set ? ["sunset", "Sunset", d.set] : ["sunrise", "Sunrise", m2.days[1].start > v.t ? m2.days[1].rise : m2.next.rise];
     if (sun2 && (up2 || v.best)) {
       const { key, name: name2 } = sun2, [back2, ink] = UV[key], mark = wide("UV", 23, 600), w = 16 + mark + 8 + wide(name2, 27, 600) + 18;
-      list2.push({ w, k: (x) => [box("uv", x, 149, w, 38, 19, back2), words("uv mark", x + 16, 177.4, "UV", 23, { w: 600, f: ink, o: 0.85 }), words("uv word", x + 24 + mark, 177.4, name2, 27, { w: 600, f: ink })] });
+      list2.push({ w, k: (x) => [box("uv", x, 149, w, 38, 19, back2), words("uv mark", x + 16, 177.4, "UV", 23, { w: 600, f: ink }), words("uv word", x + 24 + mark, 177.4, name2, 27, { w: 600, f: ink })] });
     } else if (!up2) {
       const [name2, at2] = [["Moonrise", d.moon.rise], ["Moonset", d.moon.set], ["Moonrise", m2.days[1].moon.rise], ["Moonset", m2.days[1].moon.set]].filter((q) => q[1] > v.t).sort((a, b) => a[1] - b[1])[0] ?? ["Moonrise", d.moon.rise];
       add(`${name2} ${at12(at2)}`, (x) => icon(`moon ${name2}`, horizonIcon(name2.toLowerCase(), moonAt(at2).age), x, 149, 38));
