@@ -153,7 +153,7 @@ const PARTS = {
     storm: +!h.storm,
     flat: FLAT.includes(b.name) ? 1 : h.wave == null ? 0 : ramp(h.wave * (SIZE[b.name] ?? 1) * ramp(apart(h.waveDir ?? b.faces, TAKES[b.name] ?? b.faces), [45, 1], [100, .5]), [.25, 1], [.5, .45], [.8, 0]),
     wind: ramp(h.speed * (b.lake ? .85 : relation(h.dir, b.faces) !== 'offshore' ? 1 : FLAT.includes(b.name) ? 1.2 : 1.5), [6, 1], [9, .75], [12, .4], [15, 0]) * ramp(h.gust ?? 0, [20, 1], [30, .4]), // offshore makes the trip home harder, and off an open beach it takes you out to sea. The lake's sheltered, and too small for a chop to build
-    tide: b.bank ? h.bank?.on ? ramp(h.tide, [.7, .55], [1, 1], [1.45, 1], [1.65, .4]) : 0 : FLAT.includes(b.name) ? ramp(h.tide ?? .7, [.15, .7], [.7, 1]) : 1, // even the lowest tide leaves a channel. The sandbank is only there to paddle to with clear water all round it, but not washing over it
+    tide: b.bank ? h.bank?.on ? ramp(h.tide, [.7, .55], [1, 1], [1.45, 1], [1.65, .4]) : 0 : FLAT.includes(b.name) && !(b.lake && h.lake?.no) ? ramp(h.tide ?? .7, [.15, .7], [.7, 1]) : 1, // even the lowest tide leaves a channel, and it can't get at the lake while its mouth's closed. The sandbank is only there to paddle to with clear water all round it, but not washing over it
     cold: ramp(h.temp ?? 22, [11, .7], [18, 1]),
     sun: ramp(h.uv ?? 0, [6, 1], [12, .8]),
     rain: ramp(h.rain ?? 0, [.3, 1], [.7, .6]) * pour(h),

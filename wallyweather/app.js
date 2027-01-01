@@ -1,6 +1,7 @@
 import { loadWeather, loadWind, loadRain, loadFar, loadAirport, loadMonth, loadSea, loadBuoy, loadGauge } from './data.js';
 import { BEACHES, BANK } from './beaches.js';
 import { loadTide } from './tide.js';
+import { SEEN, loadMouth } from './mouth.js';
 import { loadCape } from './cape.js';
 import { loadCoast, upCoast, upNorth } from './upcoast.js';
 import { outlook } from './outlook.js';
@@ -54,7 +55,7 @@ const isOn = b => !off.has(b.name);
 let crafts = CRAFTS.slice(0, 1); try { const kept = JSON.parse(store.get('craft', '[]')), list = CRAFTS.filter(k => kept.includes(k)); if (list.length) crafts = list; } catch { /* unreadable */ }
 
 /* ---------- Feeds ---------- */
-const data = {}, status = {};
+const data = { mouth: SEEN }, status = {};
 const SOURCES = { // name, how to load it, and minutes between checks
   airport: ['Airport weather', loadAirport, 10],
   cape: ['Cape Moreton wind', loadCape, 4], // it only asks once an hour's reading is due
@@ -69,11 +70,12 @@ const SOURCES = { // name, how to load it, and minutes between checks
   tide: ['Tide predictions', loadTide, 12 * 60],
   radar: ['Rain radar', loadRadar, 5],
   coast: ['Wind up the coast', loadCoast, 60], // for the map's outer levels
+  mouth: ['Currimundi Lake’s mouth', loadMouth, 6 * 60], // open or closed, from space. The satellites' pictures come out once a day at most
 };
 // The last good copy of each feed stays in the browser, so a reload during an
 // outage still has something to show. Copies over a day old, or from a page that kept them differently, are ignored.
-const KEEP = ['airport', 'cape', 'buoy', 'gauge', 'wind', 'weather', 'rain', 'far', 'sea', 'month', 'coast'], COPY = 2;
-const LASTS = { month: 7 * DAY }; // the airport's history hardly ages
+const KEEP = ['airport', 'cape', 'buoy', 'gauge', 'wind', 'weather', 'rain', 'far', 'sea', 'month', 'coast', 'mouth'], COPY = 2;
+const LASTS = { month: 7 * DAY, mouth: 400 * DAY }; // the airport's history hardly ages, and the last clear look at the lake is the best there is until the next
 // Takes the saved copy if it's newer than what's here.
 function takeSaved(k) {
   try {
@@ -96,7 +98,8 @@ async function alone(k, job) {
   catch (e) { if (mine) throw e; await job(); } // no turns in this browser, or the other window has hung
 }
 const busy = new Set();
-const inUse = k => k !== 'coast' || map.level() > 1;
+const inUse = k => k === 'coast' ? map.level() > 1 : k !== 'mouth' || !!self.DecompressionStream && BEACHES.some(b => b.lake && isOn(b));
+const quick = (_, k) => k !== 'mouth'; // every feed but the big slow one that hardly ever changes: nobody should wait for that
 const isDue = (s, k) => s.error ? now() >= s.next : now() - (s.at ?? 0) >= SOURCES[k][2] * 60 - 5;
 async function refresh(which = isDue) {
   const due = Object.entries(SOURCES).filter(([k]) => inUse(k) && !busy.has(k) && which(status[k] ?? {}, k));
@@ -270,13 +273,14 @@ function drawTable() {
 function drawSources() {
   // One failed try isn't news while what's showing is fresh: the next is minutes away. The airport's history only fine-tunes the wind, and an old copy will do.
   const extra = s => /month|radar|cape|far|coast/.test(s.k), stale = s => s.at && now() - s.at > 2 * HOUR && s.k !== 'tide' && !extra(s); // the page is whole without the extras, and the tide's tables last all year
-  const all = Object.entries(SOURCES).filter(([k]) => inUse(k)).map(([k, [name]]) => ({ k, name, ...status[k] })), quiet = s => s.why !== 'no internet' && (s.k === 'far' || (s.k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1 && !stale(s))); // the sunset's own card says when it hasn't heard about the cloud further out
+  const all = Object.entries(SOURCES).filter(([k]) => inUse(k) && k !== 'mouth').map(([k, [name]]) => ({ k, name, ...status[k] })), quiet = s => s.why !== 'no internet' && (s.k === 'far' || (s.k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1 && !stale(s))); // the sunset's own card says when it hasn't heard about the cloud further out
   const failed = all.filter(s => s.error && !quiet(s)), from = Math.min(...all.filter(s => s.at && !extra(s) && (failed.includes(s) || stale(s))).map(s => s.at)); // or old and still on its way, just after you open it
   const old = from < Infinity ? `Data from ${from < m.t0 ? 'yesterday, ' : ''}${clock(from)}` : ''; put($('stale'), old); phone.note(old); // on a phone these lines are a long way down, so the top says it too
   $('sources').innerHTML = failed.length ? [...new Set(failed.map(s => s.why))].map(why => {
     const l = failed.filter(s => s.why === why), old = l.filter(s => !extra(s)).map(s => s.at).filter(Boolean);
     return `<span class="fail">${why === 'no internet' ? 'No internet' : `${l.map((s, i) => i ? s.name.replace(/^(Airport|Wind|Weather|Rain|Wave|Tide)/, c => c.toLowerCase()) : s.name).join(', ')}: ${why}`}${old.length ? `, showing data from ${clock(Math.min(...old))}` : ''}. Next try ${clock(Math.min(...l.map(s => s.next)))}.</span>`;
   }).join(' ') : all.some(s => !s.at && !(s.error && quiet(s))) ? 'Loading' : old ? `Updating. ${old}.` : `Updated ${clock(Math.max(...all.map(s => s.at ?? 0)))}.${m.f.tuned ? ' Wind worked out from Sunshine Coast Airport and Cape Moreton.' : ''}`;
+  const year = new Date(data.mouth.seen * 1000).getFullYear(); put($('years'), year > 2026 ? `2026–${year % 100}` : '2026'); // the map's satellite picture, and the newest look at the lake
 }
 function drawTheme() {
   const pick = store.get('theme', 'auto'), night = sunHeight(now()) < -2;
@@ -542,14 +546,14 @@ setInterval(() => {
   if (minute !== t) { minute = t; if (cursor == null) draw(); }
 }, 1000);
 setClouds(canCloud && store.get('clouds') === 'on' && innerWidth >= 560);
-phone.start({ look, go, slide, jump(n) { turn(n); chart.jump(n); }, nudge, draw: () => { drawDay(); drawNow(); }, refresh: () => refresh(() => true), open(a) { // from a link, or the menu under the app's icon
+phone.start({ look, go, slide, jump(n) { turn(n); chart.jump(n); }, nudge, draw: () => { drawDay(); drawNow(); }, refresh: () => refresh(quick), open(a) { // from a link, or the menu under the app's icon
   const suns = ['gold', 'moon', 'sunrise', 'sunset', 'moonrise', 'moonset'].includes(a), then = () => suns ? openSky(...aim(a)) : open(a);
   if (!m || !suns && !['radar', 'likes', 'nudges', ...up('water'), ...up('shore')].includes(a)) return;
   if (shown) swap(then); else then();
 }, rest() { look(null); shut(); if (shown && !telling()) $('card').close(); settle(); } });
-draw(); phone.ready(); refresh(saver ? isDue : () => true); // a screensaver can start many times a day, so it only asks for what's due
+draw(); phone.ready(); refresh(saver ? (s, k) => quick(s, k) && isDue(s, k) : quick); // a screensaver can start many times a day, so it only asks for what's due
 document.fonts.ready.then(soon); // words change size when their font arrives
-addEventListener('load', () => setTimeout(map.warm, 3000)); // and have the map's other levels ready, for a smooth zoom
+addEventListener('load', () => { setTimeout(map.warm, 3000); setTimeout(refresh, 6000); }); // and have the map's other levels ready, for a smooth zoom. Then there's time for the lake
 setInterval(() => { refresh(); map.refresh(); }, 60 * 1000);
 stayAwake(); sendOn();
 // Once it has all loaded, keep a copy of the page for when there's no signal. See keep.js.

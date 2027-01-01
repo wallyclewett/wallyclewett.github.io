@@ -15,7 +15,7 @@ import { calmAir } from './rose.js';
 import { streaks } from './streaks.js';
 import { activityIcon } from './action.js';
 import { controlIcon } from './weather-icons.js';
-import { HOUR, at12, compass, num, speed, unit } from './format.js';
+import { HOUR, at12, compass, fullDate, num, speed, unit } from './format.js';
 import { howFar } from './here.js';
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1), named = name => BEACHES.find(b => b.name === name);
@@ -136,13 +136,15 @@ const KNOWN = {
   Sandbank: [['Getting there', '300 m from Golden Beach, on any kind of board.'], ['Tide', 'Best around high tide, with water all round.'], ['Shade', 'There’s none out there.']],
   'Diamond Head': [['The water', 'Bribie Island keeps the swell out.'], ['Boat ramp', 'One for small boats, on June Street.']],
 };
-const DIRECTORY = 'https://www.sunshinecoast.qld.gov.au/experience-sunshine-coast/beaches-and-parks/beaches-and-parks-directory/', PAGE = { 'Ballinger Beach': 'ballinger-beach-park', 'Happy Valley': 'happy-valley-beach', ...Object.fromEntries(['Wurtulla', 'Currimundi', 'Dicky', 'Moffat', 'Shelly', 'Kings', 'Golden'].map(n => [`${n} Beach`, `${n.toLowerCase()}-beach`])) };
+const LOCKED = [['Swimming', 'Better once big rain or a digger opens it and the tide can run in.'], ...KNOWN['Currimundi Lake'].slice(1)]; // the lake while its mouth's closed
+const DIRECTORY = 'https://www.sunshinecoast.qld.gov.au/experience-sunshine-coast/beaches-and-parks/beaches-and-parks-directory/', PAGE = { 'Currimundi Lake': 'https://www.sunshinecoast.qld.gov.au/environment/rivers-and-coast/intermittently-closed-and-open-lakes-and-lagoons', 'Ballinger Beach': 'ballinger-beach-park', 'Happy Valley': 'happy-valley-beach', ...Object.fromEntries(['Wurtulla', 'Currimundi', 'Dicky', 'Moffat', 'Shelly', 'Kings', 'Golden'].map(n => [`${n} Beach`, `${n.toLowerCase()}-beach`])) };
 const OVER = { sea: 'over the sea', strip: 'over Bribie’s low strip', hills: 'over the hills' };
 // Three at most: for surfing, which wind's offshore there and what tide it likes, then the lifeguards and whatever's special. If there's room, what the sun comes up or goes down over there this week.
 function facts(m, b) {
   const likes = LIKES[b.name], surf = spotsFor('surf').includes(b) ? [['Surfing', `Offshore in a ${from(b.faces + 180)}erly.${likes ? ` Better with ${likes[0][1] < likes.at(-1)[1] ? 'more' : 'less'} tide.` : ''}`]] : [];
+  const mouth = b.lake && m.mouth, known = mouth?.open === false ? LOCKED : KNOWN[b.name] ?? [], seen = mouth ? [['The mouth', `${mouth.open ? 'Open' : 'Closed up with sand'} when last seen from space, ${fullDate(mouth.seen)}.`]] : [];
   const suns = ['sunrise', 'sunset'].map(k => { const e = m.skies.flat().find(e => e.key === k), over = e && b.sees?.find(([a, z]) => e.to >= a && e.to <= z)?.[2]; return over && `${k} ${OVER[over]}`; }).filter(Boolean);
-  return [...surf, ...GUARDED[b.name] ? [['Lifeguards', GUARDED[b.name]]] : [], ...KNOWN[b.name] ?? [], ...suns.length ? [['View', `${cap(suns.join(', and '))}.`]] : []].slice(0, 3);
+  return [...surf, ...GUARDED[b.name] ? [['Lifeguards', GUARDED[b.name]]] : [], ...seen, ...known, ...suns.length ? [['View', `${cap(suns.join(', and '))}.`]] : []].slice(0, 3);
 }
 
 /* ---------- The card ---------- */
@@ -159,8 +161,8 @@ export function beachcard(card, { order, nameOf, called, late, when }) {
     return `<div class="sheet"><header><b aria-hidden="true">${name}</b><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>
       <div class="aerial"><picture><source type="image/avif" srcset="${file}.avif"><img src="${file}.webp" width="1200" height="600" alt="${name === 'Sandbank' ? 'The sandbank' : name} from the air"></picture><canvas></canvas><p class="windy" aria-hidden="true"></p></div>
       <h2 id="card-name" tabindex="-1" autofocus><b>${name}</b><span class="unseen"></span><span class="sea"></span></h2><h3 class="when"></h3><ul class="doing"></ul>
-      <div class="head"><h3>Good to know</h3>${page ? `<a href="${DIRECTORY}${page}" target="_blank" rel="noopener">Council’s page</a>` : ''}</div><dl class="know"></dl>
-      <p class="credit">${SPACE.includes(name) ? 'Contains modified <a href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener">Copernicus Sentinel</a> data 2026. ' : ''}Aerial photo © <a href="https://www.data.qld.gov.au/dataset/queensland-imagery-latest-state-program-public-basemap-service" target="_blank" rel="noopener">State of Queensland</a> 2022, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>, adapted</p></div>`;
+      <div class="head"><h3>Good to know</h3>${page ? `<a href="${new URL(page, DIRECTORY)}" target="_blank" rel="noopener">Council’s page</a>` : ''}</div><dl class="know"></dl>
+      <p class="credit"><span class="sat"></span>Aerial photo © <a href="https://www.data.qld.gov.au/dataset/queensland-imagery-latest-state-program-public-basemap-service" target="_blank" rel="noopener">State of Queensland</a> 2022, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>, adapted</p></div>`;
   }
   const later = ({ until, peak, go }) => until ? `Until ${at12(until)}` : peak ? 'As good as today gets' : go ? `${go.i ? 'Tomorrow' : 'Today'}, ${when(go).replace(/^[A-Z]/, c => c.toLowerCase())}` : '';
   const [comma, stop] = [', ', '. '].map(s => `<span class="unseen">${s}</span>`), row = ({ p, day, ...rest }) => { // the stops are for reading it aloud
@@ -176,6 +178,7 @@ export function beachcard(card, { order, nameOf, called, late, when }) {
     fill($('h2 .unseen'), `. ${wind ? `${[wind.words, wind.does.toLowerCase()].filter(Boolean).join(', ')}. ` : ''}`); fill($('.sea'), `${howFar(b)}${sea(m, b)}${c ? `<em>Southerly likely by ${at12(c.by)}${c.speed == null ? '' : `, about ${speed(c.speed)} ${unit()}`}.</em>` : ''}`);
     fill($('.when'), title); fill($('.doing'), going(m, b, order).map(row).join('') || none);
     fill($('.know'), facts(m, b).map(([part, text]) => `<div><dt>${part}</dt><dd>${text}</dd></div>`).join(''));
+    const year = SPACE.includes(b.name) ? 2026 : b.lake && m.mouth && new Date(m.mouth.seen * 1000).getFullYear(); fill($('.sat'), year ? `Contains modified <a href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener">Copernicus Sentinel</a> data ${year}. ` : '');
     if (calm.matches) still();
   }
 
