@@ -9,6 +9,8 @@ import { moonAt, sunHeight } from './model.js';
 import { skies, pill } from './skies.js';
 import { VIEW, skyline } from './skyline.js';
 import { because, atOnce, whyNot, uvBand, coverUp, outing, rainWords } from './words.js';
+import { why, others, tideAt } from './why.js';
+import { spread } from './rules.js';
 import { NAMES, heading } from './shore.js';
 import { ratedAt, tops, finest, topPick, through, land, goes as on, its, lost } from './ahead.js';
 import { PATH, FACTS, ABOUT } from './places.js';
@@ -288,6 +290,12 @@ function draw() {
 /* ---------- An activity's card ---------- */
 // The list rates the moment. Press one for its best times today and tomorrow.
 let shown = null;
+// Surfing also says why it's that beach, and how the others are going: all of them for right now, and the next best for a `session`.
+function surfing(s, session) {
+  if (s.activity !== 'surf' || s.none || s.rating === 'Poor' || !s.steps?.length) return ['', ''];
+  const all = spread('surf', s.steps, m.beaches), by = [all.find(q => q.beach === s.beach), ...all.filter(q => q.beach !== s.beach)], say = why(by, s.steps, session), rest = session ? others(by, s.steps).filter(o => o.rating !== 'Poor').slice(0, 1) : others(by, s.steps);
+  return [say && `<span class="why">${say}</span>`, rest.length ? `<ul class="others" aria-label="Other beaches">${rest.map(o => `<li><p><b>${o.name}</b> <span>${o.reason}</span></p>${stars(o.rating)}</li>`).join('')}</ul>` : ''];
+}
 function story(a) {
   const { day: on, all, title } = ratings(null), p = its(all, a), turns = m.tide?.turns, own = land(a) || a === 'walk', roams = land(a) || /surf|swim/.test(a), [what, link, where] = placed(p), wait = lost(p) && late(a);
   const spot = s => land(a) ? s.where : roams ? s.beach?.name ?? '' : ''; // where changes through the day, so each line says it
@@ -295,11 +303,17 @@ function story(a) {
     const s = finest(m, a, i); if (!s || own && lost(s)) return ['', '', own && (i || lost(p)) ? 'No forecast right now' : 'No more good times today'];
     if (s.none) return [lost(s) ? '' : 'Poor', '', s.say ?? whyNot(s)];
     const [time, place] = [s.now ? 'Now' : when(s), spot(s)];
-    return [s.rating, place ? `${time}${own ? ',' : ' at'} ${place}` : time, s.say ?? (s.now ? atOnce(s, on, turns) : because(s, turns))];
+    const [say, rest] = s.now || s.from <= m.now ? ['', ''] : surfing(s, true); // if it's on now, that's all been said
+    return [s.rating, place ? `${time}${own ? ',' : ' at'} ${place}` : time, say + (s.say ?? (s.now ? atOnce(s, on, turns) : because(s, turns))), rest];
+  };
+  const right = () => { // and right now, or at sunrise once it's dark
+    if (lost(p)) return ['', spot(p), 'No forecast right now'];
+    const [say, rest] = surfing(p), tide = say && tideAt(m.tide?.ocean, p.steps[0].t);
+    return [p.rating, spot(p), say + (p.say ?? atOnce(p, on, turns)) + (tide && `. ${tide}`), rest];
   };
   const day = i => wait ? '' : bars(through(m, i).map(s => ({ t: s.t, rating: its(s.all, a).rating })), i ? 0 : m.now, at12);
-  const c = a !== 'pool' && m.change, rows = [...c ? [['Southerly coming', '', '', `${c.cape ? `It reached Cape Moreton at ${at12(c.cape.t)}, ${speed(c.cape.speed)} ${unit()}. ` : ''}Likely here by ${at12(c.by)}${c.speed == null ? '' : `, about ${speed(c.speed)} ${unit()}`}.`]] : [], [title, lost(p) ? '' : p.rating, spot(p), lost(p) ? 'No forecast right now' : p.say ?? atOnce(p, on, turns)], ...m.now < m.days[0].set ? [['Best today', ...best(0), day(0)]] : [], ['Best tomorrow', ...best(1), day(1)]];
-  return { p, what, where: ABOUT[a] ?? (roams ? '' : `${link} ${where}`.trim()), rated: lost(p) ? 'none' : p.rating.toLowerCase(), rows: rows.map(([when, rating, first, then, more = '']) => `<li class="${rating.toLowerCase() || 'none'}"><h3>${when}</h3><p>${wait ? WAIT : `${first ? `<b>${first}</b>` : ''}${then}`}</p><b class="tag">${stars(rating)}</b>${more}</li>`).join('') };
+  const c = a !== 'pool' && m.change, rows = [...c ? [['Southerly coming', '', '', `${c.cape ? `It reached Cape Moreton at ${at12(c.cape.t)}, ${speed(c.cape.speed)} ${unit()}. ` : ''}Likely here by ${at12(c.by)}${c.speed == null ? '' : `, about ${speed(c.speed)} ${unit()}`}.`]] : [], [title, ...right()], ...m.now < m.days[0].set ? [['Best today', ...best(0), day(0)]] : [], ['Best tomorrow', ...best(1), day(1)]];
+  return { p, what, where: ABOUT[a] ?? (roams ? '' : `${link} ${where}`.trim()), rated: lost(p) ? 'none' : p.rating.toLowerCase(), rows: rows.map(([when, rating, first, then, ...more]) => `<li class="${rating.toLowerCase() || 'none'}"><h3>${when}</h3><p>${wait ? WAIT : `${first ? `<b>${first}</b>` : ''}${then}`}</p><b class="tag">${stars(rating)}</b>${more.join('')}</li>`).join('') };
 }
 // What the page says for an activity at one moment, 0 being now. It goes with someone's answer, so a change to the rules can be tried on it.
 function facts(a, t) {

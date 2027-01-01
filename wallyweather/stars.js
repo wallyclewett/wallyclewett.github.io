@@ -11,5 +11,5 @@ export const starsAt = (rating, x, y, high) => { const k = high / HIGH, to = v =
 export function bars(list, now, name) {
   if (!list.some(s => MANY[s.rating])) return '';
   const from = list[0].t, long = list.at(-1).t + 1800 - from, at = t => `${((t - from) / long * 100).toFixed(2)}%`, hours = [6, 9, 12, 15, 18].map(h => list.find(s => (s.t / 3600 + 10) % 24 === h)?.t).filter(Boolean); // Queensland is UTC+10 all year
-  return `<div class="bars" aria-hidden="true">${list.map(s => `<i class="n${MANY[s.rating] ?? 0}${s.t + 1800 <= now ? ' gone' : ''}"></i>`).join('')}${now > from && now < from + long ? `<b style="left:${at(now)}"></b>` : ''}${hours.map(t => `<span style="left:${at(t)}">${name(t)}</span>`).join('')}</div>`;
+  return `<div class="bars" aria-hidden="true">${list.map(s => `<i class="n${MANY[s.rating] ?? 0}${s.t + 1800 <= now ? ' gone' : ''}"></i>`).join('')}${now > from && now < from + long ? `<b style="left:${at(now)}"></b>` : ''}${hours.map(t => `<span style="left:max(1.05em,${at(t)})">${name(t)}</span>`).join('')}</div>`;
 }

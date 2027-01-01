@@ -1,6 +1,6 @@
 // Rates each activity at any moment, and finds the best times for it. Every threshold is here: change them to suit.
 // Scores run from 0 to 1. Speeds are knots, heights metres, times Unix seconds.
-import { BANK } from './beaches.js';
+import { BANK, BEACHES } from './beaches.js';
 
 export const SAIL_RANGE = [12, 18];               // the wind you like
 const HOURS = { surf: [5, 11], swim: [5, 11], sail: [8, 18], paddle: [5, 19], bank: [6, 18], pool: [7, 19] }; // earliest start and latest finish, while it's light
@@ -25,6 +25,13 @@ const PLACES = {
 const HOME = ['sail', 'paddle', 'walk']; // these keep to the first of theirs that's switched on
 const GUARDS = { 'Kings Beach': 1, 'Dicky Beach': 1, 'Currimundi Beach': 1, 'Bribie Island North': .85, 'Bribie Island South': .85 }, NONE = .92; // lifeguards for part of the day, or a long way from help. Happy Valley's come and go with the season
 const REACH = { 'Bribie Island North': .96, 'Bribie Island South': .92 }; // a long walk down the sand from Happy Valley, or a paddle, so they have to be clearly better
+
+// What sets one surf beach apart from the next, beside how it faces. What isn't here is the same as Dicky Beach.
+// `SIZE` is how big the waves usually are there, beside Dicky's 1 m. Surf Life Saving's averages are 1.5 m at Wurtulla, a little less towards the creek, under 1 m at Moffat and .5 to 1 m at Kings.
+// They're judged by eye, so only half of each difference counts. There's none for Currimundi, which goes between its neighbours.
+const SIZE = { 'Wurtulla Beach': 1.25, 'Currimundi Beach': 1.15, 'Moffat Beach': .95, 'Kings Beach': .87 };
+const TAKES = { 'Moffat Beach': 90 }; // where the swell comes straight in from, if that isn't the way it faces: surf guides have Moffat taking it from the south-east too
+export const LIKES = { 'Moffat Beach': [[.4, .92], [1, 1]], 'Happy Valley': [[.9, 1], [1.5, .9]] }; // a light touch of tide, as [metres, score]: Moffat's easier to ride with more of it, and Happy Valley's better with less
 
 const POOL = { name: 'Pool' };
 
@@ -71,10 +78,11 @@ const LAKE = h => ({
 const PARTS = {
   surf: (h, b) => ({
     storm: +!h.storm,
-    size: ramp(h.wave, [.4, 0], [.6, .5], [.9, 1], [1.8, 1], [3, .2]),
+    size: ramp(h.wave * (SIZE[b.name] ?? 1), [.4, 0], [.6, .5], [.9, 1], [1.8, 1], [3, .2]),
     period: ramp(h.period ?? 11, [5, .5], [8, .8], [11, 1]),
     wind: by(h.dir, b.faces, ramp(h.speed, [3, 1], [12, .1]), ramp(h.speed, [4, 1], [14, .2]), ramp(h.speed, [12, 1], [22, .3])),
-    swell: ramp(apart(h.waveDir ?? b.faces, b.faces), [30, 1], [90, .4]), // does it get in?
+    swell: h.waveDir == null ? 1 : ramp(apart(h.waveDir, TAKES[b.name] ?? b.faces), [30, 1], [90, .4]), // does it get in?
+    tide: LIKES[b.name] && h.ocean != null ? ramp(h.ocean, ...LIKES[b.name]) : 1,
     rain: ramp(h.rain ?? 0, [.5, 1], [.9, .85]),
     reach: REACH[b.name] ?? 1,
   }),
@@ -133,7 +141,7 @@ const product = parts => Object.values(parts).reduce((a, b) => a * b, 1), weakes
 const ready = { surf: h => h.wave != null && h.speed != null, swim: h => h.wave != null && h.speed != null, sail: h => h.speed != null, paddle: h => h.speed != null, bank: h => h.speed != null && h.tide != null, pool: h => h.temp != null, walk: h => h.walk != null };
 
 const word = (activity, score) => score >= GREAT ? 'Great' : score >= GOOD ? 'Good' : score >= FAIR[activity] ? 'Fair' : 'Poor';
-const spotsFor = (activity, beaches) => PLACES[activity].map(n => n === POOL.name ? POOL : beaches.find(b => b.name === n)).filter((b, i, all) => b && !(HOME.includes(activity) && all.slice(0, i).some(Boolean))), only = spots => spots.length === 1 ? spots[0] : undefined;
+export const spotsFor = (activity, beaches = BEACHES) => PLACES[activity].map(n => n === POOL.name ? POOL : beaches.find(b => b.name === n)).filter((b, i, all) => b && !(HOME.includes(activity) && all.slice(0, i).some(Boolean))), only = spots => spots.length === 1 ? spots[0] : undefined;
 // The activities to rate: all but those switched `off`, and any whose beaches are all off. `beaches` is the list of those that are on.
 export const active = (beaches, off) => Object.keys(PLACES).filter(a => !off?.has(a) && spotsFor(a, beaches).length);
 const LIGHT = { surf: 'first', swim: 'rise', sail: 'rise', paddle: 'rise', bank: 'rise', pool: 'rise', walk: 'first' }; // surfers and dogs can start at first light
@@ -159,6 +167,15 @@ export function lasting(p, now, day, at, plan) {
   return { ...p, from: now, to: on?.to ?? to, steps: on?.steps ?? steps };
 }
 
+// How good a stretch of time is, from the score at each half hour: most of it is the average, and the rest the worst of them.
+const whole = run => .6 * run.reduce((a, b) => a + b, 0) / run.length + .4 * Math.min(...run);
+
+// Every beach for an activity, best first: how each rates over those `steps`, and the `parts` that made it.
+export const spread = (activity, steps, beaches) => spotsFor(activity, beaches).map(beach => {
+  const each = steps.filter(ready[activity]).map(h => PARTS[activity](h, beach)), score = each.length ? Math.max(0, whole(each.map(product))) : 0;
+  return { beach, score, rating: word(activity, score), parts: Object.fromEntries(Object.keys(each[0] ?? {}).map(k => [k, each.reduce((n, p) => n + p[k], 0) / each.length])) };
+}).sort((a, b) => b.score - a.score);
+
 // Every session worth having, at its best beach.
 function sessions(activity, times, at, spots) {
   const steps = times.map(at).filter(ready[activity]), out = [];
@@ -168,8 +185,8 @@ function sessions(activity, times, at, spots) {
     if (steps[j]?.t !== h.t + length * HOUR) return;
     let best = null;
     spots.forEach((beach, k) => {
-      const run = scores[k].slice(i, j + 1), low = Math.min(...run), score = .6 * run.reduce((a, b) => a + b, 0) / run.length + .4 * low;
-      if (score >= WORTH[activity] && low > .2 && !(best?.score >= score)) best = { activity, beach, score, worth: score * (1 - .06 * n) * (EXTRA[activity] ?? 1), from: h.t, to: steps[j].t, steps: steps.slice(i, j + 1) };
+      const run = scores[k].slice(i, j + 1), score = whole(run);
+      if (score >= WORTH[activity] && Math.min(...run) > .2 && !(best?.score >= score)) best = { activity, beach, score, worth: score * (1 - .06 * n) * (EXTRA[activity] ?? 1), from: h.t, to: steps[j].t, steps: steps.slice(i, j + 1) };
     });
     if (best) out.push(best);
   }));
