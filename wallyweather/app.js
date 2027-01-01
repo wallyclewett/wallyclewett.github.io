@@ -2,7 +2,7 @@ import { loadWeather, loadWind, loadRain, loadFar, loadAirport, loadMonth, loadS
 import { BEACHES, BANK } from './beaches.js';
 import { loadTide } from './tide.js';
 import { loadCape } from './cape.js';
-import { loadCoast, upCoast } from './upcoast.js';
+import { loadCoast, upCoast, upNorth } from './upcoast.js';
 import { outlook } from './outlook.js';
 import { nearest, reading } from './local.js';
 import { moonAt, sunHeight } from './model.js';
@@ -165,7 +165,7 @@ function drawNow() {
   const best = day && live, { lake, bank: up, walk } = best ? timesOn(m.days[1], m.f.at) : h, bank = best ? bankOn(m, up, undefined, 1) : bankOn(m, up, cursor); // tomorrow's pins go with tomorrow's tides
   drawGlance();
   phone.now({ wind, gust: r.gust, change: live && m.change, waiting: coming('wind', 'airport'), cape: data.cape });
-  map.draw({ now: m.now, path: side() === 'shore' && ['stroll', 'run', 'bike'].some(goes) && PATH, beaches: m.beaches, change: live && m.change, wind, waiting: coming('wind', 'airport'), waves: wave, lake, bank, walk: m.acts.includes('walk') ? walk : null, coast: name => upCoast(data.coast, name, t, wind), later: live && !!(day || ratedAt(m).dark), pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going
+  map.draw({ now: m.now, path: side() === 'shore' && ['stroll', 'run', 'bike'].some(goes) && PATH, beaches: m.beaches, change: live && m.change, wind, waiting: coming('wind', 'airport'), waves: wave, lake, bank, walk: m.acts.includes('walk') ? walk : null, coast: name => upCoast(data.coast, name, t, wind), north: upNorth(data.coast, t, wind), later: live && !!(day || ratedAt(m).dark), pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going
 }
 let looking;
 function look(t) {

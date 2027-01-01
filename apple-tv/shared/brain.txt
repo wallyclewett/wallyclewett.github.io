@@ -1383,17 +1383,17 @@
 
   // wallyweather/beaches.js
   var BEACHES = [
-    { name: "Wurtulla Beach", third: "central", x: 745, y: -5750, faces: 88, dogs: true, sees: [[56, 125, "sea"]] },
+    { name: "Wurtulla Beach", open: true, x: 745, y: -5750, faces: 88, dogs: true, sees: [[56, 125, "sea"]] },
     // off the lead all day from Moondara Drive to Currimundi Creek
-    { name: "Currimundi Lake", third: "central", x: 470, y: -5030, lake: true, sees: [[259, 289, "hills"]] },
+    { name: "Currimundi Lake", open: true, x: 470, y: -5030, lake: true, sees: [[259, 289, "hills"]] },
     // the lagoon inside its mouth, where the sea runs in
-    { name: "Currimundi Beach", third: "central", x: 725, y: -4400, faces: 86, sees: [[56, 125, "sea"]] },
-    { name: "Ballinger Beach", third: "central", x: 845, y: -3540, faces: 75, dogs: true, sees: [[56, 125, "sea"]] },
+    { name: "Currimundi Beach", open: true, x: 725, y: -4400, faces: 86, sees: [[56, 125, "sea"]] },
+    { name: "Ballinger Beach", open: true, x: 845, y: -3540, faces: 75, dogs: true, sees: [[56, 125, "sea"]] },
     // dogs can go off the lead north of Ann Street
-    { name: "Dicky Beach", third: "central", x: 905, y: -3190, faces: 75, sees: [[56, 125, "sea"]] },
-    { name: "Moffat Beach", third: "central", x: 1150, y: -2460, faces: 60, sees: [[56, 115, "sea"]] },
-    { name: "Shelly Beach", third: "central", x: 1890, y: -1463, faces: 77, sees: [[56, 125, "sea"]] },
-    { name: "Kings Beach", third: "central", x: 1119, y: -635, faces: 149, sees: [[82, 125, "sea"]] },
+    { name: "Dicky Beach", open: true, x: 905, y: -3190, faces: 75, sees: [[56, 125, "sea"]] },
+    { name: "Moffat Beach", open: true, x: 1150, y: -2460, faces: 60, sees: [[56, 115, "sea"]] },
+    { name: "Shelly Beach", open: true, x: 1890, y: -1463, faces: 77, sees: [[56, 125, "sea"]] },
+    { name: "Kings Beach", open: true, x: 1119, y: -635, faces: 149, sees: [[82, 125, "sea"]] },
     { name: "Bulcock Beach", x: 175, y: -320, faces: 245, sees: [[237, 303, "hills"]] },
     // in the Passage, with no waves. The sand now reaches across it to Bribie Island, so it looks west
     { name: "Happy Valley", x: 560, y: -150, faces: 116, sees: [[70, 125, "sea"], [237, 289, "hills"]] },
@@ -1454,11 +1454,11 @@
   var day = (t2) => clip(Math.min((hourOf2(t2) - 9) / 3, (24 - hourOf2(t2)) / 4));
   var SHARE = {
     // how much of the airport's wind, then of Cape Moreton's: the sea has more of a say by the afternoon
-    south: (u) => [0.6 - 0.1 * u, 0.3 + 0.1 * u],
-    central: (u) => [0.4 - 0.2 * u, 0.38 + 0.22 * u],
-    north: () => [1, 0]
+    passage: (u) => [0.6 - 0.1 * u, 0.3 + 0.1 * u],
+    open: (u) => [0.4 - 0.2 * u, 0.38 + 0.22 * u],
+    airport: () => [1, 0]
   };
-  var THIRDS = Object.keys(SHARE);
+  var WHERE = Object.keys(SHARE);
   function way(list2) {
     let e = 0, n = 0;
     for (const [share, w] of list2) if (w.dir != null && share) {
@@ -1469,7 +1469,7 @@
   }
   function winds(t2, air, cape) {
     const u = day(t2);
-    return Object.fromEntries(THIRDS.map((k) => {
+    return Object.fromEntries(WHERE.map((k) => {
       const [a, c] = SHARE[k](u), speed2 = Math.max(0, a * air.speed + c * cape.speed);
       return [k, { speed: speed2, dir: way([[a, air], [c * u, cape]]), gust: air.gust == null ? null : Math.max(speed2, air.gust + speed2 - air.speed) }];
     }));
@@ -1485,12 +1485,12 @@
   }
   var measured = (airport3, cape = []) => (airport3 ?? []).map((r, i, all) => {
     const sea2 = capeAt(cape, i < all.length - 1 ? r.t : Math.max(r.t, cape.at(-1)?.t ?? 0)), by2 = winds(r.t, r, sea2 ?? usualCape(r.t, r));
-    return { ...r, ...by2.south, by: by2, air: r, sea: sea2 };
+    return { ...r, ...by2.passage, by: by2, air: r, sea: sea2 };
   });
   var PASSAGE = "On the Passage";
   var stations = ({ t: t2, air, sea: sea2 }, now3) => `Airport ${speed(air.speed)}, ${sea2 && !(now3 - t2 > 50 * 60) ? `Cape ${speed(sea2.speed)}` : at12(t2)}`;
   function there(h, beach) {
-    const w = h.by?.[beach?.third ?? "south"];
+    const w = h.by?.[beach?.open ? "open" : "passage"];
     if (!w) return h;
     return { ...h, speed: w.speed, dir: w.dir ?? h.dir, gust: w.gust ?? (h.gust == null ? null : Math.max(w.speed, h.gust + w.speed - h.speed)) };
   }
@@ -1539,7 +1539,7 @@
       const r = { t: t2 }, w = wind2.get(t2), s2 = sea2.get(t2), x = wx.get(t2), p = wet.get(t2);
       if (w) {
         const a = air(t2), c = usualCape(t2, a), all = winds(t2, a, { ...c, speed: Math.max(0, c.speed + (then && t2 >= cape.t ? windCarry((t2 - cape.t) / HOUR4) * capeBy : 0)) });
-        Object.assign(r, all.south, { by: all, margin: windMargin(Math.hypot(tune.sd, 1.5), windGap ? (t2 - windGap.t) / HOUR4 : (t2 - now3) / HOUR4 + 24) });
+        Object.assign(r, all.passage, { by: all, margin: windMargin(Math.hypot(tune.sd, 1.5), windGap ? (t2 - windGap.t) / HOUR4 : (t2 - now3) / HOUR4 + 24) });
       }
       if (s2) {
         const on2 = waveGap ? (t2 - waveGap.t) / HOUR4 : -1, carry = on2 > 0 ? waveCarry(on2) : 0;
@@ -1635,7 +1635,7 @@
   var southerly = (r, least2, from3 = 110) => r?.dir != null && r.speed >= least2 && r.dir >= from3 && r.dir <= 230;
   var FOUR = 4 * HOUR4;
   function change(cape, airport3, now3, hours = []) {
-    const up2 = hours.map((h) => ({ ...h, ...h.by?.north, here: h.speed })), read = (airport3 ?? []).filter((r) => r.t <= now3 && now3 - r.t < FOUR), fresh2 = now3 - read.at(-1)?.t <= 1.5 * HOUR4, last4 = fresh2 ? read : up2.filter((h) => h.t <= now3 && now3 - h.t < FOUR);
+    const up2 = hours.map((h) => ({ ...h, ...h.by?.airport, here: h.speed })), read = (airport3 ?? []).filter((r) => r.t <= now3 && now3 - r.t < FOUR), fresh2 = now3 - read.at(-1)?.t <= 1.5 * HOUR4, last4 = fresh2 ? read : up2.filter((h) => h.t <= now3 && now3 - h.t < FOUR);
     if (!last4.some(north) || last4.some((r) => southerly(r, 6))) return null;
     const told3 = forecast(up2, now3), seen = fresh2 ? moreton(cape, now3) : null, by2 = Math.min(told3?.by ?? Infinity, seen?.by ?? Infinity);
     return by2 > now3 && by2 < Infinity ? { by: by2, speed: told3?.speed ?? null, cape: seen && { t: seen.t, speed: seen.speed } } : null;
@@ -2120,7 +2120,7 @@
   };
   var TREES = ["Dicky to Currimundi Lake", "Ballinger Beach", "Currimundi Beach", "Dicky Beach", "Currimundi Lake"];
   var WALKS = { sun: TREES, wind: TREES, dawn: ["Kings to Moffat", "Shelly Beach", "Moffat Beach", "Kings Beach"], still: ["Golden Beach Esplanade", "Diamond Head", "Golden Beach"], "": ["Bulcock to Kings", "Bulcock Beach", "Happy Valley", "Kings Beach"] };
-  var OPEN = { third: "central" };
+  var OPEN = { open: true };
   var EXPOSED = /* @__PURE__ */ new Set(["Kings to Moffat", "Kings Beach to Moffat", "Kings Beach"]);
   var blown = (a, h, day2, beach) => {
     const [where2] = spot(a, h, day2, beach);
@@ -2458,6 +2458,7 @@
   var { abs: abs2, min: min5, max: max5 } = Math;
   var sum = (l, f) => l.reduce((s2, v) => s2 + f(v), 0);
   var hit = (a, b) => max5(0, min5(a[2], b[2]) - max5(a[0], b[0])) * max5(0, min5(a[3], b[3]) - max5(a[1], b[1]));
+  var GRAZE = 0.1;
   function bankOn(m2, bank2, t2, i = +(bank2?.from >= m2.days[1].start)) {
     const one = bank2 && banked(m2), p = one && its(bank2.on && t2 !== void 0 ? ratedAt(one, t2).all : one.plan(i), "paddle");
     return p?.rating === "Poor" && p.steps?.length && /storm|gust|wind|rain/.test(p.part) ? { ...bank2, no: whyNot(p, null, true).split(",")[0].toLowerCase() } : bank2;
@@ -2482,13 +2483,17 @@
       }
     }));
     const all = [...taken, ...sea2], wide2 = sea2.length > 0;
+    const lap = wide2 ? (a, b) => {
+      const v = hit(a, b);
+      return v && v + GRAZE;
+    } : hit;
     const options = list2.map((o) => {
       const { b, n, say, x, y } = o, more = step3 * max5(0, n - 1), near4 = (n ? gap : 0.8) + more, r = n ? reach2 : 0.45, deep = say ? 0.2 : 0.75;
       return [[b.name, o.long, 0], ...o.slim ? [[b.brief, o.slim, 1.5]] : []].flatMap(([words3, long2, extra]) => {
         const choice2 = (side2, tx, ty, a, cost2, named = side2) => {
           const from3 = tx - long2 * a, name2 = [from3, ty - 0.85, from3 + long2, ty + (say ? 1.3 : 0.25)], pin2 = [min5(x, x + side2 * more) - r, y - r, max5(x, x + side2 * more) + r, y + r];
           const off2 = max5(0, first - from3) + max5(0, from3 + long2 - last4) + max5(0, name2[3] - low);
-          return { ...o, words: words3, tx, ty, a, side: side2, boxes: [name2, pin2], cost: cost2 + extra + (named < 0 === LEFT2.includes(b.name) ? 0 : 0.8) + 20 * off2 + 9 * sum(all, (t2) => hit(name2, t2) + (wide2 ? hit(pin2, t2) : 0)) };
+          return { ...o, words: words3, tx, ty, a, side: side2, boxes: [name2, pin2], cost: cost2 + extra + (named < 0 === LEFT2.includes(b.name) ? 0 : 0.8) + 20 * off2 + 9 * sum(all, (t2) => lap(name2, t2) + (wide2 ? lap(pin2, t2) : 0)) };
         };
         return [1, -1].flatMap((side2) => [
           ...shifts.map((shift) => choice2(side2, x + side2 * near4, y + shift + (say ? -0.12 : 0.32), side2 > 0 ? 0 : 1, abs2(shift) / 2)),
@@ -2505,7 +2510,7 @@
       const [a, b, c, d] = o.boxes[0], far = o.y > b && o.y < d ? 0.75 : 1.5;
       return wide2 && hit([a - far, b + 0.4, c + far, d - 0.4], p.boxes[1]) ? 1.5 : 0;
     };
-    const touch = (o, p) => 9 * sum(o.boxes, (a) => sum(p.boxes, (b) => hit(a, b))) + lost2(o, p) + lost2(p, o), clash2 = options.map((l, i) => options.map((m2, j) => j > i && near3[i].includes(j) ? l.map((o) => m2.map((p) => touch(o, p))) : null));
+    const touch = (o, p) => 9 * sum(o.boxes, (a) => sum(p.boxes, (b) => lap(a, b))) + lost2(o, p) + lost2(p, o), clash2 = options.map((l, i) => options.map((m2, j) => j > i && near3[i].includes(j) ? l.map((o) => m2.map((p) => touch(o, p))) : null));
     const cost = (i, a, j, b) => (i < j ? clash2[i][j]?.[a][b] : clash2[j][i]?.[b][a]) ?? 0, meet = (i, j) => clash2[min5(i, j)][max5(i, j)]?.some((l) => l.some((v) => v));
     const clusters = options.reduce((all2, _, i) => {
       const by2 = all2.filter((g) => g.some((j) => meet(i, j)));

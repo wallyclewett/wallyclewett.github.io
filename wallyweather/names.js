@@ -6,6 +6,7 @@ import { at12, shortDay } from './format.js';
 const LEFT = ['Wurtulla Beach', 'Currimundi Lake', 'Currimundi Beach', 'Ballinger Beach', 'Dicky Beach', 'Moffat Beach', 'Bulcock Beach']; // names that would rather sit to the left of their beach
 const { abs, min, max } = Math, sum = (l, f) => l.reduce((s, v) => s + f(v), 0);
 const hit = (a, b) => max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1])); // how much two boxes overlap. Each is [left, top, right, bottom]
+const GRAZE = .1; // what any overlap at all counts for on the outer levels, as if it were this much bigger
 
 // The sandbank's tide, with why to stay put (`no`) when the weather's too poor for the paddle over while the tide's up. `t` is the moment on show, or null for right now. Leave it out for all of day `i`.
 export function bankOn(m, bank, t, i = +(bank?.from >= m.days[1].start)) {
@@ -38,13 +39,14 @@ export function arrange(list, { taken, sea = [], first, last, low, disc: { reach
     if (short > .01) { const share = a.n && b.n ? short / 2 : short; if (a.n) a.y -= share; if (b.n) b.y += share; }
   }));
   const all = [...taken, ...sea], wide = sea.length > 0; // with the thirds on the map it's more crowded, so icons keep off everything too, and a name above or below its beach can line up with one side of it or sit a touch lower
+  const lap = wide ? (a, b) => { const v = hit(a, b); return v && v + GRAZE; } : hit; // and there, two things that only just touch are still worth moving apart
   const options = list.map(o => {
     const { b, n, say, x, y } = o, more = step * max(0, n - 1), near = (n ? gap : .8) + more, r = n ? reach : .45, deep = say ? .2 : .75;
     return [[b.name, o.long, 0], ...o.slim ? [[b.brief, o.slim, 1.5]] : []].flatMap(([words, long, extra]) => {
       const choice = (side, tx, ty, a, cost, named = side) => { // `side` is where the pins go, `named` the name, `ty` its first line's foot, and `a` where `tx` falls along it
         const from = tx - long * a, name = [from, ty - .85, from + long, ty + (say ? 1.3 : .25)], pin = [min(x, x + side * more) - r, y - r, max(x, x + side * more) + r, y + r];
         const off = max(0, first - from) + max(0, from + long - last) + max(0, name[3] - low);
-        return { ...o, words, tx, ty, a, side, boxes: [name, pin], cost: cost + extra + (named < 0 === LEFT.includes(b.name) ? 0 : .8) + 20 * off + 9 * sum(all, t => hit(name, t) + (wide ? hit(pin, t) : 0)) };
+        return { ...o, words, tx, ty, a, side, boxes: [name, pin], cost: cost + extra + (named < 0 === LEFT.includes(b.name) ? 0 : .8) + 20 * off + 9 * sum(all, t => lap(name, t) + (wide ? lap(pin, t) : 0)) };
       };
       return [1, -1].flatMap(side => [
         ...shifts.map(shift => choice(side, x + side * near, y + shift + (say ? -.12 : .32), side > 0 ? 0 : 1, abs(shift) / 2)),
@@ -57,7 +59,7 @@ export function arrange(list, { taken, sea = [], first, last, low, disc: { reach
   // Only neighbours get in each other's way: those whose names could reach each other, wherever they went.
   const spans = options.map(l => l.flatMap(o => o.boxes).reduce((a, b) => [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])])), near = spans.map(([a, b, c, d], i) => spans.map((_, j) => j).filter(j => j !== i && hit([a, b - .5, c, d + .5], spans[j])));
   const lost = (o, p) => { const [a, b, c, d] = o.boxes[0], far = o.y > b && o.y < d ? .75 : 1.5; return wide && hit([a - far, b + .4, c + far, d - .4], p.boxes[1]) ? 1.5 : 0; }; // a name that ends beside another beach's pin looks like that one's, and more so when its own is above or below it
-  const touch = (o, p) => 9 * sum(o.boxes, a => sum(p.boxes, b => hit(a, b))) + lost(o, p) + lost(p, o), clash = options.map((l, i) => options.map((m, j) => j > i && near[i].includes(j) ? l.map(o => m.map(p => touch(o, p))) : null));
+  const touch = (o, p) => 9 * sum(o.boxes, a => sum(p.boxes, b => lap(a, b))) + lost(o, p) + lost(p, o), clash = options.map((l, i) => options.map((m, j) => j > i && near[i].includes(j) ? l.map(o => m.map(p => touch(o, p))) : null));
   const cost = (i, a, j, b) => (i < j ? clash[i][j]?.[a][b] : clash[j][i]?.[b][a]) ?? 0, meet = (i, j) => clash[min(i, j)][max(i, j)]?.some(l => l.some(v => v));
   // It finds the best mix for each cluster of names on its own.
   const clusters = options.reduce((all, _, i) => { const by = all.filter(g => g.some(j => meet(i, j))); return [...all.filter(g => !by.includes(g)), [...by.flat(), i]]; }, []), mix = [];

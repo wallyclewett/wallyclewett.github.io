@@ -20,8 +20,8 @@ const against = dir => { const d = Math.abs(((dir - ALONG + 540) % 360) - 180); 
 export const suits = (h, day) => { const { speed } = there(h); return h.uv >= 6 || sunny(h) && heat(h) >= 28 ? 'sun' : speed >= 16 ? 'wind' : h.t < day.rise + HALF && !(h.cloud > 80) ? 'dawn' : speed < 5 ? 'still' : ''; };
 const TREES = ['Dicky to Currimundi Lake', 'Ballinger Beach', 'Currimundi Beach', 'Dicky Beach', 'Currimundi Lake'];
 const WALKS = { sun: TREES, wind: TREES, dawn: ['Kings to Moffat', 'Shelly Beach', 'Moffat Beach', 'Kings Beach'], still: ['Golden Beach Esplanade', 'Diamond Head', 'Golden Beach'], '': ['Bulcock to Kings', 'Bulcock Beach', 'Happy Valley', 'Kings Beach'] };
-// Kings to Moffat is open to the sea, so it gets that third's wind: see thirds.js. The rest get the Passage's, and so does the path to the lake, as its trees keep the extra off.
-const OPEN = { third: 'central' }, EXPOSED = new Set(['Kings to Moffat', 'Kings Beach to Moffat', 'Kings Beach']);
+// Kings to Moffat is open to the sea, so it gets the open beaches' wind: see thirds.js. The rest get the Passage's, and so does the path to the lake, as its trees keep the extra off.
+const OPEN = { open: true }, EXPOSED = new Set(['Kings to Moffat', 'Kings Beach to Moffat', 'Kings Beach']);
 const blown = (a, h, day, beach) => { const [where] = spot(a, h, day, beach); return { ...there(h, EXPOSED.has(where) ? OPEN : null), bare: a === 'play' && where === 'Kings Beach' }; };
 // Every place for each, and which is best at a moment. The sandbanks and Bribie Island keep most wind off the ramps. A southerly has a kilometre of open water to the Power Boat Club, and less than half that to Maloja Avenue.
 const PLACES = {

@@ -397,6 +397,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 /* ---------- A phone: how it rates comes first ---------- */
 @media (max-width: 659px) {
   .now { --over: 22.4; --solid: 8.6; z-index: 2; } .glance { display: block; padding-top: .9rem; } .now:has(.glance[hidden]) { --over: 12.5; --solid: 0; }
+  .stats::after { inset: min(0px, 3.3rem - 44px) 0 0; } /* the map's first name starts right under the readings, so on a small phone the row's press area grows upwards only, and the name keeps all of its own */
   .layers { grid-template-rows: repeat(2, auto); grid-auto-flow: column; align-items: end; } .layers .zoom { grid-row: 1 / 3; grid-auto-flow: row; grid-auto-rows: 1fr; min-width: 0; height: 100%; } .layers .zoom button { width: max(3.3rem, 44px); min-height: 44px; } .layers .zoom svg { width: 1.7rem; height: 1.7rem; } .layers .zoom button + button { order: -1; box-shadow: 0 1px rgba(255, 255, 255, .22); } /* closer over further, beside the radar over the clouds */
   #stale:not(:empty) { display: block; } #date:has(+ #stale:not(:empty)) { display: none; } /* old readings matter more than the date */
   .card { width: 100%; margin: auto 0 0; border-radius: 1.8rem 1.8rem 0 0; } .sheet { padding-bottom: calc(1.8rem + var(--home)); }

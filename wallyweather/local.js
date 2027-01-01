@@ -23,7 +23,7 @@ const once = (key, inputs, work) => {
 };
 
 // `tide` comes from settle(), or is null. Returns hourly records from `t0` to `t1` and a lookup for any time.
-// The wind in each is the Passage's, with every third's in `by`: see thirds.js. They're worked out from the airport's forecast and from what Cape Moreton should have with it.
+// The wind in each is the Passage's, with the open beaches' and the airport's own beside it in `by`: see thirds.js. They're worked out from the airport's forecast and from what Cape Moreton should have with it.
 export function build(data, tide, now, t0, t1) {
   const tune = data.wind && once('wind', [data.wind, data.month], () => tuneWind(data.wind, data.month, now));
   const scale = once('waves', [data.sea, data.buoy], () => tuneWaves(data.sea ?? [], data.buoy, now));
@@ -52,7 +52,7 @@ export function build(data, tide, now, t0, t1) {
     if (w) {
       const a = air(t), c = usualCape(t, a), all = winds(t, a, { ...c, speed: Math.max(0, c.speed + (then && t >= cape.t ? windCarry((t - cape.t) / HOUR) * capeBy : 0)) });
       // `tune.sd` is how far out it is at the airport. The step from there to the Passage adds a little more.
-      Object.assign(r, all.south, { by: all, margin: windMargin(Math.hypot(tune.sd, 1.5), windGap ? (t - windGap.t) / HOUR : (t - now) / HOUR + 24) });
+      Object.assign(r, all.passage, { by: all, margin: windMargin(Math.hypot(tune.sd, 1.5), windGap ? (t - windGap.t) / HOUR : (t - now) / HOUR + 24) });
     }
     if (s) {
       const on = waveGap ? (t - waveGap.t) / HOUR : -1, carry = on > 0 ? waveCarry(on) : 0;
@@ -130,7 +130,7 @@ export const southerly = (r, least, from = 110) => r?.dir != null && r.speed >= 
 const FOUR = 4 * HOUR;
 // Null, or { by, speed, cape }: when to expect it by, about how strong if the forecast has it, and Cape Moreton's reading from when it swung there, if it has.
 export function change(cape, airport, now, hours = []) {
-  const up = hours.map(h => ({ ...h, ...h.by?.north, here: h.speed })), read = (airport ?? []).filter(r => r.t <= now && now - r.t < FOUR), fresh = now - read.at(-1)?.t <= 1.5 * HOUR, last = fresh ? read : up.filter(h => h.t <= now && now - h.t < FOUR); // it goes by the airport, where all of this was tried
+  const up = hours.map(h => ({ ...h, ...h.by?.airport, here: h.speed })), read = (airport ?? []).filter(r => r.t <= now && now - r.t < FOUR), fresh = now - read.at(-1)?.t <= 1.5 * HOUR, last = fresh ? read : up.filter(h => h.t <= now && now - h.t < FOUR); // it goes by the airport, where all of this was tried
   if (!last.some(north) || last.some(r => southerly(r, 6))) return null; // it's only on its way while the wind there is still northerly
   const told = forecast(up, now), seen = fresh ? moreton(cape, now) : null, by = Math.min(told?.by ?? Infinity, seen?.by ?? Infinity);
   return by > now && by < Infinity ? { by, speed: told?.speed ?? null, cape: seen && { t: seen.t, speed: seen.speed } } : null;

@@ -59,7 +59,8 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
       img.style.transform = j === u ? '' : `translate(${(v.x - r.x + l.west * (v.k - r.k)).toFixed(2)}px, ${(v.y - r.y + l.north * (v.k - r.k)).toFixed(2)}px) scale(${(v.k / r.k).toFixed(5)})`;
       img.style.opacity = j === i && f && here(i + 1) ? 1 - ease(.12, .8, f) : 1;
     });
-    marks.querySelector('.rose').setAttribute('transform', `translate(${v.rose.map(n => n.toFixed(1)).join(' ')})`);
+    const compass = marks.querySelector('.rose'), there = 1 - ease(.1, .7, u - (LEVELS.length - 2)); // the furthest level has each third's own wind and no compass, so it fades on the way out there
+    compass.setAttribute('transform', `translate(${v.rose.map(n => n.toFixed(1)).join(' ')})`); compass.style.opacity = there; compass.style.visibility = there ? '' : 'hidden';
   }
 
   /* ---------- Zooming ---------- */
@@ -98,8 +99,8 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
     const key = [buttons.offsetWidth, unit(), ...list.flatMap(({ n, say }) => [n, say])].join('|'), [cx, cy] = views[at].rose.map(v => v / rem);
     if (kept.key === key) return kept.spots; // nothing has changed
     room = buttons.offsetWidth; // they grow once the clouds are on
-    const taken = [[cx - R, cy - R - .7, cx + R + .9, cy + 3.4], [cx - 3.4, cy + 3.4, cx + 3.4, cy + R + 1], [cx - 4.75, cy + R + 1, cx + 4.75, cy + R + 3.6], [edge - room / rem - 1.8, low - buttons.offsetHeight / rem - .4, W / rem, low], [0, 0, W / rem, over]];
-    kept = { key, spots: arrange(list.map(o => ({ ...o, x: X(o.b.x) / rem, y: Y(o.b.y) / rem, long: max(long(o.b.name, 1.05, 600), long(o.say, .95, 500)), slim: o.b.brief && max(long(o.b.brief, 1.05, 600), long(o.say, .95, 500)) })), { taken, sea: thirds.fit(at, { X: x => X(x) / rem, Y: y => Y(y) / rem, over, low, edge, corner: taken[3] }), first: .6, last: edge - .6, low, disc: { reach: 1.36, step: 2.3, gap: 1.6 }, shifts: [0, -.45, .45, -.85, .85, -1.3, 1.3] }) };
+    const corner = [edge - room / rem - 1.8, low - buttons.offsetHeight / rem - .4, W / rem, low], taken = [...at < LEVELS.length - 1 ? [[cx - R - (at > 1 ? .9 : 0), cy - R - .7, cx + R + .9, cy + 3.4], [cx - 3.4, cy + 3.4, cx + 3.4, cy + R + 1], [cx - 4.75, cy + R + 1, cx + 4.75, cy + R + 3.6]] : [], corner, [0, 0, W / rem, over]]; // the compass, while there is one (at the third level names sit to its west, so its arrow keeps its room on that side too), the buttons and the words above
+    kept = { key, spots: arrange(list.map(o => ({ ...o, x: X(o.b.x) / rem, y: Y(o.b.y) / rem, long: max(long(o.b.name, 1.05, 600), long(o.say, .95, 500)), slim: o.b.brief && max(long(o.b.brief, 1.05, 600), long(o.say, .95, 500)) })), { taken, sea: thirds.fit(at, { X: x => X(x) / rem, Y: y => Y(y) / rem, over, low, edge, corner }), first: .6, last: edge - .6, low, disc: { reach: 1.36, step: 2.3, gap: 1.6 }, shifts: [0, -.45, .45, -.85, .85, -1.3, 1.3] }) };
     return kept.spots;
   }
 
@@ -124,13 +125,13 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
     // What the wind does at each. Further out, each place has its own. When the icons are for another time, sunrise or tomorrow, so are the words beside them, and a place without one is just its name.
     const then = b => { const all = new Set((busy.get(b.name) ?? []).map(({ steps }) => steps.every(calmAir) ? '' : SHORE[relation(meanDir(steps), b.faces)])); return all.size === 1 ? [...all][0] : ''; };
     const shore = b => {
-      const own = AWAY.includes(b) ? s.coast?.(b.name) : w?.by?.[b.third ?? 'south'] ?? w; if (at > 1) return !own || own.dir == null && !calmAir(own) ? '' : calmAir(own) ? 'calm' : `${speed(own.speed)} ${unit()} ${SHORE[relation(own.dir, b.faces)]}`;
+      const own = AWAY.includes(b) ? s.coast?.(b.name) : b.open && w?.by?.open || w; if (at > 1) return !own || own.dir == null && !calmAir(own) ? '' : calmAir(own) ? 'calm' : `${speed(own.speed)} ${unit()} ${SHORE[relation(own.dir, b.faces)]}`;
       return timed(b, s, s.beaches) || (b.lake || b.bank ? '' : s.later ? then(b) : none || (own.dir ?? w.dir) == null ? '' : SHORE[relation(own.dir ?? w.dir, b.faces)]);
     };
     const spots = place(list.map(b => ({ b, n: busy.get(b.name)?.length ?? 0, say: shore(b) }))); press(spots, rem);
     marks.querySelector('.names').innerHTML = spots.map(({ words, n, say, x, y, tx, ty, a }) => [words, n, say, x, y, tx, say || a !== .5 || ty > y ? ty : ty + .55, a]).map(([words, n, say, x, y, tx, ty, a]) => `${n ? '' : `<circle class="spot" cx="${x * rem}" cy="${y * rem}" r="${.4 * rem}"/>`}<text x="${tx * rem}" y="${ty * rem}" text-anchor="${['start', 'middle', 'end'][2 * a]}">${words}<tspan class="say" x="${tx * rem}" dy="1.1em">${say}</tspan></text>`).join('');
-    thirds.draw(marks.querySelector('.thirds'), rem, w, spots.flatMap(o => o.boxes));
-    marks.setAttribute('aria-label', `Satellite photo, ${LEVELS[at].name}${cloudy ? ', with the last 40 minutes of cloud moving over it' : ''}.${w ? ` Wind on the Passage ${`${speed(w.speed)} ${unit()} ${none ? '' : compass(w.dir)}`.trim()}.${w.seen ? ` Sunshine Coast Airport has ${speed(w.seen.air.speed)}${w.seen.sea ? `, and Cape Moreton ${speed(w.seen.sea.speed)}` : ''}.` : ''}${thirds.say(w)}` : ''}${s.change ? ` A southerly is likely by ${at12(s.change.by)}.` : ''} ${list.map(b => `${b.name} ${shore(b)}`.trim()).join(', ')}.`);
+    thirds.draw(marks.querySelector('.thirds'), rem, w, s.north, spots.flatMap(o => o.boxes));
+    marks.setAttribute('aria-label', `Satellite photo, ${LEVELS[at].name}${cloudy ? ', with the last 40 minutes of cloud moving over it' : ''}.${w ? ` Wind on the Passage ${`${speed(w.speed)} ${unit()} ${none ? '' : compass(w.dir)}`.trim()}.${w.seen ? ` Sunshine Coast Airport has ${speed(w.seen.air.speed)}${w.seen.sea ? `, and Cape Moreton ${speed(w.seen.sea.speed)}` : ''}.` : ''}${thirds.say(w, s.north)}` : ''}${s.change ? ` A southerly is likely by ${at12(s.change.by)}.` : ''} ${list.map(b => `${b.name} ${shore(b)}`.trim()).join(', ')}.`);
     const html = spots.flatMap(({ b, x, y, side }) => (busy.get(b.name) ?? []).map((p, i) => `<span class="disc ${p.rating.toLowerCase()}" style="left:${(x + side * i * 2.3) * rem}px;top:${y * rem}px">${activityIcon(kindOf(p))}</span>`)).join('');
     if (pins.dataset.now !== html) { pins.innerHTML = html; pins.dataset.now = html; }
     clearTimeout(slow); slow = setTimeout(() => { water.set({ ...s.waves, wind: s.wind }); pose(); }, settled ? 180 : 0); // wait for the pointer to settle
@@ -139,7 +140,7 @@ export function seaside(box, say, level = 0, moved = () => {}) { // `say` gets t
   let slow;
 
   /* ---------- Movement ---------- */
-  const wind = streaks(air, 190), breath = (dt, now) => { const v = between(views, at); wind.blow(dt, now, thirds.winds(s.wind, at, y => v.y + y * v.k), gust); };
+  const wind = streaks(air, 190), breath = (dt, now) => { const v = between(views, at); wind.blow(dt, now, thirds.winds(s.wind, s.north, at, y => v.y + y * v.k), gust); };
   const pose = () => { if (calm.matches) { breath(0, 0); water.frame(0); } }; // one frame, for people who prefer no movement
   let gust = '#fff', seen = true;
   new IntersectionObserver(l => { seen = l.at(-1).isIntersecting; }).observe(box);
