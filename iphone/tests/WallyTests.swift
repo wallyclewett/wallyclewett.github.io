@@ -72,6 +72,17 @@ final class WallyTests: XCTestCase {
     /// With no page to ask, the app's own copy of its sums finds what to say. A real iPhone picks when it looks, so here it's told to as soon as it opens, and the page is kept out of it.
     @MainActor func testLookingAgain() throws { _ = try open(nowhere, at: "2026-12-29T19:20:00+10:00", more: ["-WallyLook", "YES"], asked: #"["surf","swim","sail"]"#); allow(); nudge("Tomorrow: surf and swim") }
 
+    /// Say yes to a good morning at the foot of the Now screen, and it's there at 6. Press it and the Now screen opens.
+    @MainActor func testGoodMorning() throws {
+        try only(.phone); let app = try open(at: "2026-12-30T05:58:00+10:00")
+        expect(app, "Right now"); let yes = spot(app, "Turn on", in: app.webViews.buttons); XCTAssertTrue(yes.waitForExistence(timeout: 10)); for _ in 0..<5 where !yes.isHittable { app.swipeUp() }
+        keep("The offer"); yes.tap(); allow(); expect(app, "6 am today"); wait(1); keep("A good morning, switched on"); XCUIDevice.shared.press(.home)
+        nudge("Good morning", within: 130).tap(); expect(app, "Right now")
+    }
+
+    /// And by itself, with no page: the hour's only just gone, so it's said at once.
+    @MainActor func testGoodMorningByItself() throws { _ = try open(nowhere, at: "2026-12-30T06:20:00+10:00", more: ["-WallyLook", "YES"], morning: "6"); allow(); nudge("Good morning") }
+
     /// With nothing to open, it says so and tries again when asked.
     @MainActor func testNoInternet() throws {
         let app = try open(nowhere)
@@ -81,21 +92,21 @@ final class WallyTests: XCTestCase {
 
     /* ---------- Helpers ---------- */
     @MainActor private func only(_ kind: UIUserInterfaceIdiom) throws { try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == kind, "For the other kind of device") }
-    /// The made-up day starts at 11:05 am. `at` starts it at another time. The page and the app's own sums each get a copy, and `asked` is what the sums find you've asked to be told about.
-    @MainActor private func open(_ page: String? = nil, at time: String? = nil, more: [String] = [], asked: String = "[]") throws -> XCUIApplication {
+    /// The made-up day starts at 11:05 am. `at` starts it at another time. The page and the app's own sums each get a copy, and `asked` and `morning` are what the sums find you've asked to be told about.
+    @MainActor private func open(_ page: String? = nil, at time: String? = nil, more: [String] = [], asked: String = "[]", morning: String = "") throws -> XCUIApplication {
         continueAfterFailure = false; XCUIDevice.shared.orientation = .portrait
         func words(_ name: String) throws -> String { try String(contentsOf: XCTUnwrap(Bundle(for: Self.self).url(forResource: name, withExtension: "txt")), encoding: .utf8) }
         func write(_ parts: String..., to name: String) throws -> String { let file = FileManager.default.temporaryDirectory.appendingPathComponent(name); try parts.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8); return file.path }
-        let app = XCUIApplication(), clock = time.map { "{ const was = Date.now, on = Date.parse('\($0)') - was(); Date.now = () => was() + on; }" } ?? "", kept = "tv.saved = name => name === 'nudge' ? '\(asked)' : null;"
+        let app = XCUIApplication(), clock = time.map { "{ const was = Date.now, on = Date.parse('\($0)') - was(); Date.now = () => was() + on; }" } ?? "", kept = "tv.saved = name => name === 'nudge' ? '\(asked)' : name === 'morning' ? '\(morning)' : null;"
         app.launchArguments = ["-WallyPage", page ?? here, "-WallyPrelude", try write(words("page"), words("day"), clock, to: "page.js"), "-WallyDay", try write(words("day"), clock, kept, to: "day.js"), "-WallyFresh", "YES"] + more; app.launch()
         return app
     }
     @MainActor private var home: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
     /// iOS only asks the first time.
     @MainActor private func allow() { let yes = home.buttons["Allow"]; if yes.waitForExistence(timeout: 6) { yes.tap() } }
-    @discardableResult @MainActor private func nudge(_ words: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+    @discardableResult @MainActor private func nudge(_ words: String, within time: TimeInterval = 70, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let found = home.descendants(matching: .any).matching(says(words)).firstMatch
-        if found.waitForExistence(timeout: 70) { keep("A nudge") } else { keep("No nudge"); XCTFail("iOS should have said “\(words)”", file: file, line: line) }
+        if found.waitForExistence(timeout: time) { keep("A nudge") } else { keep("No nudge"); XCTFail("iOS should have said “\(words)”", file: file, line: line) }
         return found
     }
     @MainActor private func tab(_ app: XCUIApplication, _ name: String) -> XCUIElement { app.tabBars.buttons[name] }

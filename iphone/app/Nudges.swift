@@ -2,7 +2,7 @@ import BackgroundTasks
 import UIKit
 import UserNotifications
 
-/// A word ahead of time when something you've asked about is going to be good. The page works out what to say and when (wallyweather/nudge.js), and iOS says it, even with the app shut.
+/// A word ahead of time when something you've asked about is going to be good, and a good morning if you've asked for one. The page works out what to say and when (wallyweather/nudge.js), and iOS says it, even with the app shut.
 /// Now and then iOS also lets the app look again by itself, so what's waiting to be said keeps up with the forecast. When that happens is up to iOS.
 @MainActor final class Nudges: NSObject, UNUserNotificationCenterDelegate {
     static let shared = Nudges()
@@ -11,9 +11,9 @@ import UserNotifications
     /// Opens whatever a nudge was about. One that's pressed while the app is still opening waits for this.
     var go: ((String) -> Void)? { didSet { if let place = pressed, let go { pressed = nil; go(place) } } }
 
-    private struct Nudge: Decodable { let at: Double, about: [String], title, body, go: String; var name: String { about.joined(separator: ", ") } }
+    private struct Nudge: Decodable { let at: Double, about: [String], title, body, go: String, quiet: Bool?; var name: String { about.joined(separator: ", ") } }
     private struct News: Decodable { let list: [Nudge], made, now: Double } // when the forecast came, and the time by the clock that worked this out
-    private struct Word: Encodable { let may: String, told: [String: Double] }
+    private struct Word: Encodable { let may: String, told: [String: Double], can = ["morning"] } // what this app knows how to do, so the page only offers that
     private let centre = UNUserNotificationCenter.current(), drawer = UserDefaults.standard, look = "io.github.wallyclewett.wallyweather.look"
     private var may = "ask", changed = false, waiting = Set<String>(), pressed: String?
     /// When each thing was said, or will be.
@@ -61,7 +61,7 @@ import UserNotifications
         var said = told.filter { $0.value <= news.now && $0.value > news.now - 3 * 86400 }
         let list = news.list.filter { nudge in !nudge.about.contains { said[$0] != nil } }
         for nudge in list {
-            let words = UNMutableNotificationContent(); words.title = nudge.title; words.body = nudge.body; words.sound = .default; words.userInfo = ["go": nudge.go]
+            let words = UNMutableNotificationContent(); words.title = nudge.title; words.body = nudge.body; words.sound = nudge.quiet == true ? nil : .default; words.userInfo = ["go": nudge.go]
             centre.add(UNNotificationRequest(identifier: nudge.name, content: words, trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(nudge.at - news.now, 1), repeats: false))) // it takes the place of any other by that name
             for thing in nudge.about { said[thing] = nudge.at }
         }
@@ -72,7 +72,7 @@ import UserNotifications
     /* ---------- Looking again, with nobody looking ---------- */
     /// Asks iOS for another look, two hours from now at the soonest. The app asks whenever it goes out of sight.
     func later() {
-        guard may == "yes", !["", "[]"].contains(drawer.string(forKey: "wally-nudge") ?? "") else { return BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: look) }
+        guard may == "yes", ["nudge", "morning"].contains(where: { !["", "[]"].contains(drawer.string(forKey: "wally-\($0)") ?? "") }) else { return BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: look) }
         let ask = BGAppRefreshTaskRequest(identifier: look); ask.earliestBeginDate = Date(timeIntervalSinceNow: 2 * 3600)
         try? BGTaskScheduler.shared.submit(ask)
     }

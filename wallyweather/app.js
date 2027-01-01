@@ -333,8 +333,9 @@ const flick = (k, name, icon = '') => `<label class="flick">${icon}<span><b>${na
 const switches = () => `<div class="flicks">${Object.entries({ Water: SETS.water, Shore: SETS.shore }).map(([name, list]) => `<fieldset><legend>${name}</legend>${list.map(a => flick(a, nameOf(a), `<span class="disc">${activityIcon(a)}</span>`)).join('')}</fieldset>`).join('')}
     <fieldset class="places"><legend>Beaches</legend>${BEACHES.filter(b => !b.bank).map(b => flick(b.name, b.name)).join('')}</fieldset></div><button id="all-on" class="big" type="button">Switch everything on</button>`;
 const RISES = { gold: ['Sunset', 'sunset'], moon: ['Big moonrise', 'moonrise'] }, pic = a => `<span class="disc">${RISES[a] ? horizonIcon(RISES[a][1], .5, '-card') : activityIcon(a)}</span>`;
-const bells = () => `<div class="flicks bells">${phone.barred}<div>${[...CAN.filter(a => m.acts.includes(a)), ...Object.keys(RISES)].map(a => phone.bell(a, RISES[a]?.[0] ?? nameOf(a), pic(a))).join('')}</div></div>`;
-const nudge = () => { const made = ['wind', 'weather', 'sea'].map(k => status[k]?.at).filter(Boolean); if (m) phone.nudge(m, made.length && Math.min(...made)); }; // in the iPhone app, a word ahead of time
+const bells = () => `<div class="flicks bells">${phone.barred}${phone.dawn()}<fieldset><legend>An hour ahead, or the evening before</legend>${[...CAN.filter(a => m.acts.includes(a)), ...Object.keys(RISES)].map(a => phone.bell(a, RISES[a]?.[0] ?? nameOf(a), pic(a))).join('')}</fieldset></div>`;
+const nudge = () => { const made = ['wind', 'weather', 'sea'].map(k => status[k]?.at).filter(Boolean); if (m) phone.nudge(m, made.length && Math.min(...made), () => after(`${made} ${[...off]} ${m.days[1].start}`)); }; // in the iPhone app, a word ahead of time
+let later = {}; const after = key => (later.key === key ? later : later = { key, o: outlook(data, m.now + DAY, BEACHES.filter(isOn), off) }).o; // the same a day on, kept until there's a new forecast or something's switched
 function flip() { // after any change
   store.set('off', JSON.stringify([...off])); phone.feel('tap'); draw();
 }
@@ -359,7 +360,7 @@ function tell() { // again whenever something changes
 }
 const rainy = radar($('card'), { level: +store.get('radar-zoom', 0) ? 1 : 0, keep: n => store.set('radar-zoom', n), heard: () => { if (shown === 'radar') tell(); }, coming: () => coming('radar'), named: () => m.wet.near });
 const radarSays = () => /^No rain/.test(m.wet.long) && rainy.says() || m.wet.long || (coming('radar') ? 'Loading' : navigator.onLine ? 'Not available right now' : 'No internet'); // the card's pictures reach twice as far
-const PLAIN = { air: ['Weather and sea', ' '], app: ['Send feedback'], radar: ['Rain radar', ' '], likes: ['Activities and beaches', 'Switch off what you don’t want to see'], nudges: ['Nudges', 'An hour ahead, or the evening before'] }; // the cards that aren't about one activity
+const PLAIN = { air: ['Weather and sea', ' '], app: ['Send feedback'], radar: ['Rain radar', ' '], likes: ['Activities and beaches', 'Switch off what you don’t want to see'], nudges: ['Nudges'] }; // the cards that aren't about one activity
 function open(a) {
   look(null); shown = a;
   const app = a === 'app', plain = PLAIN[a], { what, where, rated } = plain ? { what: plain[0], where: plain[1] } : story(a), times = app ? [[0]] : plain || rated === 'none' ? [] : moments(); // with no rating there's nothing to ask about

@@ -5,7 +5,8 @@
 import { R, rose, aim, calmAir } from './rose.js';
 import { streaks } from './streaks.js';
 import { calm } from './calm.js';
-import { nudges, coming } from './nudge.js';
+import { nudges, coming, HOURS } from './nudge.js';
+import { horizonIcon } from './weather-icons.js';
 import { stars } from './stars.js';
 import { PASSAGE, lines } from './thirds.js';
 import { HOUR, at12, clock, compass, speed, unit, units } from './format.js';
@@ -92,28 +93,45 @@ export function move(at, gone) { if (tab === 'now' && tabbed() && wind && !calm.
 /* ---------- Nudges ---------- */
 // The page works out what to say and when (nudge.js). The app hands that to iOS, which says it on time even with the app shut, and it tells the page what's been said and whether it's allowed to.
 const want = new Set(); let may = 'ask', given = {}, list = [], world, sent, asked;
-try { JSON.parse(localStorage.getItem('nudge') ?? '[]').forEach(a => want.add(a)); } catch { /* unreadable */ }
-// After anything changes. `m` is everything worked out from the feeds, and `made` is when the forecast came. The app keeps the choices too, for when it looks again by itself.
-export function nudge(m, made) {
+// Good morning: one a day with the day's best in it, at `hour`, or 0 for not at all. Only an app that knows how shows the switch for it, and until you've said yes or no it offers, at the foot of the Now screen.
+let able = false, hour = 0, usual = 6, offering = true; const offer = document.createElement('section'); offer.className = 'offer';
+try { const was = localStorage.getItem('morning'); hour = +was || 0; usual = hour || usual; offering = was == null; JSON.parse(localStorage.getItem('nudge') ?? '[]').forEach(a => want.add(a)); } catch { /* unreadable */ }
+// After anything changes. `m` is everything worked out from the feeds, `after` gives the same a day on, and `made` is when the forecast came. The app keeps the choices too, for when it looks again by itself.
+export function nudge(m, made, after) {
   if (!inApp) return;
-  world = m; if (made) list = nudges(m, want, { said: given, made });
-  const news = { keep: { off: JSON.stringify([...m.off]), unit: units.knots ? 'kn' : 'kmh', nudge: JSON.stringify([...want]) }, ...(made && { nudges: { list, made, now: Date.now() / 1000 } }) }, key = JSON.stringify([news.keep, made && list, may]); // and again once it's allowed to
+  world = m; if (made) list = nudges(m, want, { said: given, made, hour: able && hour, after });
+  const news = { keep: { off: JSON.stringify([...m.off]), unit: units.knots ? 'kn' : 'kmh', nudge: JSON.stringify([...want]), morning: `${hour || ''}` }, ...(made && { nudges: { list, made, now: Date.now() / 1000 } }) }, key = JSON.stringify([news.keep, made && list, may]); // and again once it's allowed to
   if (key !== sent) { sent = key; tell(news); }
   ring();
 }
-export const bell = (a, name, icon = '', ahead = 'An hour ahead, or the evening before') => `<label class="flick bell">${icon}<span><b>${name}</b><small></small></span><input type="checkbox" role="switch" name="${a}" data-ahead="${ahead}"${want.has(a) ? ' checked' : ''}></label>`;
+export const bell = (a, name, icon = '', ahead = 'An hour ahead, or the evening before') => `<label class="flick bell">${icon}<span><b>${name}</b><small></small></span><input type="checkbox" role="switch" name="${a}" data-ahead="${ahead}"${(a === 'morning' ? hour : want.has(a)) ? ' checked' : ''}></label>`;
+const sun = id => `<span class="disc">${horizonIcon('sunrise', .5, id)}</span>`;
+export const dawn = () => able ? `<div class="dawn">${bell('morning', 'Good morning', sun('-card'), 'The day’s best, once a day')}<div class="sets" role="group" aria-label="What time">${HOURS.map(h => `<button type="button" data-hour="${h}">${h} am</button>`).join('')}</div><div class="notice"></div></div>` : '';
 export const barred = '<p class="barred" hidden>Notifications are off for Wally Weather.<button type="button">Open Settings</button></p>';
-// Under each switch, when the next one comes.
+// Under each switch, when the next one comes. Under Good morning, the hours to pick from and the next one as it'll look.
 function ring() {
-  for (const i of document.querySelectorAll('.bell input')) { const e = i.parentElement.querySelector('small'); put(e, !i.checked ? e.closest('.bells.one') ? i.dataset.ahead : '' : may === 'no' ? '' : coming(world, i.name, list, given).replace(/^(Great|Good|Fair)(?= )/, stars)); }
-  for (const e of document.querySelectorAll('.barred')) e.hidden = may !== 'no' || !want.size;
+  const box = document.querySelector('.dawn'), next = hour && list.find(n => n.quiet);
+  if (box) {
+    box.querySelector('.sets').hidden = !hour; for (const b of box.querySelectorAll('[data-hour]')) b.setAttribute('aria-pressed', +b.dataset.hour === hour);
+    put(box.querySelector('.notice'), next ? `<img src="icon.svg" alt=""><p><b>${next.title}</b><time>${at12(next.at)}${next.at < world.days[1].start ? ' today' : ' tomorrow'}</time></p><p>${next.body.replace(/ Forecast from .*/, '')}</p>` : '');
+  }
+  offer.hidden = !able || !offering || may === 'no';
+  for (const i of document.querySelectorAll('.bell input')) { const e = i.parentElement.querySelector('small'); put(e, i.name === 'morning' ? i.dataset.ahead : !i.checked ? e.closest('.bells.one') ? i.dataset.ahead : '' : may === 'no' ? '' : coming(world, i.name, list, given).replace(/^(Great|Good|Fair)(?= )/, stars)); }
+  for (const e of document.querySelectorAll('.barred')) e.hidden = may !== 'no' || !want.size && !hour;
 }
+const allow = () => { if (may === 'ask') { asked = true; tell({ nudge: 'ask' }); } };
+function wake(at) { hour = at; usual = at || usual; offering = false; try { localStorage.setItem('morning', at || ''); } catch { /* full */ } feel('tap'); if (at) allow(); page.nudge(); }
 document.addEventListener('change', ({ target }) => {
   if (!target.closest('.bell')) return;
+  if (target.name === 'morning') return wake(target.checked ? usual : 0);
   want[target.checked ? 'add' : 'delete'](target.name); try { localStorage.setItem('nudge', JSON.stringify([...want])); } catch { /* full */ }
-  feel('tap'); if (target.checked && may === 'ask') { asked = true; tell({ nudge: 'ask' }); } page.nudge();
+  feel('tap'); if (target.checked) allow(); page.nudge();
 });
-document.addEventListener('click', ({ target }) => { if (target.closest('.barred button')) tell({ nudge: 'settings' }); });
+document.addEventListener('click', ({ target }) => {
+  if (target.closest('.barred button')) tell({ nudge: 'settings' });
+  if (target.closest('[data-hour]')) wake(+target.closest('[data-hour]').dataset.hour);
+  if (target.closest('.offer button')) { const yes = target.closest('.send'); wake(yes ? usual : 0); if (yes) page.open('nudges'); }
+});
 
 /* ---------- Starting ---------- */
 export const ready = () => { if (inApp) Promise.race([document.fonts.ready, new Promise(ok => setTimeout(ok, 1500))]).then(() => requestAnimationFrame(() => tell({ ready: true }))); }; // drawn, letters and all, so the app can lift its cover
@@ -123,14 +141,15 @@ export function start(with_) {
   for (const [what, keys] of [['keydown', true], ['pointerdown', false]]) addEventListener(what, () => root.toggleAttribute('data-keys', keys), true); // a finger needs no ring round what's chosen, but a keyboard does
   if (!inApp) return;
   document.body.append(probe); new ResizeObserver(room).observe(probe); room();
-  gusts = streaks(air, 60); document.getElementById('stats').before(hero); document.querySelector('main').append(flip, late); new ResizeObserver(size).observe(hero);
+  gusts = streaks(air, 60); document.getElementById('stats').before(hero); document.querySelector('main').append(flip, late, offer); new ResizeObserver(size).observe(hero);
   new ResizeObserver(head).observe(about);
   document.querySelector('[name=viewport]').content += ', maximum-scale=1, user-scalable=no'; // an app doesn't zoom when you tap twice
   root.classList.add('in-app'); upright.addEventListener('change', lay); flat.addEventListener('change', lay); lay();
   addEventListener('scroll', () => { if (tabbed() && !flat.matches && root.dataset.tab !== 'side') far[root.dataset.tab] = scrollY; }, { passive: true }); // turning the phone moves the page before it says so, so its place is kept as it goes
+  offer.innerHTML = `${sun('-offer')}<p><b>Want a good morning?</b><span>The day’s best, waiting on your Lock Screen at 6 am</span></p><div class="pair"><button class="big" type="button">Not now</button><button class="big send" type="button">Turn on</button></div>`; offer.hidden = true;
   dress(); tell({ nudge: 'how' });
   window.wally = { show(next) { page.rest(); show(next); }, refresh, open: page.open, nudged(text) { // on a new phone the switches come across, but not whether it's allowed to
-    ({ may, told: given } = JSON.parse(text)); if (may === 'ask' && want.size && !asked) { asked = true; tell({ nudge: 'ask' }); } page.nudge();
+    const word = JSON.parse(text); ({ may, told: given } = word); able = !!word.can?.includes('morning'); if ((want.size || hour) && !asked) allow(); page.nudge();
   }, top: () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }) };
   // Back after a while: start again from now. After a few hours, take the newest version of the page too.
   document.addEventListener('visibilitychange', () => {

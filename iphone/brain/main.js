@@ -3,7 +3,7 @@
 import { answered, failed, rang, net } from '../../apple-tv/brain/host.js'; // first, because it stands in for the browser
 import { data, status, recall, essentials, lookout, trouble } from '../../apple-tv/brain/feeds.js';
 import * as likes from '../../apple-tv/brain/likes.js';
-import { units, hourOf } from '../../wallyweather/format.js';
+import { DAY, units, hourOf } from '../../wallyweather/format.js';
 import { outlook } from '../../wallyweather/outlook.js';
 import { nudges, SKIES } from '../../wallyweather/nudge.js';
 import { glance } from './glance.js';
@@ -33,8 +33,8 @@ globalThis.wally = {
   // What to say and when, as the page would: { list, made, now }, or nothing without a forecast. The app keeps what the page said you've asked about, and what it has already told you.
   nudges() {
     const made = ['wind', 'weather', 'sea'].map(k => status[k]?.at).filter(Boolean); if (!made.length) return '';
-    const t = now(), from = Math.min(...made);
-    return JSON.stringify({ list: nudges(outlook(data, t, likes.beaches(), likes.off), new Set(kept('nudge', [])), { said: kept('told', {}), made: from, late: true }), made: from, now: t });
+    const t = now(), from = Math.min(...made), at = t => outlook(data, t, likes.beaches(), likes.off);
+    return JSON.stringify({ list: nudges(at(t), new Set(kept('nudge', [])), { said: kept('told', {}), made: from, late: true, hour: kept('morning', 0), after: () => at(t + DAY) }), made: from, now: t });
   },
   // The Mac's menu bar, and the panel under it: see glance.js. Nothing until there's something to say.
   glance() { const said = glance(outlook(data, now(), likes.beaches(), likes.off), trouble()); return said ? JSON.stringify(said) : ''; },

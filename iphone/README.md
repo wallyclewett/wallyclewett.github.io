@@ -6,6 +6,8 @@ The app is a thin shell round the page, so a new version of the page shows up in
 
 It can also give you a nudge: "Good sail from 1 pm", an hour ahead, or at 7 the evening before for anything that starts before 8 am. Each is off until you switch it on, at the foot of an activity's card or in Options > Nudges.
 
+And it can say good morning: "Surf at Dicky Beach ★★★ until 7:30 am, then sail ★★★ from 1 pm. 30°, showers about." That's one a day, at 5, 6, 7 or 8 am, with no sound. The foot of the Now screen offers it once, and after that the switch is in Options > Nudges.
+
 ## Put it on your iPhone
 
 You need a Mac with Xcode, which is free in the Mac App Store.
@@ -35,6 +37,8 @@ To run the tests, serve the repository's root (`python3 -m http.server 8124`), c
 
 [`nudge.js`](../wallyweather/nudge.js) decides what to say and when, from the same plan the screens show. While the app is open the page hands iOS its list for today and tomorrow, and iOS says each one on time, even with the app shut. One that's old by then says how old: "Forecast from 9 pm yesterday".
 
+The good morning has the day's two best in it, or what's good ashore on a poor day for the water. Any other nudge due within half an hour goes in it. The list holds three mornings, so it keeps coming for a day or two if you never open the app.
+
 iOS also lets the app look again by itself now and then. Then `Brain.swift` runs the same sums with no page, so the list keeps up with the forecast. [iOS decides when](https://developer.apple.com/documentation/uikit/using-background-tasks-to-update-your-app), and it may be hours apart. That's why there's no nudge for a southerly: it could come too late to trust.
 
 ## How the page and the app talk
@@ -59,6 +63,6 @@ The page's side is [`phone.js`](../wallyweather/phone.js). It does nothing on th
 | `open` | Opens a card: `radar`, `likes`, `nudges` or an activity |
 | `refresh` | Asks every feed again, and says how it went |
 | `top` | Scrolls to the top |
-| `nudged` | Shows when the next one comes, or that notifications are off |
+| `nudged` | Shows when the next one comes, or that notifications are off. It's also told what this app can do (`can`), so it doesn't offer a good morning to an older app |
 
 Links work too: `wallyweather://map` opens the map, and `wallyweather://radar` the rain radar.

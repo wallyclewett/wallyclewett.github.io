@@ -49,21 +49,21 @@
   var dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
   function fit(X2, y, pull = 3) {
     const n = X2[0].length, A = [...Array(n)].map((_, i) => [...Array(n + 1)].map((_2, j) => i === j && i ? pull : 0));
-    X2.forEach((row, r) => {
+    X2.forEach((row2, r) => {
       for (let i = 0; i < n; i++) {
-        for (let j = 0; j < n; j++) A[i][j] += row[i] * row[j];
-        A[i][n] += row[i] * y[r];
+        for (let j = 0; j < n; j++) A[i][j] += row2[i] * row2[j];
+        A[i][n] += row2[i] * y[r];
       }
     });
     for (let i = 0; i < n; i++) {
-      const p = A.slice(i).reduce((b, row, k) => Math.abs(row[i]) > Math.abs(A[b][i]) ? i + k : b, i);
+      const p = A.slice(i).reduce((b, row2, k) => Math.abs(row2[i]) > Math.abs(A[b][i]) ? i + k : b, i);
       [A[i], A[p]] = [A[p], A[i]];
       for (let r = 0; r < n; r++) if (r !== i) {
         const f = A[r][i] / A[i][i];
         for (let c = i; c <= n; c++) A[r][c] -= f * A[i][c];
       }
     }
-    return A.map((row, i) => row[n] / row[i]);
+    return A.map((row2, i) => row2[n] / row2[i]);
   }
   var USUAL = {
     speed: [1.377, -2.117, -0.336, 0.441, -0.034, 0.73],
@@ -357,8 +357,8 @@
   }
   async function airport(fields, hours) {
     const text = await getText(`${AIRPORT}&data=${fields.join("&data=")}&hours=${hours}`);
-    return text.trim().split("\n").slice(1).map((line2) => {
-      const [, at, ...v] = line2.split(",");
+    return text.trim().split("\n").slice(1).map((line3) => {
+      const [, at, ...v] = line3.split(",");
       return [Date.parse(`${at?.replace(" ", "T")}Z`) / 1e3, ...v.map((x) => x?.trim() ?? "")];
     }).filter((r) => r[0] && number(r[1]) != null).sort((a, b) => a[0] - b[0]);
   }
@@ -600,8 +600,8 @@
     if (pairs.length > 400) {
       const A = [0, 1, 2].map(() => [0, 0, 0, 0]);
       for (const g of pairs) {
-        const [, h, d] = byTime.get(g.t), row = [1, h, d, g.pred];
-        for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) A[i][j] += row[i] * row[j];
+        const [, h, d] = byTime.get(g.t), row2 = [1, h, d, g.pred];
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) A[i][j] += row2[i] * row2[j];
       }
       const fit3 = solve(A);
       if (fit3.every(Number.isFinite) && Math.abs(fit3[0]) < 0.3 && fit3[1] > 0.7 && fit3[1] < 1.3 && Math.abs(fit3[2]) < 0.75) k = fit3;
@@ -683,7 +683,7 @@
       const f = A[r][i] / A[i][i];
       for (let c = i; c < 4; c++) A[r][c] -= f * A[i][c];
     }
-    return A.map((row, i) => row[3] / row[i]);
+    return A.map((row2, i) => row2[3] / row2[i]);
   }
   function turns(p) {
     const out = [], W2 = 12;
@@ -705,9 +705,9 @@
   var { min, max, abs, hypot, round: round2, floor } = Math;
   function sums(d, of) {
     const w = WIDE + 1, h = d.length / WIDE, s = new Float32Array(w * (h + 1));
-    for (let y = 0; y < h; y++) for (let x = 0, row = 0; x < WIDE; x++) {
-      row += of(d[y * WIDE + x]);
-      s[(y + 1) * w + x + 1] = s[y * w + x + 1] + row;
+    for (let y = 0; y < h; y++) for (let x = 0, row2 = 0; x < WIDE; x++) {
+      row2 += of(d[y * WIDE + x]);
+      s[(y + 1) * w + x + 1] = s[y * w + x + 1] + row2;
     }
     return (x0, y0, x1, y1) => {
       x0 = max(x0, 0);
@@ -2421,7 +2421,8 @@
   }
   var early = (s) => hourOf2(s.from) < EARLY2;
   var warnings = (a, s) => a === "moon" ? [true, false] : [early(s)];
-  var key = ({ a, s, eve }) => `${a} ${new Date((s.from + 10 * HOUR2) * 1e3).toISOString().slice(0, 10)} ${eve && !early(s) ? "eve" : hourOf2(s.from) < 12 ? "am" : "pm"}`;
+  var date = (t) => new Date((t + 10 * HOUR2) * 1e3).toISOString().slice(0, 10);
+  var key = ({ a, s, eve }) => `${a} ${date(s.from)} ${eve && !early(s) ? "eve" : hourOf2(s.from) < 12 ? "am" : "pm"}`;
   var told = (said, n, now3) => said[key(n)] <= now3 && said[key(n)];
   var due = ({ d, s, eve }) => eve ? d.start - (24 - EVENING) * HOUR2 : s.from - AHEAD;
   var worth2 = ({ a, s, eve }) => good2(s) || a === "moon" && eve && s.rating === "Fair";
@@ -2430,19 +2431,48 @@
     const s = best2(m, a, i);
     return s ? warnings(a, s).map((eve) => ({ a, d, s, eve })).filter(worth2) : [];
   });
-  function nudges(m, want, { said = {}, made = m.now, late } = {}) {
-    const list = CAN.filter((a) => want.has(a) && active2(m, a)).flatMap((a) => all(m, a)).filter((n) => n.s.from > m.now && !told(said, n, m.now)).map((n) => {
+  var LEFT = HOUR2;
+  var LATE2 = 2 * HOUR2;
+  var STALE = 12 * HOUR2;
+  var row = (n) => "★★★☆☆☆".slice(3 - n, 6 - n);
+  var line2 = (s, at) => {
+    const [what, link, where3] = s.what ? [s.what, s.link, s.where] : outing(s);
+    return [what, ...s.what || /surf|swim|paddle|walk/.test(s.activity) ? [link, where3] : [], row(MANY[s.rating]), s.all ? "all day" : s.from <= at ? `until ${at12(s.to)}` : `from ${at12(s.from)}`].filter(Boolean).join(" ");
+  };
+  function greet(m, i, at, near, made) {
+    const d = m.days[i], w = d.words, fit3 = (list2) => list2.filter((s) => s && !s.none && good2(s) && (s.from > at || s.to - at >= LEFT)), clear = (a, b) => a.from >= b.to || a.to <= b.from;
+    const water = fit3(m.plans[i].map((s) => s.over ? s.later : s)).sort((a, b) => rank(b) - rank(a)), list = water.length ? water : fit3(tops(m, i)).sort((a, b) => MANY[b.rating] - MANY[a.rating] || b.score - a.score);
+    const [one] = list, best4 = [one, water.length ? list.find((s) => clear(s, one)) : list[1]].filter(Boolean), all2 = [...best4, ...near.filter((n) => !best4.some((s) => s.activity === n.a)).map((n) => n.s)].sort((a, b) => a.from - b.from);
+    const said = all2.map((s, k) => `${!k ? "" : k < all2.length - 1 ? ", " : all2.slice(0, k).every((b) => clear(s, b)) ? ", then " : " or "}${k ? low(line2(s, at)) : line2(s, at)}`).join("");
+    const day2 = made >= d.start ? "" : made >= d.start - DAY2 ? " yesterday" : ` on ${weekday(made)}`;
+    return `${said || "Nothing worth the trip today"}.${w.max == null ? "" : ` ${num(w.max)}°, ${low(w.sky.split(". ")[1])}`}${at - made > STALE ? ` Forecast from ${at12(made)}${day2}.` : ""}`;
+  }
+  function mornings(m, hour, after, said, late) {
+    const list = m.days.map((_, i) => [m, i]), next = after?.();
+    if (next) list.push([next, 1]);
+    return list.map(([o, i]) => {
+      const due2 = o.days[i].start + hour * HOUR2;
+      return { o, i, due: due2, k: `morning ${date(due2)}`, at: late && due2 <= m.now && m.now - due2 < LATE2 ? m.now + 5 : due2 };
+    }).filter(({ o, i, at, k }) => at > m.now && !(said[k] <= m.now) && o.f.at(o.days[i].start + 12 * HOUR2)?.speed != null);
+  }
+  function nudges(m, want, { said = {}, made = m.now, late, hour, after } = {}) {
+    let list = CAN.filter((a) => want.has(a) && active2(m, a)).flatMap((a) => all(m, a)).filter((n) => n.s.from > m.now && !told(said, n, m.now)).map((n) => {
       let at = Math.round(due(n) / 60) * 60;
       if (late && at <= m.now && n.s.from - m.now > SOON && hourOf2(m.now) < BED && (!n.eve || hourOf2(m.now) >= EVENING && m.now < n.d.start)) at = m.now + 5;
       return { ...n, at };
     }).filter((n) => n.at > m.now).sort((a, b) => a.at - b.at || a.s.from - b.s.from);
+    const notes = (hour ? mornings(m, hour, after, said, late) : []).map(({ o, i, at, k }) => {
+      const near = list.filter((n) => Math.abs(n.at - at) <= TOGETHER && !(n.a in SKIES));
+      list = list.filter((n) => !near.includes(n));
+      return { at, about: [k, ...near.map(key)], title: "Good morning", body: greet(o, i, at, near, made), go: "now", quiet: true };
+    });
     const groups = [];
     for (const n of list) {
       const g = groups.at(-1);
       if (g && n.at - g[0].at <= TOGETHER && n.d === g[0].d) g.push(n);
       else groups.push([n]);
     }
-    return groups.map((g) => {
+    return [...notes, ...groups.map((g) => {
       g.sort((a2, b) => a2.s.from - b.s.from);
       const [{ a, d, s, eve, at }] = [...g].sort((a2, b) => a2.at - b.at), next = at < d.start, first = g[0].s.from, noon = hourOf2(first), names2 = g.map((n) => n.s.name);
       const age = at - made > OLD2 ? ` Forecast from ${at12(made)}${made < at - hourOf2(at) * HOUR2 ? " yesterday" : ""}.` : "";
@@ -2452,7 +2482,7 @@
 ${age.trim()}`),
         go: next ? "tomorrow" : "now"
       } : s.once ? { title: `${s.title}${next ? " tomorrow" : ""} at ${at12(s.from)}`, body: `${eve && a === "moon" ? s.early : s.why}.${age}`, go: a } : { title: `${s.title} ${next ? "tomorrow" : `from ${at12(s.from)}`}`, body: `${next ? `${span(s.from, s.to)}. ` : s.fills ? "" : `Until ${at12(s.to)}. `}${s.why}.${age}`, go: a === "walk" ? next ? "tomorrow" : "now" : a } };
-    });
+    })].sort((a, b) => a.at - b.at);
   }
 
   // iphone/brain/glance.js
@@ -2478,7 +2508,7 @@ ${age.trim()}`),
   function lists(m) {
     const on = SIDES.flatMap((s) => up(m, s));
     if (!on.length) return [{ none: "Every activity is off" }];
-    const { dark, all: all2 } = ratedAt(m), many = (p) => MANY[p.rating], best4 = (list, n) => list.toSorted((a, b) => worth(b) - worth(a)).slice(0, n), row = (p, say2) => ({ key: p.activity, name: nameOf(p.activity), rating: p.rating, say: say2 });
+    const { dark, all: all2 } = ratedAt(m), many = (p) => MANY[p.rating], best4 = (list, n) => list.toSorted((a, b) => worth(b) - worth(a)).slice(0, n), row2 = (p, say2) => ({ key: p.activity, name: nameOf(p.activity), rating: p.rating, say: say2 });
     const now3 = on.map((a) => its(all2, a)), some = now3.filter((p) => many(p) > 0 && !lost(p)), good3 = some.filter((p) => many(p) > 1), top2 = dark ? [] : best4(good3.length ? good3 : some, 4).sort((a, b) => many(b) - many(a));
     const until = new Map(top2.map((p) => {
       const s = finest(m, p.activity, 0);
@@ -2486,12 +2516,12 @@ ${age.trim()}`),
     })), till = (p) => until.get(p.activity) ? `, until ${at12(until.get(p.activity))}` : "";
     const ahead2 = (i, n) => {
       const coming = (l) => l.filter((p) => !p.none && !p.over && !p.spare && p.from > m.now && !(until.get(p.activity) >= p.from)), plan2 = coming(m.plans[i]);
-      return best4(plan2.length ? plan2 : coming(tops(m, i)), n).sort((a, b) => a.from - b.from).map((p) => row(p, `${timeOf(p, m.now)}, ${place2(p)}`));
+      return best4(plan2.length ? plan2 : coming(tops(m, i)), n).sort((a, b) => a.from - b.from).map((p) => row2(p, `${timeOf(p, m.now)}, ${place2(p)}`));
     };
     const day2 = (i, n) => ({ head: ["Later today", "Tomorrow"][i], rows: ahead2(i, n), none: `Nothing worth the trip ${i ? "tomorrow" : "today"}` });
     if (dark) return [dark > m.days[0].set ? day2(1, 5) : { ...day2(0, 5), head: "Today" }];
     const later2 = day2(0, 3);
-    return [{ head: "Right now", rows: top2.map((p) => row(p, cap2(place2(p)) + till(p))), none: 2 * now3.filter(lost).length > now3.length ? "No forecast right now" : "Nothing worth the trip right now" }, later2.rows.length ? later2 : day2(1, 3)];
+    return [{ head: "Right now", rows: top2.map((p) => row2(p, cap2(place2(p)) + till(p))), none: 2 * now3.filter(lost).length > now3.length ? "No forecast right now" : "Nothing worth the trip right now" }, later2.rows.length ? later2 : day2(1, 3)];
   }
   function glance(m, trouble2) {
     const r = reading2(m), some = r.wind || r.h.uv != null;
@@ -2717,8 +2747,8 @@ ${age.trim()}`),
     const n = v.acts.length, out = [say("title", w / 2, 25, heading2(v), 13.5, 600, c.soft, 0.5)];
     if (!n) return { back: paper(c, w, h), k: only2(c, w, h, "Every activity is off"), say: "Every activity is off" };
     const rows2 = n > 3 ? [v.acts.slice(0, Math.ceil(n / 2)), v.acts.slice(Math.ceil(n / 2))] : [v.acts], d = { 1: 62, 2: 52, 3: 42, 4: 40 }[n] ?? 37, named2 = rows2.length < 2, tall = d + (named2 ? 34 : 17.4), gap = (h - 33 - 7 - rows2.length * tall) / rows2.length;
-    rows2.forEach((row, j) => row.forEach((k, i) => {
-      const p = its2(v, k), t = tone(p), good3 = /great|good/.test(t), x = w / 2 + (i - (row.length - 1) / 2) * (n === 4 ? 60 : n === 2 ? 68 : 47.3), top2 = 33 + gap / 2 + j * (tall + gap), foot2 = top2 + d + (named2 ? 16 : 14.4);
+    rows2.forEach((row2, j) => row2.forEach((k, i) => {
+      const p = its2(v, k), t = tone(p), good3 = /great|good/.test(t), x = w / 2 + (i - (row2.length - 1) / 2) * (n === 4 ? 60 : n === 2 ? 68 : 47.3), top2 = 33 + gap / 2 + j * (tall + gap), foot2 = top2 + d + (named2 ? 16 : 14.4);
       out.push(disc(k, k, x, top2 + d / 2, d, c.tone[t], c), named2 && into("name " + k, x, foot2, BRIEFLY[k] ?? nameOf2(p), n > 2 ? 46 : 74, 14.5, 600, c.ink, 0.5), say(`rate ${k}`, x, foot2 + (named2 ? 16.5 : 0), wait(p) ? "–" : p.rating, 14, good3 ? 600 : 500, good3 ? c.go : c.soft, 0.5));
     }));
     return { back: paper(c, w, h), k: out, say: `${heading2(v)}. ${v.acts.map((k) => {
@@ -2792,11 +2822,11 @@ ${age.trim()}`),
       list.filter((b) => !pins.some((q) => q.b === b)).map((b) => group(b.name, X2(b.x), Y2(b.y), [dot2("edge", 0, 0, 4.6, faint("#021626", 0.5)), dot2("spot", 0, 0, 3.2, WHITE)])),
       pins.map((q) => q.on.map((p, i) => disc(`${q.b.name} ${p.activity}`, p.activity, Math.min(Math.max(q.x, 19), side2 - 19 - 27 * (q.on.length - 1)) + i * 27, q.y, 31, (c.one ? { ...c.tone, great: [glass(0.5), WHITE], good: [glass(0.5), WHITE], fair: [glass(0.4), WHITE] } : c.tone)[tone(p)], c, true)))
     ], { clip: [0, 0, side2, h, 0] }));
-    const l = side2 + 12, right = w - 13, start = 34, row = Math.min((h - start - 8) / Math.max(n, 1), 78), gap = (h - start - 8 - row * n) / 2, more = row > 61;
+    const l = side2 + 12, right = w - 13, start = 34, row2 = Math.min((h - start - 8) / Math.max(n, 1), 78), gap = (h - start - 8 - row2 * n) / 2, more = row2 > 61;
     out.push(say("title", l, 25, heading2(v), 14.5, 600, c.soft));
     if (!n) out.push(into("none", l, h / 2, "Every activity is off", right - l, 14.5, 500, c.soft));
     v.acts.forEach((key2, i) => {
-      const p = its2(v, key2), t = tone(p), y = start + gap + (i + 0.5) * row, pill = c.pill[t], rated2 = wait(p) ? "" : p.rating, long2 = wide(rated2, 13.5, 600), text = l + 44, mid = more ? y - 12 : y - 2.5, room = right - text - (rated2 ? long2 + (pill ? 14 : 4) + 6 : 0), name = wide(nameOf2(p), 16.5, 600) > room ? BRIEFLY[key2] ?? nameOf2(p) : nameOf2(p);
+      const p = its2(v, key2), t = tone(p), y = start + gap + (i + 0.5) * row2, pill = c.pill[t], rated2 = wait(p) ? "" : p.rating, long2 = wide(rated2, 13.5, 600), text = l + 44, mid = more ? y - 12 : y - 2.5, room = right - text - (rated2 ? long2 + (pill ? 14 : 4) + 6 : 0), name = wide(nameOf2(p), 16.5, 600) > room ? BRIEFLY[key2] ?? nameOf2(p) : nameOf2(p);
       const few = wait(p) ? "Not available" : saying(m, v, p), why = more && !wait(p) && p.rating !== "Poor" ? atOnce(p, v.on, m.tide?.turns, true) : "";
       out.push(
         disc(key2, key2, l + 18.5, y, 37, c.tone[t], c),
@@ -2928,8 +2958,8 @@ ${age.trim()}`),
     nudges() {
       const made = ["wind", "weather", "sea"].map((k) => status[k]?.at).filter(Boolean);
       if (!made.length) return "";
-      const t = now2(), from2 = Math.min(...made);
-      return JSON.stringify({ list: nudges(outlook(data, t, beaches(), off), new Set(kept2("nudge", [])), { said: kept2("told", {}), made: from2, late: true }), made: from2, now: t });
+      const t = now2(), from2 = Math.min(...made), at = (t2) => outlook(data, t2, beaches(), off);
+      return JSON.stringify({ list: nudges(at(t), new Set(kept2("nudge", [])), { said: kept2("told", {}), made: from2, late: true, hour: kept2("morning", 0), after: () => at(t + DAY2) }), made: from2, now: t });
     },
     // The Mac's menu bar, and the panel under it: see glance.js. Nothing until there's something to say.
     glance() {
