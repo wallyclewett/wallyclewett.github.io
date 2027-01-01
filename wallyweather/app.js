@@ -20,7 +20,7 @@ import { MANY, stars, star, bars } from './stars.js';
 import { seaside } from './map.js';
 import { LEVELS } from './levels.js';
 import { board } from './board.js';
-import { timesOn } from './names.js';
+import { timesOn, bankOn } from './names.js';
 import { weatherIcon, dayIcon, outside, skyName, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, glowIcon, controlIcon, play } from './weather-icons.js';
 import { activityIcon } from './action.js';
 import './moves.js'; // the shore's icons
@@ -159,7 +159,7 @@ function drawNow() {
   $('gold').className = `slim gold${g.lit ? ` lit ${g.lit}` : ''}${live && !day && g.from - t < 2 * HOUR ? ' soon' : ''}`; Object.assign($('gold').dataset, { sky: g.key, day: g.day });
   fill('glow', g.key === 'moonrise' ? horizonIcon(g.key, .5, '-gold', { at: g.from, rating: g.rating }) : glowIcon(g.name.split(' ')[0], g.rating)); // on its own, so the countdown doesn't restart its shimmer every minute
   fill('glow-when', `<b>Sun and moon</b><span>${g.name} ${g.when.replace('Until', 'until')}</span>`); fill('glow-wait', `<b>${g.wait}</b><span>${g.rating ? `<small class="unseen">${g.key[0].toUpperCase()}${g.key.slice(1)} </small>${stars(g.rating)}` : g.line}</span>`);
-  const { lake, bank, walk } = day && live ? timesOn(m.days[1], m.f.at) : h; // tomorrow's pins go with tomorrow's tides
+  const best = day && live, { lake, bank: up, walk } = best ? timesOn(m.days[1], m.f.at) : h, bank = best ? bankOn(m, up, undefined, 1) : bankOn(m, up, cursor); // tomorrow's pins go with tomorrow's tides
   drawGlance();
   phone.now({ wind, gust: r.gust, change: live && m.change, waiting: coming('wind', 'airport'), cape: data.cape });
   map.draw({ now: m.now, path: side() === 'shore' && ['stroll', 'run', 'bike'].some(goes) && PATH, beaches: m.beaches, change: live && m.change, wind, waiting: coming('wind', 'airport'), waves: wave, lake, bank, walk: m.acts.includes('walk') ? walk : null, coast: name => upCoast(data.coast, name, t, wind), later: live && !!(day || ratedAt(m).dark), pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going

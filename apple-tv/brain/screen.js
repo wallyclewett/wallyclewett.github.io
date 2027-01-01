@@ -5,7 +5,7 @@ import { SAIL_RANGE } from '../../wallyweather/rules.js';
 import { uvBand } from '../../wallyweather/words.js';
 import { land, its, lost, through } from '../../wallyweather/ahead.js';
 import { MANY } from '../../wallyweather/stars.js';
-import { timesOn } from '../../wallyweather/names.js';
+import { timesOn, bankOn } from '../../wallyweather/names.js';
 import { weatherIcon, skyName, horizonIcon, moonFace } from '../../wallyweather/icons.js';
 import { orbs } from '../../wallyweather/sky.js';
 import { skies, pill } from '../../wallyweather/skies.js';
@@ -360,7 +360,7 @@ const part = (name, key, make) => { if (was[name]?.key !== key) was[name] = { ke
 export function screen(m, s, trouble) {
   m.live ??= reading(m); const set = side(m, s.set); s = { ...s, set }; settleIn(up(m, set).length);
   if (s.view) s = { ...s, day: s.view === 'sky' ? s.day : 0, t: null, rest: true };
-  const v = { ...look(m, s), x: q => (q - v.d.start) / DAY * WIDE }, d = v.d, times = v.best ? timesOn(d, m.f.at) : v.r.h, { lake, bank } = times, walk = m.acts.includes('walk') ? times.walk : null, change = v.live && v.d.start === m.t0 && m.change;
+  const v = { ...look(m, s), x: q => (q - v.d.start) / DAY * WIDE }, d = v.d, times = v.best ? timesOn(d, m.f.at) : v.r.h, { lake } = times, bank = v.best ? bankOn(m, times.bank, undefined, 1) : bankOn(m, times.bank, s.t ?? null), walk = m.acts.includes('walk') ? times.walk : null, change = v.live && v.d.start === m.t0 && m.change;
   // It's worth a pin wherever something in this set has a star, and for today's dog walk with either set. The path shows with the shore's, and its own five have their spots besides, while the remote's on them.
   const pins = [...v.acts, ...(v.best || v.acts.includes('walk') ? [] : ['walk'])].map(k => its(v.rates, k)).filter(p => p && !p.none && p.rating !== 'Poor'), path = set === 'shore' && v.acts.some(k => /run|bike/.test(k)), only = v.focus && land(v.focus) ? its(v.rates, v.focus) : null;
   const left = [

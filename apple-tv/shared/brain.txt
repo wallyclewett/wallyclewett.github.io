@@ -2441,10 +2441,14 @@
   var { abs: abs2, min: min5, max: max5 } = Math;
   var sum = (l, f) => l.reduce((s2, v) => s2 + f(v), 0);
   var hit = (a, b) => max5(0, min5(a[2], b[2]) - max5(a[0], b[0])) * max5(0, min5(a[3], b[3]) - max5(a[1], b[1]));
+  function bankOn(m2, bank2, t2, i = +(bank2?.from >= m2.days[1].start)) {
+    const p = bank2 && its(bank2.on && t2 !== void 0 ? ratedAt(m2, t2).all : m2.plans[i], "bank");
+    return p?.rating === "Poor" && p.steps?.length && /storm|gust|wind|rain/.test(p.part) ? { ...bank2, no: whyNot(p, null, true).split(",")[0].toLowerCase() } : bank2;
+  }
   var TIMES = { lake: ["filling until", "fills from", "fills "], bank: ["until", "from", ""], walk: ["dog walk until", "dog walk from", "dog walk "] };
   function timed(b, now3, beaches3) {
     const k = b.lake ? "lake" : b.bank ? "bank" : b === beaches3.find((q) => q.dogs) ? "walk" : "", s2 = now3[k];
-    return !s2 ? "" : s2.on ? `${TIMES[k][0]} ${at12(s2.to)}` : s2.next ? `${TIMES[k][2]}${shortDay(s2.from)} ${at12(s2.from)}` : `${TIMES[k][1]} ${at12(s2.from)}`;
+    return !s2 ? "" : s2.no ? s2.no : s2.on ? `${TIMES[k][0]} ${at12(s2.to)}` : s2.next ? `${TIMES[k][2]}${shortDay(s2.from)} ${at12(s2.from)}` : `${TIMES[k][1]} ${at12(s2.from)}`;
   }
   function timesOn(d, at2) {
     const h = at2(d.rise + 3600), by2 = (s2) => s2 && s2.from < d.set ? s2 : null;
@@ -3630,7 +3634,7 @@
     s2 = { ...s2, set };
     settleIn(up(m2, set).length);
     if (s2.view) s2 = { ...s2, day: s2.view === "sky" ? s2.day : 0, t: null, rest: true };
-    const v = { ...look(m2, s2), x: (q2) => (q2 - v.d.start) / DAY2 * WIDE8 }, d = v.d, times2 = v.best ? timesOn(d, m2.f.at) : v.r.h, { lake: lake2, bank: bank2 } = times2, walk2 = m2.acts.includes("walk") ? times2.walk : null, change2 = v.live && v.d.start === m2.t0 && m2.change;
+    const v = { ...look(m2, s2), x: (q2) => (q2 - v.d.start) / DAY2 * WIDE8 }, d = v.d, times2 = v.best ? timesOn(d, m2.f.at) : v.r.h, { lake: lake2 } = times2, bank2 = v.best ? bankOn(m2, times2.bank, void 0, 1) : bankOn(m2, times2.bank, s2.t ?? null), walk2 = m2.acts.includes("walk") ? times2.walk : null, change2 = v.live && v.d.start === m2.t0 && m2.change;
     const pins = [...v.acts, ...v.best || v.acts.includes("walk") ? [] : ["walk"]].map((k) => its(v.rates, k)).filter((p) => p && !p.none && p.rating !== "Poor"), path = set === "shore" && v.acts.some((k) => /run|bike/.test(k)), only2 = v.focus && land(v.focus) ? its(v.rates, v.focus) : null;
     const left = [
       group("map", 0, 0, [rose(v.r.wind, m2.now, m2.waiting, change2), part("beaches", `${m2.beaches.map((b) => b.name)} ${pins.map((p) => p.activity + at(m2.beaches, p) + p.rating)} ${JSON.stringify([lake2, bank2, walk2, path, only2 && [only2.activity, only2.where, only2.rating]])}`, () => beaches(m2.beaches, pins, { lake: lake2, bank: bank2, walk: walk2 }, path, only2))]),

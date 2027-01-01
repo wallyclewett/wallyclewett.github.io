@@ -426,6 +426,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   .rates :is(.why, .at .full) { display: none; } .rates :is(.few, .at .brief) { display: block; }
   .rates ul { column-gap: .8rem; } .rates li { column-gap: .45rem; } .rates .disc { width: 2.6rem; height: 2.6rem; } .rates .do { font-family: "Barlow Semi", sans-serif; font-size: 1.16rem; } .rates .tag { font-size: .92rem; }
 }
+@container rates (max-width: 30rem) { .rates .do .whole { display: none; } .rates .do .brief { display: inline; } } /* "Paddle" */
 /* Seven go three across where that fits, in those few words, so the graphs hold still when you swap. Anywhere narrower gets another row. */
 @container rates (max-width: 33.99rem) { .rates ul:has(> :nth-child(7)) { grid-template-rows: repeat(4, 1fr); } }
 @container rates (max-width: 52rem) { ul:has(> :nth-child(7)) :is(.why, .at .full) { display: none; } ul:has(> :nth-child(7)) :is(.few, .at .brief) { display: block; } }
