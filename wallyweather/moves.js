@@ -1,4 +1,4 @@
-// The rest of the things to do, drawn like those in action.js and with its tools: a runner, someone on a bike, a child on a swing, a small boat with
+// The rest of the things to do, drawn like those in action.js and with its tools: someone out for a walk, a runner, someone on a bike, a child on a swing, a small boat with
 // its outboard going, and someone fishing off a jetty. Each is a function of time on a 48 by 48 grid.
 import { DO, STILL, pose, ease, limb, ball, fill, erase, behind, bend, line, below, lump, chance, TAU, DEG } from './action.js';
 
@@ -36,6 +36,37 @@ function path(c, ground, gone) {
   behind(c, .16, c => { below(x => 29.5 + .5 * sin(TAU * (x + gone * .12) / 13) + .3 * sin(TAU * (x + gone * .2) / 5.7), ground + .3)(c); });
   behind(c, .34, c => { for (let i = 0; i < 4; i++) { const x = 58 - part((gone + i * 20) / 80) * 80; c.rect(x, ground + 2.7, 8, 1.1); } });
   behind(c, .26, c => c.rect(0, ground + .3, 48, 9));
+}
+
+/* ---------- Walking ---------- */
+// This goes by measurements too. A foot is down for three fifths of each stride, so at every step there's a moment when both are. The knee's nearly straight as the heel lands, gives 20 degrees as it takes the weight, and bends
+// a bit over 60 on its way through. The body's lowest as a foot lands and highest as the other one passes it. The back's upright, and the arms hang nearly straight and swing the opposite way to the legs.
+const STEP = 1.08, PACE = 29.4; // seconds and units to a stride
+const TREAD = [[0, 6.7, 1.75, -21], [.04, 5.52, 1.6, -9], [.08, 4.35, 1.52, 0], [.2, .82, 1.52, 0], [.33, -3, 1.52, 0], [.42, -5.55, 1.92, 8], [.5, -7.63, 2.53, 21], [.56, -8.6, 3.49, 44], [.6, -8.86, 4.25, 64], [.65, -8, 5.3, 63], [.7, -6, 5.1, 55], [.75, -3.2, 3.95, 38], [.8, .05, 2.75, 18], [.85, 3.05, 2.2, 2], [.9, 5.5, 2.2, -12], [.95, 6.75, 2.2, -20]]; // as for the runner's
+function stroll(c, t) {
+  const p = t / STEP, high = .4 * cos(2 * TAU * p), hip = [23.4, GROUND - 19.06 + high], chest = [hip[0] + .6, hip[1] - 9.7], head = [chest[0] + 1, chest[1] - 6 + .1 * high], gone = PACE * p;
+  const leg = q => {
+    const [x, y, point] = pose(TREAD, q, true), [knee, at] = joint(hip, [hip[0] + x, GROUND - y], 9.1, 9, [1, -.1]), a = point * DEG, front = [at[0] + 2.9 * cos(a) - .5 * sin(a), at[1] + 2.9 * sin(a) + .5 * cos(a)];
+    return [[...hip, 2.9], [...knee, 2.1], [...at, 1.45], [...front, 1.15], [front[0] + 1.3 * cos(a * .5), front[1] + 1.3 * sin(a * .5), .85]];
+  };
+  const arm = q => {
+    const swing = cos(TAU * q), a = (-4 + 21 * swing) * DEG, bent = (24 + 13 * swing) * DEG, top = [chest[0] - .2, chest[1] + .9], elbow = [top[0] + 6 * sin(a), top[1] + 6 * cos(a)];
+    return [[...top, 1.9], [...elbow, 1.5], [elbow[0] + 5.6 * sin(a + bent), elbow[1] + 5.6 * cos(a + bent), 1.3]];
+  };
+  const hat = (c, g = 0) => { // a wide one, and its brim gives a little with each step
+    const at = (x, y) => [head[0] + x, head[1] - 1.5 + y + (x / 6) ** 2 * (1.1 + .3 * cos(2 * TAU * (p - .12)))]; limb(c, [-6, -3, 0, 3, 6.2].map(x => [...at(x, 0), .8 - .035 * abs(x)]), g); limb(c, [[...at(-1.5, -1.2), 1.95], [...at(1.3, -1.2), 1.95]], g);
+  };
+  const body = (c, g = 0) => { limb(c, [[...hip, 3], [...chest, 3.1]], g); limb(c, [[...chest, 1.8], [head[0] - .2, head[1] + 1, 1.6]], g); ball(c, head, 3.5 + g); hat(c, g); };
+  const near = leg(p), far = leg(p + .5), front = arm(p + .5), back = arm(p);
+  fill(c, .6, c => { limb(c, far); limb(c, back); });
+  erase(c, 1, c => { body(c, .8); limb(c, near, .8); });
+  fill(c, 1, c => { body(c); limb(c, near); });
+  erase(c, 1, c => limb(c, front, .8)); fill(c, 1, c => limb(c, front));
+  // The boardwalk going past underneath, with its rail, and the sea beyond it.
+  const along = (gap, x0 = 0) => Array.from({ length: Math.ceil(56 / gap) + 1 }, (_, i) => 52 - part((gone + x0) / gap) * gap - i * gap);
+  behind(c, .5, c => c.rect(0, GROUND + .3, 48, 2.3)); erase(c, .8, c => { for (const x of along(5.2)) c.rect(x, GROUND + .3, .55, 2.3); });
+  behind(c, .32, c => { c.rect(0, 20.8, 48, 1); c.rect(0, 30.6, 48, .7); for (const x of along(26, 16)) { c.rect(x, 20.8, 1.2, GROUND - 20.5); c.rect(x - .3, GROUND + 2.6, 1.8, 9); } });
+  behind(c, .18, c => { below(x => 29.5 + .5 * sin(TAU * (x + gone * .12) / 13) + .3 * sin(TAU * (x + gone * .2) / 5.7))(c); });
 }
 
 /* ---------- Riding ---------- */
@@ -163,5 +194,5 @@ function fish(c, t) {
   behind(c, .3, below(sea)); behind(c, .2, below(x => 42 - .5 * sin(TAU * (x / 21 - t / 2.6))));
 }
 
-Object.assign(DO, { run, bike, play, boat, fish });
-Object.assign(STILL, { run: .3, bike: .12, play: .42, boat: .3, fish: 1 });
+Object.assign(DO, { stroll, run, bike, play, boat, fish });
+Object.assign(STILL, { stroll: .04, run: .3, bike: .12, play: .42, boat: .3, fish: 1 });

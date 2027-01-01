@@ -1834,8 +1834,18 @@
     const d = Math.abs((dir - ALONG + 540) % 360 - 180);
     return d < 60 ? "north" : d > 120 ? "south" : "";
   };
+  var suits = (h, day2) => {
+    const { speed: speed2 } = there(h);
+    return h.uv >= 6 || sunny(h) && heat(h) >= 28 ? "sun" : speed2 >= 16 ? "wind" : h.t < day2.rise + HALF3 && !(h.cloud > 80) ? "dawn" : speed2 < 5 ? "still" : "";
+  };
+  var TREES = ["Dicky to Currimundi Lake", "Ballinger Beach", "Currimundi Beach", "Dicky Beach"];
+  var WALKS = { sun: TREES, wind: TREES, dawn: ["Kings to Moffat", "Shelly Beach", "Moffat Beach", "Kings Beach"], still: ["Golden Beach Esplanade", "Diamond Head", "Golden Beach"], "": ["Bulcock to Kings", "Bulcock Beach", "Happy Valley", "Kings Beach"] };
+  var OPEN = { third: "central" };
+  var EXPOSED = /* @__PURE__ */ new Set(["Kings to Moffat", "Kings Beach to Moffat", "Kings Beach"]);
+  var blown = (a, h, day2) => there(h, EXPOSED.has(PLACES2[a](h, day2)[0]) ? OPEN : null);
   var PLACES2 = {
-    run: (h) => heat(h) >= 26.5 && h.speed >= 5 && relation(h.dir, SHELLY) === "onshore" ? ["Kings Beach to Moffat", "Shelly Beach", "Kings Beach"] : ["Golden Beach to Bulcock", "Golden Beach"],
+    stroll: (h, day2) => WALKS[suits(h, day2)],
+    run: (h) => heat(h) >= 26.5 && there(h, OPEN).speed >= 5 && relation(there(h, OPEN).dir, SHELLY) === "onshore" ? ["Kings Beach to Moffat", "Shelly Beach", "Kings Beach"] : ["Golden Beach to Bulcock", "Golden Beach"],
     // on a hot day, where the sea breeze comes in
     bike: () => ["Golden Beach path", "Golden Beach"],
     play: (h) => sunny(h) ? ["Ayliffe Park", "Golden Beach"] : ["Kings Beach", "Kings Beach"],
@@ -1844,6 +1854,17 @@
     fish: () => ["Golden Beach", "Golden Beach"]
   };
   var PARTS2 = {
+    // For the view as much as the exercise, so it's easier on heat than a run is, and harder on cold, wind and showers.
+    stroll: (h) => ({
+      storm: +!h.storm,
+      heat: ramp(heat(h), [26, 1], [30, 0.78], [34, 0.5], [38, 0.2]),
+      sun: ramp(h.uv ?? 0, [3, 1], [6, 0.88], [12, 0.7]),
+      // from 6 up it's the shady walk
+      cold: ramp(heat(h), [4, 0.5], [10, 0.82], [14, 1]),
+      wind: ramp(h.speed ?? 0, [12, 1], [15.5, 0.82], [19.5, 0.6], [26, 0.35], [GALE, 0]),
+      // up to 8 m/s is comfortable for a stroll by Lawson's rules, which engineers go by, and over 10 m/s is too much for any walk
+      rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.55]) * pour(h)
+    }),
     run: (h) => ({
       storm: +!h.storm,
       heat: ramp(heat(h), [22, 1], [27, 0.68], [32, 0.42], [37, 0.1]),
@@ -1891,9 +1912,9 @@
     })
   };
   var SHORE2 = Object.keys(PARTS2);
-  var NAMES2 = { run: "Run", bike: "Bike", play: "Play", boat: "Boat", fish: "Fish" };
-  var LIGHT2 = { run: ["first", "last"], bike: ["first", "last"], play: ["rise", "set"], boat: ["rise", "set"], fish: ["first", "last"], walk: ["first", "last"] };
-  var LONG = { run: [1], bike: [1.5, 1], play: [1.5, 1], boat: [3, 2, 1.5, 1], fish: [2, 1.5, 1], walk: [1] };
+  var NAMES2 = { stroll: "Walk", run: "Run", bike: "Bike", play: "Play", boat: "Boat", fish: "Fish" };
+  var LIGHT2 = { stroll: ["first", "last"], run: ["first", "last"], bike: ["first", "last"], play: ["rise", "set"], boat: ["rise", "set"], fish: ["first", "last"], walk: ["first", "last"] };
+  var LONG = { stroll: [1], run: [1], bike: [1.5, 1], play: [1.5, 1], boat: [3, 2, 1.5, 1], fish: [2, 1.5, 1], walk: [1] };
   var ready2 = (a, h) => [h.speed, h.dir, h.feels ?? h.temp, h.uv, a === "boat" ? h.gust : 0].every((v) => v != null);
   function moment(h, at) {
     const [a, b] = [h.t - 900, h.t + 900].map((t) => at(t).tide);
@@ -1903,17 +1924,18 @@
     const worst = Object.entries(PARTS2[a](h, day2)).sort((x, y) => x[1] - y[1]);
     return { score: worst.reduce((x, y) => x * y[1], 1), part: worst[0][0], worst };
   };
-  var BRIEF = { "Golden Beach to Bulcock": "Golden Beach path", "Kings Beach to Moffat": "Kings to Moffat", "Power Boat Club ramp": "Power Boat Club", "Maloja Avenue ramp": "Maloja Avenue" };
-  var LINK = { run: "", bike: "the", play: "at", boat: "from", fish: "at" };
-  var placed = (a, h) => {
-    const [where3, ...near] = PLACES2[a](h);
-    return { what: NAMES2[a], link: LINK[a], where: where3, brief: BRIEF[where3], near };
+  var BRIEF = { "Dicky to Currimundi Lake": "Dicky to the lake", "Golden Beach Esplanade": "Golden Beach", "Golden Beach to Bulcock": "Golden Beach path", "Kings Beach to Moffat": "Kings to Moffat", "Power Boat Club ramp": "Power Boat Club", "Maloja Avenue ramp": "Maloja Avenue" };
+  var LINK = { stroll: "", run: "", bike: "the", play: "at", boat: "from", fish: "at" };
+  var placed = (a, h, day2) => {
+    const [where3, ...near] = PLACES2[a](h, day2);
+    return { what: NAMES2[a], link: LINK[a], where: where3, brief: BRIEF[where3], near, ...a === "stroll" && { suits: suits(h, day2) } };
   };
   var nowhere = (a) => ({ activity: a, what: NAMES2[a], link: "", where: "", near: [], none: true });
   function shoreNow(a, h, day2) {
     if (!ready2(a, h)) return nowhere(a);
+    h = blown(a, h, day2);
     const [from2, to] = LIGHT2[a], dark = h.t < day2[from2] || h.t > day2[to], s = { ...score(a, h, day2), ...dark && { score: 0, part: "dark" } };
-    const p = { activity: a, ...placed(a, h), ...s, rating: word2(s.score), steps: [h] };
+    const p = { activity: a, ...placed(a, h, day2), ...s, rating: word2(s.score), steps: [h] };
     return { ...p, say: words2(p, day2), few: words2(p, day2, true) };
   }
   function best(a, day2, now3, rated2, fair = FAIR2) {
@@ -1947,11 +1969,11 @@
   }
   function shoreBest(a, day2, at, now3 = 0, live = null) {
     const p = best(a, day2, now3, (t) => {
-      const h = moment(live && t <= now3 ? live : at(t), at);
-      return ready2(a, h) && { h, ...score(a, h, day2) };
+      let h = moment(live && t <= now3 ? live : at(t), at);
+      return ready2(a, h) && (h = blown(a, h, day2), { h, ...score(a, h, day2) });
     });
     if (!p) return { ...nowhere(a), rating: "Poor", steps: [] };
-    Object.assign(p, placed(a, p.none ? p.low : middle2(p.steps)));
+    Object.assign(p, placed(a, p.none ? p.low : middle2(p.steps), day2));
     return { ...p, say: words2(p, day2), few: words2(p, day2, true) };
   }
   var range = (list, f) => {
@@ -1979,6 +2001,8 @@
   var bare2 = (t) => at12(t).replace(/\s?[ap]m$/, "");
   var FOR2 = {
     // what matters most, then what comes next
+    stroll: (s, day2) => [`Feels like ${range(s.map(heat), num)}°`, { sun: "Shady path", wind: "Sheltered path", dawn: `Sunrise ${at12(day2.rise)}`, still: "Hardly any wind" }[suits(middle2(s), day2)] ?? uv(s)],
+    // and why it's that walk
     run: (s) => [`Feels like ${range(s.map(heat), num)}°`, uv(s)],
     bike: (s) => [blow(s), goes(s)],
     play: (s) => [sunny(middle2(s)) ? "Shade sails" : "Fully fenced", uv(s)],

@@ -77,7 +77,7 @@ export function board(box, look, turn) {
     const glows = days.flatMap((d, i) => d.golden.map((g, n) => [...g, i, m.skies[i].find(e => e.key === (n ? 'sunset' : 'sunrise'))])).map(([a, b, i, e]) => {
       const p = [], good = /Good|Great/.test(e?.rating); for (let i = 0; i <= 8; i++) { const t = a + (b - a) * i / 8; p.push([x(t), arcY(sunHeight(t))]); }
       out.push(`<path d="${curve(p)}" class="gilt"/>`);
-      return { a, b, at: within(x((a + b) / 2), a, 3.6), y: arcY(6), name: good ? e.name : 'Golden hour', more: e ? ` data-sky="${e.key}" data-day="${i}"` : '', rated: good ? ` data-stars="${e.rating}"` : '' };
+      return { a, b, at: within(x((a + b) / 2), a, 3.6), y: Math.max(arcY(6), top + own('--low')), name: good ? e.name : 'Golden hour', more: e ? ` data-sky="${e.key}" data-day="${i}"` : '', rated: good ? ` data-stars="${e.rating}"` : '' };
     });
     let prior = -Infinity;
     const tides = turns.filter(e => e.t >= t0 && e.t < t1).map(e => {

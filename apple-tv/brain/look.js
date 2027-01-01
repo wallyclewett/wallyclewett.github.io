@@ -9,7 +9,7 @@ import { BRIEFLY, atOnce, whyNot, outing } from '../../wallyweather/words.js';
 import { HOUR, at12, span, speed } from '../../wallyweather/format.js';
 
 export const ACTIVITIES = ['surf', 'swim', 'paddle', 'sail', 'bank', 'pool'], onNow = m => ACTIVITIES.filter(k => m.acts.includes(k)); // the plan's own, for a screen with no room for the rest
-// The page's two sets of six, in the order they show. `up` is the ones that are on, and with a whole set off it's always the other that shows.
+// The page's two sets of six, in the order they show. The page has a walk too (`stroll`), which isn't on the TV yet. `up` is the ones that are on, and with a whole set off it's always the other that shows.
 export const SETS = { water: ['surf', 'swim', 'paddle', 'sail', 'bank', 'boat'], shore: ['fish', 'run', 'bike', 'play', 'walk', 'pool'] }, SIDES = Object.keys(SETS);
 export const up = (m, set) => SETS[set].filter(a => goes(m, a)), nameOf = a => NAMES[a] ?? outing({ activity: a })[0], brief = a => BRIEFLY[a] ?? nameOf(a); // `brief` is for where there's only room for a word
 export const side = (m, set) => { const [k, other] = set === 'shore' ? ['shore', 'water'] : ['water', 'shore']; return up(m, k).length || !up(m, other).length ? k : other; };

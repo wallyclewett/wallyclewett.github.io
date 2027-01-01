@@ -1,7 +1,8 @@
-// Running, riding, playgrounds, boats and fishing: how each rates at any moment, the best time for it, and the words for both. They go by a path, a park,
+// Walking, running, riding, playgrounds, boats and fishing: how each rates at any moment, the best time for it, and the words for both. They go by a path, a park,
 // a ramp or a jetty, not a beach, so they're kept apart from rules.js. Scores run from 0 to 1, as there, and every threshold is here.
 // The cut-offs were set on two years of past hours at Caloundra, from December 2024 to December 2026, so each number of stars turns up in every season.
 import { ramp, relation, pour, GALE } from './rules.js';
+import { there } from './thirds.js';
 import { uvBand } from './words.js';
 import { meanDir } from './local.js';
 import { HOUR, at12, compass, num, speed, unit } from './format.js';
@@ -15,9 +16,17 @@ const heat = h => h.feels ?? h.temp ?? 22, sunny = h => h.uv >= 2.5; // strong e
 // The path runs up the coast from Golden Beach to Currimundi Lake, so a wind along it is either against you or behind you.
 const ALONG = 15, SHELLY = 77; // which way it heads, and which way the coast faces past Kings Beach
 const against = dir => { const d = Math.abs(((dir - ALONG + 540) % 360) - 180); return d < 60 ? 'north' : d > 120 ? 'south' : ''; };
+// Each walk has its moment: through the trees while the sun's strong or it's blowing, round the cliffs as the sun comes up over the sea, beside the Passage while it's still, and along the boardwalks the rest of the time. After each are the places it can stand on the map, roomiest first.
+export const suits = (h, day) => { const { speed } = there(h); return h.uv >= 6 || sunny(h) && heat(h) >= 28 ? 'sun' : speed >= 16 ? 'wind' : h.t < day.rise + HALF && !(h.cloud > 80) ? 'dawn' : speed < 5 ? 'still' : ''; };
+const TREES = ['Dicky to Currimundi Lake', 'Ballinger Beach', 'Currimundi Beach', 'Dicky Beach'];
+const WALKS = { sun: TREES, wind: TREES, dawn: ['Kings to Moffat', 'Shelly Beach', 'Moffat Beach', 'Kings Beach'], still: ['Golden Beach Esplanade', 'Diamond Head', 'Golden Beach'], '': ['Bulcock to Kings', 'Bulcock Beach', 'Happy Valley', 'Kings Beach'] };
+// Kings to Moffat is open to the sea, so it gets that third's wind: see thirds.js. The rest get the Passage's, and so does the path to the lake, as its trees keep the extra off.
+const OPEN = { third: 'central' }, EXPOSED = new Set(['Kings to Moffat', 'Kings Beach to Moffat', 'Kings Beach']);
+const blown = (a, h, day) => there(h, EXPOSED.has(PLACES[a](h, day)[0]) ? OPEN : null);
 // The sandbanks and Bribie Island keep most wind off the ramps. A southerly has a kilometre of open water to the Power Boat Club, and less than half that to Maloja Avenue.
 const PLACES = {
-  run: h => heat(h) >= 26.5 && h.speed >= 5 && relation(h.dir, SHELLY) === 'onshore' ? ['Kings Beach to Moffat', 'Shelly Beach', 'Kings Beach'] : ['Golden Beach to Bulcock', 'Golden Beach'], // on a hot day, where the sea breeze comes in
+  stroll: (h, day) => WALKS[suits(h, day)],
+  run: h => heat(h) >= 26.5 && there(h, OPEN).speed >= 5 && relation(there(h, OPEN).dir, SHELLY) === 'onshore' ? ['Kings Beach to Moffat', 'Shelly Beach', 'Kings Beach'] : ['Golden Beach to Bulcock', 'Golden Beach'], // on a hot day, where the sea breeze comes in
   bike: () => ['Golden Beach path', 'Golden Beach'],
   play: h => sunny(h) ? ['Ayliffe Park', 'Golden Beach'] : ['Kings Beach', 'Kings Beach'], // under shade sails while the UV calls for it, and fully fenced when it doesn't
   boat: h => h.speed >= 6 && h.dir > 124 && h.dir < 214 ? ['Maloja Avenue ramp', 'Bulcock Beach'] : ['Power Boat Club ramp', 'Diamond Head', 'Golden Beach'],
@@ -26,6 +35,15 @@ const PLACES = {
 
 /* ---------- How good ---------- */
 const PARTS = {
+  // For the view as much as the exercise, so it's easier on heat than a run is, and harder on cold, wind and showers.
+  stroll: h => ({
+    storm: +!h.storm,
+    heat: ramp(heat(h), [26, 1], [30, .78], [34, .5], [38, .2]),
+    sun: ramp(h.uv ?? 0, [3, 1], [6, .88], [12, .7]), // from 6 up it's the shady walk
+    cold: ramp(heat(h), [4, .5], [10, .82], [14, 1]),
+    wind: ramp(h.speed ?? 0, [12, 1], [15.5, .82], [19.5, .6], [26, .35], [GALE, 0]), // up to 8 m/s is comfortable for a stroll by Lawson's rules, which engineers go by, and over 10 m/s is too much for any walk
+    rain: ramp(h.rain ?? 0, [.3, 1], [.7, .55]) * pour(h),
+  }),
   run: h => ({
     storm: +!h.storm,
     heat: ramp(heat(h), [22, 1], [27, .68], [32, .42], [37, .1]),
@@ -69,9 +87,9 @@ const PARTS = {
   }),
 };
 export const SHORE = Object.keys(PARTS);
-export const NAMES = { run: 'Run', bike: 'Bike', play: 'Play', boat: 'Boat', fish: 'Fish' };
-const LIGHT = { run: ['first', 'last'], bike: ['first', 'last'], play: ['rise', 'set'], boat: ['rise', 'set'], fish: ['first', 'last'], walk: ['first', 'last'] };
-const LONG = { run: [1], bike: [1.5, 1], play: [1.5, 1], boat: [3, 2, 1.5, 1], fish: [2, 1.5, 1], walk: [1] }; // hours you'd want for it, longest first. A shorter one only wins with more stars
+export const NAMES = { stroll: 'Walk', run: 'Run', bike: 'Bike', play: 'Play', boat: 'Boat', fish: 'Fish' };
+const LIGHT = { stroll: ['first', 'last'], run: ['first', 'last'], bike: ['first', 'last'], play: ['rise', 'set'], boat: ['rise', 'set'], fish: ['first', 'last'], walk: ['first', 'last'] };
+const LONG = { stroll: [1], run: [1], bike: [1.5, 1], play: [1.5, 1], boat: [3, 2, 1.5, 1], fish: [2, 1.5, 1], walk: [1] }; // hours you'd want for it, longest first. A shorter one only wins with more stars
 const ready = (a, h) => [h.speed, h.dir, h.feels ?? h.temp, h.uv, a === 'boat' ? h.gust : 0].every(v => v != null); // never a guess at the sun, or at a boat's gusts
 
 // A moment with what these need besides: how fast the tide's moving, in metres an hour, and how much it has rained in the two hours before.
@@ -80,15 +98,15 @@ export function moment(h, at) {
   return { ...h, flow: a == null || b == null ? null : (b - a) * 2, wet: [0, .5, 1, 1.5].reduce((sum, back) => sum + (at(h.t - back * HOUR).mm ?? 0) / 2, 0) };
 }
 const score = (a, h, day) => { const worst = Object.entries(PARTS[a](h, day)).sort((x, y) => x[1] - y[1]); return { score: worst.reduce((x, y) => x * y[1], 1), part: worst[0][0], worst }; };
-const BRIEF = { 'Golden Beach to Bulcock': 'Golden Beach path', 'Kings Beach to Moffat': 'Kings to Moffat', 'Power Boat Club ramp': 'Power Boat Club', 'Maloja Avenue ramp': 'Maloja Avenue' }; // for a narrow column
-const LINK = { run: '', bike: 'the', play: 'at', boat: 'from', fish: 'at' }; // "Bike the Golden Beach path"
-const placed = (a, h) => { const [where, ...near] = PLACES[a](h); return { what: NAMES[a], link: LINK[a], where, brief: BRIEF[where], near }; }, nowhere = a => ({ activity: a, what: NAMES[a], link: '', where: '', near: [], none: true });
+const BRIEF = { 'Dicky to Currimundi Lake': 'Dicky to the lake', 'Golden Beach Esplanade': 'Golden Beach', 'Golden Beach to Bulcock': 'Golden Beach path', 'Kings Beach to Moffat': 'Kings to Moffat', 'Power Boat Club ramp': 'Power Boat Club', 'Maloja Avenue ramp': 'Maloja Avenue' }; // for a narrow column
+const LINK = { stroll: '', run: '', bike: 'the', play: 'at', boat: 'from', fish: 'at' }; // "Bike the Golden Beach path"
+const placed = (a, h, day) => { const [where, ...near] = PLACES[a](h, day); return { what: NAMES[a], link: LINK[a], where, brief: BRIEF[where], near, ...(a === 'stroll' && { suits: suits(h, day) }) }; }, nowhere = a => ({ activity: a, what: NAMES[a], link: '', where: '', near: [], none: true });
 
 // How it rates at a moment. `h` comes from `moment`, and `day` has `first` and `last` light, `rise` and `set`.
 export function shoreNow(a, h, day) {
-  if (!ready(a, h)) return nowhere(a);
+  if (!ready(a, h)) return nowhere(a); h = blown(a, h, day);
   const [from, to] = LIGHT[a], dark = h.t < day[from] || h.t > day[to], s = { ...score(a, h, day), ...(dark && { score: 0, part: 'dark' }) };
-  const p = { activity: a, ...placed(a, h), ...s, rating: word(s.score), steps: [h] };
+  const p = { activity: a, ...placed(a, h, day), ...s, rating: word(s.score), steps: [h] };
   return { ...p, say: words(p, day), few: words(p, day, true) };
 }
 // The best time in a day for something, from `now` on: the whole stretch that keeps as many stars as its best hour or so. `rated` gives a moment's score, and `fair` is the least for one star.
@@ -110,8 +128,8 @@ export function best(a, day, now, rated, fair = FAIR) {
 }
 // `live` is what it's like right now, for the half hour we're in: it's been measured, so it beats the forecast.
 export function shoreBest(a, day, at, now = 0, live = null) {
-  const p = best(a, day, now, t => { const h = moment(live && t <= now ? live : at(t), at); return ready(a, h) && { h, ...score(a, h, day) }; }); if (!p) return { ...nowhere(a), rating: 'Poor', steps: [] };
-  Object.assign(p, placed(a, p.none ? p.low : middle(p.steps)));
+  const p = best(a, day, now, t => { let h = moment(live && t <= now ? live : at(t), at); return ready(a, h) && (h = blown(a, h, day), { h, ...score(a, h, day) }); }); if (!p) return { ...nowhere(a), rating: 'Poor', steps: [] };
+  Object.assign(p, placed(a, p.none ? p.low : middle(p.steps), day));
   return { ...p, say: words(p, day), few: words(p, day, true) };
 }
 
@@ -125,6 +143,7 @@ const goes = steps => { const way = heading(steps); return !way ? '' : way === '
 const tideWay = steps => { const f = mean(steps.map(h => h.flow ?? 0)); return steps[0].flow == null ? '' : Math.abs(f) < .035 ? steps.length > 1 ? 'Tide turning' : 'Slack tide' : `Tide running ${f > 0 ? 'in' : 'out'}`; };
 const middle = steps => steps[steps.length >> 1], bare = t => at12(t).replace(/\s?[ap]m$/, ''); // dawn and dusk go without saying am or pm
 const FOR = { // what matters most, then what comes next
+  stroll: (s, day) => [`Feels like ${range(s.map(heat), num)}°`, { sun: 'Shady path', wind: 'Sheltered path', dawn: `Sunrise ${at12(day.rise)}`, still: 'Hardly any wind' }[suits(middle(s), day)] ?? uv(s)], // and why it's that walk
   run: s => [`Feels like ${range(s.map(heat), num)}°`, uv(s)],
   bike: s => [blow(s), goes(s)],
   play: s => [sunny(middle(s)) ? 'Shade sails' : 'Fully fenced', uv(s)],
