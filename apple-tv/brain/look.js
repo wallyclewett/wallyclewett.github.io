@@ -2,7 +2,7 @@
 // What's best, and until when, is the page's own answer: see ahead.js.
 import { reading } from '../../wallyweather/local.js';
 import { rank } from '../../wallyweather/rules.js';
-import { land, goes, its, lost, ratedAt, tops, finest, topPick } from '../../wallyweather/ahead.js';
+import { land, goes, its, lost, ratedAt, tops, finest, topPick, through } from '../../wallyweather/ahead.js';
 import { NAMES } from '../../wallyweather/shore.js';
 import { MANY } from '../../wallyweather/stars.js';
 import { BRIEFLY, atOnce, whyNot, outing } from '../../wallyweather/words.js';
@@ -21,6 +21,11 @@ const level = p => Math.min(MANY[p.rating], p.activity === 'pool' ? 2 : 3), wort
 export { worth };
 // The one thing to do on a day. With the shore showing, it's the best of the shore's, if there's any worth it.
 export const choice = (m, set, i) => { const pick = topPick(m, i), own = set === 'shore' ? up(m, set) : []; return !own.length || own.includes(pick?.activity) ? pick : own.map(a => finest(m, a, i)).reduce((a, b) => !b || b.none || a && worth(a) >= worth(b) ? a : b, null) ?? pick; };
+// Where a press on a card goes, from either day: the start of the activity's next good time, today's if that's still to come and tomorrow's if not. With none in sight, it's when tomorrow comes closest, where the card says what's wrong with it. Null without a forecast.
+export const chance = (m, a, day) => {
+  const good = [day, 1].map(i => finest(m, a, i)).find(p => p && !p.none && p.from > m.now), rest = good ? [] : through(m, 1).map(({ t, all }) => ({ t, p: its(all, a) })).filter(q => q.p && !lost(q.p));
+  return good?.from ?? rest.reduce((a, b) => b.p.score > a.p.score ? b : a, rest[rest.length >> 1])?.t ?? null; // the middle of the day, if it never comes close
+};
 // `s` is where the remote is: the set of activities, the day (0 or 1), the time picked on the graph (or null for now), the part of the screen it's on, the card it came from, and whether it has been left alone.
 export function look(m, s) {
   const d = m.days[s.day], live = s.t == null, set = s.set && side(m, s.set), best = s.day === 1 && live, t = s.t ?? m.now, r = reading(m, s.t);

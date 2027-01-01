@@ -21,9 +21,14 @@ final class Stage {
 
     /// Lights up the part of the screen the remote is on.
     func light(_ id: String) {
-        look.focus = id
+        if look.focus != id { look.pressed = false } // the press was for where it came from
+        look.focus = id; pose(0.25)
+    }
+    /// Shows a press: whatever is lit gives a little under it, and comes back once it's let go.
+    func press(_ down: Bool) { guard look.pressed != down else { return }; look.pressed = down; pose(down ? 0.08 : 0.25) }
+    private func pose(_ seconds: Double) {
         CATransaction.begin(); defer { CATransaction.commit() }
-        CATransaction.setAnimationDuration(0.25); CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
+        CATransaction.setAnimationDuration(seconds); CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
         parts.forEach { $0.pose() }
     }
 
@@ -41,7 +46,7 @@ final class Stage {
 /// What every piece needs to know.
 private final class Look {
     let scale: CGFloat, loops: Loops, skies = Skies(), album = Album(), begun = CACurrentMediaTime() - 1000 // movements count from here, so one that's drawn again carries on from where it was
-    var still: Bool, focus = ""
+    var still: Bool, focus = "", pressed = false
     init(scale: CGFloat, still: Bool) { self.scale = scale; self.still = still; loops = Loops(scale: scale) }
 }
 
@@ -181,10 +186,11 @@ private final class Piece {
     /// Puts everything where it goes, lit up or not.
     func pose() { if node.on != nil { pose(from: node) }; kids.forEach { $0.pose() } }
     private func pose(from old: Node?) {
-        let lit = node.on == look.focus ? node.lit : nil, grown = (node.t == .group ? node.scale : 1) * (lit?.s ?? 1), turn = node.t == .group ? (node.r ?? 0) * .pi / 180 : 0
+        let lit = node.on == look.focus ? node.lit : nil, dips = look.pressed && lit?.s != nil // for people who prefer no movement, it dims instead
+        let grown = (node.t == .group ? node.scale : 1) * (lit?.s ?? 1) * (dips && !look.still ? 0.95 : 1), turn = node.t == .group ? (node.r ?? 0) * .pi / 180 : 0
         let at = crisp && (node.t == .words || node.t == .group) ? CGPoint(x: (node.at.x * look.scale).rounded() / look.scale, y: (node.at.y * look.scale).rounded() / look.scale) : node.at // letters are crisp on whole dots
         if node.t == .words, let old, old.a != node.a { atOnce { layer.position = at }; layer.appear() } else { layer.position = at } // words that change sides don't slide across
-        layer.opacity = Float(lit?.o ?? node.o ?? 1)
+        layer.opacity = Float((lit?.o ?? node.o ?? 1) * (dips && look.still ? 0.75 : 1))
         let way = CGAffineTransform(rotationAngle: turn).scaledBy(x: grown, y: grown)
         guard node.spring != nil, let old, old.r != node.r, !look.still else { layer.setAffineTransform(way); return }
         let was = (layer.presentation() ?? layer).value(forKeyPath: "transform.rotation.z") as? Double ?? Double(old.r ?? 0) * .pi / 180

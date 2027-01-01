@@ -7,7 +7,7 @@ final class ScreenController: UIViewController {
     private lazy var brain = Brain(painted: { [weak self] in self?.stage.keep($0, $1) }, shown: { [weak self] in self?.take($0) })
     private var spots: [String: Spot] = [:], listed = Set<String>(), home = true, day = "today", set = "", asleep = false
     private var place: String? // where the remote belongs. When the app comes back, the Apple TV puts it where it last was, which may be somewhere else
-    private var held = Set<UIPress>(), repeating: Timer?, dozing: Timer?, swiped: CGFloat = 0, swiping = false
+    private var held = Set<UIPress>(), repeating: Timer?, rising: Timer?, dozing: Timer?, pressed = Date(), swiped: CGFloat = 0, swiping = false
     private let above = UIFocusGuide(), below = UIFocusGuide(), waiting = Spot("") // `waiting` has the remote until there's somewhere to go
     private lazy var deep = above.heightAnchor.constraint(equalToConstant: 58)
     private var said = "" // the last thing VoiceOver was given to say
@@ -112,7 +112,7 @@ final class ScreenController: UIViewController {
     /// Whether a press is one the app uses. The rest are the Apple TV's, such as Back from the first screen.
     private func began(_ kind: UIPress.PressType) -> Bool {
         switch kind {
-        case .select: guard let focused else { return false }; brain.press(focused)
+        case .select: guard let focused else { return false }; rising?.invalidate(); pressed = Date(); stage.press(true); brain.press(focused)
         case .menu: guard !home else { return false }; home = true; brain.home()
         case .leftArrow where along: walk(-1)
         case .rightArrow where along: walk(1)
@@ -122,9 +122,14 @@ final class ScreenController: UIViewController {
     }
     /// The presses that weren't the app's.
     private func letGo(_ presses: Set<UIPress>) -> Set<UIPress> {
-        if !held.isDisjoint(with: presses) { repeating?.invalidate(); repeating = nil }
+        if !held.isDisjoint(with: presses) { repeating?.invalidate(); repeating = nil; release() }
         let rest = presses.subtracting(held); held.subtract(presses)
         return rest
+    }
+    /// Lets what was pressed come back, once it has been down for long enough to see.
+    private func release() {
+        rising?.invalidate()
+        rising = Timer.scheduledTimer(withTimeInterval: max(0, 0.12 - Date().timeIntervalSince(pressed)), repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.stage.press(false) } }
     }
     /// Whether left and right go through time, as they do along the graphs, the sky and the radar.
     private var along: Bool { focused.map { ["wind", "sky", "reel"].contains($0) || $0.hasPrefix("sky ") } ?? false }

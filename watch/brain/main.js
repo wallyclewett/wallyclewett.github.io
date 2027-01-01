@@ -40,9 +40,10 @@ globalThis.wally = {
     add(midnight(start) + 2 * DAY, blank(shape)); return JSON.stringify({ made: start, next: next(start), list });
   },
   worth: () => JSON.stringify(worth(start, then)), // when each card should come up by itself, once there's been a glance
-  // One of the app's screens at `t`, which is any time from now to the end of tomorrow, or nothing for right now: { made, size, k, say, spots }. `spots` are what can be pressed. `glance` comes first.
-  screen(name, t) { const m = then(t ?? start) ?? then(start); return JSON.stringify({ made: start, size: SCREEN, k: SCREENS[name](m).flat(4).filter(Boolean), say: spoken[name](m), ...(name === 'good' && { spots: SPOTS(m) }) }); },
-  about(a, t) { const { k, say } = about(then(t ?? start) ?? then(start), a) ?? {}; return k && JSON.stringify({ made: start, size: SCREEN, k: k.flat(4).filter(Boolean), say }); },
+  // One of the app's screens at `t`, which is any time from now to the end of tomorrow, or nothing for right now: { made, size, k, say, spots }. `spots` are what can be pressed. `scale` is how
+  // much smaller than `size` it'll be shown, so that it's still easy to read on a small watch. `glance` comes first.
+  screen(name, t, scale) { const m = then(t ?? start) ?? then(start); return JSON.stringify({ made: start, size: SCREEN, k: SCREENS[name](m, scale).flat(4).filter(Boolean), say: spoken[name](m), ...(name === 'good' && { spots: SPOTS(m) }) }); },
+  about(a, t, scale) { const { k, say } = about(then(t ?? start) ?? then(start), a, scale) ?? {}; return k && JSON.stringify({ made: start, size: SCREEN, k: k.flat(4).filter(Boolean), say }); },
   // What can be switched off, and the units: [{ k, name, on }, …]. `flip` is one of them, or 'kmh'.
   switches() { settings(); return JSON.stringify([...FULL.map(k => ({ k, name: nameOf(k), on: !likes.off.has(k) })), { k: 'kmh', name: 'Kilometres an hour', on: !units.knots }]); },
   flip(k) { settings(); if (k === 'kmh') tv.save('unit', units.knots ? 'kmh' : 'kn'); else likes.flip(k); },

@@ -15,6 +15,18 @@ final class WallyTests: XCTestCase {
         remote.press(.menu); expect(app, "sail", "Sail, 3 out of 3 stars, Golden Beach") // Back comes home to right now
     }
 
+    /// A press on a card goes to when it's next good, later today or tomorrow, and another comes back.
+    @MainActor func testPressingACard() throws {
+        let app = try open()
+        expect(app, "sail"); remote.press(.up); expect(app, "surf", "Surf, 0 out of 3 stars, Too windy, 13 kn")
+        remote.press(.select); expect(app, "surf", "Surf, 2 out of 3 stars, Happy Valley"); wait(1); keep("When the surf's next good")
+        XCTAssertTrue(says(app, "wind").contains("5 am"), "The surf's next good at 5 am tomorrow, but the graph says “\(says(app, "wind"))”")
+        remote.press(.select); expect(app, "surf", "Surf, 0 out of 3 stars, Too windy, 13 kn")
+        remote.press(.down); expect(app, "sail"); remote.press(.right); expect(app, "bank"); remote.press(.right); expect(app, "boat", "Boat, 1 out of 3 stars")
+        remote.press(.select); expect(app, "boat", "Boat, 2 out of 3 stars"); XCTAssertTrue(says(app, "wind").contains("5 pm"), "The boat's next good at 5 pm, but the graph says “\(says(app, "wind"))”")
+        remote.press(.down); expect(app, "wind", "5 pm"); remote.press(.select); expect(app, "wind", "11:0") // a press on the graph comes back to now as well
+    }
+
     /// The shore's six take the water's place, and each one's spots take the beaches' place on the map while the remote is on it.
     @MainActor func testWaterAndShore() throws {
         let app = try open()

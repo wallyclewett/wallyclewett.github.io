@@ -1,12 +1,12 @@
 // The app's brain: it keeps the feeds fresh, follows the remote and says what to draw. The app calls `wally`, at the foot of this file (see Brain.swift).
 import { net, answered, failed, rang } from './host.js'; // first, because it stands in for the browser
-import { data, status, recall, refresh, retry, essentials, trouble } from './feeds.js';
+import { data, status, recall, refresh, retry, again, essentials, trouble } from './feeds.js';
 import { outlook } from '../../wallyweather/outlook.js';
 import { sun } from '../../wallyweather/model.js';
 import { expect, HERE } from '../../wallyweather/rain.js';
 import { rainWords } from '../../wallyweather/words.js';
 import { HOUR, DAY } from '../../wallyweather/format.js';
-import { look, side, SIDES } from './look.js';
+import { chance, side, SIDES } from './look.js';
 import { screen, spots, tab, half, aim } from './screen.js';
 import * as likes from './likes.js';
 import * as radar from './radar.js';
@@ -56,6 +56,8 @@ const back = () => { // out of the sky, to where you were. From anywhere else, h
   swap(null); Object.assign(s, from, { on: 'sky' }); turnOver(); delete sent.home; stir(); draw(true); // the app takes Back to mean home until it's told again
 };
 const stir = () => { s.rest = false; clearTimeout(quiet); quiet = setTimeout(home, /radar|sky/.test(s.view) ? WATCH : QUIET); };
+let since = 0; // the day that was showing, right now or at its best times, before the remote went to another time
+const jump = t => { if (s.t == null) since = s.day; s.t = t; s.day = +(t >= m.t0 + DAY); }, plain = () => { if (s.t != null) Object.assign(s, { day: since, t: null }); }; // to another time, and back again
 const TABS = ['today', 'tomorrow', 'radar', 'likes'];
 function turn(id) { // to a day, or to what can take its place
   const day = id === 'tomorrow' ? 1 : 0, view = TABS.indexOf(id) > 1 ? id : null;
@@ -74,15 +76,12 @@ function focus(id, moved) { // `moved` is false when it was the app that moved i
 function press(id) {
   if (TABS.includes(id)) { turn(id); s.t = null; }
   else if (SIDES.includes(id)) flip(id);
-  else if (id === 'wind') s.t = null;
+  else if (id === 'wind') plain();
   else if (id === 'reel') radar.press();
   else if (id === 'sky') { const e = aim(m, s); from = { day: s.day, t: s.t }; Object.assign(s, { view: 'sky', day: e.day, t: null, on: `sky ${e.key}` }); stir(); return draw(true); }
   else if (id.startsWith('sky ')) return stir(); // there's nothing more to it
   else if (id.startsWith('like ')) { likes.flip(id.slice(5)); soon(); } // the switch goes over at once, and the map and the ratings follow
-  else { // to its next good time, or back again
-    const { slot } = look(m, s), at = slot && slot.activity === id && (slot.from > m.now ? slot.from : null);
-    if (slot?.activity === id) s.t = s.t === at ? null : at;
-  }
+  else { const t = chance(m, id, s.day); if (t == null) again(soon); else if (s.t === t) plain(); else jump(t); } // to its next good time, or back again. With no forecast to go by, it asks for one
   stir(); show();
 }
 function step(n) { // along the graph, half an hour at a time, from the start of today to the end of tomorrow. On the radar, a picture at a time, and in the sky, a day
@@ -90,7 +89,7 @@ function step(n) { // along the graph, half an hour at a time, from the start of
   if (s.view === 'sky') { s.day = +(n > 0); return show(); }
   const pick = m.plans[1].find(p => p.pick), from = s.t ?? (s.day ? null : m.now);
   const t = from == null ? pick?.from ?? m.days[1].start + 9 * HOUR : n > 0 ? (Math.floor(from / HALF) + n) * HALF : (Math.ceil(from / HALF) + n) * HALF;
-  s.t = Math.min(Math.max(t, m.t0), m.t0 + 2 * DAY - HALF); s.day = +(s.t >= m.t0 + DAY);
+  jump(Math.min(Math.max(t, m.t0), m.t0 + 2 * DAY - HALF));
   show();
 }
 

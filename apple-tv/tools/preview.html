@@ -29,7 +29,7 @@
   import { paint } from './skyline.js';
   const NS = 'http://www.w3.org/2000/svg', stage = document.getElementById('stage'), defs = stage.firstChild, parts = {}, acts = new Set();
   const make = (tag, a = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) if (v != null) e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; };
-  let names = 0, focus = '', spots = {}, home = true;
+  let names = 0, focus = '', spots = {}, home = true, pressed = false, down = 0; const still = new URLSearchParams(location.search).has('still');
   const define = e => { e.id = `d${++names}`; return `url(#${e.id})`; };
   const painted = new Map(); // the radar's pictures, by name
   // Each kind of instruction: see brain/scene.js.
@@ -56,7 +56,7 @@
   };
   function node(n, own) {
     const e = KINDS[n.t](n, own), rest = [`translate(${n.x ?? 0}px,${n.y ?? 0}px)`, n.r && n.t === 'g' ? `rotate(${n.r}deg)` : ''].join(' ');
-    const set = lit => { e.style.transform = `${rest} scale(${(n.s && n.t === 'g' ? n.s : 1) * (lit ? n.lit?.s ?? 1 : 1)})`; if (n.o != null || n.lit?.o != null) e.style.opacity = lit ? n.lit?.o ?? n.o ?? 1 : n.o ?? 1; };
+    const set = lit => { const dips = pressed && lit && n.lit?.s; e.style.transform = `${rest} scale(${(n.s && n.t === 'g' ? n.s : 1) * (lit ? n.lit?.s ?? 1 : 1) * (dips && !still ? .95 : 1)})`; if (n.o != null || n.lit?.o != null || still) e.style.opacity = (lit ? n.lit?.o ?? n.o ?? 1 : n.o ?? 1) * (dips && still ? .75 : 1); }; // a press shows as it does in Stage.swift
     if (n.on) { e.classList.add('lit'); e.dataset.on = n.on; e.light = set; } set(n.on && n.on === focus); return n.move ? drift(n, e) : e;
   }
   // Runs a part's own movement for ever, in a group of its own so it adds to where the part is.
@@ -96,7 +96,7 @@
     v.parts?.forEach(part); if (v.spots) spots = v.spots; if (v.day) day = v.day; if ('set' in v) set = v.set; if ('home' in v) home = v.home;
     if (v.sea) { v.sea.photo.forEach((n, i) => { photo.style[['left', 'top', 'width', 'height'][i]] = `${n}px`; }); document.body.classList.toggle('night', v.sea.night > .5);
       const [left, top, width, height] = v.sea.water; wind = { speed: v.sea.wind, dir: v.sea.from }; water.fit({ W: 726, H: 1080, left, top, width, height, rem: v.sea.rem, dpr: 1 }); water.set({ h: v.sea.high, period: v.sea.period, dir: v.sea.dir, wind }); }
-    if (v.go) { focus = v.go; light(); tell('focus', focus, false); }
+    if (v.go) { if (v.go !== focus) pressed = false; focus = v.go; light(); tell('focus', focus, false); }
   };
   brain.onerror = e => console.error('brain:', e.message, e.filename, e.lineno);
   // The nearest part of the screen that way, much as the TV's own focus goes: sideways only along the same row, and to whichever tab or half of the switch is showing.
@@ -110,8 +110,9 @@
   }
   addEventListener('keydown', e => {
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (way?.[0] && /^(wind|reel|sky)/.test(focus)) tell('step', way[0]); else if (way) towards(...way); else if (e.key === 'Enter') tell('press', focus); else if (e.key === 'Escape' && !home) tell('home');
+    if (way?.[0] && /^(wind|reel|sky)/.test(focus)) tell('step', way[0]); else if (way) towards(...way); else if (e.key === 'Enter') { if (!e.repeat) { pressed = true; down = performance.now(); light(); tell('press', focus); } } else if (e.key === 'Escape' && !home) tell('home');
   });
+  addEventListener('keyup', e => { const was = down; if (e.key === 'Enter') setTimeout(() => { if (down === was) { pressed = false; light(); } }, Math.max(0, 120 - (performance.now() - was))); });
   let last = 0, beat = 0;
   (function drum(at = 0) {
     requestAnimationFrame(drum); if (at - last < 30) return;

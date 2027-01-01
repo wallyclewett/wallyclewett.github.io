@@ -305,11 +305,12 @@ const aloud = (m, v, say, swell, tide) => {
   return [say?.one, say?.two, swell && `Waves ${swell.one}`, swell?.two, swell?.top, tide?.s.map(([text]) => text).join(''), v.live ? clock(v.t) : at12(v.t), far && `Cape Moreton ${speed(far.speed)} kn ${compass(far.dir)}`.trim(), now && southerly(m)].filter(Boolean).join(', ');
 };
 const cursorPart = (m, v, say, swell, tide, barred) => {
-  if (v.best) return group('cursor', LEFT, 0, []);
+  const frame = box('frame', 0, NUMBERS - 36.4, WIDE, FLOOR + 77.8 - NUMBERS, 22, '#ffffff00', { edge: [INK, 4], o: 0, on: 'wind', lit: { o: 1 } }); // round the graphs while the remote's on them, as round the sky. There's just room for it between the words above and below
+  if (v.best) return group('cursor', LEFT, 0, [frame]);
   const px = v.x(v.t), hold = Math.min(Math.max(px, 76), WIDE - 76), ring = ['#04263f', 4];
   const up = sunHeight(v.t);
   return group('cursor', LEFT, 0, [
-    up > -1 && group('day', 0, SKY, [group('sun', px, arcY(up), [dot('glow', 0, 0, 74, '#ffffff00', { glow: [[0, '#fff3c4d9'], [.35, '#ffe9a85c'], [1, '#ffe9a800']] }), dot('disc', 0, 0, 18, '#fff6d6')])], { clip: [0, 0, WIDE, DEEP, 22] }),
+    frame, up > -1 && group('day', 0, SKY, [group('sun', px, arcY(up), [dot('glow', 0, 0, 74, '#ffffff00', { glow: [[0, '#fff3c4d9'], [.35, '#ffe9a85c'], [1, '#ffe9a800']] }), dot('disc', 0, 0, 18, '#fff6d6')])], { clip: [0, 0, WIDE, DEEP, 22] }),
     !v.live && midnight(v.t) === m.t0 && line('was', `M${v.x(m.now)} ${ROOF - 13}V${FLOOR}M${v.x(m.now)} ${SKY}V${SKY + DEEP}`, { c: '#ffffff73', w: 2.4 }),
     group('line', px, 0, [barred && box('over', -1.5, FOOT - 31, 3, 33, 1.5, INK), box('up', -1.5, ROOF - 13, 3, FLOOR - ROOF + 13, 0, INK), box('down', -1.5, SKY, 3, DEEP, 0, INK)]),
     say && group('blow', px, say.py, [dot('dot', 0, 0, 11, INK, { edge: ring })]), swell && group('swell', px, swell.py, [dot('dot', 0, 0, 11, INK, { edge: ring })]), tide && group('level', px, SKY + tide.py, [dot('dot', 0, 0, 11, INK, { edge: ring })]),

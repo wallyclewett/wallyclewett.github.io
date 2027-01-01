@@ -57,6 +57,7 @@ export async function refresh(changed, which = isDue) {
 }
 export const free = k => busy.delete(k); // stop waiting for one, because the app was put to sleep before it answered. If it ever does, it's too old to use
 export const retry = changed => refresh(changed, (s, k) => s.error || isDue(s, k)); // as soon as the internet is back
+export const again = changed => refresh(changed, s => s.error && !/limit|many/.test(s.why)); // because someone has asked, unless the feed itself said to wait
 export const essentials = () => refresh(() => {}, (s, k) => !/cape|far|radar/.test(k) && isDue(s, k)); // for the home screen, where there's little memory
 export const lookout = which => refresh(() => {}, (s, k) => k === which && isDue(s, k)); // one of the others on its own
 

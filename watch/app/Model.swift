@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchKit
 import WidgetKit
 
 /// What's on the app's screens, for whatever time you've turned to.
@@ -9,6 +10,8 @@ import WidgetKit
     struct Spot: Decodable, Identifiable { let a: String, say: String, x: CGFloat, y: CGFloat, d: CGFloat; var id: String { a } }
     struct Switch: Decodable, Identifiable { let k: String, name: String; var on: Bool; var id: String { k } }
     static let pages = ["wind", "waves", "good", "tide"], quarter = 900.0
+    /// How much smaller than it's drawn a screen is on this watch, the same as in `Sheet`. The brain makes the small words larger to suit.
+    private static let scale: Double = { let room = WKInterfaceDevice.current().screenBounds.size; return Double(min(room.width / 198, room.height / 242)) }()
 
     let brain = Brain()
     @Published private(set) var screens: [String: Screen] = [:]
@@ -69,9 +72,9 @@ import WidgetKit
         drawing = Task {
             while again {
                 again = false; let time = time
-                if let a = path.last { let it: Screen? = await brain.ask("about", a, time); if path.last == a { screens["about"] = it } }
+                if let a = path.last { let it: Screen? = await brain.ask("about", a, time, Self.scale); if path.last == a { screens["about"] = it } }
                 for name in [page] + Self.pages.filter({ $0 != page }) where !again && Self.pages.contains(name) {
-                    guard let data = await brain.say("screen", name, time), let it = try? JSONDecoder().decode(Screen.self, from: data) else { continue }
+                    guard let data = await brain.say("screen", name, time, Self.scale), let it = try? JSONDecoder().decode(Screen.self, from: data) else { continue }
                     screens[name] = it; if time == nil { Shelf.write(data, "screen \(name)") }
                 }
             }

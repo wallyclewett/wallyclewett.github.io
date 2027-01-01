@@ -150,7 +150,7 @@
     const wet = code >= 51;
     return wet && rain < 0.3 ? cloudCode(cover2) : !wet && rain >= 0.5 ? 80 : code;
   }
-  var rainDay = (hours2) => chance(-2.15 + 1.16 * hours2.reduce((a, b) => a + b, 0));
+  var rainDay = (hours) => chance(-2.15 + 1.16 * hours.reduce((a, b) => a + b, 0));
   var LAT = -26.8;
   var LON = 153.13;
   var rad = Math.PI / 180;
@@ -329,8 +329,8 @@
       const all2 = WIND_MODELS.map((m) => part(m, i)).filter(Boolean), lead = part("ecmwf_ifs", i) ?? all2[0];
       if (all2.length < 4) return null;
       const [s, u, v] = [0, 1, 2].map((k) => round(mean(all2.map((a) => a[k]))));
-      const gusts = h.wind_gusts_10m_ecmwf_ifs?.[i];
-      return { t, s, u, v, eu: round(lead[1]), ev: round(lead[2]), gust: gusts == null || lead[0] < 1 ? null : round(gusts / lead[0]) };
+      const gusts2 = h.wind_gusts_10m_ecmwf_ifs?.[i];
+      return { t, s, u, v, eu: round(lead[1]), ev: round(lead[2]), gust: gusts2 == null || lead[0] < 1 ? null : round(gusts2 / lead[0]) };
     }).filter(Boolean), "wind forecast");
   }
   var RAIN_MODELS = ["ecmwf_ifs", "gfs_global", "icon_global", "gem_global", "meteofrance_arpege_world", "ukmo_global_deterministic_10km", "cma_grapes_global"];
@@ -369,8 +369,8 @@
       return { t: r.t, ...waveAt(e, m && { ...m, chop: all2 ? wind3 / all2 : null }) };
     }).filter((r) => r.h != null), "wave forecast");
   }
-  async function airport(fields, hours2) {
-    const text = await getText(`${AIRPORT}&data=${fields.join("&data=")}&hours=${hours2}`);
+  async function airport(fields, hours) {
+    const text = await getText(`${AIRPORT}&data=${fields.join("&data=")}&hours=${hours}`);
     return text.trim().split("\n").slice(1).map((line2) => {
       const [, at2, ...v] = line2.split(",");
       return [Date.parse(`${at2?.replace(" ", "T")}Z`) / 1e3, ...v.map((x) => x?.trim() ?? "")];
@@ -1226,6 +1226,19 @@
   var TAKES = { "Moffat Beach": 90 };
   var LIKES = { "Moffat Beach": [[0.4, 0.92], [1, 1]], "Happy Valley": [[0.9, 1], [1.5, 0.9]] };
   var POOL = { name: "Pool" };
+  var CRAFTS = ["sail", "kite", "wing", "windsurf"];
+  var BOAT = CRAFTS.slice(0, 1);
+  var RIGS = {
+    kite: { wind: [[10, 0], [12, 0.45], [15, 0.9], [17, 1], [26, 1], [31, 0.4], [36, 0]], gusts: [[7, 1], [12, 0.6], [17, 0.1]], likes: [14, 27], from: ["Dicky Beach", "Currimundi Beach", "Golden Beach", "Happy Valley"] },
+    wing: { wind: [[10, 0], [12, 0.5], [14, 0.9], [16, 1], [25, 1], [31, 0.45], [36, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [14, 26], from: ["Golden Beach", "Dicky Beach", "Currimundi Beach", "Happy Valley"] },
+    windsurf: { wind: [[10, 0], [12, 0.4], [15, 0.75], [18, 1], [28, 1], [34, 0.5], [40, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [15, 29], from: ["Golden Beach", "Dicky Beach", "Currimundi Beach", "Happy Valley"] }
+  };
+  var LAUNCHES = Object.fromEntries(Object.entries(RIGS).map(([craft, { from: from2 }]) => [craft, from2.map((n) => ({ ...BEACHES.find((b) => b.name === n), craft }))]));
+  var kindOf = (p) => p.beach?.craft ?? p.craft ?? p.activity;
+  var windFor = (crafts = BOAT) => {
+    const all2 = crafts.map((k) => RIGS[k]?.likes ?? SAIL_RANGE);
+    return [Math.min(...all2.map((r) => r[0])), Math.max(...all2.map((r) => r[1]))];
+  };
   var HOUR4 = 3600;
   var HALF2 = 1800;
   var ramp = (v, ...pts) => {
@@ -1241,6 +1254,8 @@
     const d = apart(wind3, faces);
     return d < 60 ? "onshore" : d > 120 ? "offshore" : "cross";
   };
+  var WAYS = [[20, "Straight onshore"], [70, "Cross-onshore"], [100, "Cross-shore"], [125, "Cross-offshore"], [181, "Offshore"]];
+  var wayOf = (wind3, faces) => WAYS.find(([most2]) => apart(wind3, faces) < most2)[1];
   var by = (wind3, faces, onshore, cross, offshore) => wind3 == null ? cross : ramp(apart(wind3, faces), [45, onshore], [75, cross], [105, cross], [135, offshore]);
   var pour = (h) => ramp(h.mm ?? 0, [2, 1], [6, 0.4]);
   var GALE = 34;
@@ -1261,6 +1276,21 @@
     sun: ramp(h.uv ?? 0, [7, 1], [12, 0.85]),
     rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6]) * pour(h)
   });
+  var RIGGED = (h, b) => {
+    const { wind: wind3, gusts: gusts2 } = RIGS[b.craft], flat = FLAT.includes(b.name), tide4 = h.tide ?? 0.8;
+    return {
+      storm: +!h.storm,
+      wind: ramp(h.speed, ...wind3),
+      gust: ramp((h.gust ?? h.speed) - h.speed, ...gusts2),
+      way: h.dir == null ? 1 : ramp(apart(h.dir, b.faces), [10, 0.5], [30, 1], [100, 1], [125, 0.4], [140, 0]),
+      // across the beach, or a bit onto it. Straight on, it's hard to get away, and off it takes you out to sea
+      room: b.craft === "kite" ? ramp(tide4, [0.9, 1], [1.5, 0.8]) : b.craft === "wing" && flat ? ramp(tide4, [0.3, 0.5], [0.6, 0.85], [0.8, 1]) : 1,
+      // sand to launch a kite from, and water under a foil
+      waves: flat ? 1 : ramp(h.wave ?? 1, [1.8, 1], [3, 0.4]),
+      // to get out through
+      rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.7]) * pour(h)
+    };
+  };
   var PARTS = {
     surf: (h, b) => ({
       storm: +!h.storm,
@@ -1284,14 +1314,14 @@
       sun: ramp(h.uv ?? 0, [7, 1], [12, 0.85]),
       rain: ramp(h.rain ?? 0, [0.3, 1], [0.7, 0.6]) * pour(h)
     },
-    sail: (h) => ({
+    sail: (h, b) => b.craft ? RIGGED(h, b) : {
       storm: +!h.storm,
       gust: +!(h.gust > 30),
       wind: Math.min(1, inRange(h) / 0.82),
       // .82 is as sure as a forecast gets
       tide: ramp(h.tide ?? 0.8, [0.1, 0.6], [0.6, 1]),
       rain: ramp(h.rain ?? 0, [0.4, 1], [0.8, 0.7]) * pour(h)
-    }),
+    },
     walk: (h) => ({
       storm: +!h.storm,
       tide: h.walk?.on ? ramp(Math.abs(h.t - h.walk.low) / HOUR4, [1, 1], [2, 0.75]) : 0,
@@ -1341,19 +1371,24 @@
   var weakest = (l) => Object.keys(l).reduce((a, b) => l[b] < l[a] ? b : a);
   var ready = { surf: (h) => h.wave != null && h.speed != null, swim: (h) => h.wave != null && h.speed != null, sail: (h) => h.speed != null, paddle: (h) => h.speed != null, bank: (h) => h.speed != null && h.tide != null, pool: (h) => h.temp != null, walk: (h) => h.walk != null };
   var word = (activity, score2) => score2 >= GREAT ? "Great" : score2 >= GOOD ? "Good" : score2 >= FAIR[activity] ? "Fair" : "Poor";
-  var spotsFor = (activity, beaches2 = BEACHES) => PLACES[activity].map((n) => n === POOL.name ? POOL : beaches2.find((b) => b.name === n)).filter((b, i, all2) => b && !(HOME.includes(activity) && all2.slice(0, i).some(Boolean)));
+  var placesFor = (activity, beaches2) => PLACES[activity].map((n) => n === POOL.name ? POOL : beaches2.find((b) => b.name === n)).filter((b, i, all2) => b && !(HOME.includes(activity) && all2.slice(0, i).some(Boolean)));
   var only = (spots) => spots.length === 1 ? spots[0] : void 0;
-  var active = (beaches2, off2) => Object.keys(PLACES).filter((a) => !off2?.has(a) && spotsFor(a, beaches2).length);
+  var spotsFor = (activity, beaches2 = BEACHES, crafts = BOAT) => activity === "sail" ? crafts.flatMap((k) => LAUNCHES[k]?.filter((l) => beaches2.some((b) => b.name === l.name)) ?? placesFor(activity, beaches2)) : placesFor(activity, beaches2);
+  var active = (beaches2, off2, crafts) => Object.keys(PLACES).filter((a) => !off2?.has(a) && spotsFor(a, beaches2, crafts).length);
+  var unknown = (spots) => ({ beach: only(spots), ...spots[0]?.craft && { craft: spots[0].craft } });
   var LIGHT = { surf: "first", swim: "rise", sail: "rise", paddle: "rise", bank: "rise", pool: "rise", walk: "first" };
-  var stay = (activity, home2, best3) => activity === "paddle" && home2 && word(activity, home2.score) === word(activity, best3.score) ? home2 : best3;
-  function rate(h, day2, beaches2, off2) {
-    return active(beaches2, off2).map((activity) => {
-      const spots = spotsFor(activity, beaches2);
-      if (!ready[activity](h)) return { activity, none: true, beach: only(spots) };
+  function choose(activity, all2, home2) {
+    const best3 = all2.reduce((a, b) => b.score > a.score ? b : a), rated3 = word(activity, best3.score), same = (q) => word(activity, q.score) === rated3;
+    return activity === "paddle" && home2 && same(home2) ? home2 : activity === "sail" && rated3 !== "Poor" ? all2.find(same) : best3;
+  }
+  function rate(h, day2, beaches2, off2, crafts) {
+    return active(beaches2, off2, crafts).map((activity) => {
+      const spots = spotsFor(activity, beaches2, crafts);
+      if (!ready[activity](h)) return { activity, none: true, ...unknown(spots) };
       const all2 = spots.map((beach) => {
         const l = parts(activity, h, beach);
         return { beach, score: Math.max(0, product(l)), part: weakest(l) };
-      }), best3 = stay(activity, all2[0], all2.reduce((a, b) => b.score > a.score ? b : a));
+      }), best3 = choose(activity, all2, all2[0]);
       const dark = h.t < day2[LIGHT[activity]] || h.t > day2[activity === "walk" ? "last" : "set"];
       return { activity, ...best3, ...dark && { score: 0, part: "dark" }, rating: word(activity, dark ? 0 : best3.score), steps: [there(h, best3.beach)] };
     });
@@ -1373,37 +1408,36 @@
     steps.forEach((h, i) => SESSION[activity].forEach((length, n) => {
       const j = i + length * 2;
       if (steps[j]?.t !== h.t + length * HOUR4) return;
-      let best3 = null, home2 = null;
-      spots.forEach((beach, k) => {
-        const run = scores[k].slice(i, j + 1), score2 = whole(run);
-        if (score2 < WORTH[activity] || Math.min(...run) <= 0.2 || k && best3?.score >= score2) return;
-        best3 = { activity, beach, score: score2, worth: score2 * (1 - 0.06 * n) * (EXTRA[activity] ?? 1), from: h.t, to: steps[j].t, steps: steps.slice(i, j + 1) };
-        if (!k) home2 = best3;
+      const all2 = [];
+      spots.forEach((beach2, k) => {
+        const run = scores[k].slice(i, j + 1), score3 = whole(run);
+        if (score3 >= WORTH[activity] && Math.min(...run) > 0.2) all2.push({ beach: beach2, score: score3 });
       });
-      best3 &&= stay(activity, home2, best3);
-      if (best3) out.push({ ...best3, steps: best3.steps.map((h2) => there(h2, best3.beach)) });
+      if (!all2.length) return;
+      const { beach, score: score2 } = choose(activity, all2, all2.find((q) => q.beach === spots[0]));
+      out.push({ activity, beach, score: score2, worth: score2 * (1 - 0.06 * n) * (EXTRA[activity] ?? 1), from: h.t, to: steps[j].t, steps: steps.slice(i, j + 1).map((h2) => there(h2, beach)) });
     }));
     return { out, steps, spots, scores };
   }
   var ITS_TIME = { bank: (h) => h.bank?.on, pool: (h) => h.pool.on };
   function spoiler(activity, { steps: all2, spots, scores }) {
-    if (!all2.length) return { part: "none", steps: all2, beach: only(spots) };
+    if (!all2.length) return { part: "none", steps: all2, ...unknown(spots) };
     const total = scores.map((s) => s.reduce((a, b) => a + b, 0)), k = activity === "paddle" ? 0 : total.indexOf(Math.max(...total)), sum = {}, its2 = ITS_TIME[activity] ? all2.filter(ITS_TIME[activity]) : [], steps = its2.length > 2 ? its2 : all2;
     for (const h of steps) for (const [p, v] of Object.entries(parts(activity, h, spots[k]))) sum[p] = (sum[p] ?? 0) + v;
     return { part: weakest(sum), steps: steps.map((h) => there(h, spots[k])), beach: spots[k] };
   }
   var clash = (a, b) => {
-    const pack = a.beach === b.beach ? 0 : HALF2;
+    const pack = a.beach.name === b.beach.name ? 0 : HALF2;
     return a.from < b.to + pack && b.from < a.to + pack;
   };
-  function plan(day2, at2, beaches2, now4 = 0, off2) {
+  function plan(day2, at2, beaches2, now4 = 0, off2, crafts) {
     const times2 = (from2, to) => {
       const l = [];
       for (let t = Math.ceil(from2 / HALF2) * HALF2; t <= to; t += HALF2) l.push(t);
       return l;
     };
     const light2 = (k, [a, b]) => times2(Math.max(day2.start + a * HOUR4, day2[LIGHT[k]]), Math.min(day2.start + b * HOUR4, day2.set));
-    const all2 = Object.fromEntries(active(beaches2, off2).filter((k) => HOURS[k]).map((k) => [k, sessions(k, light2(k, HOURS[k]), at2, spotsFor(k, beaches2).filter((b) => !b.lake || k !== "swim"))]));
+    const all2 = Object.fromEntries(active(beaches2, off2, crafts).filter((k) => HOURS[k]).map((k) => [k, sessions(k, light2(k, HOURS[k]), at2, spotsFor(k, beaches2, crafts).filter((b) => !b.lake || k !== "swim"))]));
     const noon = day2.start + HOURS.swim[1] * HOUR4, lakes = beaches2.filter((b) => b.lake);
     if (all2.swim && lakes.length) {
       const lake2 = sessions("swim", light2("swim", AT_LAKE), at2, lakes), late2 = lake2.out.map((s) => s.to > noon ? { ...s, worth: s.worth * LATER } : s);
@@ -1501,12 +1535,12 @@
     const scale = once("waves", [data2.sea, data2.buoy], () => tuneWaves(data2.sea ?? [], data2.buoy, now4));
     const by2 = (list) => new Map((list ?? []).map((r) => [r.t, r]));
     const wind3 = by2(data2.wind), sea = by2(data2.sea), wx = by2(data2.weather?.hourly), wet = by2(data2.rain);
-    const between2 = (map, t, f) => {
+    const between3 = (map, t, f) => {
       const h = Math.floor(t / HOUR5) * HOUR5, a = map.get(h), b = map.get(h + HOUR5);
       return a && b ? mix(f(a), f(b), (t - h) / HOUR5) : null;
     };
     const gap = (list, map, seen2, said, stale) => {
-      const r = list?.at(-1), guess = r && now4 - r.t < stale * HOUR5 ? between2(map, r.t, said) : null;
+      const r = list?.at(-1), guess = r && now4 - r.t < stale * HOUR5 ? between3(map, r.t, said) : null;
       return guess == null ? null : { t: r.t, by: r[seen2] - guess };
     };
     const windGap = tune && gap(data2.airport, wind3, "speed", (h) => windAt(h, tune).speed, 3);
@@ -1516,8 +1550,8 @@
     };
     const cape = data2.cape?.at(-1), then2 = tune && cape && now4 - cape.t < 3 * HOUR5 ? nearest(data2.airport, cape.t, 1200) ?? (wind3.has(cape.t) ? air(cape.t) : null) : null, capeBy = then2 && cape.speed - usualCape(cape.t, then2).speed;
     const waveGap = gap(data2.buoy, sea, "h", (h) => h.h * scale, 6), periodGap = gap(data2.buoy, sea, "period", (h) => h.period, 6);
-    const seen = data2.buoy?.at(-1), turn = (a, b) => (a - b + 540) % 360 - 180, dirGap = waveGap && seen.dir != null ? turn(seen.dir, between2(sea, seen.t, (h) => h.dir)) : 0;
-    const hours2 = [];
+    const seen = data2.buoy?.at(-1), turn = (a, b) => (a - b + 540) % 360 - 180, dirGap = waveGap && seen.dir != null ? turn(seen.dir, between3(sea, seen.t, (h) => h.dir)) : 0;
+    const hours = [];
     for (let t = t0; t <= t1; t += HOUR5) {
       const r = { t }, w = wind3.get(t), s = sea.get(t), x = wx.get(t), p = wet.get(t);
       if (w) {
@@ -1544,12 +1578,12 @@
       const chance2 = (x3, p3) => x3 || p3 ? rainHour(x3?.precipitation_probability, p3?.share) : null, fell = (x3, p3) => p3?.mm ?? x3?.precipitation;
       Object.assign(r, { uv: both(x?.uv_index, x2?.uv_index), rain: both(chance2(x, p), chance2(x2, p2)), mm: both(fell(x, p), fell(x2, p2)) });
       r.code = skyCode(r.code, r.cloud, r.rain);
-      hours2.push(r);
+      hours.push(r);
     }
-    for (const r of hours2) r.storm = hours2.some((h) => h.code >= 95 && Math.abs(h.t - r.t) <= 2 * HOUR5);
+    for (const r of hours) r.storm = hours.some((h) => h.code >= 95 && Math.abs(h.t - r.t) <= 2 * HOUR5);
     const at2 = (t) => {
-      const f = (t - t0) / HOUR5, i = Math.min(Math.max(Math.floor(f), 0), hours2.length - 2), u = Math.min(Math.max(f - i, 0), 1);
-      const a = hours2[i], b = hours2[i + 1], r = { t };
+      const f = (t - t0) / HOUR5, i = Math.min(Math.max(Math.floor(f), 0), hours.length - 2), u = Math.min(Math.max(f - i, 0), 1);
+      const a = hours[i], b = hours[i + 1], r = { t };
       for (const k of ["speed", "gust", "margin", "wave", "top", "chop", "period", "temp", "feels", "humidity", "uv", "cloud", "low", "mid", "high", "rain", "mm"]) r[k] = mix(a[k], b[k], u);
       r.dir = mixDir(a.dir, b.dir, u);
       r.waveDir = mixDir(a.waveDir, b.waveDir, u);
@@ -1573,12 +1607,12 @@
       };
       return { up: clear("up"), down: clear("down"), sea: at3(a?.sea, b?.sea) };
     };
-    return { hours: hours2, at: at2, far: far2, tuned: !!tune?.tuned };
+    return { hours, at: at2, far: far2, tuned: !!tune?.tuned };
   }
-  function peak(day2, hours2, seen) {
+  function peak(day2, hours, seen) {
     const within2 = (l) => (l ?? []).filter((p) => p.speed != null && p.t >= day2.start + 5 * HOUR5 && p.t <= day2.start + 20 * HOUR5);
     const real = within2(seen).map((r) => ({ ...r, seen: true })), last4 = real.at(-1)?.t ?? 0;
-    return [...real, ...within2(hours2).filter((h) => h.t > last4)].reduce((a, b) => !a || b.speed > a.speed ? b : a, null);
+    return [...real, ...within2(hours).filter((h) => h.t > last4)].reduce((a, b) => !a || b.speed > a.speed ? b : a, null);
   }
   var meanDir2 = (list, key = "dir") => {
     let u = 0, v = 0;
@@ -1594,11 +1628,11 @@
     return h.feels == null ? null : h.feels + off2 * Math.min(Math.max((Math.abs(off2) - 1.5) / 2.5, 0), 1);
   };
   function reading2({ f, here: here2, buoy, now: now4 }, t) {
-    const live2 = t == null, h = f.at(t ?? now4), last4 = (list, hours2) => {
+    const live2 = t == null, h = f.at(t ?? now4), last4 = (list, hours) => {
       const r = list?.at(-1);
-      return r && now4 - r.t < hours2 * HOUR5 ? r : null;
+      return r && now4 - r.t < hours * HOUR5 ? r : null;
     };
-    const seen = (list, hours2, near = 1200) => live2 ? last4(list, hours2) : t < now4 ? nearest(list, t, near) : null;
+    const seen = (list, hours, near = 1200) => live2 ? last4(list, hours) : t < now4 ? nearest(list, t, near) : null;
     const a = seen(here2, 1.5), b = seen(buoy, 3, HOUR5 / 2);
     const wind3 = a ? { speed: a.speed, dir: a.dir ?? h.dir, gust: a.gust, by: a.by, seen: a } : h.speed == null ? null : { speed: h.speed, dir: h.dir, gust: h.gust, by: h.by };
     const air = { temp: a?.temp ?? h.temp, humidity: a?.humidity ?? h.humidity };
@@ -1617,8 +1651,8 @@
   var north = (r) => r?.dir != null && r.speed >= 3 && (r.dir >= 290 || r.dir <= 80);
   var southerly = (r, least, from2 = 110) => r?.dir != null && r.speed >= least && r.dir >= from2 && r.dir <= 230;
   var FOUR = 4 * HOUR5;
-  function change(cape, airport3, now4, hours2 = []) {
-    const up = hours2.map((h) => ({ ...h, ...h.by?.north, here: h.speed })), read2 = (airport3 ?? []).filter((r) => r.t <= now4 && now4 - r.t < FOUR), fresh = now4 - read2.at(-1)?.t <= 1.5 * HOUR5, last4 = fresh ? read2 : up.filter((h) => h.t <= now4 && now4 - h.t < FOUR);
+  function change(cape, airport3, now4, hours = []) {
+    const up = hours.map((h) => ({ ...h, ...h.by?.north, here: h.speed })), read2 = (airport3 ?? []).filter((r) => r.t <= now4 && now4 - r.t < FOUR), fresh = now4 - read2.at(-1)?.t <= 1.5 * HOUR5, last4 = fresh ? read2 : up.filter((h) => h.t <= now4 && now4 - h.t < FOUR);
     if (!last4.some(north) || last4.some((r) => southerly(r, 6))) return null;
     const told2 = forecast(up, now4), seen = fresh ? moreton(cape, now4) : null, by2 = Math.min(told2?.by ?? Infinity, seen?.by ?? Infinity);
     return by2 > now4 && by2 < Infinity ? { by: by2, speed: told2?.speed ?? null, cape: seen && { t: seen.t, speed: seen.speed } } : null;
@@ -1627,10 +1661,10 @@
     const swung = change(cape, airport3, now4)?.cape;
     return swung ? cape.filter((r) => r.t < swung.t) : cape;
   }
-  function forecast(hours2, now4) {
-    const i = hours2.findIndex((h2) => h2.t > now4 - HOUR5 && southerly(h2, 9.5, 130)), h = hours2[i];
-    if (!h || h.t > now4 + 8 * HOUR5 || h.t <= now4 && southerly(hours2[i - 1], 6.6, 130)) return null;
-    return { by: h.t + HOUR5, speed: Math.max(...hours2.slice(i, i + 3).map((q) => q.here ?? q.speed ?? 0)) };
+  function forecast(hours, now4) {
+    const i = hours.findIndex((h2) => h2.t > now4 - HOUR5 && southerly(h2, 9.5, 130)), h = hours[i];
+    if (!h || h.t > now4 + 8 * HOUR5 || h.t <= now4 && southerly(hours[i - 1], 6.6, 130)) return null;
+    return { by: h.t + HOUR5, speed: Math.max(...hours.slice(i, i + 3).map((q) => q.here ?? q.speed ?? 0)) };
   }
   function moreton(cape, now4) {
     const there2 = (cape ?? []).filter((r2) => r2.t <= now4 && now4 - r2.t < 2 * FOUR), last4 = there2.at(-1);
@@ -1647,11 +1681,11 @@
     const fine = late2 ? "clear" : "sunny";
     return [fine, `mostly ${fine}`, "partly cloudy", "cloudy"][cloudCode(c)];
   };
-  function describe(day2, hours2, now4 = 0) {
-    const between2 = (a, b) => hours2.filter((h) => h.t >= day2.start + a * HOUR2 && h.t < day2.start + b * HOUR2), known2 = (l) => l.filter((h) => h.temp != null);
-    const all2 = known2(between2(0, 24));
+  function describe(day2, hours, now4 = 0) {
+    const between3 = (a, b) => hours.filter((h) => h.t >= day2.start + a * HOUR2 && h.t < day2.start + b * HOUR2), known2 = (l) => l.filter((h) => h.temp != null);
+    const all2 = known2(between3(0, 24));
     const late2 = now4 > day2.start + 17 * HOUR2 && now4 < day2.start + 24 * HOUR2, night = late2 && now4 > day2.set, spell = late2 ? [17, 24] : [6, 18];
-    const full = known2(between2(...spell)), left2 = full.filter((h) => h.t > now4 - HOUR2 / 2), span2 = left2.length > 1 ? left2 : full;
+    const full = known2(between3(...spell)), left2 = full.filter((h) => h.t > now4 - HOUR2 / 2), span2 = left2.length > 1 ? left2 : full;
     if (all2.length < 18 || !span2.length) return {};
     const cloud = (l) => cover(mean2(l.map((h) => h.cloud)), late2), am = span2.filter((h) => h.t < day2.start + 12 * HOUR2), pm = span2.filter((h) => h.t >= day2.start + 12 * HOUR2);
     const sky2 = am.length > 1 && pm.length > 1 && cloud(am) !== cloud(pm) ? `${cap(cloud(am))} morning, ${cloud(pm)} afternoon` : cap(cloud(span2)) + (late2 ? night ? " night" : " evening" : "");
@@ -1659,19 +1693,19 @@
     const heavy = wettest.rain - mean2(span2.map((h) => h.rain)) > 0.1;
     const when2 = heavy ? ` around ${at12(wettest.t)}` : "";
     const wet = rain > 0.7 ? `${span2.some((h) => h.mm >= 4) ? "Heavy rain" : "Rain"} likely${when2}` : rain > 0.45 ? `Showers about${heavy ? `, mainly${when2}` : ""}` : rain > 0.22 ? `Slight chance of a shower${when2}` : rain > 0.075 ? "Probably dry" : "Dry";
-    const storms = known2(between2(late2 ? 17 : 6, 24)).filter((h) => h.code >= 95 && h.t > now4 - HOUR2), storm = storms[0], last4 = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR2));
+    const storms = known2(between3(late2 ? 17 : 6, 24)).filter((h) => h.code >= 95 && h.t > now4 - HOUR2), storm = storms[0], last4 = storms.find((h, i) => !(storms[i + 1]?.t - h.t <= 2 * HOUR2));
     const stormy = storm && (last4 === storm ? `around ${at12(storm.t)}` : last4.t >= day2.start + 22 * HOUR2 ? `from ${at12(storm.t)}` : span(storm.t, last4.t + HOUR2));
     const code = storm ? 95 : rain > 0.7 ? 63 : rain > 0.45 ? 80 : cloudCode(mean2(span2.map((h) => h.cloud)));
-    return { sky: `${sky2}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, late: late2, night, max: Math.max(...all2.map((h) => h.temp)), min: Math.min(...all2.map((h) => h.temp)), uv: top(known2(between2(6, 18)), "uvTop")?.uvTop };
+    return { sky: `${sky2}. ${storm ? `Storms possible ${stormy}` : wet}.`, rain, code, late: late2, night, max: Math.max(...all2.map((h) => h.temp)), min: Math.min(...all2.map((h) => h.temp)), uv: top(known2(between3(6, 18)), "uvTop")?.uvTop };
   }
   var UV = [[3, "Low", "low"], [6, "Moderate", "mid"], [8, "High", "high"], [11, "Very high", "very"], [Infinity, "Extreme", "extreme"]];
   var uvBand = (v) => {
     const [, name, key] = UV.find((u) => Math.round(v) < u[0]);
     return { name, key };
   };
-  var DO = { surf: ["Surf", "at"], swim: ["Swim", "at"], paddle: ["Stand-up paddle", "at"], sail: ["Sail", "at"], bank: [BANK, "", "off Golden Beach"], pool: ["Pool", "", "at the resort"], walk: ["Dog walk", "at"] };
+  var DO = { surf: ["Surf", "at"], swim: ["Swim", "at"], paddle: ["Stand-up paddle", "at"], sail: ["Sail", "at"], kite: ["Kite", "at"], wing: ["Wing", "at"], windsurf: ["Windsurf", "at"], bank: [BANK, "", "off Golden Beach"], pool: ["Pool", "", "at the resort"], walk: ["Dog walk", "at"] };
   var outing = (s) => {
-    const [what, link, where2 = s.beach?.name] = DO[s.activity];
+    const [what, link, where2 = s.beach?.name] = DO[kindOf(s)];
     return where2 ? [what, link, where2] : [what, "", ""];
   };
   var BRIEFLY = { paddle: "Paddle" };
@@ -1687,6 +1721,11 @@
   };
   var sure = (p) => Math.min(90, Math.round(p * 10) * 10);
   var rangeText = () => `${speed(SAIL_RANGE[0])} to ${speed(SAIL_RANGE[1])} ${unit()}`;
+  var gusts = (steps) => {
+    const most2 = Math.max(...steps.map((h) => h.gust ?? 0));
+    return most2 > Math.max(...steps.map((h) => h.speed)) + 1 ? `, gusts ${speed(most2)}` : "";
+  };
+  var waterAt = (beach) => FLAT.includes(beach.name) ? "flat water" : "waves";
   var FOR = {
     surf: (s) => {
       const wave = mean2(s.steps.map((h) => h.wave)), period = mean2(s.steps.map((h) => h.period));
@@ -1697,6 +1736,8 @@
       const gust = Math.max(...s.steps.map((h) => h.gust ?? 0));
       return `${windOf(s.steps)}${gust ? `, gusts ${speed(gust)}` : ""}. ${sure(mean2(s.steps.map(inRange)))}% sure`;
     },
+    rig: (s) => `${windOf(s.steps)}${gusts(s.steps)}. ${waterAt(s.beach).replace(/^./, (c) => c.toUpperCase())}`,
+    // by kite, wing or windsurfer
     paddle: (s, turns2) => {
       if (s.beach && !FLAT.includes(s.beach.name) && !s.beach.bank) return `${num(mean2(s.steps.map((h) => h.wave)), 1)} m waves. ${windOf(s.steps)}`;
       const mid = (s.from + s.to) / 2, turn = (turns2 ?? []).reduce((a, b) => !a || Math.abs(b.t - mid) < Math.abs(a.t - mid) ? b : a, null);
@@ -1706,7 +1747,7 @@
     pool: (s) => `In the shade, ${num(mean2(s.steps.map((h) => h.temp)))}°`,
     walk: (s) => `Low tide ${at12(s.steps[0].walk.low)}`
   };
-  var because = (s, turns2) => FOR[s.activity](s, turns2);
+  var because = (s, turns2) => FOR[s.beach?.craft ? "rig" : s.activity](s, turns2);
   function atOnce(s, day2, turns2, few) {
     const [h] = s.steps, gust = h.gust > h.speed + 1 ? `, gusts ${speed(h.gust)}` : "", wind3 = windOf(s.steps);
     if (s.rating === "Poor") return whyNot(s, day2, few);
@@ -1722,7 +1763,7 @@
     const { part, steps, activity } = s, one = steps.length === 1, blow2 = few ? plain : windOf;
     if (!steps.length) return few ? "Not available" : "No forecast right now";
     if (part === "dark") return steps[0].t < day2.first || steps[0].t > day2.last ? "Too dark" : steps[0].t < day2.rise ? "Before sunrise" : "After sunset";
-    const winds2 = steps.map((h) => h.speed), most2 = Math.max(...winds2), calm2 = Math.min(...winds2), wave = mean2(steps.map((h) => h.wave));
+    const winds2 = steps.map((h) => h.speed), most2 = Math.max(...winds2), calm2 = Math.min(...winds2), wave = mean2(steps.map((h) => h.wave)), craft = s.beach?.craft;
     if (part === "storm") return "Storms about";
     if (part === "gust") return `Too gusty, ${few ? "" : "up to "}${speed(Math.max(...steps.map((h) => h.gust ?? 0)))} ${unit()}`;
     if (part === "size") return wave < 1 ? `Too small, ${num(wave, 1)} m` : `Too big, ${num(wave, 1)} m`;
@@ -1730,6 +1771,12 @@
     if (part === "waves") return `Too ${wave < 0.5 ? "flat" : "rough"}, ${num(wave, 1)} m`;
     if (part === "flat") return `Not flat, ${num(wave, 1)} m waves`;
     if (part === "rain") return "Too wet";
+    if (craft && part === "way") return few || most2 < 0.5 ? wayOf(meanDir2(steps), s.beach.faces) : `${wayOf(meanDir2(steps), s.beach.faces)}, ${windOf(steps)}`;
+    if (craft && part === "room") return craft === "wing" ? `Too shallow to foil${one ? `, ${num(steps[0].tide, 1)} m` : ""}` : "No sand to launch from";
+    if (craft && part === "wind" && most2 >= 0.5) {
+      const [low, high] = windFor([craft]);
+      return most2 < low ? `Too light, ${one ? blow2(steps) : `${speed(most2)} ${unit()} at most`}` : calm2 > high ? `Too strong, ${one ? blow2(steps) : `${speed(calm2)} ${unit()} or more`}` : few ? "Not for long" : "Enough wind, but not for long";
+    }
     if (part === "wind" && activity === "sail" && most2 < 0.5) return "No wind";
     if (part === "wind" && activity === "sail") return most2 < SAIL_RANGE[0] + 0.5 ? `Too light, ${one ? blow2(steps) : `${speed(most2)} ${unit()} at most`}` : calm2 > SAIL_RANGE[1] - 0.5 ? `Too strong, ${one ? blow2(steps) : `${speed(calm2)} ${unit()} or more`}` : few ? "Too changeable" : `Only touches ${rangeText()} briefly`;
     if (part === "wind") return `Too windy, ${one && !few && /surf|swim/.test(activity) ? ashore(s).replace(/^./, (c) => c.toLowerCase()) : blow2(steps)}`;
@@ -1880,8 +1927,8 @@
     const earns = (v2) => [fair, GOOD2, GREAT2].filter((least2) => v2 >= least2).length;
     let top2 = null;
     if (steps.length < 2) return null;
-    for (const hours2 of LONG[a]) {
-      const n = Math.min(hours2 * 2, steps.length - 1);
+    for (const hours of LONG[a]) {
+      const n = Math.min(hours * 2, steps.length - 1);
       let most2 = null;
       for (let i2 = 0; i2 + n < steps.length; i2++) {
         const l = steps.slice(i2, i2 + n + 1).map((s) => s.score), v2 = 0.6 * mean3(l) + 0.4 * Math.min(...l);
@@ -1992,12 +2039,12 @@
     if (!have.has(key)) have.set(key, work());
     return have.get(key);
   };
-  var rated = (m, t, day2) => once2(m.kin ?? m, `rated ${t}`, () => rate(m.f.at(t), day2, m.beaches, m.off));
+  var rated = (m, t, day2) => once2(m.kin ?? m, `rated ${t}`, () => rate(m.f.at(t), day2, m.beaches, m.off, m.crafts));
   function ratedAt(m, t = null) {
     const [a, b] = m.days, dark = t != null ? null : m.now < a.first ? a.rise : m.now > a.set ? b.rise : null, when2 = t ?? dark, at2 = when2 ?? m.now;
     return { dark, ...once2(when2 == null ? m : m.kin ?? m, `at ${when2}`, () => {
       const day2 = m.days.findLast((d) => at2 >= d.start) ?? a, h = asHour(reading2(m, when2)), own = SHORE2.filter((k) => goes2(m, k)), full = own.length && moment(h, m.f.at);
-      return { at: at2, day: day2, all: [...rate(h, day2, m.beaches, m.off), ...own.map((k) => shoreNow(k, full, day2))] };
+      return { at: at2, day: day2, all: [...rate(h, day2, m.beaches, m.off, m.crafts), ...own.map((k) => shoreNow(k, full, day2))] };
     }) };
   }
   var tops = (m, i) => once2(m, `tops ${i}`, () => {
@@ -2031,6 +2078,7 @@
     return s ?? null;
   });
   var topPick = (m, i) => once2(m, `pick ${i}`, () => i ? m.plans[1].find((p) => p.pick) ?? null : m.plans[0].map((p) => finest(m, p.activity, 0)).filter((p) => p && !p.none).reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null));
+  var NOT_SAIL = new Set([...NOT_WALK, "walk", ...SHORE2].filter((a) => a !== "sail"));
   var through = (m, i) => once2(m, `through ${i}`, () => {
     const d = m.days[i], at2 = (t) => ratedAt(m, t).all, list = [];
     for (let t = Math.ceil(d.first / HALF4) * HALF4; t <= d.last; t += HALF4) list.push({ t, all: !i && t <= m.now && m.now < t + HALF4 && m.now >= d.first && m.now <= d.set ? ratedAt(m).all : at2(t).map((p) => {
@@ -2081,7 +2129,7 @@
   // wallyweather/outlook.js
   var from = [];
   var tide = null;
-  function outlook(data2, now4, beaches2 = BEACHES, off2 = /* @__PURE__ */ new Set()) {
+  function outlook(data2, now4, beaches2 = BEACHES, off2 = /* @__PURE__ */ new Set(), crafts = ["sail"]) {
     const t0 = midnight(now4);
     if (data2.tide && (from[0] !== data2.tide || from[1] !== data2.gauge)) {
       tide = settle(data2.tide, data2.gauge);
@@ -2093,7 +2141,7 @@
       const sea = f.hours.filter((h) => h.wave != null && h.t >= d.start + 5 * HOUR2 && h.t <= d.start + 18 * HOUR2);
       Object.assign(d, { peak: peak(d, f.hours, here2), words: describe(d, f.hours, now4), wave: sea.length ? sea.reduce((s, h) => s + h.wave, 0) / sea.length : null });
     }
-    return { t0, now: now4, f, days: days3, plans: days3.map((d) => plan(d, f.at, beaches2, now4, off2)), tide, here: here2, airport: data2.airport, cape: data2.cape, change: change(data2.cape, data2.airport, now4, f.hours), buoy: data2.buoy, beaches: beaches2, off: off2, acts: active(beaches2, off2) };
+    return { t0, now: now4, f, days: days3, plans: days3.map((d) => plan(d, f.at, beaches2, now4, off2, crafts)), tide, here: here2, airport: data2.airport, cape: data2.cape, change: change(data2.cape, data2.airport, now4, f.hours), buoy: data2.buoy, beaches: beaches2, off: off2, crafts, range: windFor(crafts), acts: active(beaches2, off2, crafts) };
   }
 
   // watch/brain/then.js
@@ -2312,17 +2360,27 @@
   var [LOW2, HIGH2] = [SAIL_RANGE[0] - 0.5, SAIL_RANGE[1] + 0.5];
   var sails = (m) => m.acts.includes("sail");
   var liked = (m, kn) => sails(m) && kn != null && kn >= LOW2 && kn < HIGH2;
-  var wayOf = (v) => v?.speed >= 1 && v.dir != null ? compass(v.dir) : "";
+  var wayOf2 = (v) => v?.speed >= 1 && v.dir != null ? compass(v.dir) : "";
   var zones = (m, foot2, top2, stop) => [foot2, top2, sails(m) ? [[0, "wind"], [stop(LOW2), "wind"], [stop(LOW2), "go"], [stop(HIGH2), "go"], [stop(HIGH2), "wind"], [1, "wind"]] : [[0, "wind"], [1, "wind"]]];
-  var BRIEF2 = { "Cloudy here and further out": "Cloudy all round", "High cloud to catch the light": "High cloud to colour", "Cloud to catch the light": "Cloud to colour" };
-  var skyOf = (e) => BRIEF2[e.head] ?? e.head;
+  var BRIEF2 = { "Cloudy here and further out": "Cloudy all round", "High cloud to catch the light": "High cloud to colour", "Cloud to catch the light": "Cloud to colour", "Low cloud in the way": "Low cloud hides it", "Patches of low cloud": "Patchy low cloud", "Patches of high cloud": "Patchy high cloud", "Might rain about then": "Might rain then", "Rain due about then": "Rain due then" };
+  var skyOf = (e) => [e.head, BRIEF2[e.head]].filter(Boolean);
   var count = (p) => MANY[p?.rating] ?? 0;
   var nameOf2 = (a) => NAMES2[a] ?? { walk: "Dog walk" }[a] ?? outing({ activity: a })[0];
   var brief = (a) => BRIEFLY[a] ?? nameOf2(a);
   var bare3 = (t) => clock(Math.round(t / 60) * 60).replace(/\s?[ap]m$/, "");
   var short = (t) => at12(t).replace(/\u00a0[ap]m$/, "");
-  var say = (id, x, y, s, z, w, f, a = 0.5) => s !== "" && words(id, x, y, s, z, { w, f, a });
-  var into = (id, x, y, s, room, z, w, f, a = 0.5, least = 9) => say(id, x, y, s, fit2(s, room, z, w, least).z, w, f, a);
+  var pen = (least) => {
+    const big = (z) => max5(z, least), say = (id, x, y, s, z, w, f, a = 0.5) => s !== "" && words(id, x, y, s, big(z), { w, f, a });
+    return { big, say, into(id, x, y, s, room, z, w, f, a) {
+      const ways = [s].flat(), it = ways.find((q) => wide(q, least, w) <= room) ?? ways.at(-1);
+      return say(id, x, y, it, fit2(it, room, big(z), w, least).z, w, f, a);
+    } };
+  };
+  function lines(s, room, z, w) {
+    if (wide(s, z, w) <= room) return [s];
+    const ways = [...s.matchAll(/([.,]?) /g)].map((q) => ({ at: q[1], two: [s.slice(0, q.index) + q[1].replace(".", ""), s.slice(q.index + q[0].length)] })).filter((q) => q.two.every((t) => wide(t, z, w) <= room));
+    return (ways.findLast((q) => q.at === ".") ?? ways.findLast((q) => q.at) ?? ways.at(-1))?.two ?? null;
+  }
   var at = (cx, cy, r, deg) => [cx + r * sin2(deg * PI3 / 180), cy - r * cos3(deg * PI3 / 180)];
   var arc2 = (cx, cy, r, from2, to) => {
     const n = max5(1, ceil((to - from2) / 170)), step = (to - from2) / n, p = (i) => at(cx, cy, r, from2 + i * step).join(" ");
@@ -2330,10 +2388,10 @@
   };
   var arrow2 = (id, x, y, dir, f, s, more) => group(id, x, y, [line("arrow", "M0-9L6.8 7.4 0 3.6-6.8 7.4z", { f })], { s, r: (dir + 180) % 360, ...more });
   var ring = (x, y, r, dirs, gap, look) => {
-    const list = [...dirs].sort((a, b) => a - b);
-    return list.length ? list.map((d, i) => [d + gap, (list[i + 1] ?? list[0] + 360) - gap]).map(([a, b], i) => b > a && line(`ring${i ? ` ${i}` : ""}`, arc2(x, y, r, a, b), look)) : line("ring", arc2(x, y, r, 0, 360), look);
+    const list = dirs.map((d) => [d, gap].flat()).sort((a, b) => a[0] - b[0]), next2 = (i) => list[i] ?? [list[0][0] + 360, list[0][1]];
+    return list.length ? list.map(([d, g], i) => [d + g, next2(i + 1)[0] - next2(i + 1)[1]]).map(([a, b], i) => b - a > 12 && line(`ring${i ? ` ${i}` : ""}`, arc2(x, y, r, a, b), look)) : line("ring", arc2(x, y, r, 0, 360), look);
   };
-  var soon = (m) => m.change && !(wayOf(m.live.wind) && Math.abs(m.live.wind.dir - 180) < 30) ? 180 : null;
+  var soon = (m) => m.change && !(wayOf2(m.live.wind) && Math.abs(m.live.wind.dir - 180) < 30) ? 180 : null;
   var way2 = (id, x, y, up, f, s = 1) => group(id, x, y, [line("arrow", "M0-4.6L4.3 2.8H-4.3Z", { f })], { s, r: up ? 0 : 180 });
   var water = (w, y, high, foot2, waves2 = 1) => {
     const n = 2 * waves2, step = w / n;
@@ -2358,21 +2416,26 @@
   var GAP = HOUR2 / 12;
   var { max: max6, min: min6, ceil: ceil2, floor: floor3 } = Math;
   var SIZES = { circle: [50, 50], corner: [38, 38], wide: [193, 82] };
-  var none = ([w, h]) => ({ k: w > 2 * h ? [say("none", w / 2, h / 2 - 1, "No forecast", 17, 600, "soft"), say("press", w / 2, h / 2 + 17, "Tap to refresh", 14, 500, "soft")] : [say("none", w / 2, h / 2 + 7, "–", 22, 600, "soft")], say: "No forecast. Tap to refresh." });
+  var SMALL = { round: 13.2, wide: 14 };
+  var [round3, broad] = [pen(SMALL.round), pen(SMALL.wide)];
+  var none = ([w, h]) => ({ k: w > 2 * h ? [broad.say("none", w / 2, h / 2 - 1, "No forecast", 17, 600, "soft"), broad.say("press", w / 2, h / 2 + 17, "Tap to refresh", 14, 500, "soft")] : [round3.say("none", w / 2, h / 2 + 7, "–", 22, 600, "soft")], say: "No forecast. Tap to refresh." });
   var blank = (shape) => shape === "inline" ? { say: "Tap to refresh", k: [] } : { ...none(SIZES[shape]), ...shape !== "wide" && { label: "Tap to refresh" } };
-  var spoken = (v, sure2) => `Wind ${speed(v.speed)} ${units.knots ? "knots" : "kilometres an hour"}${wayOf(v) ? ` from the ${wayOf(v)}` : ""}, ${sure2 ? "measured" : "forecast"}`;
+  var spoken = (v, sure2) => `Wind ${speed(v.speed)} ${units.knots ? "knots" : "kilometres an hour"}${wayOf2(v) ? ` from the ${wayOf2(v)}` : ""}, ${sure2 ? "measured" : "forecast"}`;
   var coming = (m) => m.change ? `. Southerly likely by ${at12(m.change.by)}` : "";
   var calm = (v) => +speed(v.speed) ? "" : "Calm";
-  var blowing = (v) => calm(v) || `${speed(v.speed)} ${unit()}${wayOf(v) ? ` ${wayOf(v)}` : ""}`;
-  var change2 = (m, room, z) => [`Southerly by ${at12(m.change.by)}`, `Southerly ${at12(m.change.by)}`, `S by ${at12(m.change.by)}`].find((s, i) => i > 1 || wide(s, z, 600) <= room);
+  var blowing = (v) => calm(v) || `${speed(v.speed)} ${unit()}${wayOf2(v) ? ` ${wayOf2(v)}` : ""}`;
+  var change2 = (m) => {
+    const [t, brief2] = [at12(m.change.by), bare3(m.change.by)];
+    return [`Southerly by ${t}`, `Southerly ${t}`, `S by ${t}`, `S by ${brief2}`, `S ${brief2}`];
+  };
   var suns = (m) => [...[0, 1].flatMap((i) => skies(m.kin, i)).filter((e) => /^sun/.test(e.key)), { name: "Sunrise", t: m.kin.days[1].rise + DAY2 }];
   var sunny2 = (m) => suns(m).find((e) => e.t > m.now - LATE2);
   var picks = /* @__PURE__ */ new WeakMap();
   var pick = (m) => {
-    if (!picks.has(m)) picks.set(m, choose(m));
+    if (!picks.has(m)) picks.set(m, choose2(m));
     return picks.get(m);
   };
-  function choose(m) {
+  function choose2(m) {
     if (m.last && m.now > m.days[0].set) return null;
     const { all: all2, dark } = ratedAt(m), fine = dark ? [] : all2.filter((p) => count(p) > 1 && !land(p.activity) && p.activity !== "walk"), now4 = fine.reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null);
     if (now4) {
@@ -2402,41 +2465,43 @@
   var rim = ([w, h], arrows, thick, sure2, look) => {
     const k = 0.55 * w / 50, out = Math.sqrt((w / 2 - 0.4) ** 2 - (6.8 * k) ** 2) - 7.4 * k;
     return [
-      ring(w / 2, h / 2, w / 2 - 2.6, arrows.map((q) => q.dir), 27, { w: thick, ...!sure2 && { dash: [0.01, thick * 1.8] }, ...look }),
+      ring(w / 2, h / 2, w / 2 - 2.6, arrows.map((q) => [q.dir, q.gap ?? 27]), 27, { w: thick, ...!sure2 && { dash: [0.01, thick * 1.8] }, ...look }),
       arrows.map((q) => arrow2(q.id, ...at(w / 2, h / 2, out, q.dir), q.dir, q.f, k, { tint: 1 }))
     ];
   };
-  var aside = (w, dir, by2) => dir == null ? w / 2 : at(w / 2, 0, -by2, dir)[0];
-  function dial(m, [w, h], { big = 20, thick = 3.2, from: from2 = true } = {}) {
+  var aside = (w, dir, by2 = 2) => dir == null ? w / 2 : at(w / 2, 0, -by2, dir)[0];
+  var under = (w, dir) => aside(w, dir, Math.abs(Math.abs(dir - 180) - 45) < 30 ? 4.5 : 2);
+  function dial(m, [w, h], { big = 19, thick = 3.2, from: from2 = true } = {}) {
     const v = m.live.wind;
     if (!v) return none([w, h]);
-    const blow2 = wayOf(v), x = aside(w, blow2 ? v.dir : null, 1.5), good3 = liked(m, v.speed), next2 = soon(m), late2 = m.change && at12(m.change.by), under = blow2 || calm(v), foot2 = h / 2 + (from2 && (under || late2) ? 0.16 : 0.36) * big;
+    const { say, into } = round3, late2 = from2 && m.change?.by, blow2 = wayOf2(v), off2 = Math.abs(v.dir - 180), dir = blow2 && !(late2 && off2 < 65) ? v.dir : null, x = aside(w, dir), good3 = liked(m, v.speed), next2 = late2 ? 180 : soon(m), still = from2 && !late2 && calm(v), z = late2 ? 18 : big, foot2 = h / 2 + (late2 ? 0.6 : from2 && blow2 ? 1.4 : 0.36 * z);
     return { k: [
-      rim([w, h], [next2 && { id: "soon", dir: next2, f: "warn" }, blow2 && { id: "way", dir: v.dir, f: "wind" }].filter(Boolean), thick, m.sure, { c: good3 ? "go" : "ring", ...good3 && { tint: 1 } }),
-      say("knots", x, foot2, speed(v.speed), big, 600, "ink"),
-      from2 && (late2 ? into("from", x, foot2 + 9.6, late2, 27, 10, 600, "warn") : under && say("from", x, foot2 + 10, under, 10, 600, "soft"))
+      rim([w, h], [next2 && { id: "soon", dir: next2, f: "warn", ...late2 && { gap: 88 } }, dir != null && { id: "way", dir, f: "wind" }].filter(Boolean), thick, m.sure, { c: good3 ? "go" : "ring", ...good3 && { tint: 1 } }),
+      still ? say("knots", x, h / 2 + 5.3, still, 15, 600, "ink") : into("knots", x, foot2, speed(v.speed), 0.6 * w, z, 600, "ink"),
+      late2 ? into("from", off2 < 95 ? aside(w, dir, 5) : x, foot2 + 11.4, [at12(late2), bare3(late2)], 35, 13.2, 600, "warn") : from2 && blow2 && say("from", under(w, dir), foot2 + 11.4, compass(Math.round(v.dir / 45) * 45), 13.2, 600, "soft")
+      // to the nearest of 8 points: the arrow shows the rest
     ], say: `${spoken(v, m.sure)}${coming(m)}` };
   }
-  function roll(m, [w, h], { big = 18, thick = 3.2, words: words3 = true } = {}) {
+  function roll(m, [w, h], { big = 17.5, thick = 3.2, words: words3 = true } = {}) {
     const v = m.live.wave;
     if (!v) return none([w, h]);
-    const every = words3 && v.period != null, foot2 = h / 2 + (every ? 0.16 : 0.36) * big, x = aside(w, v.dir, 2);
+    const { say, into } = round3, every = words3 && v.period != null, foot2 = h / 2 + (every ? 1.2 : 0.36 * big);
     return { k: [
       rim([w, h], v.dir == null ? [] : [{ id: "way", dir: v.dir, f: "up" }], thick, m.wet, { c: "swell", tint: 1 }),
-      say("high", x, foot2, num(v.h, 1), big, 600, "ink"),
-      every && say("apart", x, foot2 + 10, `${num(v.period)} s`, 10, 600, "soft")
+      into("high", aside(w, v.dir), foot2, num(v.h, 1), 0.6 * w, big, 600, "ink"),
+      every && say("apart", under(w, v.dir), foot2 + 11.4, `${num(v.period)} s`, 13.2, 600, "soft")
     ], say: `${rolling(v, m.wet)}${surfing(m)}` };
   }
   function tide2(m, [w, h]) {
     const s = tideAt(m);
     if (!s) return none([w, h]);
-    const y = h * (0.82 - 0.64 * s.full), t = bare3(s.next.t), z = 11, long = wide(t, z, 600), x = w / 2;
+    const { say } = round3, y = h * (0.82 - 0.64 * s.full), level = num(s.v, 1), z = 20, long = wide(level, z, 600), x = w / 2;
     return { k: [
       group("sea", 0, 0, [box("air", 0, 0, w, h, 0, "air"), line("water", water(w, y, 1.7, h), { f: "sea" }), line("top", water(w, y, 1.7, h).replace(/V.*/, ""), { c: "foam", w: 1.2 })], { clip: [0, 0, w, h, w / 2], tint: 1 }),
-      say("level", x, h / 2 + 3.4, num(s.v, 1), 21, 600, "ink"),
-      way2("turn", x - long / 2 - 1.6, h / 2 + 12.2, s.up, "ink"),
-      say("time", x + 4.6, h / 2 + 16, t, z, 600, "ink")
-    ], say: `Tide ${num(s.v, 1)} metres and ${s.up ? "rising" : "falling"}. ${s.up ? "High" : "Low"} at ${at12(s.next.t)}` };
+      way2("turn", x - long / 2 - 0.8, h / 2 - 5, s.up, "ink"),
+      say("level", x + 4.7, h / 2 + 2, level, z, 600, "ink"),
+      say("time", x, h / 2 + 15.2, bare3(s.next.t), 13.2, 600, "ink")
+    ], say: `Tide ${level} metres and ${s.up ? "rising" : "falling"}. ${s.up ? "High" : "Low"} at ${at12(s.next.t)}` };
   }
   var sky = ([w, h], y, r, up) => {
     const c = up ? "dawn" : "dusk";
@@ -2445,50 +2510,50 @@
   function sunset(m, [w, h]) {
     const e = sunny2(m);
     if (!e) return none([w, h]);
-    const high = 7.6, up = e.name === "Sunrise", t = bare3(e.t), z = 11.5, long = wide(t, z, 600);
+    const { say } = round3, high = 7.6, up = e.name === "Sunrise", t = bare3(e.t), z = 13.2, long = wide(t, z, 600);
     return {
-      k: [sky([w, h], h * 0.58, w * 0.19, up), e.rating && stars("stars", (w - high * WIDE6) / 2, 6.8, high, count(e), "bright", "bright"), way2("way", w / 2 - long / 2 - 1.8, h - 10.6, up, "ink", 0.95), say("time", w / 2 + 4.2, h - 7, t, z, 600, "ink")],
+      k: [sky([w, h], h * 0.58, w * 0.19, up), e.rating && stars("stars", (w - high * WIDE6) / 2, 6.8, high, count(e), "bright", "bright"), way2("way", w / 2 - long / 2 - 1.2, h - 13.6, up, "ink", 0.95), say("time", w / 2 + 4.3, h - 9.4, t, z, 600, "ink")],
       say: `${e.name} at ${at12(e.t)}${e.rating ? `, ${count(e)} out of 3 stars` : ""}`
     };
   }
   function best2(m, [w, h]) {
     const p = pick(m);
     if (!p) return none([w, h]);
-    const d = 26.4, high = 7;
+    const d = 24, high = 7, t = p.on ? p.to : p.from;
     return {
-      k: [disc("disc", p.a, w / 2, d / 2 + 0.5, d, p.n), stars("stars", (w - high * WIDE6) / 2, d + 1.9, high, p.n), into("when", w / 2, h - 5.7, p.on ? `to ${short(p.to)}` : far(m, p) ? shortDay(p.from) : short(p.from), 26.5, 9.6, 600, p.on ? "go" : "ink")],
+      k: [disc("disc", p.a, w / 2, d / 2 + 0.5, d, p.n), stars("stars", (w - high * WIDE6) / 2, d + 1.4, high, p.n), group("time", 0, 0, [round3.into("when", w / 2, h - 7.2, far(m, p) ? shortDay(p.from) : [at12(t), bare3(t)], 35, 13.2, 600, p.on ? "go" : "ink")], p.on && { tint: 1 })],
       say: `${nameOf2(p.a)}, ${p.n} out of 3 stars. ${when(p)}`
     };
   }
   var within = (x, L, R) => min6(max6(x, L + 4.4), R - 4.4);
-  var here = (x, y, top2, foot2, r = 3.6) => [line("line", `M${x} ${top2}V${foot2}`, { c: "ink", w: 1.2, o: 0.7 }), dot2("dot", x, y, r, "ink", { edge: ["back", 1.6] })];
+  var here = (x, y, top2, foot2, r = 3.6) => [line("line", `M${x} ${top2}V${foot2}`, { c: "ink", w: 1.2, o: 0.7 }), dot2("dot", x, min6(y, foot2 - r + 0.8), r, "ink", { edge: ["back", 1.6] })];
   function now2(m, [w, h]) {
     const p = pick(m);
     if (!p) return none([w, h]);
-    const i = p.tomorrow ? 1 : 0, list = through(m, i).map((s) => ({ t: s.t, n: count(its(s.all, p.a)) })), d = 38, x = d + 8, foot2 = h - 12, tall = 17, step = w / list.length, high = 12.6, long = high * WIDE6;
+    const { say, into } = broad, i = p.tomorrow ? 1 : 0, list = through(m, i).map((s) => ({ t: s.t, n: count(its(s.all, p.a)) })), d = 38, x = d + 8, foot2 = h - 13.8, tall = 17, step = w / list.length, high = 12.6, long = high * WIDE6;
     const px = (t) => (t - list[0].t) / HALF5 * step, start2 = m.days[i].start;
     return { k: [
       disc("disc", p.a, d / 2, d / 2, d, p.n),
       into("name", x, 16.4, brief(p.a), w - x - long - 6, 18, 600, "ink", 0),
       stars("stars", w - long, 3.6, high, p.n),
-      into("when", x, 34, when(p), w - x, 15, 600, p.on ? "go" : "soft", 0, 11),
+      into("when", x, 34, [when(p), when(p).replace("Tomorrow from", "Tomorrow,")], w - x, 15, 600, p.on ? "go" : "soft", 0),
       [0, 1, 2, 3].flatMap((n) => [true, false].map((gone) => {
         const some = list.map((q, j) => ({ ...q, x: j * step + 0.5 })).filter((q) => q.n === n && gone === (!i && q.t + HALF5 <= m.now));
         return some.length > 0 && line(`bars ${n}${gone}`, some.map((q) => bar(q.x, foot2, step - 1, n ? tall * n / 3 : 1.6)).join(""), { f: n ? `bar${min6(n, 2)}` : "rule", ...gone && { o: 0.35 }, ...n && { tint: 1 } });
       })),
       !i && m.now > list[0].t && m.now < list.at(-1).t + HALF5 && box("now", px(m.now) - 0.9, foot2 - tall - 2.5, 1.8, tall + 2.5, 0.9, "ink"),
-      [6, 9, 12, 15, 18].map((q) => say(`hour ${q}`, px(start2 + q * HOUR2), h - 1.2, short(start2 + q * HOUR2), 12, 500, "soft"))
+      [6, 9, 12, 15, 18].map((q) => say(`hour ${q}`, px(start2 + q * HOUR2), h - 1.2, short(start2 + q * HOUR2), 14, 500, "soft"))
     ], say: `${nameOf2(p.a)}, ${p.n} out of 3 stars. ${when(p)}` };
   }
   function graph(m, [w, h]) {
-    const late2 = !m.last && m.now > m.days[0].set + HOUR2, d = m.days[late2 ? 1 : 0], [a, b] = [d.start + 5 * HOUR2, d.start + 20 * HOUR2], v = m.live.wind, top2 = 24, foot2 = h - 12;
+    const late2 = !m.last && m.now > m.days[0].set + HOUR2, d = m.days[late2 ? 1 : 0], [a, b] = [d.start + 5 * HOUR2, d.start + 20 * HOUR2], v = m.live.wind, top2 = 24, foot2 = h - 13.8, { say, into } = broad;
     if (!v) return none([w, h]);
     const l = trace(m, [a, b], m.measured, (q) => q.speed, v.speed, HOUR2), got2 = l.fresh ? [...l.seen, ...l.here] : l.seen, most2 = max6(0, ...[...got2, ...l.next].map((q) => q[1])), roof = max6(20, 5 * ceil2((most2 + 0.6) / 5)), x = (t) => (t - a) / (b - a) * w, y = (q) => foot2 - q / roof * (foot2 - top2), P = (list) => list.map(([t, q]) => [x(t), y(q)]), seen = P(got2), next2 = P(l.next), all2 = [...seen, ...next2.slice(seen.length ? 1 : 0)];
-    const n = speed(v.speed), big = wide(n, 22, 600), blow2 = `${unit()}${wayOf(v) ? ` ${wayOf(v)}` : ""}`, on = m.now > a && m.now < b, stop = (q) => +(q / roof).toFixed(4), gust = m.live.gust, from2 = big + 3.5 + wide(blow2, 14, 600), note = m.change && !late2 ? change2(m, w - from2 - 8, 13) : late2 ? "Tomorrow" : gust == null ? "" : `Gusts ${speed(gust)}`;
+    const n = speed(v.speed), big = wide(n, 22, 600), blow2 = `${unit()}${wayOf2(v) ? ` ${wayOf2(v)}` : ""}`, on = m.now > a && m.now < b, stop = (q) => +(q / roof).toFixed(4), gust = m.live.gust, from2 = big + 3.5 + wide(blow2, 14, 600), note = m.change && !late2 ? change2(m) : late2 ? "Tomorrow" : gust == null ? "" : `Gusts ${speed(gust)}`;
     return { k: [
       say("knots", 0, 17, n, 22, 600, liked(m, v.speed) ? "go" : "ink", 0),
       say("blow", big + 3.5, 17, blow2, 14, 600, "ink", 0),
-      note && into("note", w, 17, note, w - from2 - 8, 13, 600, m.change && !late2 ? "warn" : "soft", 1),
+      note && into("note", w, 17, note, w - from2 - 8, 14, 600, m.change && !late2 ? "warn" : "soft", 1),
       sails(m) && box("band", 0, y(HIGH2), w, y(LOW2) - y(HIGH2), 0, "band", { tint: 1 }),
       group("lines", 0, 0, [
         all2.length > 1 && line("under", `${curve(all2)}L${all2.at(-1)[0]} ${foot2}L${all2[0][0]} ${foot2}Z`, { f: "under" }),
@@ -2496,25 +2561,26 @@
         seen.length > 1 && line("seen", curve(seen), { c: "ink", w: 2.2 })
       ], { clip: [0, top2 - 4, w, foot2 - top2 + 5, 0] }),
       line("floor", `M0 ${foot2}H${w}`, { c: "rule", w: 1 }),
-      [6, 9, 12, 15, 18].map((q) => say(`hour ${q}`, x(d.start + q * HOUR2), h - 1.2, short(d.start + q * HOUR2), 12, 500, "soft")),
+      [6, 9, 12, 15, 18].map((q) => say(`hour ${q}`, x(d.start + q * HOUR2), h - 1.2, short(d.start + q * HOUR2), 14, 500, "soft")),
       on && here(within(x(m.now), 0, w), y(v.speed), top2, foot2)
     ], say: `${spoken(v, m.sure)}${gust == null ? "" : `, gusts ${speed(gust)}`}${coming(m)}` };
   }
   function rolls(m, [w, h]) {
     const v = m.live.wave;
     if (!v) return none([w, h]);
-    const { a: does, dark, n } = ride(m), start2 = m.kin.days[0].start, high = 11.4, long = high * WIDE6, q = heave(m, [start2 + 3 * HOUR2, start2 + 45 * HOUR2], [0, w, 24, h - 12]);
-    const big = wide(num(v.h, 1), 22, 600), note = n == null ? "" : dark ? "Dawn" : nameOf2(does), left2 = (s) => w - long - big - 16.5 - wide(s, 14, 600), [full, near] = [22.5, 45].map((to) => `m ${swell(v, to)}`), more = left2(full) >= wide(note, 12, 600) ? full : near, room = left2(more);
+    const { say } = broad, { a: does, dark, n } = ride(m), start2 = m.kin.days[0].start, high = 11.4, long = high * WIDE6, q = heave(m, [start2 + 3 * HOUR2, start2 + 45 * HOUR2], [0, w, 24, h - 13.8]);
+    const big = wide(num(v.h, 1), 22, 600), note = n == null ? "" : dark ? "Dawn" : nameOf2(does), room = w - big - 3.5 - (note && wide(note, 14, 600) + long + 12.5), ways = [swell(v), swell(v, 45), swell({ period: v.period })].map((s) => `m ${s}`.trim()), more = ways.find((s) => wide(s, 14, 600) <= room) ?? "m";
     return { k: [
       say("high", 0, 17, num(v.h, 1), 22, 600, "ink", 0),
-      into("more", big + 3.5, 17, more, w - big - 3.5, 14, 600, "ink", 0),
-      n != null && room >= wide(note, 10.5, 600) && [into("note", w - long - 4.5, 17, note, room, 13, 600, "soft", 1), stars("stars", w - long, 17 - high + 1, high, n)],
+      say("more", big + 3.5, 17, more, 14, 600, "ink", 0),
+      n != null && [say("note", w - long - 4.5, 17, note, 14, 600, "soft", 1), stars("stars", w - long, 17 - high + 1, high, n)],
       q.k
     ], say: `${rolling(v, m.wet)}${surfing(m)}` };
   }
-  function heave(m, [a, b], [L, R, top2, foot2], { dash = 4.6, w = [2.6, 2.2], r = 3.6 } = {}) {
+  function heave(m, [a, b], [L, R, top2, foot2], { dash = 4.6, w = [2.6, 2.2], r = 3.6, z = SMALL.wide, say = broad.say } = {}) {
     const v = m.live.wave, { a: does, dark, n } = ride(m), l = trace(m, [a, b], m.felt, (h) => h.wave ?? h.h, v.h, ROLLS), got2 = l.fresh ? [...l.seen, ...l.here] : l.seen, roof = max6(1.2, ...[...got2, ...l.next].map((q) => q[1] * 1.12)), x = (t) => L + (t - a) / (b - a) * (R - L), y = (q) => foot2 - q / roof * (foot2 - top2), P = (list) => list.map(([t, q]) => [x(t), y(q)]);
     const past = P(got2), seen = past.length > 1 && past.at(-1)[0] - past[0][0] > 3 ? past : [], next2 = P(l.next), all2 = [...seen, ...next2.slice(seen.length ? 1 : 0)], [one, two2] = m.kin.days.map((d) => d.start), fine = [];
+    const day2 = shortDay(two2), hours = [6, 12, 18, 30, 36, 42].map((t) => [t, x(one + t * HOUR2), short(one + t * HOUR2)]).filter(([, at2, s]) => Math.abs(at2 - x(two2)) > (wide(day2, z, 600) + wide(s, z, 500)) / 2 + 3.4);
     for (const s of does && next2.length > 1 ? [0, 1].flatMap((i) => through(m.kin, i)) : []) if (s.t + HALF5 > m.now && (s.t <= m.now && !dark ? n : count(its(s.all, does))) > 1) {
       const from2 = max6(s.t, m.now), to = s.t + HALF5;
       if (fine.at(-1)?.[1] === from2) fine.at(-1)[1] = to;
@@ -2528,8 +2594,8 @@
         seen.length > 1 && line("seen", curve(seen), { c: "ink", w: w[1] })
       ], { clip: [L, top2 - 4, R - L, foot2 - top2 + 5, 0] }),
       line("floor", `M${L} ${foot2}H${R}M${x(two2)} ${foot2}V${top2}`, { c: "rule", w: 1 }),
-      [6, 12, 18, 30, 36, 42].map((t) => say(`hour ${t}`, x(one + t * HOUR2), foot2 + 10.8, short(one + t * HOUR2), 12, 500, "soft")),
-      say("day", x(two2), foot2 + 10.8, shortDay(two2), 12, 600, "ink"),
+      hours.map(([t, at2, s]) => say(`hour ${t}`, at2, foot2 + 0.9 * z, s, z, 500, "soft")),
+      say("day", x(two2), foot2 + 0.9 * z, day2, z, 600, "ink"),
       m.now > a && m.now < b && here(within(x(m.now), L, R), y(v.h), top2, foot2, r)
     ] };
   }
@@ -2551,47 +2617,50 @@
     return it;
   }
   function tides(m, [w, h]) {
-    const s = tideAt(m), q = s && flow(m, [0, 27, w, h - 12]);
+    const s = tideAt(m), q = s && flow(m, [0, 27, w, h - 13.8]);
     if (!q) return none([w, h]);
-    const level = num(s.v, 1), big = wide(level, 22, 600), at2 = `${s.up ? "High" : "Low"} ${at12(s.next.t)}`, on = (x) => x >= 0 && x <= w;
+    const { say } = broad, level = num(s.v, 1), big = wide(level, 22, 600), at2 = `${s.up ? "High" : "Low"} ${at12(s.next.t)}`, on = (x) => x >= 0 && x <= w;
     return { k: [
       say("level", 0, 17, level, 22, 600, "ink", 0),
       say("unit", big + 3.5, 17, "m", 14, 600, "ink", 0),
       say("at", w, 17, at2, 14, 600, "soft", 1),
       way2("way", w - wide(at2, 14, 600) - 10, 12.4, s.up, "up", 1.25),
       q.k,
-      here(within(q.x(m.now), 0, w), q.y(s.v), 24, h - 12),
-      [3, 6, 9, 12, 15, 18, 21].filter((n) => on(q.x(m.days[0].start + n * HOUR2))).map((n) => say(`hour ${n}`, q.x(m.days[0].start + n * HOUR2), h - 1.2, short(m.days[0].start + n * HOUR2), 12, 500, "soft"))
+      here(within(q.x(m.now), 0, w), q.y(s.v), 24, h - 13.8),
+      [3, 6, 9, 12, 15, 18, 21].filter((n) => on(q.x(m.days[0].start + n * HOUR2))).map((n) => say(`hour ${n}`, q.x(m.days[0].start + n * HOUR2), h - 1.2, short(m.days[0].start + n * HOUR2), 14, 500, "soft"))
     ], say: `Tide ${level} metres and ${s.up ? "rising" : "falling"}. ${s.up ? "High" : "Low"} at ${at12(s.next.t)}` };
   }
   function golden(m, [w, h]) {
     const e = sunny2(m);
     if (!e) return none([w, h]);
-    const d = 54, x = d + 9, high = 12.6, gold = e.third?.label === "Golden hour" ? e.third.head : "", y = gold ? [17, 36, 60, 77] : [27, 47];
+    const { say, into } = broad, d = 54, x = d + 9, high = 12.6, gold = e.third?.label === "Golden hour" ? e.third.head : "", y = gold ? [17, 36, 60, 77] : [27, 47];
     return { k: [
       group("pic", 0, e.rating ? 1 : (h - d) / 2, [sky([d, d], d * 0.6, d * 0.2, e.name === "Sunrise")]),
       e.rating && stars("stars", (d - high * WIDE6) / 2, d + 8, high, count(e)),
       into("name", x, y[0], `${e.name} ${at12(e.t)}`, w - x, 17, 600, "ink", 0),
       into("why", x, y[1], e.rating ? skyOf(e) : "No cloud forecast", w - x, 14, 500, "soft", 0),
-      gold && [say("gold", x, y[2], "Golden hour", 13, 600, "sun", 0), into("when", x, y[3], gold, w - x, 15, 600, "ink", 0)]
+      gold && [say("gold", x, y[2], "Golden hour", 14, 600, "sun", 0), into("when", x, y[3], gold, w - x, 15, 600, "ink", 0)]
     ].flat(), say: `${sunset(m, SIZES.circle).say}${gold ? `. Golden hour ${gold}` : ""}` };
   }
   function all(m, [w, h]) {
-    const v = m.live.wind, s = tideAt(m), p = pick(m);
+    const { say, into } = broad, v = m.live.wind, s = tideAt(m), p = pick(m);
     if (!v && !s && !p) return none([w, h]);
     const x = 27, z = 17, line1 = v && blowing(v), gust = m.live.gust, high = 11.5, long = high * WIDE6, rows2 = [17.5, 45.5, 73.5];
-    const right = (id, y, text, from2, f = "soft") => text && w - x - from2 > wide(text, 13, 600) + 6 && say(id, w, y, text, 13, 600, f, 1), low = s && `${s.up ? "High" : "Low"} ${at12(s.next.t)}`, does = p && brief(p.a);
+    const right = (id, y, text, from2, f = "soft") => {
+      const it = [text].flat().find((t) => t && w - x - from2 > wide(t, 14, 600) + 6);
+      return it && say(id, w, y, it, 14, 600, f, 1);
+    }, low = s && `${s.up ? "High" : "Low"} ${at12(s.next.t)}`, does = p && brief(p.a);
     return { k: [
-      !v ? [dot2("still", 10, rows2[0] - 6, 3, "soft"), say("wind", x, rows2[0], "No wind forecast", z, 600, "soft", 0)] : [wayOf(v) ? arrow2("way", 10, rows2[0] - 6, v.dir, "wind", 1, { tint: 1 }) : dot2("still", 10, rows2[0] - 6, 3, "wind"), say("wind", x, rows2[0], line1, z, 600, liked(m, v.speed) ? "go" : "ink", 0), m.change ? right("gust", rows2[0], change2(m, w - x - wide(line1, z, 600) - 7, 13), wide(line1, z, 600), "warn") : right("gust", rows2[0], gust == null ? "" : `Gusts ${speed(gust)}`, wide(line1, z, 600))],
+      !v ? [dot2("still", 10, rows2[0] - 6, 3, "soft"), say("wind", x, rows2[0], "No wind forecast", z, 600, "soft", 0)] : [wayOf2(v) ? arrow2("way", 10, rows2[0] - 6, v.dir, "wind", 1, { tint: 1 }) : dot2("still", 10, rows2[0] - 6, 3, "wind"), say("wind", x, rows2[0], line1, z, 600, liked(m, v.speed) ? "go" : "ink", 0), m.change ? right("gust", rows2[0], change2(m), wide(line1, z, 600), "warn") : right("gust", rows2[0], gust == null ? "" : `Gusts ${speed(gust)}`, wide(line1, z, 600))],
       s && [way2("turn", 10, rows2[1] - 5.4, s.up, "up", 2), say("tide", x, rows2[1], low, z, 600, "ink", 0), right("level", rows2[1], `${num(s.v, 1)} m`, wide(low, z, 600))],
-      p && [disc("disc", p.a, 10, rows2[2] - 5.8, 21, p.n), stars("stars", w - long, rows2[2] - 11, high, p.n), into("best", x, rows2[2], `${does} ${p.on ? `to ${short(p.to)}` : starts(m, p)}`, w - x - long - 6, z, 600, p.on ? "go" : "ink", 0, 12)]
+      p && [disc("disc", p.a, 10, rows2[2] - 5.8, 21, p.n), stars("stars", w - long, rows2[2] - 11, high, p.n), into("best", x, rows2[2], p.on ? `${does} to ${short(p.to)}` : [`${does} ${starts(m, p)}`, `${does} ${far(m, p) ? shortDay(p.from) : bare3(p.from)}`], w - x - long - 6, z, 600, p.on ? "go" : "ink", 0)]
     ], say: [v ? `${spoken(v, m.sure)}${coming(m)}` : "No wind forecast", s && `Tide ${num(s.v, 1)} metres, ${low}`, p && `${does}, ${p.n} out of 3 stars. ${when(p)}`].filter(Boolean).join(". ") };
   }
   var rated2 = (n) => "★".repeat(n) + "☆".repeat(3 - n);
   var corner = {
     wind: (m, size) => {
       const v = m.live.wind, g = m.live.gust;
-      return { ...dial(m, size, { big: 18, thick: 2.8, from: false }), label: !v ? "No forecast" : m.change ? `Southerly ${at12(m.change.by)}` : calm(v) || `${wayOf(v) || "Light"}${g == null ? "" : ` gusts ${speed(g)}`}` };
+      return { ...dial(m, size, { big: 18, thick: 2.8, from: false }), label: !v ? "No forecast" : m.change ? `Southerly ${at12(m.change.by)}` : calm(v) || `${wayOf2(v) || "Light"}${g == null ? "" : ` gusts ${speed(g)}`}` };
     },
     waves: (m, size) => {
       const v = m.live.wave;
@@ -2599,7 +2668,7 @@
     },
     tide: (m, size) => {
       const [w, h] = size, s = tideAt(m), d = tide2(m, size);
-      return s ? { ...d, k: [d.k[0], say("level", w / 2, h / 2 + 6, num(s.v, 1), 17, 600, "ink")], label: `${s.up ? "High" : "Low"} ${at12(s.next.t)}` } : { ...d, label: "No tide" };
+      return s ? { ...d, k: [d.k[0], round3.say("level", w / 2, h / 2 + 6, num(s.v, 1), 17, 600, "ink")], label: `${s.up ? "High" : "Low"} ${at12(s.next.t)}` } : { ...d, label: "No tide" };
     },
     sun: (m, size) => {
       const [w, h] = size, e = sunny2(m);
@@ -2639,7 +2708,7 @@
     if (kind === "sun") return apart2(start2, end, suns(m).map((e) => e.t + LATE2));
     const over = (list, lasts2) => list?.length ? [list.at(-1).t + lasts2] : [], turns2 = m.tide?.turns.map((e) => e.t) ?? [], light2 = m.kin.days.flatMap((d) => [ceil2(d.first), ceil2(d.set) + 1]), rest = [];
     let t = start2;
-    for (const [hours2, minutes] of STEPS[kind] ?? STEPS.wind) for (const step = 60 * minutes, stop = start2 + hours2 * HOUR2; ; ) {
+    for (const [hours, minutes] of STEPS[kind] ?? STEPS.wind) for (const step = 60 * minutes, stop = start2 + hours * HOUR2; ; ) {
       const n = (floor3(t / step) + 1) * step;
       if (n > stop) break;
       rest.push(t = n);
@@ -2671,8 +2740,8 @@
   var card = (kind, m) => mood[kind]?.(m) || (kind === "sun" && sunny2(m)?.name === "Sunrise" ? "morning" : PLAIN2[kind] ?? "slate");
   function face(kind, shape, m) {
     if (shape === "inline") {
-      const say2 = FACES[kind].inline(m);
-      return say2 ? { say: say2, k: [] } : blank(shape);
+      const say = FACES[kind].inline(m);
+      return say ? { say, k: [] } : blank(shape);
     }
     return { ...FACES[kind][shape](m, SIZES[shape]), ...shape === "circle" && { label: corner[kind](m, SIZES.corner).label }, ...shape === "wide" && { behind: card(kind, m) } };
   }
@@ -2682,9 +2751,14 @@
   var [W2, H2] = [198, 242];
   var { max: max7, min: min7, ceil: ceil3 } = Math;
   var SCREEN = [W2, H2];
+  var hand = (scale = 1) => {
+    const least = 12 / min7(scale, 1);
+    return { ...pen(least), least, foot: 226.8 - 0.9 * least };
+  };
   var live = (m) => m.now - m.start < 60;
   var title = (m) => live(m) ? "Now" : `${midnight(m.now) > midnight(m.start) ? `${shortDay(m.now)} ` : ""}${at12(m.now)}`;
-  var head = (m) => live(m) ? [into("title", 10, 27, "Now", 118, 20, 600, "lit", 0), into("title then", 10, 27, `At ${at12(m.now)}`, 118, 20, 600, "low", 0)] : into("title", 10, 27, title(m), 118, 20, 600, "wind", 0);
+  var between2 = (from2, to) => [span(from2, to), span(from2, to).replace(/\u00a0[ap]m/g, "")];
+  var head = (m, { into }) => live(m) ? [into("title", 10, 27, "Now", 118, 20, 600, "lit", 0), into("title then", 10, 27, `At ${at12(m.now)}`, 118, 20, 600, "low", 0)] : into("title", 10, 27, title(m), 118, 20, 600, "wind", 0);
   var rose = ([x, y, r], arrows, sure2, c, ticks = [0, 45, 90, 135, 180, 225, 270, 315]) => [
     ticks.map((d) => {
       const [x1, y1] = at(x, y, r - 7, d), [x2, y2] = at(x, y, r - (d % 90 ? 9.5 : 11.5), d);
@@ -2693,18 +2767,19 @@
     ring(x, y, r, arrows.map((q) => q.dir), 13, { c, w: 5, ...!sure2 && { dash: [0.01, 9] } }),
     arrows.map((q) => arrow2(q.id, ...at(x, y, r - 2, q.dir), q.dir, q.f, q.s))
   ];
-  var hours = (day2, px, foot2) => [3, 6, 9, 12, 15, 18, 21].map((q) => say(`hour ${q}`, px(day2.start + q * HOUR2), foot2 + 10.8, short(day2.start + q * HOUR2), 12, 500, "soft"));
-  function wind2(m) {
-    const v = m.live.wind, [x, y, r] = [W2 / 2, 95, 54], day2 = m.days[0], [a, b] = [day2.start, day2.start + DAY2], top2 = 178, foot2 = 216, L = 8, R = W2 - 8;
-    if (!v) return [head(m), say("none", x, y + 6, "No forecast yet", 17, 600, "soft")];
-    const blow2 = wayOf(v), good3 = liked(m, v.speed), next2 = soon(m), c = m.change, gust = m.live.gust, l = trace(m, [a, b], m.measured, (q) => q.speed, v.speed, HOUR2), got2 = l.fresh ? [...l.seen, ...l.here] : l.seen;
+  function wind2(m, scale) {
+    const it = hand(scale), { say, into, big, least, foot: foot2 } = it, v = m.live.wind, [x, y, r] = [W2 / 2, 95, 54], day2 = m.days[0], [a, b] = [day2.start, day2.start + DAY2], top2 = 178, L = 8, R = W2 - 8;
+    if (!v) return [head(m, it), say("none", x, y + 6, "No forecast yet", 17, 600, "soft")];
+    const blow2 = wayOf2(v), good3 = liked(m, v.speed), next2 = soon(m), c = m.change, gust = m.live.gust, l = trace(m, [a, b], m.measured, (q) => q.speed, v.speed, HOUR2), got2 = l.fresh ? [...l.seen, ...l.here] : l.seen;
     const roof = max7(20, 5 * ceil3((max7(0, ...[...got2, ...l.next].map((q) => q[1])) + 0.6) / 5)), px = (t) => L + (t - a) / (b - a) * (R - L), py = (q) => foot2 - q / roof * (foot2 - top2), P = (list) => list.map(([t, q]) => [px(t), py(q)]), seen = P(got2), ahead = P(l.next), stop = (q) => +(q / roof).toFixed(4);
+    const gusts2 = gust == null ? "" : `Gusts ${speed(gust)}`, by2 = c && at12(c.by), due2 = c?.speed != null && `${speed(c.speed)} ${unit()}`;
     return [
-      head(m),
+      head(m, it),
       rose([x, y, r], [next2 && { id: "soon", dir: next2, f: "warn", s: 1.1 }, blow2 && { id: "way", dir: v.dir, f: "wind", s: 1.35 }].filter(Boolean), m.sure, good3 ? "go" : "ring"),
       into("knots", x, y + 11, speed(v.speed), 1.55 * r, 51, 600, good3 ? "go" : "ink"),
-      say("unit", x, y + 29.5, `${unit()}${blow2 ? ` ${blow2}` : ""}`, 15, 600, "ink"),
-      c ? into("soon words", x, 170, `Southerly by ${at12(c.by)}${c.speed == null ? "" : `, about ${speed(c.speed)} ${unit()}`}`, R - L, 13, 600, "warn") : [say("gust", L, 170, gust == null ? "" : `Gusts ${speed(gust)}`, 12.5, 600, "soft", 0), say("sure", R, 170, m.sure ? `Measured ${at12(m.live.wind.seen.t)}` : "Forecast", 12.5, 600, "soft", 1)],
+      into("unit", x, y + 29.5, [blow2 && `${unit()} ${blow2}`, unit()].filter(Boolean), Math.abs(Math.abs(v.dir - 180) - 47) < 12 ? 48 : 80, 15, 600, "ink"),
+      // an arrow coming in beside it says where the wind's from by itself, if there isn't room for both
+      c ? into("soon words", x, 170, [...due2 ? [`Southerly by ${by2}, about ${due2}`, `Southerly by ${by2}, ${due2}`, `Southerly ${by2}, ${due2}`] : [], `Southerly by ${by2}`], R - L, 13, 600, "warn") : [say("gust", L, 170, gusts2, 12.5, 600, "soft", 0), into("sure", R, 170, m.sure ? [`Measured ${at12(v.seen.t)}`, `Measured ${bare3(v.seen.t)}`] : "Forecast", R - L - (gusts2 && wide(gusts2, big(12.5), 600) + 9), 12.5, 600, "soft", 1)],
       sails(m) && box("band", L, py(HIGH2), R - L, py(LOW2) - py(HIGH2), 0, "band"),
       group("lines", 0, 0, [
         seen.length + ahead.length > 1 && ((all2) => line("under", `${curve(all2)}L${all2.at(-1)[0]} ${foot2}L${all2[0][0]} ${foot2}Z`, { f: "under" }))([...seen, ...ahead.slice(seen.length ? 1 : 0)]),
@@ -2712,25 +2787,25 @@
         seen.length > 1 && line("seen", curve(seen), { c: "ink", w: 2.2 })
       ], { clip: [L, top2 - 6, R - L, foot2 - top2 + 7, 0] }),
       line("floor", `M${L} ${foot2}H${R}`, { c: "rule", w: 1 }),
-      hours(day2, px, foot2),
-      m.now >= a && m.now < b && [line("line", `M${px(m.now)} ${top2 - 2}V${foot2}`, { c: "ink", w: 1.4, o: 0.7 }), dot2("dot", px(m.now), py(v.speed), 4, "ink", { edge: ["back", 1.6] })]
+      [3, 6, 9, 12, 15, 18, 21].map((q) => say(`hour ${q}`, px(day2.start + q * HOUR2), foot2 + 0.9 * least, short(day2.start + q * HOUR2), 12, 500, "soft")),
+      m.now >= a && m.now < b && [line("line", `M${px(m.now)} ${top2 - 2}V${foot2}`, { c: "ink", w: 1.4, o: 0.7 }), dot2("dot", px(m.now), min7(py(v.speed), foot2 - 3.4), 4, "ink", { edge: ["back", 1.6] })]
     ];
   }
-  function waves(m) {
-    const v = m.live.wave, [x, y, r] = [W2 / 2, 88, 47], start2 = m.kin.days[0].start, L = 8, R = W2 - 8;
-    if (!v) return [head(m), say("none", x, y + 6, "No forecast yet", 17, 600, "soft")];
-    const q = heave(m, [start2, start2 + 2 * DAY2], [L, R, 178, 216], { dash: 4.4, w: [2.4, 2.2], r: 4 }), warm = m.felt.findLast((o) => o.sst != null && m.now - o.t < DAY2)?.sst, { a: does, dark, n } = ride(m), high = num(v.h, 1), long = wide(high, 37, 600), mid = x - 8.5, name = n == null ? "" : dark ? "Dawn" : nameOf2(does);
+  function waves(m, scale) {
+    const it = hand(scale), { say, into, big, least, foot: foot2 } = it, v = m.live.wave, z = big(12.5), r = 47 - 0.9 * (z - 12.5), [x, y] = [W2 / 2, 41 + r], row = 170 - 1.28 * z, start2 = m.kin.days[0].start, L = 8, R = W2 - 8;
+    if (!v) return [head(m, it), say("none", x, y + 6, "No forecast yet", 17, 600, "soft")];
+    const q = heave(m, [start2, start2 + 2 * DAY2], [L, R, 178, foot2], { say, z: least, dash: 4.4, w: [2.4, 2.2], r: 4 }), warm = m.felt.findLast((o) => o.sst != null && m.now - o.t < DAY2)?.sst, { a: does, dark, n } = ride(m), high = num(v.h, 1), long = wide(high, 37, 600), mid = x - 8.5, name = n == null ? "" : dark ? "Dawn" : nameOf2(does), after = name && wide(name, z, 600) + 5, seen = m.felt.at(-1)?.t;
     return [
-      head(m),
-      rose([x, y, r], v.dir == null ? [] : [{ id: "way", dir: v.dir, f: "up", s: 1.2 }], m.wet, "swell", [0, 45, 135, 180, 225, 315]),
-      // no mark either side of the number: on its left it would read as a minus
+      head(m, it),
+      rose([x, y, r], v.dir == null ? [] : [{ id: "way", dir: v.dir, f: "up", s: 1.2 }], m.wet, "swell", [0, 45, 180, 315, ...z > 12.5 ? [] : [135, 225]]),
+      // no mark either side of the number: on its left it would read as a minus. Nor beside the words below it, once they're larger
       say("high", mid, y + 8, high, 37, 600, "ink"),
       say("unit", mid + long / 2 + 2, y + 8, "m", 13.5, 600, "soft", 0),
       say("swell", x, y + 25.5, swell(v), 14, 600, "ink"),
-      v.top != null && say("most", L, 154, `Biggest ${num(v.top, 1)} m`, 12.5, 600, "soft", 0),
-      warm != null && say("warm", R, 154, `Water ${num(warm)}°`, 12.5, 600, "soft", 1),
-      n != null && [say("does", L, 170, name, 12.5, 600, "ink", 0), stars("stars", L + wide(name, 12.5, 600) + 5, 160.4, 11, n)],
-      into("sure", R, 170, m.wet ? `Measured ${at12(m.felt.at(-1).t)}` : "Forecast", R - L - (name && wide(name, 12.5, 600) + 50), 12.5, 600, "soft", 1),
+      v.top != null && say("most", L, row, `Biggest ${num(v.top, 1)} m`, 12.5, 600, "soft", 0),
+      warm != null && say("warm", R, row, `Water ${num(warm)}°`, 12.5, 600, "soft", 1),
+      n != null && [say("does", L, 170, name, 12.5, 600, "ink", 0), stars("stars", L + after, 160.4, 11, n)],
+      into("sure", R, 170, m.wet ? [`Measured ${at12(seen)}`, `Buoy ${at12(seen)}`, `Buoy ${bare3(seen)}`] : "Forecast", R - L - (name && after + 11 * WIDE6 + 5), 12.5, 600, "soft", 1),
       q.k
     ];
   }
@@ -2740,65 +2815,68 @@
     const { all: all2 } = ratedAt(m), list = FULL.filter((a) => its(all2, a)), across = list.length > 9 ? 4 : 3, step = [W2 / across, list.length > 9 ? 51.5 : 53], d = list.length > 9 ? 36 : 37;
     return list.map((a, i) => ({ a, d, say: `${nameOf2(a)}, ${starry(its(all2, a))}`, x: step[0] * (i % across + 0.5), y: 38 + d / 2 + Math.floor(i / across) * step[1] }));
   };
-  function good2(m) {
-    const { all: all2, dark } = ratedAt(m), p = !dark && pick(m), high = 7.4;
+  function good2(m, scale) {
+    const it = hand(scale), { say, into } = it, { all: all2, dark } = ratedAt(m), p = !dark && pick(m), high = 7.4;
     return [
-      head(m),
+      head(m, it),
       SPOTS(m).map(({ a, x, y, d }) => {
         const q = its(all2, a), n = count(q);
         return [disc(`disc ${a}`, a, x, y, d, n), lost(q ?? {}) ? say(`none ${a}`, x, y + d / 2 + 10, "–", 11, 600, "soft") : stars(`stars ${a}`, x - high * WIDE6 / 2, y + d / 2 + 3, high, n), p?.a === a && line("pick", arc2(x, y, d / 2 + 1, 0, 360), { c: "ink", w: 1.8 })];
       }),
       // a ring round the one that the words are about
-      dark ? [into("best", W2 / 2, H2 - 35.5, `At sunrise, ${at12(dark)}`, W2 - 24, 15, 600, "ink"), say("when", W2 / 2, H2 - 19, "It’s dark until then", 13.5, 600, "soft")] : p && [into("best", W2 / 2, H2 - 35.5, nameOf2(p.a), W2 - 24, 15, 600, "ink"), into("when", W2 / 2, H2 - 19, p.on ? `Until ${at12(p.to)}` : p.tomorrow ? `Tomorrow from ${at12(p.from)}` : span(p.from, p.to), W2 - 40, 13.5, 600, p.on ? "go" : "soft")] || into("best", W2 / 2, H2 - 27, all2.every(lost) || !m.live.wind ? "No forecast right now" : "Nothing good until later", W2 - 24, 15, 600, "soft")
+      dark ? [into("best", W2 / 2, H2 - 36, `At sunrise, ${at12(dark)}`, W2 - 24, 15, 600, "ink"), say("when", W2 / 2, H2 - 19, "It’s dark until then", 13.5, 600, "soft")] : p && [into("best", W2 / 2, H2 - 36, nameOf2(p.a), W2 - 24, 15, 600, "ink"), into("when", W2 / 2, H2 - 19, p.on ? `Until ${at12(p.to)}` : p.tomorrow ? [`Tomorrow from ${at12(p.from)}`, `Tomorrow, ${at12(p.from)}`] : between2(p.from, p.to), W2 - 24, 13.5, 600, p.on ? "go" : "soft")] || into("best", W2 / 2, H2 - 27, all2.every(lost) || !m.live.wind ? "No forecast right now" : "Nothing good until later", W2 - 24, 15, 600, "soft")
     ];
   }
-  function about(m, a) {
+  function about(m, a, scale) {
     const { all: all2, dark } = ratedAt(m), p = its(all2, a);
     if (!p) return null;
     const rows2 = [[0, m.last ? "Tomorrow" : "Today"], [1, m.last ? null : "Tomorrow"]].filter((q) => q[1]).map(([i, name]) => ({ i, name, s: finest(m, a, i), list: through(m, i).map((q) => ({ t: q.t, n: count(its(q.all, a)), lost: lost(its(q.all, a) ?? {}) })) }));
-    const [foot2, tall] = m.last ? [[212], 66] : [[151, 219], 24], L = 10, R = W2 - 10, on = m.days[0], turns2 = m.tide?.turns ?? [], place2 = p.brief ?? p.where ?? outing(p)[2] ?? "";
+    const { say, into, big, least } = hand(scale), z = big(12.5), two2 = least > 12, [foot2, tall] = m.last ? [[212], 66] : two2 ? [[162.5, 218.5], 17] : [[151, 219], 24], L = two2 ? 7 : 10, R = W2 - L, on = m.days[0], turns2 = m.tide?.turns ?? [], place2 = p.brief ?? p.where ?? outing(p)[2] ?? "";
     const full = lost(p) ? "No forecast right now" : p.say ?? atOnce(p, on, turns2), few = lost(p) ? full : p.few ?? p.say ?? atOnce(p, on, turns2, true), over = (i) => !i && dark > on.last;
-    const why = [full, full.replace(/ (?:at \d+ s|waves)\. (.)/, (_, c) => `, ${c.toLowerCase()}`), full.split(". ")[0]].find((s) => wide(s, 12, 500) <= R - L) ?? few;
+    const why = dark ? [`At sunrise, ${at12(dark)}`] : [full, full.replace(/ (?:at \d+ s|waves)\. (.)/, (_, c) => `, ${c.toLowerCase()}`), full.split(". ")[0], few];
     return { say: `${nameOf2(a)}, ${starry(p)}. ${dark ? `At sunrise, ${at12(dark)}. ` : ""}${full}`, k: [
-      disc("disc", a, 32, 62, 44, count(p)),
-      into("name", 63, 54, nameOf2(a), W2 - 73, 19.5, 600, "ink", 0),
-      into("place", 63, 68.5, place2, W2 - 71, 12.5, 500, "soft", 0),
-      !lost(p) && stars("stars", 63, place2 ? 74.5 : 64, 11, count(p)),
-      into("why", L, 103, dark ? `At sunrise, ${at12(dark)}` : why, R - L, 13, 500, "soft", 0, 10),
+      disc("disc", a, L + 22, 62, 44, count(p)),
+      into("name", L + 53, 54, nameOf2(a), W2 - 73, 19.5, 600, "ink", 0),
+      into("place", L + 53, 59.7 + 0.7 * z, place2, W2 - 71, 12.5, 500, "soft", 0),
+      !lost(p) && stars("stars", L + 53, place2 ? 63.3 + 0.9 * z : 64, 11, count(p)),
+      two2 ? (why.map((s) => lines(s, R - L, big(13), 500)).find(Boolean) ?? why.slice(-1)).map((s, i) => say(`why${i ? ` ${i}` : ""}`, L, 102 + 1.06 * big(13) * i, s, 13, 500, "soft", 0)) : into("why", L, 103, why, R - L, 13, 500, "soft", 0),
       rows2.map(({ i, name, s, list }, k) => {
-        const step = (R - L) / list.length, y = foot2[k], px = (t) => L + (t - list[0].t) / HALF6 * step, half2 = wide(at12(m.now), 12, 600) / 2, mark = min7(max7(px(m.now), L + half2), R - half2);
-        const best3 = (key, words3, f) => into(`${key} ${i}`, R, y - tall - 4.5, words3, R - L - wide(name, 12.5, 600) - 8, 12.5, 600, f, 1), none2 = list.every((q) => q.lost) ? "No forecast" : !s || over(i) ? `No more ${m.last ? "tomorrow" : "today"}` : s.none ? "Give it a miss" : "", then2 = `At ${at12(m.now)}`;
+        const step = (R - L) / list.length, y = foot2[k], px = (t) => L + (t - list[0].t) / HALF6 * step, half2 = wide(at12(m.now), least, 600) / 2, mark = min7(max7(px(m.now), L + half2), R - half2);
+        const best3 = (key, words3, f) => into(`${key} ${i}`, R, y - tall - 5.2, words3, R - L - wide(name, z, 600) - 6, 12.5, 600, f, 1), none2 = list.every((q) => q.lost) ? "No forecast" : !s || over(i) ? m.last ? ["No more tomorrow", "No more"] : "No more today" : s.none ? "Give it a miss" : "", then2 = `At ${at12(m.now)}`;
         return [
-          say(`day ${i}`, L, y - tall - 4.5, name, 12.5, 600, "ink", 0),
-          none2 ? best3("best", none2, "soft") : s.now ? live(m) ? [best3("best", "Now", "litgo"), best3("best then", then2, "low")] : best3("best", then2, "go") : best3("best", !i && s.from <= m.now ? `Until ${at12(s.to)}` : span(s.from, s.to), "go"),
+          say(`day ${i}`, L, y - tall - 5.2, name, 12.5, 600, "ink", 0),
+          none2 ? best3("best", none2, "soft") : s.now ? live(m) ? [best3("best", "Now", "litgo"), best3("best then", then2, "low")] : best3("best", then2, "go") : best3("best", !i && s.from <= m.now ? `Until ${at12(s.to)}` : between2(s.from, s.to), "go"),
           list.map(({ t, n }, j) => box(`bar ${i} ${j}`, L + j * step + 0.5, y - (n ? tall * n / 3 : 1.6), step - 1, n ? tall * n / 3 : 1.6, n ? 1.4 : 0.8, n ? `bar${min7(n, 2)}` : "rule", { ...!i && t + HALF6 <= m.now && { o: 0.35 } })),
-          !i && m.now > list[0].t && m.now < list.at(-1).t + HALF6 && box("now", px(m.now) - 0.9, y - tall - 2, 1.8, tall + 2, 0.9, "ink"),
-          !i && say("at", mark, y + 11.4, at12(m.now), 12, 600, live(m) ? "low" : "wind"),
+          !i && m.now > list[0].t && m.now < list.at(-1).t + HALF6 && box("now", px(m.now) - 0.9, y - tall - 1.2, 1.8, tall + 1.2, 0.9, "ink"),
+          !i && say("at", mark, y + 0.95 * least, at12(m.now), 12, 600, live(m) ? "low" : "wind"),
           [6, 9, 12, 15, 18].map((q) => {
             const at2 = px(m.days[i].start + q * HOUR2), near = !i && Math.abs(at2 - mark) < half2 + 15;
-            return (!near || live(m)) && say(`hour ${i} ${q}`, at2, y + 11, short(m.days[i].start + q * HOUR2), 12, 500, near ? "litsoft" : "soft");
+            return (!near || live(m)) && say(`hour ${i} ${q}`, at2, y + 0.92 * least, short(m.days[i].start + q * HOUR2), 12, 500, near ? "litsoft" : "soft");
           })
         ];
       })
     ] };
   }
-  function tide3(m) {
-    const s = tideAt(m), q = s && flow(m, [0, 100, W2, 172], { floor: 180 });
-    if (!q) return [head(m), say("none", W2 / 2, 110, "No tide yet", 17, 600, "soft")];
-    const foot2 = 172, top2 = 100, x = q.x(m.now), turns2 = (m.tide?.turns ?? []).filter((e2) => e2.t > q.a + HOUR2 && e2.t < q.b - HOUR2), e = sunny2(m);
+  function tide3(m, scale) {
+    const it = hand(scale), { say, into, big } = it, z = big(12), top2 = 100, foot2 = 180.4 - 0.78 * z, s = tideAt(m), q = s && flow(m, [0, top2, W2, foot2], { floor: 180 });
+    if (!q) return [head(m, it), say("none", W2 / 2, 110, "No tide yet", 17, 600, "soft")];
+    const x = q.x(m.now), turns2 = (m.tide?.turns ?? []).filter((e2) => e2.t > q.a + HOUR2 && e2.t < q.b - HOUR2), e = sunny2(m);
     const clear = (at2, half2) => Math.abs(at2 - x) >= half2 + 4 ? at2 : (at2 > x || x < 2 * half2 + 6) && x < W2 - 2 * half2 - 6 ? x + half2 + 4 : x - half2 - 4;
     return [
-      head(m),
+      head(m, it),
       say("level", 10, 66, num(s.v, 1), 40, 600, "ink", 0),
       say("unit", 14 + wide(num(s.v, 1), 40, 600), 66, "m", 17, 600, "soft", 0),
       way2("way", W2 - 17, 48, s.up, "up", 1.9),
       say("turn", W2 - 30, 54, s.up ? "High" : "Low", 14, 600, "ink", 1),
       say("at", W2 - 10, 71, at12(s.next.t), 14, 600, "soft", 1),
       q.k,
-      turns2.map((n, i) => say(`turn ${i}`, clear(min7(max7(q.x(n.t), 15), W2 - 15), wide(short(n.t), 10.5, 600) / 2), n.high ? q.y(n.h) - 6 : min7(q.y(n.h) + 15, foot2 + 5), short(n.t), 10.5, 600, n.high ? "soft" : "ink")),
-      line("line", `M${x} ${top2 - 6}V${foot2 + 8}`, { c: "ink", w: 1.4, o: 0.7 }),
+      turns2.map((n, i) => {
+        const half2 = wide(short(n.t), z, 600) / 2;
+        return say(`turn ${i}`, clear(min7(max7(q.x(n.t), half2 + 2), W2 - half2 - 2), half2), n.high ? q.y(n.h) - 6 : min7(q.y(n.h) + 7 + 0.72 * z, 177), short(n.t), 12, 600, n.high ? "soft" : "ink");
+      }),
+      line("line", `M${x} ${top2 - 6}V180`, { c: "ink", w: 1.4, o: 0.7 }),
       dot2("dot", x, q.y(s.v), 4.2, "ink", { edge: ["back", 1.6] }),
-      e && [dot2("sun", 21, 206, 9, "sun"), box("low", 8, 206, 26, 12, 0, "back"), box("sea", 10, 208, 22, 1.8, 0.9, "soft"), way2("rise", 21, 217, e.name === "Sunrise", "soft", 0.95), into("event", 41, 205, `${e.name} ${at12(e.t)}`, W2 - 51 - (e.rating ? 42 : 0), 15, 600, "ink", 0), e.rating && [stars("sunstars", W2 - 10 - 10.5 * WIDE6, 195.2, 10.5, count(e), "star", "unlit"), into("sunwhy", 41, 221.5, skyOf(e), W2 - 51, 12.5, 500, "soft", 0)]]
+      e && [dot2("sun", 21, 206, 9, "sun"), box("low", 8, 206, 26, 12, 0, "back"), box("sea", 10, 208, 22, 1.8, 0.9, "soft"), way2("rise", 21, 217, e.name === "Sunrise", "soft", 0.95), into("event", 41, 205, [`${e.name} ${at12(e.t)}`, `${e.name} ${bare3(e.t)}`], W2 - 51 - (e.rating ? 42 : 0), 15, 600, "ink", 0), e.rating && [stars("sunstars", W2 - 10 - 10.5 * WIDE6, 195.2, 10.5, count(e), "star", "unlit"), into("sunwhy", 41, 221.5, skyOf(e), W2 - 51, 12.5, 500, "soft", 0)]]
     ];
   }
   var SCREENS = { wind: wind2, waves, good: good2, tide: tide3 };
@@ -2977,14 +3055,15 @@
     },
     worth: () => JSON.stringify(worth(start, then)),
     // when each card should come up by itself, once there's been a glance
-    // One of the app's screens at `t`, which is any time from now to the end of tomorrow, or nothing for right now: { made, size, k, say, spots }. `spots` are what can be pressed. `glance` comes first.
-    screen(name, t) {
+    // One of the app's screens at `t`, which is any time from now to the end of tomorrow, or nothing for right now: { made, size, k, say, spots }. `spots` are what can be pressed. `scale` is how
+    // much smaller than `size` it'll be shown, so that it's still easy to read on a small watch. `glance` comes first.
+    screen(name, t, scale) {
       const m = then(t ?? start) ?? then(start);
-      return JSON.stringify({ made: start, size: SCREEN, k: SCREENS[name](m).flat(4).filter(Boolean), say: spoken2[name](m), ...name === "good" && { spots: SPOTS(m) } });
+      return JSON.stringify({ made: start, size: SCREEN, k: SCREENS[name](m, scale).flat(4).filter(Boolean), say: spoken2[name](m), ...name === "good" && { spots: SPOTS(m) } });
     },
-    about(a, t) {
-      const { k, say: say2 } = about(then(t ?? start) ?? then(start), a) ?? {};
-      return k && JSON.stringify({ made: start, size: SCREEN, k: k.flat(4).filter(Boolean), say: say2 });
+    about(a, t, scale) {
+      const { k, say } = about(then(t ?? start) ?? then(start), a, scale) ?? {};
+      return k && JSON.stringify({ made: start, size: SCREEN, k: k.flat(4).filter(Boolean), say });
     },
     // What can be switched off, and the units: [{ k, name, on }, …]. `flip` is one of them, or 'kmh'.
     switches() {

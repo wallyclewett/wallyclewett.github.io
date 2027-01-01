@@ -38,11 +38,13 @@ With a free account the app stops opening after 7 days, until you press Run agai
 | Wind | How hard it's blowing and where from. It turns green in good sailing wind. With a southerly on its way, a second arrow waits at the bottom with when to expect it by |
 | Waves | How high they are, how many seconds apart and where from. The large one shows today and tomorrow, with a green patch while they're good for a surf, or for a swim if you've switched surfing off |
 | Tide | How high the tide is, which way it's going and when it turns |
-| Best thing to do | What's good right now or what's next, with its stars |
+| Best thing to do | What's good right now or what's next, with its stars. In the round one, a green time is how long it's good for, and a white one is when it starts |
 | Sunrise and sunset | When the next one is, and how good the clouds should make it |
 | Wind, tide and what's best | All three, in one of the large spots |
 
 The first five come in each of the watch's shapes: round, in a corner, large, and as a line of words.
+
+Every word is at least as large as Apple asks for, on every size of watch: [12 points in the app](https://developer.apple.com/design/human-interface-guidelines/typography) and [11 on the face](https://developer.apple.com/design/human-interface-guidelines/widgets). Where that leaves too little room, the words get shorter, not smaller.
 
 ### The cards under any face
 
