@@ -69,9 +69,9 @@ async function refresh() {
 
 /* ---------- The first screen's wind ---------- */
 const hero = document.createElement('section'), GROW = 1.08; // a little bigger than the map's
-hero.className = 'hero'; hero.setAttribute('aria-label', 'Wind and sea now');
-hero.innerHTML = '<canvas aria-hidden="true"></canvas><svg class="big-rose" aria-hidden="true"></svg><div class="told"></div><ul class="four"></ul>';
-const [air, dial, told, four] = hero.children;
+hero.className = 'hero'; hero.setAttribute('aria-label', 'Wind now');
+hero.innerHTML = '<canvas aria-hidden="true"></canvas><svg class="big-rose" aria-hidden="true"></svg><div class="told"></div>';
+const [air, dial, told] = hero.children;
 let gusts;
 function size() {
   const { clientWidth: w, clientHeight: h } = air, rem = parseFloat(getComputedStyle(root).fontSize), half = (R + .9) * GROW * rem;
@@ -80,13 +80,11 @@ function size() {
   dial.setAttribute('viewBox', `${-half} ${-half} ${2 * half} ${2 * half}`); dial.innerHTML = `<g class="rose" transform="scale(${GROW})">${rose(rem)}</g>`;
   aim(dial, wind); if (calm.matches) gusts.blow(0, 0, wind, '#fff');
 }
-// `cells` are the four numbers under the compass: an icon, what it's called, how much, and a word or two.
-export function now({ wind: w, gust, change, waiting, cape, cells }) {
+export function now({ wind: w, gust, change, waiting, cape }) {
   if (!tabbed()) return;
   wind = w; if (dial.firstChild) aim(dial, w);
   const said = !w ? waiting ? '' : 'No wind reading' : PASSAGE, words = lines(w, gust, cape, Date.now() / 1000);
   put(told, `<span class="unseen">Wind ${w ? `${speed(w.speed)} ${unit()} ${calmAir(w) ? '' : compass(w.dir)}` : ''}</span><b class="${change ? 'news' : ''}">${change ? `Southerly by ${at12(change.by)}` : said}</b>${words.map(t => `<span>${t}</span>`).join('')}`);
-  put(four, cells.map(([icon, name, value, more]) => `<li>${icon}<span class="unseen">${name}: </span><b>${value}</b><span>${more}</span></li>`).join(''));
 }
 const put = (e, html) => { if (e.was !== html) e.innerHTML = e.was = html; };
 export function move(at, gone) { if (tab === 'now' && tabbed() && wind && !calm.matches && scrollY < hero.offsetTop + hero.offsetHeight) gusts.blow(gone / 1000, at, wind, '#fff'); }
@@ -125,7 +123,7 @@ export function start(with_) {
   for (const [what, keys] of [['keydown', true], ['pointerdown', false]]) addEventListener(what, () => root.toggleAttribute('data-keys', keys), true); // a finger needs no ring round what's chosen, but a keyboard does
   if (!inApp) return;
   document.body.append(probe); new ResizeObserver(room).observe(probe); room();
-  gusts = streaks(air, 60); document.querySelector('.now').append(hero); document.querySelector('main').append(flip, late); new ResizeObserver(size).observe(hero);
+  gusts = streaks(air, 60); document.getElementById('stats').before(hero); document.querySelector('main').append(flip, late); new ResizeObserver(size).observe(hero);
   new ResizeObserver(head).observe(about);
   document.querySelector('[name=viewport]').content += ', maximum-scale=1, user-scalable=no'; // an app doesn't zoom when you tap twice
   root.classList.add('in-app'); upright.addEventListener('change', lay); flat.addEventListener('change', lay); lay();
