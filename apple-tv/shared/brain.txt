@@ -2154,8 +2154,8 @@
     stroll: Object.values(WALKS),
     run: [["Golden Beach to Bulcock", "Golden Beach", "Bulcock Beach"], ["Kings Beach to Moffat", "Shelly Beach", "Kings Beach", "Moffat Beach"]],
     bike: [["Golden Beach path", "Golden Beach", "Diamond Head"]],
-    play: [["Ayliffe Park", "Golden Beach"], ["Kings Beach", "Kings Beach"]],
-    boat: [["Power Boat Club ramp", "Diamond Head", "Golden Beach"], ["Maloja Avenue ramp", "Bulcock Beach"]],
+    play: [["Ayliffe Park", "Golden Beach"], ["Kings Beach", "Kings Beach"], ["Keith Hill Park", "Diamond Head"]],
+    boat: [["Power Boat Club ramp", "Golden Beach"], ["Maloja Avenue ramp", "Bulcock Beach"], ["Bells Creek ramp", "Diamond Head"]],
     fish: [["Golden Beach", "Golden Beach"]]
   };
   var BEST = {
@@ -2244,7 +2244,7 @@
     const worst = Object.entries(PARTS2[a](h, day2)).sort((x, y) => x[1] - y[1]);
     return { score: worst.reduce((x, y) => x * y[1], 1), part: worst[0][0], worst };
   };
-  var BRIEF = { "Dicky to Currimundi Lake": "Dicky to the lake", "Golden Beach Esplanade": "Golden Beach", "Golden Beach to Bulcock": "Golden Beach path", "Kings Beach to Moffat": "Kings to Moffat", "Power Boat Club ramp": "Power Boat Club", "Maloja Avenue ramp": "Maloja Avenue" };
+  var BRIEF = { "Dicky to Currimundi Lake": "Dicky to the lake", "Golden Beach Esplanade": "Golden Beach", "Golden Beach to Bulcock": "Golden Beach path", "Kings Beach to Moffat": "Kings to Moffat", "Power Boat Club ramp": "Power Boat Club", "Maloja Avenue ramp": "Maloja Avenue", "Bells Creek ramp": "Bells Creek" };
   var LINK = { stroll: "", run: "", bike: "the", play: "at", boat: "from", fish: "at" };
   var placed = (a, h, day2, beach) => {
     const [where2, ...near3] = spot(a, h, day2, beach);
@@ -2325,7 +2325,7 @@
     // and why it's that walk
     run: (s2) => [`Feels like ${range(s2.map(heat), num)}°`, uv(s2)],
     bike: (s2) => [blow(s2), goes(s2)],
-    play: (s2, day2, p) => [p.where !== "Kings Beach" ? "Shade sails" : sunny(middle2(s2)) ? "No shade" : "Fully fenced", uv(s2)],
+    play: (s2, day2, p) => [p.where === "Keith Hill Park" ? "Some shade" : p.where !== "Kings Beach" ? "Shade sails" : sunny(middle2(s2)) ? "No shade" : "Fully fenced", uv(s2)],
     boat: (s2) => {
       const gust = most(s2, "gust");
       return [`${blow(s2)}${gust > most(s2, "speed") + 1 ? `, gusts ${speed(gust)}` : ""}`, s2.length === 1 && s2[0].flow != null && gust < 17.5 ? `Tide ${s2[0].flow > 0 ? "rising" : "falling"}` : ""];
@@ -2932,7 +2932,7 @@
       { x: -1763, y: 1036, kind: "part", name: "Pelican Waters Boulevard Park", more: "Partly under a shade sail." },
       { x: -1448, y: 760, kind: "none", name: "JR Ford Park", more: "No shade listed. It has a wading pond." },
       { x: -1581, y: 2718, kind: "part", name: "Porter Park", more: "A fort, climbing net and swings, with plenty of trees.", label: ["Porter Park", "", -1, 13] },
-      { x: -1270, y: 3040, kind: "part", name: "Keith Hill Park, north", more: "Under trees, opposite 154 Esplanade.", label: ["Keith Hill Park", "one at each end", 1, 19, 3] },
+      { x: -1270, y: 3040, kind: "part", name: "Keith Hill Park, north", more: "Under trees, opposite 154 Esplanade.", label: ["Keith Hill Park", "one at each end", 1, 19, 3], pick: "Keith Hill Park" },
       { x: -1741, y: 3430, kind: "sail", name: "Keith Hill Park, south", more: "Under a shade sail, opposite 192 Esplanade." },
       { x: -2223, y: 2981, kind: "part", name: "The Basin Park", more: "Two playgrounds, both partly shaded." },
       { x: -2036, y: 3387, kind: "part", name: "Jensen Park", more: "Partly shaded and partly fenced." }
@@ -2943,7 +2943,7 @@
       { x: -560, y: -320, name: "Short Street ramp", more: "A small ramp in Leach Park.", label: ["Short Street", "", -1] },
       { x: -999, y: 2308, name: "Power Boat Club ramp", more: "There’s a fish cleaning table in Apex Park, next to it.", label: ["Power Boat Club", "fish cleaning table", -1], pick: "Power Boat Club ramp" },
       { x: -1136, y: 2710, name: "Military Jetty ramps", more: "Two of them, just south of the jetty.", label: ["Military Jetty", "two ramps", -1, 19, 4] },
-      { x: -1870, y: 3458, name: "Bells Creek ramp", more: "For small boats, on June Street.", label: ["Bells Creek", "small boats", 1, 19, 6] }
+      { x: -1870, y: 3458, name: "Bells Creek ramp", more: "For small boats, on June Street.", label: ["Bells Creek", "small boats", 1, 19, 6], pick: "Bells Creek ramp" }
     ],
     fish: [
       { x: -418, y: -430, name: "Maloja jetty", more: "It has a fish cleaning table.", label: ["Maloja jetty", "fish cleaning table", 0, 0, -36] },

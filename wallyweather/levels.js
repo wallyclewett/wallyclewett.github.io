@@ -13,7 +13,7 @@ export const HOME = LEVELS[1]; // every beach on the list, and nothing further o
 
 // What each level names. The closest has the beaches round the Passage and its entrance, and the next all of them. The outer two pick a few, and add these. They're for looking at:
 // each says its own wind (upcoast.js), and nothing out there gets suggested. tools/make_beaches.py works out where they are and the way they face.
-const CLOSE = ['Kings Beach', 'Bulcock Beach', 'Happy Valley', 'Golden Beach', 'Bribie Island North', 'Sandbank', 'Bribie Island South'];
+const CLOSE = ['Kings Beach', 'Bulcock Beach', 'Happy Valley', 'Golden Beach', 'Diamond Head', 'Bribie Island North', 'Sandbank', 'Bribie Island South'];
 export const AWAY = [
   { name: 'Noosa', x: -4075, y: -47075, faces: 0 }, { name: 'Peregian', x: -3075, y: -36575, faces: 96 }, { name: 'Coolum', x: -3625, y: -31125, faces: 87 }, { name: 'Marcoola', x: -3025, y: -24025, faces: 87 },
   { name: 'Maroochydore', x: -2470, y: -16690, faces: 80 }, { name: 'Cotton Tree', x: -2830, y: -17550, faces: 45 }, { name: 'Alexandra Headland', brief: 'Alex Headland', x: -1870, y: -15350, faces: 45 }, { name: 'Mooloolaba', x: -890, y: -14350, faces: 49 },
@@ -39,8 +39,10 @@ export function fit(level, on, { W, H, rem, over, low, sky, notch, edge, reach, 
   const clear = 2 * reach + 6; let m, x, y, rose; // `clear` is how far down the compass and its words go
   if (!level) {
     // Up close it's all about the water: Golden Beach's shore runs down the left side with the Passage beside it, Kings is at the top, and the open sea gets the rest, with the compass out over it, right under Happy Valley's name.
-    m = min(max((kings.x - golden.x) / (wide - notch - 8.45), (bribie.y - kings.y) / max(low - over - 2.7, 8), 80), most);
-    x = max(min(notch + 2.55 - golden.x / m, -l.west / m), wide - l.east / m); y = over + 1.6 - kings.y / m;
+    // Anywhere switched on that's further west or south gets just enough room for its marker, and Kings moves over to just enough for its name, so it hardly zooms out. Any further and the photo runs out below, which pushes Kings down.
+    const list = placesOn(level, on), west = min(golden.x, ...list.map(b => b.x)), south = max(bribie.y, ...list.map(b => b.y));
+    m = min(max((kings.x - golden.x) / (wide - notch - 8.45), (kings.x - west) / (wide - notch - 5.1), (south - kings.y) / max(low - over - 2.7, 8), 80), most);
+    x = max(min(max(notch + 2.55 - golden.x / m, notch + 1.65 - west / m), -l.west / m), wide - l.east / m); y = over + 1.6 - kings.y / m;
   } else {
     // Further out, it takes in all its places, clear of the words above and below. Any far enough east go under the compass, or above the buttons.
     // On the outer two the compass leaves the top, which is another third's. The third level has it above the buttons, with the line at Point Cartwright and the South's name clear above it.

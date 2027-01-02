@@ -135,7 +135,7 @@ const KNOWN = {
   'Bribie Island North': [['Getting there', 'A long walk down the sand from Happy Valley, or a paddle.']],
   'Bribie Island South': [['Getting there', 'A paddle. The sea cut it off from the north in 2022.']],
   Sandbank: [['Getting there', '300 m from Golden Beach, on any kind of board.'], ['Tide', 'Best around high tide, with water all round.'], ['Shade', 'There’s none out there.']],
-  'Diamond Head': [['The water', 'Bribie Island keeps the swell out.'], ['Boat ramp', 'One for small boats, on June Street.']],
+  'Diamond Head': [['The water', 'Bribie Island keeps the swell out.'], ['Boat ramp', 'One for small boats, on June Street.'], ['Playground', 'Keith Hill Park has two, one under trees and one under a shade sail.']],
 };
 const LOCKED = [['Swimming', 'Better once big rain or a digger opens it and the tide can run in.'], ...KNOWN['Currimundi Lake'].slice(1)]; // the lake while its mouth's closed
 const DIRECTORY = 'https://www.sunshinecoast.qld.gov.au/experience-sunshine-coast/beaches-and-parks/beaches-and-parks-directory/', PAGE = { 'Currimundi Lake': 'https://www.sunshinecoast.qld.gov.au/environment/rivers-and-coast/intermittently-closed-and-open-lakes-and-lagoons', 'Ballinger Beach': 'ballinger-beach-park', 'Happy Valley': 'happy-valley-beach', ...Object.fromEntries(['Wurtulla', 'Currimundi', 'Dicky', 'Moffat', 'Shelly', 'Kings', 'Golden'].map(n => [`${n} Beach`, `${n.toLowerCase()}-beach`])) };

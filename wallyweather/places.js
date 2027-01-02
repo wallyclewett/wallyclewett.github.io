@@ -55,7 +55,7 @@ export const SPOTS = {
     { x: -1763, y: 1036, kind: 'part', name: 'Pelican Waters Boulevard Park', more: 'Partly under a shade sail.' },
     { x: -1448, y: 760, kind: 'none', name: 'JR Ford Park', more: 'No shade listed. It has a wading pond.' },
     { x: -1581, y: 2718, kind: 'part', name: 'Porter Park', more: 'A fort, climbing net and swings, with plenty of trees.', label: ['Porter Park', '', -1, 13] },
-    { x: -1270, y: 3040, kind: 'part', name: 'Keith Hill Park, north', more: 'Under trees, opposite 154 Esplanade.', label: ['Keith Hill Park', 'one at each end', 1, 19, 3] },
+    { x: -1270, y: 3040, kind: 'part', name: 'Keith Hill Park, north', more: 'Under trees, opposite 154 Esplanade.', label: ['Keith Hill Park', 'one at each end', 1, 19, 3], pick: 'Keith Hill Park' },
     { x: -1741, y: 3430, kind: 'sail', name: 'Keith Hill Park, south', more: 'Under a shade sail, opposite 192 Esplanade.' },
     { x: -2223, y: 2981, kind: 'part', name: 'The Basin Park', more: 'Two playgrounds, both partly shaded.' },
     { x: -2036, y: 3387, kind: 'part', name: 'Jensen Park', more: 'Partly shaded and partly fenced.' },
@@ -66,7 +66,7 @@ export const SPOTS = {
     { x: -560, y: -320, name: 'Short Street ramp', more: 'A small ramp in Leach Park.', label: ['Short Street', '', -1] },
     { x: -999, y: 2308, name: 'Power Boat Club ramp', more: 'There’s a fish cleaning table in Apex Park, next to it.', label: ['Power Boat Club', 'fish cleaning table', -1], pick: 'Power Boat Club ramp' },
     { x: -1136, y: 2710, name: 'Military Jetty ramps', more: 'Two of them, just south of the jetty.', label: ['Military Jetty', 'two ramps', -1, 19, 4] },
-    { x: -1870, y: 3458, name: 'Bells Creek ramp', more: 'For small boats, on June Street.', label: ['Bells Creek', 'small boats', 1, 19, 6] },
+    { x: -1870, y: 3458, name: 'Bells Creek ramp', more: 'For small boats, on June Street.', label: ['Bells Creek', 'small boats', 1, 19, 6], pick: 'Bells Creek ramp' },
   ],
   fish: [
     { x: -418, y: -430, name: 'Maloja jetty', more: 'It has a fish cleaning table.', label: ['Maloja jetty', 'fish cleaning table', 0, 0, -36] },

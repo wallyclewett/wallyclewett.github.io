@@ -26,7 +26,7 @@ const blown = (a, h, day, beach) => { const [where] = spot(a, h, day, beach); re
 // Every place for each, and which is best at a moment. The sandbanks and Bribie Island keep most wind off the ramps. A southerly has a kilometre of open water to the Power Boat Club, and less than half that to Maloja Avenue.
 const PLACES = {
   stroll: Object.values(WALKS), run: [['Golden Beach to Bulcock', 'Golden Beach', 'Bulcock Beach'], ['Kings Beach to Moffat', 'Shelly Beach', 'Kings Beach', 'Moffat Beach']], bike: [['Golden Beach path', 'Golden Beach', 'Diamond Head']],
-  play: [['Ayliffe Park', 'Golden Beach'], ['Kings Beach', 'Kings Beach']], boat: [['Power Boat Club ramp', 'Diamond Head', 'Golden Beach'], ['Maloja Avenue ramp', 'Bulcock Beach']], fish: [['Golden Beach', 'Golden Beach']],
+  play: [['Ayliffe Park', 'Golden Beach'], ['Kings Beach', 'Kings Beach'], ['Keith Hill Park', 'Diamond Head']], boat: [['Power Boat Club ramp', 'Golden Beach'], ['Maloja Avenue ramp', 'Bulcock Beach'], ['Bells Creek ramp', 'Diamond Head']], fish: [['Golden Beach', 'Golden Beach']],
 }, BEST = {
   stroll: (h, day) => WALKS[suits(h, day)],
   run: h => PLACES.run[+(heat(h) >= 26.5 && there(h, OPEN).speed >= 5 && relation(there(h, OPEN).dir, SHELLY) === 'onshore')], // on a hot day, where the sea breeze comes in
@@ -104,7 +104,7 @@ export function moment(h, at) {
   return { ...h, flow: a == null || b == null ? null : (b - a) * 2, wet: [0, .5, 1, 1.5].reduce((sum, back) => sum + (at(h.t - back * HOUR).mm ?? 0) / 2, 0) };
 }
 const score = (a, h, day) => { const worst = Object.entries(PARTS[a](h, day)).sort((x, y) => x[1] - y[1]); return { score: worst.reduce((x, y) => x * y[1], 1), part: worst[0][0], worst }; };
-const BRIEF = { 'Dicky to Currimundi Lake': 'Dicky to the lake', 'Golden Beach Esplanade': 'Golden Beach', 'Golden Beach to Bulcock': 'Golden Beach path', 'Kings Beach to Moffat': 'Kings to Moffat', 'Power Boat Club ramp': 'Power Boat Club', 'Maloja Avenue ramp': 'Maloja Avenue' }; // for a narrow column
+const BRIEF = { 'Dicky to Currimundi Lake': 'Dicky to the lake', 'Golden Beach Esplanade': 'Golden Beach', 'Golden Beach to Bulcock': 'Golden Beach path', 'Kings Beach to Moffat': 'Kings to Moffat', 'Power Boat Club ramp': 'Power Boat Club', 'Maloja Avenue ramp': 'Maloja Avenue', 'Bells Creek ramp': 'Bells Creek' }; // for a narrow column
 const LINK = { stroll: '', run: '', bike: 'the', play: 'at', boat: 'from', fish: 'at' }; // "Bike the Golden Beach path"
 const placed = (a, h, day, beach) => { const [where, ...near] = spot(a, h, day, beach); return { what: NAMES[a], link: LINK[a], where, brief: BRIEF[where], near, ...(a === 'stroll' && { suits: where === BEST.stroll(h, day)[0] ? suits(h, day) : '' }) }; }, nowhere = a => ({ activity: a, what: NAMES[a], link: '', where: '', near: [], none: true });
 
@@ -152,7 +152,7 @@ const FOR = { // what matters most, then what comes next
   stroll: (s, day, p) => [`Feels like ${range(s.map(heat), num)}°`, { sun: 'Shady path', wind: 'Sheltered path', dawn: `Sunrise ${at12(day.rise)}`, still: 'Hardly any wind' }[p.suits] ?? uv(s)], // and why it's that walk
   run: s => [`Feels like ${range(s.map(heat), num)}°`, uv(s)],
   bike: s => [blow(s), goes(s)],
-  play: (s, day, p) => [p.where !== 'Kings Beach' ? 'Shade sails' : sunny(middle(s)) ? 'No shade' : 'Fully fenced', uv(s)],
+  play: (s, day, p) => [p.where === 'Keith Hill Park' ? 'Some shade' : p.where !== 'Kings Beach' ? 'Shade sails' : sunny(middle(s)) ? 'No shade' : 'Fully fenced', uv(s)],
   boat: s => { const gust = most(s, 'gust'); return [`${blow(s)}${gust > most(s, 'speed') + 1 ? `, gusts ${speed(gust)}` : ''}`, s.length === 1 && s[0].flow != null && gust < 17.5 ? `Tide ${s[0].flow > 0 ? 'rising' : 'falling'}` : '']; }, // big gusts are news enough on their own
   fish: (s, day) => { const h = middle(s), near = t => Math.abs(h.t - t) < 2 * HOUR; return [tideWay(s), near(day.set) ? `Dusk ${bare(day.set)}` : near(day.rise) ? `Dawn ${bare(day.rise)}` : h.cloud > 65 ? 'Cloudy' : 'Bright sun']; },
 };
