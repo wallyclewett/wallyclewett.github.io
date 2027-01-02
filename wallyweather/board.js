@@ -467,30 +467,30 @@ export function board(box, look, turn) {
   // They go to the right of the line, or to its left near the end of the day.
   const beside = (px, t) => scale.within(px, t, 8.6) < px ? [-.8 * scale.r, 'end'] : [.8 * scale.r, 'start'];
 
-  // The same under the pointer, at a half hour. `fine` is where the line really is, on its way from one of those to the next: the dots go with it, and the words keep to the half hour.
+  // The same under the pointer, at a half hour. `fine` is where the line really is, on its way from one of those to the next: the dots go with it, and the words keep to the half hour. A finger crossing now takes it straight through, with now's own words.
   let when, line = null, read, room; // the half hour its words are for, where the line is, what was read there, and how much room the tide's height takes
   const set = (n, k, v) => { if (n.getAttribute(k) !== v) n.setAttribute(k, v); };
   function mark(t, only, fine = t) { // `only` here: the rest of the page hears about it later
-    const g = aim.firstElementChild, flag = labels.querySelector('.flag'), fresh = t !== when;
+    const g = aim.firstElementChild, flag = labels.querySelector('.flag'), on = fine != null, fresh = t !== when || on !== !!read;
     if (last && !only) last.cursor = t;
-    line = t == null ? null : fine;
+    line = on ? fine : null;
     if (!g || !scale) return;
     when = t;
     if (fresh) {
-      read = t == null ? null : reading(last, t);
-      g.setAttribute('visibility', t == null ? 'hidden' : 'visible');
-      box.classList.toggle('looking', t != null);
+      read = on ? reading(last, t) : null;
+      g.setAttribute('visibility', on ? 'visible' : 'hidden');
+      box.classList.toggle('looking', on);
       if (framed) say(t);
-      if (t == null) for (const [n] of scale.words ?? []) n.classList.remove('under');
+      if (!on) for (const [n] of scale.words ?? []) n.classList.remove('under');
     }
     clear();
-    const { x, within, r } = scale, at = t == null ? null : x(fine), covers = at != null && Math.abs(at - scale.nx) < 5.3 * r;
+    const { x, within, r } = scale, at = on ? x(fine) : null, covers = at != null && Math.abs(at - scale.nx) < 5.3 * r;
     if (flag.hidden !== covers) flag.hidden = covers; // its own flag is in the way of the one for now
     if (at == null) return;
     const [side, turned] = beside(at, fine), list = values(read, at, side, fine), [, tide] = g.querySelectorAll('.tide'), moved = fresh || tide.getAttribute('text-anchor') !== turned;
     aim.style.transform = `translateX(${at.toFixed(2)}px)`;
     set(g.querySelector('.hour'), 'transform', `translate(${f1(within(at, fine, 2.9) - at)} 0)`);
-    if (fresh) g.querySelector('.hour text').textContent = at12(t);
+    if (fresh) g.querySelector('.hour text').textContent = t == null ? flag.textContent : at12(t);
     for (const dot of g.querySelectorAll('circle')) {
       const text = dot.nextSibling, v = list.find(q => dot.classList.contains(q.k)), words = v?.words ?? '';
       set(dot, 'opacity', v ? '1' : '0'); if (text.textContent !== words) text.textContent = words;
@@ -516,7 +516,7 @@ export function board(box, look, turn) {
     if (Math.abs(off) * laid < DAY / 2) off = 0; // half a dot
     due = 0; then = at; slid = performance.now();
     if (t !== last.cursor) look(t, true);
-    mark(t, false, t == null ? t : to + off);
+    mark(t, false, hand?.on ? fine : t == null ? t : to + off);
     if (off) due = requestAnimationFrame(glide); else if (!hand?.on) look(t);
   }
   // A finger slides along the hours, or holds still for a moment to start right there. From then on the page stays put, however the finger curves. Up or down scrolls it as ever.
