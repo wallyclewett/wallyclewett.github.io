@@ -400,7 +400,7 @@ function openBeach(name) {
   tell(); $('card').showModal(); phone.card(true); beach.open();
 }
 $('map').addEventListener('click', e => { const name = e.target.closest('[data-beach]')?.dataset.beach; if (name && m && !shown) openBeach(name); });
-$('card').addEventListener('click', e => { const a = shown === 'beach' && e.target.closest('[data-do]')?.dataset.do; if (a) swap(() => open(a)); });
+$('card').addEventListener('click', e => { const a = shown === 'beach' && e.target.closest('button[data-do]')?.dataset.do; if (a) swap(() => open(a)); }); // the button's: each icon has a `data-do` of its own, and a kite's isn't "sail"
 
 /* ---------- The sun and moon's card ---------- */
 // A day's four, with the one you've pressed told in full under them: how it'll look, which way and where from.
@@ -445,7 +445,8 @@ $('card').addEventListener('click', ({ target }) => {
   if (target.closest('#my-craft')) swap(() => { open('likes'); $('card').querySelector('.craft').scrollIntoView({ block: 'center' }); });
   else if ($('launches') && rigs.press(target)) { phone.feel('tap'); tell(); }
 });
-for (const id of ['rates', 'glance', 'pin']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && m) open(b.dataset.do, id === 'rates' ? day : 0); });
+for (const id of ['rates', 'glance', 'pin']) $(id).addEventListener('click', e => { const b = e.target.closest('button[data-do]'); if (b && m) open(b.dataset.do, id === 'rates' ? day : 0); });
+$('pin').addEventListener('mousedown', e => e.preventDefault()); // the graphs let go of their hour when the focus leaves them, which would take this away from under your finger
 for (const box of document.querySelectorAll('.sets')) box.addEventListener('click', e => { // water or shore
   const next = e.target.closest('button')?.dataset.set; if (!next || !m || next === side()) return;
   set = next; store.set('set', set); phone.feel('tap'); drawNow();
