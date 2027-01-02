@@ -1449,6 +1449,11 @@
     return { ...p, from: now3, to: on?.to ?? to, steps: on?.steps ?? steps };
   }
   var whole = (run) => 0.6 * run.reduce((a, b) => a + b, 0) / run.length + 0.4 * Math.min(...run);
+  function restar(p, steps) {
+    const each2 = steps.map((h) => parts(p.activity, h, p.beach)), all2 = each2.map(product), score2 = Math.max(0, whole(all2));
+    return { ...p, score: score2, rating: word(p.activity, score2), part: weakest(each2[all2.indexOf(Math.min(...all2))]), steps };
+  }
+  var shortest = (activity) => SESSION[activity].at(-1) * HOUR4;
   function sessions(activity, times2, at, spots) {
     const steps = times2.map(at).filter(ready[activity]), out = [];
     const scores = spots.map((b) => steps.map((h) => product(parts(activity, h, b))));
@@ -2143,16 +2148,25 @@
     let s = q.over ? q.later : q;
     if (i || dark) return s ?? null;
     const at = (t) => its(rated(m, t, day2), a), run = good(p) && (lasting(p, m.now, day2, m.f.at, m.plans[0]) ?? { ...p, from: m.now, to: day2.set });
+    const least2 = shortest(a), size = (s2) => Math.min(s2.to - s2.from, least2), beats = (n, s2) => size(n) >= least2 !== size(s2) >= least2 ? size(n) >= least2 : above(n, s2) || !above(s2, n) && size(n) > size(s2);
+    const soon = () => {
+      let top2 = null;
+      for (let t = Math.ceil(m.now / HALF4) * HALF4; t < day2.set; t += HALF4) {
+        const r = at(t), n = good(r) && lasting(r, t, day2, m.f.at, []);
+        if (!n || !good(restar(r, n.steps.slice(0, 1)))) continue;
+        const all3 = restar(n, [...r.steps, ...n.steps]);
+        if (!top2 || beats(all3, top2)) top2 = all3;
+      }
+      return top2;
+    };
     const poor = p.rating === "Poor";
     if (s?.from <= m.now && (poor || !good(p) && above(s, p))) {
-      const from2 = s.steps.find((h) => h.t > m.now && (poor ? at(h.t).rating !== "Poor" : !above(s, at(h.t))))?.t;
-      s = from2 < s.to ? { ...s, from: from2, steps: s.steps.filter((h) => h.t >= from2) } : poor ? null : { ...s, rating: p.rating, score: p.score, part: p.part };
+      const left = s.steps.filter((h) => h.t > m.now), from2 = left.find((h) => restar(s, [h]).rating !== "Poor")?.t;
+      s = soon() ?? (poor ? from2 < s.to ? { ...restar(s, left.filter((h) => h.t >= from2)), from: from2 } : null : { ...s, beach: p.beach, rating: p.rating, score: p.score, part: p.part, steps: left.length ? left.map((h) => there(h, p.beach)) : p.steps });
+      if (s?.rating === "Poor") s = null;
     }
     if (run && (!s || s.none || s.from <= m.now || above(run, s) || run.to >= s.to && !above(s, run))) s = run;
-    if (!s) for (let t = Math.ceil(m.now / HALF4) * HALF4; t < day2.set; t += HALF4) {
-      const r = at(t), n = good(r) && lasting(r, t, day2, m.f.at, []);
-      if (n && (!s || above(n, s))) s = n;
-    }
+    if (!s) s = soon();
     return s ?? null;
   });
   var topPick = (m, i) => once2(m, `pick ${i}`, () => i ? m.plans[1].find((p) => p.pick) ?? null : m.plans[0].map((p) => finest(m, p.activity, 0)).filter((p) => p && !p.none).reduce((a, b) => !a || rank(b) > rank(a) ? b : a, null));

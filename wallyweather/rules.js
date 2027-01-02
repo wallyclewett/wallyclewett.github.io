@@ -206,6 +206,12 @@ export function lasting(p, now, day, at, plan) {
 const whole = run => .6 * run.reduce((a, b) => a + b, 0) / run.length + .4 * Math.min(...run);
 
 // Every beach for an activity, best first: how each rates over those `steps`, and the `parts` that made it.
+// The same spot's stars for just these half hours: what's left of a session, or a stretch to come.
+export function restar(p, steps) {
+  const each = steps.map(h => parts(p.activity, h, p.beach)), all = each.map(product), score = Math.max(0, whole(all));
+  return { ...p, score, rating: word(p.activity, score), part: weakest(each[all.indexOf(Math.min(...all))]), steps };
+}
+export const shortest = activity => SESSION[activity].at(-1) * HOUR;
 export const spread = (activity, steps, beaches, crafts) => spotsFor(activity, beaches, crafts).map(beach => {
   const each = steps.filter(ready[activity]).map(h => parts(activity, h, beach)), score = each.length ? Math.max(0, whole(each.map(product))) : 0;
   return { beach, score, rating: word(activity, score), parts: Object.fromEntries(Object.keys(each[0] ?? {}).map(k => [k, each.reduce((n, p) => n + p[k], 0) / each.length])) };
