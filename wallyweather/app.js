@@ -392,7 +392,7 @@ function tell() { // again whenever something changes
   if ($('card-facts')) fill('card-facts', known(shown, p));
   if ($('card-map')) fill('card-map', spots(shown, p.where, p.steps && shown === 'bike' ? heading(p.steps) : ''));
 }
-const rainy = radar($('card'), { level: +store.get('radar-zoom', 0) ? 1 : 0, keep: n => store.set('radar-zoom', n), heard: () => { if (shown === 'radar') tell(); }, coming: () => coming('radar'), named: () => m.wet.near });
+const rainy = radar($('card'), { level: +store.get('radar-zoom', 0), keep: n => store.set('radar-zoom', n), heard: () => { if (shown === 'radar') tell(); }, coming: () => coming('radar'), named: () => m.wet.near });
 const radarSays = () => /^No rain/.test(m.wet.long) && rainy.says() || m.wet.long || (coming('radar') ? 'Loading' : navigator.onLine ? 'Not available right now' : 'No internet'); // the card's pictures reach twice as far
 // Where it all comes from: each one's link, its terms in its own words, and what the page takes from it.
 const out = (to, name) => `<a href="${to}" target="_blank" rel="noopener">${name}</a>`;

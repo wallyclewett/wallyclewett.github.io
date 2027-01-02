@@ -1,13 +1,16 @@
-// The rain radar's card: three hours of rain over the coast, close in or twice as far out. Two hours are pictures of what's been, one every ten minutes, which is
+// The rain radar's card: three hours of rain over the coast, at four zooms, each twice as far out as the last. Two hours are pictures of what's been, one every ten minutes, which is
 // all the feed keeps. The third is where the newest one's heading, and says it's only likely.
 // The page itself loads just the last few, to say whether rain's on its way (see rain.js). The rest come when you open the card. It opens on now, runs on through the
 // next hour while they load, then goes round from the start. The wider pictures come first, because they say which way it's all going. Until a closer one arrives, the wider one stands in.
+// The feed has nothing closer than zoom 7, so the two closest levels draw that 2 and 4 times bigger, over a finer map.
 import { aside } from './aside.js';
+import { BEACHES } from './beaches.js';
 import { calm } from './calm.js';
 import { dots, JOBS } from './echo.js';
 import { arrow } from './flow.js';
 import { HOUR, at12, compass } from './format.js';
 import { controlIcon } from './icons.js';
+import { AWAY } from './levels.js';
 import { pinch } from './pinch.js';
 import { bearing, HERE, KM, STEP, WIDE } from './rain.js';
 import { KEY, pictures, spotAt, TOWNS } from './shots.js';
@@ -16,27 +19,32 @@ import { showers, SLOTS } from './showers.js';
 const shots = pictures(dots); export const loadRadar = shots.load;
 
 const SPOT = '-26.8290/153.1165', W = 416, H = 400; // the middle of every picture, the same place as HERE, and how much of one each photo covers, in dots
-const MAPS = [{ zoom: 7, photo: 'region.webp', home: [202, 200] }, { zoom: 6, photo: 'region-wide.webp', home: [208, 200] }]; // `home` is where that is on the photo. See tools/make_region.py
-const RINGS = [25, 50, 100], AFAR = [['Noosa', -26.384, 153.09], ['Gympie', -26.19, 152.665, 'left'], ['Rainbow Beach', -25.904, 153.09], ['Brisbane', -27.47, 153.025], ['Gold Coast', -28.0, 153.43], ['Toowoomba', -27.56, 151.95], ['Kingaroy', -26.54, 151.84], ['Hervey Bay', -25.29, 152.85, 'left'], ['Bundaberg', -24.866, 152.349], ['Byron Bay', -28.643, 153.612, 'left'], ['Warwick', -28.219, 152.034], ['Dalby', -27.18, 151.26]];
+// Levels are 1 for the whole region, 0 for half of that, where it opens the first time, then -1 and -2. What a device keeps is one of those, and 0 and 1 mean what they did when they were all there was.
+const IN = -2, OUT = 1, MAPS = [{ zoom: 7, photo: 'region.webp', home: [202, 200], at: 0 }, { zoom: 6, photo: 'region-wide.webp', home: [208, 200], at: 1 }, { photo: 'region-near.webp', home: [208, 200], at: -1 }]; // `home` is where the middle is on the photo, and `at` the level it just fills. See tools/make_region.py
+const RINGS = [5, 10, 25, 50, 100], AFAR = [['Noosa', -26.384, 153.09], ['Gympie', -26.19, 152.665, 'left'], ['Rainbow Beach', -25.904, 153.09], ['Brisbane', -27.47, 153.025], ['Gold Coast', -28.0, 153.43], ['Toowoomba', -27.56, 151.95], ['Kingaroy', -26.54, 151.84], ['Hervey Bay', -25.29, 152.85, 'left'], ['Bundaberg', -24.866, 152.349], ['Byron Bay', -28.643, 153.612, 'left'], ['Warwick', -28.219, 152.034], ['Dalby', -27.18, 151.26]];
+// Closer in, his own beaches come first, then the towns a shower crosses. The coast's are from beaches.js and levels.js, and the rest are in shots.js. Bribie Island's is by eye from the photo, down its ocean side, as its tip is right beside the middle.
+const spot = (name, side, as = name) => { const b = [...BEACHES, ...AWAY].find(b => b.name === name); return [as, -26.81 - b.y / 110800, 153.13 + b.x / 99400, side]; };
+const NEARER = [['Bribie Island', -26.9, 153.135], spot('Kings Beach'), spot('Mooloolaba'), spot('Kawana'), spot('Currimundi Beach', '', 'Currimundi'), spot('Coolum'), spot('Maroochydore'), spot('Noosa'), ...['Maleny', 'Caboolture', 'Redcliffe', 'Cape Moreton'].map(name => TOWNS.find(t => t[0] === name))], NEAREST = [spot('Kings Beach'), ['Bribie Island', -26.865, 153.135], spot('Currimundi Beach', '', 'Currimundi'), spot('Kawana'), spot('Mooloolaba'), spot('Maroochydore')];
+const LAYERS = [[0, TOWNS], [1, AFAR], [-1, NEARER], [-2, NEAREST]]; // each level's own names
 const PACE = 5000 / 12, BEAT = 700, REST = 1500, FADE = 260, GLIDE = 420, PATIENT = 2500; // milliseconds for each ten minutes, to pause at the newest picture, to rest at the end, to fade back to the start, to zoom, and to wait for a late picture
 const BACK = 2 * HOUR, AHEAD = HOUR, ALL = BACK + AHEAD, OLD = 25 * 60, SURE = .5; // how much of it is pictures and how much isn't. An older picture than OLD, or rain with no clear direction, says nothing about the next hour
 const { min, max, abs, floor, round, hypot, sin, cos, PI } = Math, ease = v => { const u = min(max(v, 0), 1); return u * u * (3 - 2 * u); }, off = ([lat, lon]) => { const [x, y] = spotAt(lat, lon); return [(x - HERE[0]) * KM, (y - HERE[1]) * KM].map(v => v.toFixed(1)); };
 
 const place = ([name, lat, lon, side = '']) => { const [x, y] = off([lat, lon]); return `<span class="town" style="--x: ${x}; --y: ${y}" data-side="${/left/.test(side) ? 'left' : ''}">${name}</span>`; };
-export const view = () => `<div class="region">${[1, 0].map(i => `<img class="ground" src="${MAPS[i].photo}" alt="">`).join('')}<canvas id="rain" role="img"></canvas>
+export const view = () => `<div class="region">${[1, 0].map(i => `<img class="ground" data-map="${i}" src="${MAPS[i].photo}" alt="">`).join('')}<img class="ground" data-map="2" alt=""><canvas id="rain" role="img"></canvas>
     <svg aria-hidden="true">${RINGS.map(() => '<circle/>').join('')}</svg>
-    <div aria-hidden="true">${RINGS.map(km => `<span class="far" style="--x: ${km * .94}; --y: ${-km * .342}">${km} km</span>`).join('')}<div class="towns">${TOWNS.map(place).join('')}</div><div class="towns">${AFAR.map(place).join('')}</div><span class="town here" style="--x: 0; --y: 0">Caloundra</span></div>
+    <div aria-hidden="true">${RINGS.map(km => `<span class="far">${km} km</span>`).join('')}${LAYERS.map(([, names]) => `<div class="towns">${names.map(place).join('')}</div>`).join('')}<span class="town here" style="--x: 0; --y: 0">Caloundra</span></div>
     <p class="taken" hidden><b id="radar-at"></b><span id="radar-ago"></span></p>
     <button id="radar-far" class="beyond" type="button" hidden></button>
     <span class="zoom layer"><button id="radar-out" type="button" aria-label="Zoom out" title="Zoom out">${controlIcon('further')}</button><button id="radar-in" type="button" aria-label="Zoom in" title="Zoom in">${controlIcon('closer')}</button></span></div>
   <div class="player"><button id="reel" type="button"></button><div class="track"><input id="wind-back" type="range" min="0" max="${ALL}" step="60" value="${BACK}" aria-label="Time on the radar"><p id="radar-marks" aria-hidden="true"></p></div></div>
   <div class="radar-foot"><p class="key"><span>Light</span>${KEY.map(c => `<i style="background: ${c}"></i>`).join('')}<span>Heavy</span></p><p>Weather data by <a href="https://www.rainviewer.com/">RainViewer</a>. Map contains modified Copernicus Sentinel data 2026.</p></div>`;
 
-// `level` is where it was left, 0 close in and 1 further out. `keep` hears when that's changed, `heard` when there's more to say
+// `level` is where it was left. `keep` hears when that's changed, `heard` when there's more to say
 // about the rain, `coming` says whether the page is still waiting for the list of pictures, and `named` is the rain that the card's words are about.
 export function radar(card, { level = 0, keep = () => {}, heard = () => {}, coming = () => false, named = () => null } = {}) {
   const $ = id => card.querySelector(`#${id}`), put = (el, words) => { if (el.textContent !== words) el.textContent = words; }, now = () => Date.now() / 1000;
-  let on = false, ask = null, rain = null, watch = null, region, towns, photos; // what there is while it's open
+  level = min(max(round(level) || 0, IN), OUT); let on = false, ask = null, rain = null, watch = null, region, towns, photos, rings; // what there is while it's open
   let pics = new Map(), free = [], loop = [], busy = false, turn = 0, asked = 0, sure = false, far; // the pictures by time, each with its slot on the graphics chip, and the run of them up to the newest. `far` is where the nearest rain is on the widest of them
   let t = 0, playing = false, rest = 0, show = 1, held = 0, z = level, goal = level, trip = 0, pointed, w = 0, h = 0, S = 1, rem = 16;
 
@@ -103,9 +111,13 @@ export function radar(card, { level = 0, keep = () => {}, heard = () => {}, comi
   /* ---------- The map ---------- */
   function lay() { // everything where it goes at this zoom
     const s = S * 2 ** -z; if (!w) return;
-    photos.forEach((img, i) => { const k = 2 ** (i - z), [x, y] = MAPS[i].home; img.style.transform = `translate(${w / 2 - x * S * k}px, ${h / 2 - y * S * k}px) scale(${k})`; }); photos[0].style.opacity = 1 - ease((z - .5) * 2);
-    region.style.setProperty('--km', `${s / KM}px`); region.style.setProperty('--out', z.toFixed(3));
-    region.querySelectorAll('circle').forEach((c, i) => { c.setAttribute('cx', w / 2); c.setAttribute('cy', h / 2); c.setAttribute('r', (RINGS[i] * s / KM).toFixed(1)); }); draw();
+    if (z < 0 && !photos[2].hasAttribute('src')) photos[2].src = MAPS[2].photo; // the finest is only for the closer levels, so it waits to be wanted
+    photos.forEach((img, i) => { const { home: [x, y], at } = MAPS[i], k = 2 ** (at - z); img.style.transform = `translate(${w / 2 - x * S * k}px, ${h / 2 - y * S * k}px) scale(${k})`; if (at < OUT) img.style.opacity = 1 - ease((z - at - .5) * 2); });
+    region.style.setProperty('--km', `${s / KM}px`); towns.forEach((box, i) => { box.style.opacity = min(max(1 - 2.5 * abs(min(max(z, IN), OUT) - LAYERS[i][0]), 0), 1); });
+    rings.forEach(({ c, label, km, x = 0, y = 0, long = 0 }) => { // none so small it crowds the middle, and none whose label has gone off the map
+      const k = s / KM, room = min(w / 2 - abs(x) * k - long / 2, h / 2 - abs(y) * k - .6 * rem); c.setAttribute('cx', w / 2); c.setAttribute('cy', h / 2); c.setAttribute('r', (km * k).toFixed(1));
+      c.style.opacity = label.style.opacity = long ? ease((km * 2 ** -z - 13) / 6) * ease(room / (.5 * rem)) : 0;
+    }); draw();
   }
   function fit() {
     w = region.clientWidth; h = region.clientHeight; rem = parseFloat(getComputedStyle(document.documentElement).fontSize); if (!w || !h) return;
@@ -114,24 +126,32 @@ export function radar(card, { level = 0, keep = () => {}, heard = () => {}, comi
     for (const p of photos) p.style.width = `${W * S}px`;
     point(); lay();
   }
-  function names() { // each goes on its own side of its dot, or the other where it would run off the map or under something, or not at all
-    const over = ['.taken', '.zoom', '.beyond'].map(q => region.querySelector(q)).filter(e => !e.hidden).map(e => { const a = e.getBoundingClientRect(), b = region.getBoundingClientRect(); return [a.left - b.left, a.top - b.top, a.right - b.left, a.bottom - b.top]; });
-    towns.forEach((box, i) => { for (const el of box.children) {
-      const k = S / KM / 2 ** i, x = w / 2 + el.style.getPropertyValue('--x') * k, y = h / 2 + el.style.getPropertyValue('--y') * k, long = el.offsetWidth || el.long, half = .6 * rem, own = el.dataset.side; el.long = long;
-      const fits = side => { const [a, b] = side ? [x - long, x + .3 * rem] : [x - .3 * rem, x + long]; return a > half && b < w - half && y > 1.6 * half && y < h - 1.6 * half && !over.some(([l, t, r, u], n) => (n < 2 || !i) && a < r && b > l && y - half < u && y + half > t); }, side = [own, own ? '' : 'left'].find(fits);
-      el.hidden = side == null; el.classList.toggle('left', side === 'left');
-    } });
+  function names() { // each goes on its own side of its dot, or the other where it would run off the map or into something, or not at all. Then the rings' labels go where there's room
+    const here = region.querySelector('.here'), half = .6 * rem, edge = region.getBoundingClientRect(); put(here, goal === IN ? 'Golden Beach' : 'Caloundra'); // what the middle is called, close enough to tell the two apart
+    const boxes = q => [...region.querySelectorAll(q)].filter(e => !e.hidden).map(e => { const a = e.getBoundingClientRect(); return [a.left - edge.left, a.top - edge.top, a.right - edge.left, a.bottom - edge.top]; }), fixed = [...boxes('.taken, .zoom'), [w / 2 - .5 * rem, h / 2 - .7 * rem, w / 2 + here.offsetWidth, h / 2 + .7 * rem]];
+    const clear = ([a, b, c, d], all) => a > half && c < w - half && b > .6 * half && d < h - .6 * half && !all.some(([l, t, r, u]) => a < r && c > l && b < u && d > t); let busy = fixed;
+    towns.forEach((box, i) => { const level = LAYERS[i][0], k = S / KM / 2 ** level, all = [...fixed, ...level === goal ? boxes('.beyond') : []]; for (const el of box.children) {
+      const x = w / 2 + el.style.getPropertyValue('--x') * k, y = h / 2 + el.style.getPropertyValue('--y') * k, long = el.offsetWidth || el.long, own = el.dataset.side; el.long = long;
+      const spread = side => [side ? x - long : x - .3 * rem, y - half, side ? x + .3 * rem : x + long, y + half], side = [own, own ? '' : 'left'].find(side => clear(spread(side), all));
+      el.hidden = side == null; el.classList.toggle('left', side === 'left'); if (side != null) all.push(spread(side));
+    } if (level === goal) busy = all; });
+    const k = S / KM / 2 ** goal; for (const r of rings) { // round from just north of east
+      const long = r.label.offsetWidth, turn = [20, -20, 35, -35, 50, -50, 65, -65, 80, -80, 100, -100, 120, -120, 140, -140, 160, -160, 180].map(d => [cos(d * PI / 180) * r.km, -sin(d * PI / 180) * r.km]), fits = ([x, y]) => clear([w / 2 + x * k - long / 2, h / 2 + y * k - half, w / 2 + x * k + long / 2, h / 2 + y * k + half], busy), to = turn.find(fits);
+      [r.x, r.y] = to ?? turn[0]; r.long = to || r.km * k > hypot(w, h) / 2 ? long : 0; r.label.style.setProperty('--x', r.x.toFixed(2)); r.label.style.setProperty('--y', r.y.toFixed(2));
+    }
   }
-  const faces = () => { $('radar-in').disabled = goal === 0; $('radar-out').disabled = goal === 1; point(); };
+  const faces = () => { $('radar-in').disabled = goal === IN; $('radar-out').disabled = goal === OUT; point(); };
   function zoom(n, quick) {
-    goal = min(max(n, 0), 1); keep(goal); faces(); cancelAnimationFrame(trip); const from = z, t0 = performance.now(), time = quick || calm.matches ? 0 : GLIDE;
+    goal = min(max(n, IN), OUT); keep(goal); faces(); cancelAnimationFrame(trip); const from = z, t0 = performance.now(), time = quick || calm.matches ? 0 : GLIDE;
     (function step(at) { const p = time ? min(max((at - t0) / time, 0), 1) : 1; z = from + (goal - from) * ease(p); lay(); if (p < 1 && on) trip = requestAnimationFrame(step); })(t0);
   }
   // The nearest rain: whatever the card's words are about, so the two always agree, or else what's on the widest picture. `to` is how finely to say how far.
   const nearby = () => { const n = named(), f = far?.near; return n ? { km: n.km, way: n.way, to: 5 } : f ? { km: f.km * 2, way: f.way, to: 10 } : null; }, about = n => round(n.km / n.to) * n.to || n.to;
-  // Rain that's too far off to see close in: a button at the edge of the map, on the side it's on. Press it to zoom out.
+  const shows = (n, level) => { const a = n.way * PI / 180, k = S / KM / 2 ** level; return level === OUT || abs(sin(a) * n.km * k) < w / 2 && abs(cos(a) * n.km * k) < h / 2; }; // whether it's on the map there
+  const outTo = n => { let to = goal; while (to < OUT && !shows(n, to)) to++; return to; };
+  // Rain that's too far off to see this close in: a button at the edge of the map, on the side it's on. Press it to zoom out just far enough.
   function point() {
-    const b = $('radar-far'), n = nearby(), a = n && n.way * PI / 180, km = n?.km, k = S / KM; pointed = km; b.hidden = !n || goal > 0 || !w || abs(sin(a) * km * k) < w / 2 && abs(cos(a) * km * k) < h / 2;
+    const b = $('radar-far'), n = nearby(), a = n && n.way * PI / 180; pointed = n?.km; b.hidden = !n || !w || shows(n, goal);
     if (!b.hidden) {
       const far = about(n), html = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40V9M11 22L24 9l13 13" transform="rotate(${round(n.way)} 24 24)"/></svg>Rain ${far} km`; if (b.was !== html) { b.innerHTML = b.was = html; b.setAttribute('aria-label', `Rain ${far} km ${compass(n.way)}. Zoom out to see it`); }
       const east = n.way < 180, box = region.querySelector(east ? '.zoom' : '.taken'), pad = .7 * rem, up = cos(a) > .4, down = cos(a) < -.4;
@@ -142,14 +162,14 @@ export function radar(card, { level = 0, keep = () => {}, heard = () => {}, comi
 
   function open() {
     on = true; t = 0; rest = BEAT * 1.6; show = 1; held = 0; loop = []; pics = new Map(); free = Array.from({ length: SLOTS }, (_, i) => i); far = undefined; sure = busy = false; playing = !calm.matches; z = goal;
-    region = card.querySelector('.region'); towns = [...region.querySelectorAll('.towns')]; photos = [...region.querySelectorAll('.ground')].reverse(); ask = globalThis.Worker && globalThis.OffscreenCanvas ? aside(new URL('echo.js', import.meta.url)) : null;
+    region = card.querySelector('.region'); towns = [...region.querySelectorAll('.towns')]; photos = MAPS.map((_, i) => region.querySelector(`[data-map="${i}"]`)); rings = RINGS.map((km, i) => ({ km, c: region.querySelectorAll('circle')[i], label: region.querySelectorAll('.far')[i] })); ask = globalThis.Worker && globalThis.OffscreenCanvas ? aside(new URL('echo.js', import.meta.url)) : null;
     try { rain = showers($('rain'), () => { for (const p of pics.values()) { p.has = [false, false]; p.key = ''; } load(); }); } catch (e) { console.warn('radar', e); rain = null; }
     if (!rain) { card.querySelector('.taken').hidden = false; put($('radar-ago'), 'This browser can’t draw the rain'); }
     $('reel').onclick = () => { playing = !playing; if (playing) { rest = 0; if (loop.length && t >= end()) t = loop[0].t; } face(); };
     $('wind-back').oninput = e => { playing = false; show = 1; t = loop.length ? min(max(start() + +e.target.value, loop[0].t), end()) : 0; face(); draw(); };
     $('wind-back').onkeydown = e => { const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!by) return; e.preventDefault(); e.target.value = +e.target.value + by * STEP; e.target.oninput(e); }; // a picture at a time
-    $('radar-in').onclick = () => zoom(goal - 1); $('radar-out').onclick = $('radar-far').onclick = () => zoom(goal + 1);
-    let from = 0; pinch(region, { start: () => { cancelAnimationFrame(trip); from = z; }, by: v => { const n = from - Math.log2(v); z = n < 0 ? max(n / 4, -.3) : n > 1 ? min(1 + (n - 1) / 4, 1.12) : n; lay(); }, end: () => zoom(round(min(max(z + (z > from ? .2 : z < from ? -.2 : 0), 0), 1))), step: n => zoom(n ? goal - n : 1 - goal) });
+    $('radar-in').onclick = () => zoom(goal - 1); $('radar-out').onclick = () => zoom(goal + 1); $('radar-far').onclick = () => { const n = nearby(); zoom(n ? outTo(n) : goal + 1); };
+    let from = 0; pinch(region, { start: () => { cancelAnimationFrame(trip); from = z; }, by: v => { const n = from - Math.log2(v); z = n < IN ? max(IN + (n - IN) / 4, IN - .3) : n > OUT ? min(OUT + (n - OUT) / 4, OUT + .12) : n; lay(); }, end: () => zoom(round(min(max(z + (z > from ? .2 : z < from ? -.2 : 0), IN), OUT))), step: n => zoom(goal - (n || (goal > IN ? 1 : -1))) }); // twice in one place goes closer, like the big map
     watch = new ResizeObserver(fit); watch.observe(region); document.fonts?.ready.then(() => on && fit()); fit(); faces(); face(); load();
   }
   return {
