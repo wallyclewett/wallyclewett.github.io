@@ -1697,8 +1697,8 @@
   var BOAT = CRAFTS.slice(0, 1);
   var RIGS = {
     kite: { wind: [[10, 0], [12, 0.45], [15, 0.9], [17, 1], [26, 1], [31, 0.4], [36, 0]], gusts: [[7, 1], [12, 0.6], [17, 0.1]], likes: [14, 27], from: ["Dicky Beach", "Currimundi Beach", "Golden Beach", "Happy Valley"] },
-    wing: { wind: [[10, 0], [12, 0.5], [14, 0.9], [16, 1], [25, 1], [31, 0.45], [36, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [14, 26], from: ["Golden Beach", "Moffat Beach", "Dicky Beach", "Currimundi Beach", "Happy Valley"] },
-    windsurf: { wind: [[10, 0], [12, 0.4], [15, 0.75], [18, 1], [28, 1], [34, 0.5], [40, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [15, 29], from: ["Golden Beach", "Moffat Beach", "Dicky Beach", "Currimundi Beach", "Happy Valley"] }
+    wing: { wind: [[10, 0], [12, 0.5], [14, 0.9], [16, 1], [25, 1], [31, 0.45], [36, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [14, 26], from: ["Golden Beach", "Moffat Beach", "Currimundi Beach", "Dicky Beach", "Happy Valley"] },
+    windsurf: { wind: [[10, 0], [12, 0.4], [15, 0.75], [18, 1], [28, 1], [34, 0.5], [40, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [15, 29], from: ["Golden Beach", "Moffat Beach", "Currimundi Beach", "Dicky Beach", "Happy Valley"] }
   };
   var LAUNCHES = Object.fromEntries(Object.entries(RIGS).map(([craft, { from: from3 }]) => [craft, from3.map((n) => ({ ...BEACHES.find((b) => b.name === n), craft }))]));
   var CLEAR = {
@@ -1713,6 +1713,13 @@
     if (!list2 || dir == null) return 5e3;
     const at2 = (dir + 360) % 360 / 22.5, i = Math.floor(at2), a = list2[i % 16], b = list2[(i + 1) % 16];
     return a + (b - a) * (at2 - i);
+  };
+  var ROCKS = { "Moffat Beach": [125, 200] };
+  var offRocks = (beach, dir) => {
+    const rocks = ROCKS[beach.name];
+    if (!rocks || dir == null) return 180;
+    const to = (dir + 180) % 360, [a, b] = rocks;
+    return to >= a && to <= b ? 0 : Math.min(apart(to, a), apart(to, b));
   };
   var kindOf = (p) => p.beach?.craft ?? p.craft ?? p.activity;
   var windFor = (crafts = BOAT) => {
@@ -1766,6 +1773,7 @@
       // across the beach, or a bit onto it. Straight on, it's hard to get away, and off it takes you out to sea
       lee: ramp(clear(b, h.dir), [100, 0.4], [250, 0.7], [500, 1]),
       // what's close upwind. Trees about 15 m high, and a headland or buildings 25 to 30 m, leave the wind gusty for 7 to 15 times their height, so 100 to 450 m
+      rocks: ramp(offRocks(b, h.dir), [0, 0.4], [25, 0.75], [50, 1]),
       room: b.craft === "kite" ? ramp(tide2, [0.9, 1], [1.5, 0.8]) : b.craft === "wing" && flat ? ramp(tide2, [0.3, 0.5], [0.6, 0.85], [0.8, 1]) : 1,
       // sand to launch a kite from, and water under a foil
       waves: flat ? 1 : ramp(h.wave ?? 1, [1.8, 1], [3, 0.4]),
@@ -2035,6 +2043,7 @@
     return s2.activity === "paddle" && FLAT.includes(s2.beach?.name) ? `${windOf(s2.steps)}${h.tide == null || sealed(s2) ? "" : `. Tide ${num(h.tide, 1)} m, ${turns2?.find((e) => e.t > h.t)?.high ? "rising" : "falling"}`}` : because(s2);
   }
   var leeOf = (beach) => `Gusty ${beach.name === "Moffat Beach" ? "behind the headland" : "off the land"}`;
+  var ROCKY = "Rocks downwind";
   var whyNot = (s2, day2, few) => few && s2.steps.length > 1 ? reason(s2, day2, few).split(", ")[0] : reason(s2, day2, few);
   function reason(s2, day2, few) {
     const { part: part2, steps, activity } = s2, one = steps.length === 1, blow2 = few ? plain : windOf;
@@ -2050,6 +2059,7 @@
     if (part2 === "rain") return "Too wet";
     if (craft && part2 === "way") return few || most2 < 0.5 ? wayOf(meanDir2(steps), s2.beach.faces) : `${wayOf(meanDir2(steps), s2.beach.faces)}, ${windOf(steps)}`;
     if (craft && part2 === "lee") return leeOf(s2.beach);
+    if (craft && part2 === "rocks") return ROCKY;
     if (craft && part2 === "room") return craft === "wing" ? `Too shallow to foil${one ? `, ${num(steps[0].tide, 1)} m` : ""}` : "No sand to launch from";
     if (craft && part2 === "wind" && most2 >= 0.5) {
       const [low, high] = windFor([craft]);

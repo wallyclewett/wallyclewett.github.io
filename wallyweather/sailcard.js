@@ -2,7 +2,7 @@
 // Which size to take goes by the wind and nothing else. It never asks what you weigh, or what you own: "big" is whichever is your big one. If it's wrong for you, press the one you'd take and it shifts to suit. It says when it has, and one press puts it back.
 import { ratedAt, finest, through, sailing, its, lost } from './ahead.js';
 import { spread, spotsFor, wayOf, kindOf, FLAT } from './rules.js';
-import { picks, nowhere, why, watch, arrives } from './launch.js';
+import { picks, nowhere, why, watch, sandy, arrives } from './launch.js';
 import { there } from './thirds.js';
 import { meanDir } from './local.js';
 import { windOf, gusts, waterAt, whyNot } from './words.js';
@@ -109,7 +109,7 @@ const pick = q => `<li class="choice ${q.rating.toLowerCase()}"><h3>For ${q.kind
 // `wait` is what to say while the forecast's still on its way, and `southerly` the page's own words for one of those.
 export function tell(m, { wait, southerly }) {
   const list = mine(m), card = $('card'); if (!list.includes(on.craft)) on.craft = list[0]; if (late(m)) on.day = 1;
-  const w = work(m, on.craft, on.day), { k, i, p, s, now, hours, steps, rest, beach, from, wind, size: n } = w, bare = wait || s && lost(s), two = k !== 'sail' && !wait && !none(s); on.wind = w.mid; // `bare` has no stars to give
+  const w = work(m, on.craft, on.day), { k, i, p, s, now, hours, steps, rest, beach, from, wind, size: n } = w, bare = wait || s && lost(s), two = k !== 'sail' && !wait && !none(s) ? picks(m, k, s, steps, rest) : null; on.wind = w.mid; // `bare` has no stars to give
   const sets = card.querySelector('.sets'); sets.hidden = late(m); for (const b of sets.children) b.setAttribute('aria-pressed', +b.dataset.when === i);
 
   // Along the top: how it is this minute, or which day it's for. Then each of yours at its best that day.
@@ -121,22 +121,22 @@ export function tell(m, { wait, southerly }) {
   const seas = steps.map(h => h.wave).filter(v => v != null), sea = b => FLAT.includes(b.name) || !seas.length ? waterAt(b) : `${num(seas.reduce((a, b) => a + b) / seas.length, 1)}\u00a0m\u00a0waves`, way = b => { const dir = meanDir(steps.map(h => there(h, b))); return dir == null ? '' : `${wayOf(dir, b.faces)}, `; };
   const end = t => t > m.days[i].set - HALF ? 'dark' : at12(t), time = none(s) ? bare || !s ? '' : 'Not worth rigging up' : now ? `Now until ${end(s.to)}` : end(s.to) === 'dark' ? `${at12(s.from)} until dark` : span(s.from, s.to);
   const says = wait || (!s ? 'No more good times today' : lost(s) ? 'No forecast right now' : s.none ? whyNot(s) : two ? windOf(steps) + gusts(steps) : `${windOf(steps)}${gusts(steps)}. <span>${big(way(beach) + sea(beach))}</span>`);
-  put($('card-rows'), `${southerly}<li class="${named(s)}"><h3>${two ? 'Best time' : beach?.name ?? (i ? 'Tomorrow' : 'Today')}</h3><p>${time && !wait ? `<b>${time}</b>` : ''}${says}</p><b class="tag">${bare || !s ? '' : stars(s.rating)}</b>${wait ? '' : bars(hours.map(({ t, p }) => ({ t, rating: p?.rating })), i ? 0 : m.now, at12) + (n == null ? '' : strip(k, hours, n, beach))}</li>${two ? picks(m, k, s, steps, rest).map(pick).join('') : ''}
+  put($('card-rows'), `${southerly}<li class="${named(s)}"><h3>${two ? 'Best time' : beach?.name ?? (i ? 'Tomorrow' : 'Today')}</h3><p>${time && !wait ? `<b>${time}</b>` : ''}${says}</p><b class="tag">${bare || !s ? '' : stars(s.rating)}</b>${wait ? '' : bars(hours.map(({ t, p }) => ({ t, rating: p?.rating })), i ? 0 : m.now, at12) + (n == null ? '' : strip(k, hours, n, beach))}</li>${two ? two.map(pick).join('') : ''}
     ${n == null || wait ? '' : `<li class="size"><h3>Which ${RIG[k]}</h3><p><b>Your ${lower(SIZES[n])} one</b><span>At ${speed(w.mid)} ${by()}.</span> ${shift[k] ? '<span>You changed these.</span><button class="usual" type="button" data-usual="1">Put them back</button>' : '<span>Wrong? Press yours</span>'}</p>${rack(k, n)}</li>`}`);
 
   // Every launch on the map, for the same time.
   const all = steps.length ? spread('sail', steps, m.beaches, [k]).filter(q => q.beach.y < NORTH + DEEP).map(q => ({ ...q, say: k === 'sail' ? big(way(q.beach) + waterAt(q.beach)) : arrives(q.beach, meanDir(steps.map(h => there(h, q.beach)))) })) : [];
   $('card-map').hidden = !all.length; $('card-map').lastElementChild.hidden = k === 'sail'; card.classList.toggle('mapped', !!all.length); put($('launches'), all.length ? launches(k, all, beach, wind, m.beaches.find(b => b.name === 'Bulcock Beach')) : ''); blown(wind);
-  const sun = sunny('sail', from, m.f.at), facts = none(s) || wait ? [] : [blowing(m, w), water(m, w), sun && [sun.part, sun.head, sun.text, sun.warn]].filter(Boolean);
+  const sun = sunny('sail', from, m.f.at), facts = none(s) || wait ? [] : [blowing(m, w), water(m, w, !!two && sandy(two[0])), sun && [sun.part, sun.head, sun.text, sun.warn]].filter(Boolean);
   put($('card-facts'), facts.map(([part, head, text, warn]) => `<li${warn ? ' class="warn"' : ''}><h3>${part}</h3><p><b>${head}</b>${text}</p></li>`).join('')); $('card-facts').hidden = !facts.length;
 }
 function blowing(m, { i, from, steps, wind }) {
   const rest = m.f.hours.filter(h => h.t > from - HOUR && h.t < m.days[i].set + 2 * HOUR), storm = rest.find(h => h.code >= 95), over = wind.gust - wind.speed, kn = by();
   return ['Wind', storm ? `Storms possible around ${at12(storm.t)}` : over < 5 ? 'Steady' : over < 10 ? 'A bit gusty' : 'Gusty', `${windOf(steps).split(` ${unit()}`)[0]} ${kn}${over < 1 ? '' : `, and up to ${speed(wind.gust)} in the gusts`}${storm ? '. Be off the water well before' : rest.some(h => h.code != null) ? '. No storms forecast' : ''}`, storm];
 }
-function water(m, { k, from, steps, beach }) {
+function water(m, { k, from, steps, beach }, said) { // `said` is whether the launch's own row has already mentioned the sand
   const turn = m.tide?.turns.find(e => e.t > from), flat = FLAT.includes(beach.name); if (!turn) return null;
-  const say = k === 'kite' ? steps[0].tide >= .9 ? 'Less sand to launch from until it drops' : turn.high && turn.h >= .9 ? 'There’ll be less sand to launch from by then' : '' : !flat ? '' : k === 'wing' ? 'A foil does best near high, with more water over the banks' : turn.high ? 'Your fin gets more water over the banks as it fills' : 'Mind the banks with your fin as it drops';
+  const say = k === 'kite' ? said ? '' : steps[0].tide >= .9 ? 'Less sand to launch from until it drops' : turn.high && turn.h >= .9 ? 'There’ll be less sand to launch from by then' : '' : !flat ? '' : k === 'wing' ? 'A foil does best near high, with more water over the banks' : turn.high ? 'Your fin gets more water over the banks as it fills' : 'Mind the banks with your fin as it drops';
   return ['Tide', `${turn.high ? 'Rising' : 'Falling'} to ${num(turn.h, 1)} m at ${at12(turn.t)}`, [say, flat && 'It usually runs hardest about halfway between high and low'].filter(Boolean).join('. ')];
 }
 // Pressing something in it. True if it was one of the card's own.

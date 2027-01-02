@@ -94,6 +94,7 @@ export function atOnce(s, day, turns, few) {
 }
 
 export const leeOf = beach => `Gusty ${beach.name === 'Moffat Beach' ? 'behind the headland' : 'off the land'}`; // with something close upwind of a launch
+export const ROCKY = 'Rocks downwind';
 // Why it isn't worth going, through a day or at one moment.
 export const whyNot = (s, day, few) => few && s.steps.length > 1 ? reason(s, day, few).split(', ')[0] : reason(s, day, few);
 function reason(s, day, few) {
@@ -110,6 +111,7 @@ function reason(s, day, few) {
   if (part === 'rain') return 'Too wet';
   if (craft && part === 'way') return few || most < .5 ? wayOf(meanDir(steps), s.beach.faces) : `${wayOf(meanDir(steps), s.beach.faces)}, ${windOf(steps)}`;
   if (craft && part === 'lee') return leeOf(s.beach);
+  if (craft && part === 'rocks') return ROCKY;
   if (craft && part === 'room') return craft === 'wing' ? `Too shallow to foil${one ? `, ${num(steps[0].tide, 1)} m` : ''}` : 'No sand to launch from';
   if (craft && part === 'wind' && most >= .5) { // the wind it likes, without the sailboat's top end
     const [low, high] = windFor([craft]);
