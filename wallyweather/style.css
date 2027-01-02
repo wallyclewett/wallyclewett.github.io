@@ -192,19 +192,18 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 
 /* ---------- The board ---------- */
 /* Each graph has a card of its own, on every screen. The cards, their titles and their scales hold still while the lines slide from one day to the next. */
-.board { --boxed: 1; --lead: .5; --strip: 6.2; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: 48rem; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.board { --boxed: 1; --lead: .5; --strip: 6.2; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: 41rem; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .board > * { grid-area: 1 / 1; } .frames i { position: absolute; left: 0; right: 0; border-radius: 1.4rem; background: var(--card); } .frames { position: relative; }
 .names { position: relative; z-index: 1; pointer-events: none; }
 :root:not([data-tab="side"]) :is(.scroll, .names) { --paper: var(--card); --line: #cddbe3; } [data-theme="dark"]:not([data-tab="side"]) :is(.scroll, .names) { --line: #1f3b4b; }
 .board .title { position: absolute; left: 0; right: 0; display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: .4rem; padding: 0 1rem 0 .8rem; line-height: 1; white-space: nowrap; } .board .title > b { font-size: 1.3rem; font-weight: 600; }
 .board .title .icon { position: relative; top: .05rem; align-self: center; width: 1.8rem; height: 1.8rem; margin-block: -.25rem; }
-.corner { --r: calc(1.4rem + 1px); position: absolute; inset-inline: -1px; height: 1.4rem; margin-top: -1.4rem; background: radial-gradient(circle at var(--r) 0, transparent calc(1.4rem - .4px), var(--under) calc(1.4rem + .4px)) 0 0 / var(--r) 100% no-repeat, radial-gradient(circle at 0 0, transparent calc(1.4rem - .4px), var(--under) calc(1.4rem + .4px)) 100% 0 / var(--r) 100% no-repeat; } /* the sky's bottom corners, a dot past each side */
+.corner { --r: calc(1.4rem + 1px); position: absolute; inset-inline: -1px; height: 1.4rem; margin-top: -1.4rem; background: radial-gradient(circle at var(--r) 0, transparent calc(1.4rem - .4px), var(--under) calc(1.4rem + .4px)) 0 0 / var(--r) 100% no-repeat, radial-gradient(circle at 0 0, transparent calc(1.4rem - .4px), var(--under) calc(1.4rem + .4px)) 100% 0 / var(--r) 100% no-repeat; } /* a graph's bottom corners, a dot past each side */
 .scroll { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-y pinch-zoom; } /* a finger reads along the hours rather than dragging the day away */
 .scroll::-webkit-scrollbar { display: none; }
 .reel { position: relative; width: 200%; height: 100%; overflow: clip; } /* two days, one on show */
-.reel > :not(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.reel > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .reel > .page { width: 50%; pointer-events: none; scroll-snap-align: start; } .page + .page { left: 50%; }
-.sky { position: absolute; left: 0; }
 .strip, .labels, .reel > .aim { pointer-events: none; } .looking .aim { will-change: transform; }
 .tick { position: absolute; top: calc(var(--lead) * 1rem); width: 5rem; margin-left: -2.5rem; display: grid; justify-items: center; line-height: 1.15; }
 .tick span { color: var(--ink-2); font-size: 1rem; font-weight: 500; }
@@ -219,19 +218,13 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .plot .ink { fill: var(--ink); }
 .plot .big { font-weight: 600; font-size: 1.25rem; }
 .plot .halo { paint-order: stroke; stroke: var(--paper); stroke-width: .3rem; stroke-linejoin: round; }
-.plot .on-sea { fill: #fff; paint-order: stroke; stroke: rgba(4, 38, 66, .5); stroke-width: .26rem; stroke-linejoin: round; }
-.plot .on-sea.big { font-size: 1.2rem; }
-.plot .lake { fill: #a8f8ec; } .plot .fills { stroke: #5fe9d6; stroke-width: .3rem; stroke-linecap: round; fill: none; }
-.plot .gilt { stroke: #ffcf6b; stroke-width: .26rem; stroke-linecap: round; fill: none; }
-.plot .glow { fill: #fff; paint-order: stroke; stroke: rgba(44, 24, 20, .66); stroke-width: .32rem; stroke-linejoin: round; } .plot .glow.big { font-size: 1.1rem; fill: #ffe3a3; } .plot [data-sky] { cursor: pointer; } .starry { --star: #ffe3a3; --star-edge: #ffe3a3; --star-off: #ffe3a3; } .starry .edge { fill: rgba(44, 24, 20, .5); stroke: rgba(44, 24, 20, .5); stroke-width: 6; stroke-linejoin: round; }
-.plot .over { paint-order: stroke; stroke: rgba(4, 30, 54, .8); stroke-width: .3rem; stroke-linejoin: round; }
 .plot .speed { font: 600 1.45rem "Barlow Semi", sans-serif; fill: var(--ink); }
 .plot .speed.in { fill: var(--go); }
 .plot .way { fill: var(--l-wind); }
 .plot text.gone { fill: var(--ink-2); } .plot .speed.in.gone { fill: var(--go); opacity: .92; } .plot .way.gone { opacity: .5; }
 .plot .grid { stroke: var(--line); stroke-width: 1; }
 .plot .axis { stroke: var(--axis); stroke-width: 1.5; }
-.plot .hours { stroke: var(--ink); stroke-width: 1; opacity: .2; shape-rendering: crispEdges; } .plot .hours.high { stroke: #fff; opacity: .26; }
+.plot .hours { stroke: var(--ink); stroke-width: 1; opacity: .2; shape-rendering: crispEdges; }
 .plot .range { fill: var(--l-go); opacity: .1; }
 .plot .spread { fill: var(--l-wind); opacity: .13; }
 .plot .gusts { fill: none; stroke: var(--l-wind); stroke-width: .1rem; opacity: .6; }
@@ -255,18 +248,16 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; paddin
 .plot .surface { fill: var(--ink); opacity: .08; } .plot .surface.clean { fill: var(--l-go); opacity: .2; } .plot .surface.messy { fill: var(--l-strong); opacity: .14; }
 .plot .surface.gone { opacity: .05; } .plot .surface.clean.gone { opacity: .1; }
 .plot .surface-name { font-weight: 600; fill: var(--ink); } .plot .surface-name.clean { fill: var(--go-ink); }
-.plot .arc { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: .1rem; stroke-dasharray: .1rem .5rem; stroke-linecap: round; }
-.plot .beam { fill: #fff; opacity: .2; } .plot .beam-2 { fill: var(--beam); }
+.plot .beam { fill: var(--beam); }
 .plot .now-line { stroke: var(--ink); stroke-width: .13rem; }
 .plot .cursor path { stroke: var(--ink); stroke-width: .13rem; }
 .plot .cursor circle { fill: var(--ink); stroke: #fff; stroke-width: .16rem; }
 .plot :is(.cursor .big, .live) { font-weight: 600; font-size: 1.25rem; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: .34rem; stroke-linejoin: round; }
-.plot :is(.cursor, .live) text.tide, .plot .live.tide { fill: #fff; stroke: rgba(4, 38, 66, .75); }
 .plot .cursor rect { fill: var(--ink); } .plot .cursor .hour text { fill: var(--paper); font-weight: 600; font-size: 1.05rem; }
 .labels .disc { width: 2.2rem; height: 2.2rem; }
 .flag { position: absolute; translate: -50% 0; background: var(--ink); color: var(--paper); font-weight: 600; font-size: 1.05rem; line-height: 1.45rem; padding: 0 .7rem; border-radius: 1rem; white-space: nowrap; transition: opacity .2s; }
 .looking .flag { opacity: .35; }
-.looking :is(.plot > .halo, .plot > .strongest, .plot > .note) { opacity: .12; } .looking .plot > .on-sea { opacity: .4; } .looking .plot > .live { opacity: 0; } /* make way for the values under the pointer */
+.looking :is(.plot > .halo, .plot > .strongest, .plot > .note) { opacity: .12; } .looking .plot > .live { opacity: 0; } /* make way for the values under the pointer */
 .num { position: absolute; left: .7rem; translate: 0 -50%; border-radius: .2rem; font-size: .95rem; font-weight: 500; line-height: .84; color: var(--ink-2); --back: color-mix(in srgb, var(--paper) 86%, transparent); background: var(--back); box-shadow: 0 0 .2rem .14rem var(--back); font-variant-numeric: tabular-nums; transition: opacity .2s; }
 .scroll { position: relative; }
 .beacon { --back: color-mix(in srgb, var(--paper) 86%, transparent); position: absolute; top: 0; left: 0; display: inline-flex; align-items: center; gap: .2rem; border-radius: .2rem; font-size: max(.95rem, 12px); font-weight: 500; line-height: 1.16; white-space: nowrap; text-decoration: none; color: var(--ink-2); background: var(--back); box-shadow: 0 0 .2rem .14rem var(--back); cursor: pointer; transition: opacity .2s, color .15s; -webkit-touch-callout: none; }
@@ -284,7 +275,8 @@ th { font-weight: 500; color: var(--ink-2); } td { font-weight: 500; }
 thead th { position: sticky; top: 0; background: var(--paper); }
 .at-now :is(th, td) { background: var(--line); color: var(--ink); }
 
-footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem, 10.5px); color: var(--ink-2); }
+footer { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .9rem; font-size: max(.8rem, 10.5px); color: var(--ink-2); }
+#credits { position: relative; display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; margin-block: calc(.65em - 22px); } #credits svg { width: 1.25em; height: 1.25em; } #credits:active { color: var(--ink); } /* a finger's height, in the room of a line: what's under the footer leaves room for it */
 .fail { color: var(--strong); font-weight: 600; }
 
 /* ---------- An activity's card ---------- */
@@ -314,6 +306,15 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 .means { grid-column: 1 / -1; margin: .8rem 0 1.1rem; font-size: 1.2rem; font-weight: 500; line-height: 1.3; text-wrap: pretty; } .wear { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; } .wear:not(:has(:nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wear li { display: grid; justify-items: center; gap: .4rem; font-size: 1.02rem; font-weight: 500; line-height: 1.2; }
 .wear svg { display: block; width: 3.5rem; height: 3.5rem; border-radius: 50%; color: var(--uv-ink); background: var(--uv); fill: currentColor; stroke-linecap: round; stroke-linejoin: round; } .wear text { font: 700 9.6px Barlow, sans-serif; text-anchor: middle; fill: var(--uv); }
 .slather { grid-column: 1 / -1; margin: .75rem 0 1rem; font-size: 1.05rem; line-height: 1.3; color: var(--ink-2); text-wrap: pretty; } .slather a { white-space: nowrap; color: var(--go-ink); }
+/* Where it all comes from, and where to check before you go. */
+.origins { margin-top: .6rem; } .origins li { padding: .7rem 0 .75rem; border-top: 1px solid var(--line); line-height: 1.3; } .origins li:first-child { border-top: 0; } .origins + .origins-head { margin-top: .6rem; } .origins-head { font-size: 1.25rem; font-weight: 600; } .origins-head + .origins { margin-top: 0; }
+.origins b { display: block; font-size: 1.15rem; font-weight: 600; } .origins small { font-size: 1.05rem; font-weight: 400; color: var(--ink-2); } .origins span { display: block; font-size: 1.05rem; color: var(--ink-2); text-wrap: pretty; } .origins .fail { display: inline; font-size: inherit; color: inherit; } .origins span a { color: var(--go-ink); }
+/* The tide for a day: the sea's surface, the moon over it and under it, and the line for the card's time. */
+.four > li:has(.ebb) { grid-template-rows: 5.2rem; } :is(#card-day, #card-tide) { grid-column: 1 / -1; } .ebb { position: relative; margin-top: .6rem; overflow: hidden; border-radius: 1rem; background: #0e4c76; } .ebb svg { display: block; width: 100%; } :is(.ebb-way, .ebb-line, .ebb-now) { fill: none; } .ebb-way { stroke: #fff; stroke-width: .11; stroke-dasharray: .01 .36; stroke-linecap: round; opacity: .9; } .ebb-way.down { opacity: .5; } .ebb-moon.down { opacity: .7; } .ebb-line { stroke: #fff; stroke-width: .13; stroke-linejoin: round; } .ebb-now { stroke: #fff; stroke-width: .12; opacity: .8; } .ebb-dot { fill: #ff9a62; stroke: #fff; stroke-width: .16; }
+.ebb p { --round: #0b4a70; position: absolute; translate: -50%; font-size: 1.15rem; font-weight: 500; line-height: 1.12; white-space: nowrap; text-align: center; color: #fff; text-shadow: 0 0 .2rem var(--round), 0 0 .35rem var(--round); } .ebb b { display: block; font-weight: 600; } .ebb-hours { fill: none; stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .26; shape-rendering: crispEdges; } .ebb-fills { fill: none; stroke: #5fe9d6; stroke-width: .3; stroke-linecap: round; stroke-linejoin: round; } .ebb .fill { font-size: 1.05rem; color: #a8f8ec; } .ebb .fill b { font-size: 1.15rem; }
+.along { position: relative; height: 1.5rem; margin-top: .25rem; } .along span { position: absolute; translate: -50%; font-size: .95rem; font-weight: 500; line-height: 1.3; white-space: nowrap; color: var(--ink-2); } @media (max-width: 659px) { .along span { font-size: .9rem; } } /* as along the wind's graph */
+.dayed { border-radius: 1.3rem; } .dayed button { flex: 1; padding-block: .3rem .36rem; border-radius: 1.16rem; font-size: 1.08rem; } .dayed button::after { inset: min(-.3rem, (1.95rem - 44px) / 2) 0; }
+.ebb .sky { --round: #cfe9f7; translate: -50% -100%; color: #06263c; } .ebb .night { --round: #14233f; color: #fff; }
 /* The sun and moon's card: the day, and its four to choose from. Then the view that way, painted from the forecast, with the bearings along the bottom of it, the clouds, and where to look and when. */
 :is(.sheet, .parts) > .sets { margin-top: .9rem; } :is(.sheet, .parts, .dawn) > .sets { border-radius: 1.4rem; } :is(.sheet, .parts, .dawn) > .sets button { flex: 1; padding-block: .42rem .46rem; border-radius: 1.26rem; font-size: 1.12rem; } :is(.sheet, .parts, .dawn) > .sets button::after { inset: -.5rem 0; }
 .skyline { position: relative; height: clamp(7.3rem, 100dvh - var(--rest, 40.3rem) - var(--home), 12.4rem); /* a short screen gets a shorter picture before it has to scroll */ margin-top: 1rem; border-radius: 1.2rem; background: #16324a; } .skyline :is(canvas, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -417,12 +418,12 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   /* Press an hour on the graphs and its stars come down to the top of the screen. */
   .pin { position: fixed; z-index: 3; inset: -300vh 0 auto; padding: calc(var(--notch-t) + .6rem) 1.2rem .5rem; border-radius: 0 0 1.6rem 1.6rem; background: rgb(var(--deep)); box-shadow: 0 .4rem 1.6rem rgba(2, 22, 38, .3); opacity: 0; translate: 0 -1rem; } .aimed.past .pin { top: 0; opacity: 1; translate: none; }
   .pin ul { margin-top: .3rem; } .pin .disc { width: 2.6rem; height: 2.6rem; margin-bottom: .3rem; } .pin .stars { margin-top: .2rem; } /* smaller, to leave the graphs the screen */
-  footer { font-size: .9rem; }
+  footer { row-gap: max(1rem, 15px); font-size: .9rem; }
 }
 
 /* A phone has a switch for the day above the graphs, and its titles say what the lines come to. */
 @media (max-width: 659px) {
-  .board { --framed: 1; --lead: .6; --strip: 6.1; --dry: .8; --feet: 1.1; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); row-gap: .7rem; height: 48rem; height: clamp(46rem, 100svh - 4rem, 54rem); }
+  .board { --framed: 1; --lead: .6; --strip: 6.1; --dry: .8; --feet: 1.1; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); row-gap: .7rem; height: 42rem; height: clamp(41rem, 100svh - 10rem, 48rem); }
   .board > :not(.days) { grid-area: 2 / 1; }
   .days { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: .16rem; border-radius: 1.3rem; background: var(--card-2); }
   .days i { position: absolute; inset: .16rem auto .16rem .16rem; width: calc(50% - .16rem); border-radius: 1.14rem; background: #fff; box-shadow: 0 .06rem .25rem rgba(4, 38, 66, .22); } [data-theme="dark"] .days i { background: #35566a; }
@@ -433,7 +434,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   .plot .foot { font-size: .9rem; }
   .tick span { font-size: .92rem; } .tick .icon { width: 2.1rem; height: 2.1rem; } .strip .name { display: none; }
   .labels .disc { width: 2.05rem; height: 2.05rem; }
-  .looking .plot > :is(.halo, .strongest, .note, .on-sea):not(.live) { opacity: 1; } .looking .plot > text.under { opacity: 0 !important; } .looking .plot > :is(.now-line, .dot, .pulse) { opacity: .25; } .ahead .plot > :is(.now-line, .dot, .pulse) { visibility: hidden; } /* the hour you press has the one strong line, and only the words it runs into make way */
+  .looking .plot > :is(.halo, .strongest, .note):not(.live) { opacity: 1; } .looking .plot > text.under { opacity: 0 !important; } .looking .plot > :is(.now-line, .dot, .pulse) { opacity: .25; } .ahead .plot > :is(.now-line, .dot, .pulse) { visibility: hidden; } /* the hour you press has the one strong line, and only the words it runs into make way */
 }
 
 @media (max-width: 659px) { .rates li:has([data-do="boat"], [data-do="stroll"]) .full { display: none; } .rates li:has([data-do="boat"], [data-do="stroll"]) .brief { display: inline; } .rates .do .whole { display: none; } .rates .do .brief { display: inline; } } /* so "Boat from Power Boat Club" and "Paddle at Golden Beach" keep to a line */
@@ -475,13 +476,13 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 /* ---------- A tablet upright, or a phone on its side: the map beside the day, and the graphs below ---------- */
 @media (min-width: 660px) and (max-width: 999px), (min-width: 1000px) and (max-aspect-ratio: 5/4) {
   :root { font-size: clamp(12px, min(1.6vw, 1vh), 17px); }
-  body { display: grid; grid-template: "view stats" calc(4.9rem + var(--notch-t)) "view top" auto "board board" minmax(43rem, 1fr) "foot foot" auto / calc(28rem + var(--notch-l)) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
+  body { display: grid; grid-template: "view stats" calc(4.9rem + var(--notch-t)) "view top" auto "board board" minmax(36rem, 1fr) "foot foot" auto / calc(28rem + var(--notch-l)) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
   .now, main { display: contents; }
   #map { padding-right: 0; } .view { --over: 8.4; --solid: 3; grid-area: view; position: relative; overflow: hidden; overflow: clip; display: flex; flex-direction: column; min-height: calc(48rem + var(--notch-t)); background: rgb(var(--deep)); isolation: isolate; } .view > :not(#map) { margin-right: 1.2rem; }
   .now::before { content: ""; grid-area: stats; background: rgb(var(--deep)); } .stats { grid-area: stats; align-self: end; margin: 0 calc(1.4rem + var(--notch-r)) .9rem 1.4rem; background-color: rgb(var(--deep)); } /* beside the map here, which needs its foot for the beaches */
   .top { grid-area: top; grid-template-rows: auto auto 1fr auto; padding: 1.3rem calc(1.4rem + var(--notch-r)) .8rem 1.4rem; }
   .board, .hours { grid-area: board; height: auto; margin: 0 calc(1.2rem + var(--notch-r)) 0 calc(1.2rem + var(--notch-l)); } .board { --feet: 1.1; }
-  footer { grid-area: foot; padding: .7rem calc(1.4rem + var(--notch-r)) calc(.6rem + var(--home)) calc(1.4rem + var(--notch-l)); }
+  footer { grid-area: foot; padding: .7rem calc(1.4rem + var(--notch-r)) calc(max(.6rem, 15.5px) + var(--home)) calc(1.4rem + var(--notch-l)); }
 }
 
 /* ---------- A wide screen: everything at once, nothing to scroll ---------- */
@@ -493,7 +494,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
   .clock { align-items: flex-start; padding-top: .7rem; } .clock time { font-size: 4.5rem; } .clock p { font-size: 1.3rem; margin-top: .3rem; }
   #sky-now { flex-direction: column; gap: .1rem; font-size: 1rem; text-align: center; width: 7.1rem; } #sky-now .icon { width: 4.8rem; height: 4.8rem; }
   .stats { margin-block: auto var(--foot); }
-  main { grid-template-rows: auto minmax(0, 1fr) auto; gap: .9rem; padding: calc(1.2rem + var(--notch-t)) var(--notch-r) max(.55rem, var(--home)) 0; height: 100vh; height: 100dvh; }
+  main { grid-template-rows: auto minmax(0, 1fr) auto; gap: .9rem; padding: calc(1.2rem + var(--notch-t)) var(--notch-r) max(.55rem, 15.5px, var(--home)) 0; height: 100vh; height: 100dvh; }
   .top { grid-template: "day rates other" 1fr "gold rates other" auto / minmax(27.2rem, 29rem) minmax(25.6rem, 1fr) minmax(14.6rem, 15.5rem); gap: .7rem 1.2rem; padding: 0 1.3rem 0 1.5rem; } .day > header { grid-area: day; } .gold { grid-area: gold; } .rates { grid-area: rates; } .other { grid-area: other; }
   .other { grid-template: "head head" auto "icon temps" auto "sock blow" auto "disc best" auto / auto minmax(0, 1fr); align-content: space-between; column-gap: .5rem; padding: .8rem .9rem .9rem; } .other > .icon { width: 3.4rem; height: 3.4rem; } .other :is(.blow, .best) { font: 500 1.1rem/1.2 "Barlow Semi", sans-serif; } .other .title + svg { margin-left: auto; } .other > .sock { display: block; grid-area: sock; } .other :is(.disc, .best) { margin-top: 0; }
   .board, .hours { height: auto; min-height: 0; } .board { margin: 0 1.3rem; }
@@ -553,7 +554,7 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 [data-tab] #about { --ink: #fff; --ink-2: #cfe4ef; --ground: photo; --wind: #ff6f2e; --water: #7fd0ff; position: relative; order: -5; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; margin: 0 -1.2rem; padding: calc(var(--notch-t) + .7rem) 1.2rem 2.4rem; color: #fff; background: rgb(var(--deep)); }
 [data-tab] #about::after { content: ""; position: absolute; inset: auto 0 -1px; height: 1.5rem; border-radius: 1.6rem 1.6rem 0 0; background: var(--paper); }
 [data-tab] #about > .icon { width: 4.6rem; height: 4.6rem; margin: -.5rem .5rem -.4rem -.4rem; } [data-tab] .day h2 { font-size: 2.3rem; } [data-tab] .day h2 span { font-size: 1.25rem; } [data-tab] #about .temps { font-size: 3.2rem; } [data-tab] .day .words { margin-top: .5rem; font-size: 1.15rem; } [data-tab] .day .words br { display: none; } /* one line if it fits */
-[data-tab] :is(.board, .hours) { order: 1; margin: 0 -.2rem; } [data-tab] .board { --feet: 0; height: max(40rem, calc(100dvh - var(--head, 14rem) - var(--bar) + .8rem)); margin-top: -.8rem; touch-action: pan-y; } [data-tab] .days { display: none; } [data-tab] .scroll { overflow: hidden; touch-action: pan-y; } [data-tab] .strip .name { display: none; }
+[data-tab] :is(.board, .hours) { order: 1; margin: 0 -.2rem; } [data-tab] .board { --feet: 0; height: max(35rem, calc(100dvh - var(--head, 14rem) - var(--bar) + .8rem)); margin-top: -.8rem; touch-action: pan-y; } [data-tab] .days { display: none; } [data-tab] .scroll { overflow: hidden; touch-action: pan-y; } [data-tab] .strip .name { display: none; }
 /* Drag along the graphs and the top says how everything rates at that hour. */
 .aimed[data-tab] .glance { display: block; position: fixed; z-index: 3; inset: 0 0 auto; margin-inline: 0 !important; padding: calc(var(--notch-t) + .7rem) 1.2rem .9rem; background: rgb(var(--deep)); } .aimed[data-tab="today"] .glance { height: calc(var(--head, 14rem) - 1.5rem); } .aimed[data-tab="tomorrow"] .glance { border-radius: 0 0 1.6rem 1.6rem; box-shadow: 0 .4rem 1.6rem rgba(2, 22, 38, .3); }
 [data-tab] footer { order: 5; padding-top: 1.2rem; }
@@ -563,9 +564,9 @@ footer { display: flex; flex-wrap: wrap; gap: .2rem .5rem; font-size: max(.8rem,
 [data-tab="side"] :is(#map, .layers, .photo-credit, .top, footer) { display: none !important; } [data-tab="side"] :is(.now, .view) { display: contents; }
 [data-tab="side"] main { height: 100dvh; min-height: 0; padding: max(var(--notch-t), .5rem) max(var(--notch-r), .8rem) max(var(--home), .5rem) max(var(--notch-l), .5rem); }
 [data-tab="side"] .frames { display: none; } [data-tab="side"] .scroll { grid-area: 1 / 2; } [data-tab="side"] .num { --back: transparent; left: auto; right: .6rem; }
-[data-tab="side"] .board { --boxed: 0; --lead: 0; --strip: 4.2; --air: 5.8; --share: .2; --waves: 3.7; flex: 1; height: auto; margin: 0; grid-template-columns: 6rem minmax(0, 1fr); touch-action: none; } [data-tab="side"] .hours { flex: 1; min-height: 0; height: auto; margin: 0; padding-left: 6.8rem; }
+[data-tab="side"] .board { --boxed: 0; --lead: 0; --strip: 4.2; flex: 1; height: auto; margin: 0; grid-template-columns: 6rem minmax(0, 1fr); touch-action: none; } [data-tab="side"] .hours { flex: 1; min-height: 0; height: auto; margin: 0; padding-left: 6.8rem; }
 [data-tab="side"] .tick { grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: .1rem; } [data-tab="side"] .tick :is(span, i) { grid-column: 1 / -1; } [data-tab="side"] .tick .icon { width: 1.9rem; height: 1.9rem; margin: 0; } [data-tab="side"] .tick i .icon { width: 1rem; height: 1rem; } [data-tab="side"] .tick b { padding: 0; }
-[data-tab="side"] .labels .disc { width: 2rem; height: 2rem; } [data-tab="side"] .looking .disc { opacity: .25; } [data-tab="side"] .row { width: 5rem; } [data-tab="side"] .row:first-child { display: none; }
+[data-tab="side"] .labels .disc { width: 2rem; height: 2rem; } [data-tab="side"] .looking .disc { opacity: .25; } [data-tab="side"] .row { width: 5rem; }
 [data-tab="side"] .flip { position: absolute; z-index: 4; top: max(var(--notch-t), .5rem); left: max(var(--notch-l), .5rem); display: grid; grid-auto-rows: 1fr; align-items: center; min-height: 44px; padding: .16rem; border-radius: .8rem; background: var(--card-2); } .flip b { padding: .22rem .5rem; border-radius: .66rem; font-size: 1rem; font-weight: 500; line-height: 1.2; color: var(--ink-2); } .flip .on { font-weight: 600; color: var(--ink); background: var(--paper); box-shadow: 0 .1rem .3rem rgba(2, 22, 38, .18); } [data-theme="dark"] .flip .on { background: #35566a; } .aimed .flip { background: rgba(255, 255, 255, .15); } .aimed .flip b { color: #cfe4ef; } .aimed .flip .on { color: #0a2233; background: #fff; }
 [data-tab="side"][data-old] .late { position: absolute; z-index: 1; top: calc(max(var(--notch-t), .5rem) + 4.7rem); left: calc(max(var(--notch-l), .5rem) + 6.5rem); display: block; max-width: 10rem; padding: .1rem .6rem; border-radius: .8rem; font-weight: 600; line-height: 1.3; color: #ffcf6b; background: rgba(4, 30, 54, .8); pointer-events: none; }
 .aimed[data-tab="side"] .glance { display: flex; align-items: center; gap: 1.6rem; height: calc(max(var(--notch-t), .5rem) + 4.2rem); padding: max(var(--notch-t), .3rem) max(var(--notch-r), .8rem) .2rem calc(max(var(--notch-l), .5rem) + 7rem); } [data-tab="side"] .glance h2 { white-space: nowrap; } [data-tab="side"] .glance ul { flex: 1; display: flex; justify-content: space-between; margin: 0; }
