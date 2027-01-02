@@ -10,13 +10,24 @@ import { calm } from './calm.js';
 import { tabbed } from './phone.js';
 import { HOUR, DAY, at12, clock, hourOf, span, compass, num, speed, toUnit, unit, units } from './format.js';
 
-const f1 = v => v.toFixed(1);
+const f1 = v => v.toFixed(1), HALF = HOUR / 2, ARM = 11; // how far the words by your finger's line can reach, in ems
 // A smooth line that never overshoots its points.
+function slopes(p) {
+  const slope = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0] || 1));
+  return p.map((_, i) => i === 0 ? slope[0] : i === p.length - 1 ? slope.at(-1) : slope[i - 1] * slope[i] <= 0 ? 0 : 2 * slope[i - 1] * slope[i] / (slope[i - 1] + slope[i]));
+}
 function curve(p) {
   if (p.length < 3) return p.map((q, i) => `${i ? 'L' : 'M'}${f1(q[0])} ${f1(q[1])}`).join('');
-  const slope = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0] || 1));
-  const m = p.map((_, i) => i === 0 ? slope[0] : i === p.length - 1 ? slope.at(-1) : slope[i - 1] * slope[i] <= 0 ? 0 : 2 * slope[i - 1] * slope[i] / (slope[i - 1] + slope[i]));
+  const m = slopes(p);
   return `M${f1(p[0][0])} ${f1(p[0][1])}` + p.slice(1).map((q, i) => { const d = (q[0] - p[i][0]) / 3; return `C${f1(p[i][0] + d)} ${f1(p[i][1] + m[i] * d)} ${f1(q[0] - d)} ${f1(q[1] - m[i + 1] * d)} ${f1(q[0])} ${f1(q[1])}`; }).join('');
+}
+
+// Where that line is at any point across, so a dot can ride along it. Null off either end.
+const leans = new WeakMap();
+function along(p, px) {
+  const i = p?.length > 1 ? p.findIndex(q => q[0] >= px) : -1; if (i < 1) return i ? null : p[0][0] - px < 1 ? p[0][1] : null;
+  const [a, b] = [p[i - 1], p[i]], wide = b[0] - a[0], u = (px - a[0]) / wide, v = 1 - u; if (p.length < 3) return a[1] * v + b[1] * u;
+  const m = leans.get(p) ?? leans.set(p, slopes(p)).get(p); return v * v * (a[1] * (1 + 2 * u) + m[i - 1] * wide * u) + u * u * (b[1] * (1 + 2 * v) - m[i] * wide * v);
 }
 
 // The highest and lowest a line gets between two points across.
@@ -29,12 +40,12 @@ function reach(p, a, b) {
 // `look(t)` hears which hour is under the pointer, and `turn(n)` which day has slid into view: 0 today, 1 tomorrow.
 // Each graph has a card of its own, on every screen. The cards, their titles and their scales hold still, and only the lines slide. A phone's titles say what the lines come to as well, as there's no room beside them.
 export function board(box, look, turn) {
-  box.innerHTML = '<div class="days" role="group" aria-label="Which day"><i></i><button type="button" aria-pressed="true">Today</button><button type="button" aria-pressed="false">Tomorrow</button></div><div class="frames" aria-hidden="true"></div><div class="names" aria-hidden="true"></div><div class="scroll" tabindex="0" role="group" aria-label="Sky, tide, wind and waves through the day, then tomorrow. Use the left and right arrow keys to see any hour, and how each activity rates then."><div class="reel" aria-hidden="true"><canvas class="sky"></canvas><svg class="plot"></svg><div class="strip"></div><div class="labels"></div><i class="page"></i><i class="page"></i></div><a class="beacon" href="https://www.bom.gov.au/products/IDQ60901/IDQ60901.99496.shtml" target="_blank" rel="noopener" draggable="false" title="Live wind at the North West 10 beacon, on the Bureau’s site">North West 10<span class="unseen"> beacon’s live wind, on the Bureau’s site</span><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 35 35 13M17 13h18v18"/></svg></a></div>';
-  const [pick, frames, names, scroll] = box.children, [thumb, ...ends] = pick.children, [reel, beacon] = scroll.children, [canvas, svg, strip, labels] = reel.children;
+  box.innerHTML = '<div class="days" role="group" aria-label="Which day"><i></i><button type="button" aria-pressed="true">Today</button><button type="button" aria-pressed="false">Tomorrow</button></div><div class="frames" aria-hidden="true"></div><div class="names" aria-hidden="true"></div><div class="scroll" tabindex="0" role="group" aria-label="Sky, tide, wind and waves through the day, then tomorrow. Use the left and right arrow keys to see any hour, and how each activity rates then."><div class="reel" aria-hidden="true"><canvas class="sky"></canvas><svg class="plot"></svg><svg class="plot aim"></svg><div class="strip"></div><div class="labels"></div><i class="page"></i><i class="page"></i></div><a class="beacon" href="https://www.bom.gov.au/products/IDQ60901/IDQ60901.99496.shtml" target="_blank" rel="noopener" draggable="false" title="Live wind at the North West 10 beacon, on the Bureau’s site">North West 10<span class="unseen"> beacon’s live wind, on the Bureau’s site</span><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 35 35 13M17 13h18v18"/></svg></a></div>';
+  const [pick, frames, names, scroll] = box.children, [thumb, ...ends] = pick.children, [reel, beacon] = scroll.children, [canvas, svg, aim, strip, labels] = reel.children;
   let scale = null, painted = null, last = null, framed = false, page = 0, goal = 0, laid = 0, held = false, late = null, boxed = false; // the day on show, the one it's sliding to, how wide each is, whether a finger's down, and what's waiting to be drawn
 
   function draw(m) {
-    if (held && framed) { late = m; return; } // not under a finger: the slide would catch on it
+    if (held) { late = m; return; } // not under a finger: the slide would catch on it
     last = m; late = null;
     const W = reel.clientWidth, H = reel.clientHeight;
     if (!W || !H) return;
@@ -217,7 +228,7 @@ export function board(box, look, turn) {
       if (buoy.length > 1 && room > 8.8 && noteY < Math.min(waveB, ...near(chop)) - .35 * r) put(from, noteY, long ? 'Measured by the Caloundra wave buoy' : 'Measured by buoy', 'note', 'start');
     } else put(1.5 * r, waveB - r, 'Waves not available right now', 'ink', 'start');
     // What the wind does to the surf while it's light. Spells under an hour and a half join the one before.
-    const HALF = HOUR / 2, runs = [];
+    const runs = [];
     if (surfs) for (const d of days) {
       const slots = []; for (let t = Math.round(d.first / HALF) * HALF; t < d.last - 900; t += HALF) { const h = f.at(t + 900); if (h.speed != null) slots.push({ t, v: surface(h, beaches) }); }
       const mine = [];
@@ -266,8 +277,10 @@ export function board(box, look, turn) {
     svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset=".35" stop-color="#ffe9a8" stop-opacity=".4"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
       <linearGradient id="zones" ${across}>${zones(.05, .26, .42)}</linearGradient><linearGradient id="line" ${across}>${zones(1, 1, 1)}</linearGradient></defs>
       <path class="hours high"/><path class="hours"/>${beams.join('')}${out.join('')}
-      <path class="now-line"/>${here}
-      <g class="cursor" visibility="hidden"><path d="${plots.map(([a, b]) => `M0 ${f1(a)}V${f1(b)}`).join('')}"/>${['tide', 'wind', 'gust', 'wave', 'most'].map(k => `<circle r="${.36 * r}" class="${k}"/><text class="big ${k}"></text>`).join('')}<g class="hour"><rect x="${-2.6 * r}" y="${f1(flagY)}" width="${5.2 * r}" height="${1.45 * r}" rx="${.72 * r}"/><text y="${f1(flagY + 1.07 * r)}" text-anchor="middle"></text></g></g>`;
+      <path class="now-line"/>${here}`;
+    // The line under your finger, or the pointer, has a layer to itself, so it can move without the lines being painted again.
+    aim.setAttribute('viewBox', `${f1(-ARM * r)} 0 ${f1(2 * ARM * r)} ${H}`); Object.assign(aim.style, { left: `${f1(-ARM * r)}px`, width: `${f1(2 * ARM * r)}px` });
+    aim.innerHTML = `<g class="cursor" visibility="hidden"><path d="${plots.map(([a, b]) => `M0 ${f1(a)}V${f1(b)}`).join('')}"/>${['tide', 'wind', 'gust', 'wave', 'most'].map(k => `<circle r="${.36 * r}" class="${k}"/><text class="big ${k}"></text>`).join('')}<g class="hour"><rect x="${-2.6 * r}" y="${f1(flagY)}" width="${5.2 * r}" height="${1.45 * r}" rx="${.72 * r}"/><text y="${f1(flagY + 1.07 * r)}" text-anchor="middle"></text></g></g>`;
     const all = c => [...svg.querySelectorAll(c)], box4 = n => { const q = n.getBBox(); return [q.x, q.y, q.x + q.width, q.y + q.height]; };
     for (const n of all('[data-stars]')) { // a good sunset's stars go after its name, with the pair centred on it
       const { x: left, width } = n.getBBox(), high = .92 * r, room = .4 * r, back = (room + WIDE * high) / 2, { stars, sky, day } = n.dataset; n.setAttribute('x', f1(+n.getAttribute('x') - back));
@@ -357,7 +370,7 @@ export function board(box, look, turn) {
       scale.words = all(':scope > text:is(.on-sea, .halo, .note, .strongest):not(.live)').map(n => [n, box4(n)]);
     }
     if (page !== m.day) jump(m.day); // changed while the table was showing
-    follow(scroll.scrollLeft / laid); mark(m.cursor);
+    when = undefined; follow(scroll.scrollLeft / laid); mark(m.cursor);
   }
   // On a phone each title carries what its lines come to: right now, at the hour you press, or the most tomorrow gets to.
   function say(t) {
@@ -384,7 +397,7 @@ export function board(box, look, turn) {
     ends.forEach((b, i) => { const on = `${i === Math.round(p)}`; if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
   }
   // The scale's numbers make way for the line under the pointer.
-  const clear = (p = scroll.scrollLeft / laid) => { const at = boxed && scale && last?.cursor != null ? scale.x(last.cursor) - Math.round(p) * laid : NaN; box.classList.toggle('over', box.classList.contains('swap') ? at > laid - 3.2 * scale.r : at < 3.2 * scale?.r); };
+  const clear = (p = page) => { const at = boxed && scale && line != null ? scale.x(line) - Math.round(p) * laid : NaN; box.classList.toggle('over', box.classList.contains('swap') ? at > laid - 3.2 * scale.r : at < 3.2 * scale?.r); };
   // The words above the graphs take more room on some days than others. On a phone the graphs hold their place on the screen while those change, if they're at least this far up it.
   function hold(change, far = 1) {
     const was = box.getBoundingClientRect(); change();
@@ -409,7 +422,7 @@ export function board(box, look, turn) {
   }, { passive: true });
   scroll.addEventListener('scrollend', arrive);
   scroll.addEventListener('touchstart', e => { held = true; for (const end of ['touchend', 'touchcancel']) e.target.addEventListener(end, lift, { once: true, passive: true }); }, { passive: true }); // on what was touched, as drawing can take it off the page
-  ends.forEach((b, i) => { b.onclick = () => { look(null); slide(i); }; });
+  ends.forEach((b, i) => { b.onclick = () => { drop(); slide(i); }; });
   // Any sideways swipe on a trackpad turns the page. Left to itself, the browser springs back unless it covers half the chart.
   let swept = 0, before = 0;
   scroll.addEventListener('wheel', e => {
@@ -423,10 +436,10 @@ export function board(box, look, turn) {
     if (Math.abs(swept) >= 40) slide(+(swept > 0));
   }, { passive: false });
 
-  // The values where one moment crosses the lines: which line, how high, the words, and how high they go.
-  function values(now, px, side) {
-    const { r, y, lines, windT, windB, waveT, waveB, squat } = scale, { wind, wave } = now, out = {};
-    const add = (k, v, words) => { if (v != null) out[k] = { k, at: y[k](v), words: words.trim() }; };
+  // The values where one moment crosses the lines: which line, how high, the words, and how high they go. `fine` is where the line really is, between one half hour and the next, so each dot can sit on its own.
+  function values(now, px, side, fine) {
+    const { r, y, lines, windT, windB, waveT, waveB, squat } = scale, { wind, wave } = now, out = {}, level = fine != null ? last.tide?.level(fine) : null;
+    const add = (k, v, words) => { if (v != null) out[k] = { k, at: fine == null ? y[k](v) : k === 'tide' ? y.tide(level ?? v) : along(lines[k], px) ?? y[k](v), words: words.trim() }; };
     add('tide', now.tide, `${num(now.tide ?? 0, 1)} m`);
     add('wind', wind?.speed, wind && `${speed(wind.speed)} ${unit()} ${wind.speed < 1 ? '' : compass(wind.dir)}`);
     add('gust', now.gust, `Gusts ${speed(now.gust ?? 0)}`);
@@ -454,60 +467,98 @@ export function board(box, look, turn) {
   // They go to the right of the line, or to its left near the end of the day.
   const beside = (px, t) => scale.within(px, t, 8.6) < px ? [-.8 * scale.r, 'end'] : [.8 * scale.r, 'start'];
 
-  // The same under the pointer.
-  function mark(t, only) { // `only` here: the rest of the page hears about it later
-    const g = svg.querySelector('.cursor'), flag = labels.querySelector('.flag');
+  // The same under the pointer, at a half hour. `fine` is where the line really is, on its way from one of those to the next: the dots go with it, and the words keep to the half hour.
+  let when, line = null, read, room; // the half hour its words are for, where the line is, what was read there, and how much room the tide's height takes
+  const set = (n, k, v) => { if (n.getAttribute(k) !== v) n.setAttribute(k, v); };
+  function mark(t, only, fine = t) { // `only` here: the rest of the page hears about it later
+    const g = aim.firstElementChild, flag = labels.querySelector('.flag'), fresh = t !== when;
     if (last && !only) last.cursor = t;
+    line = t == null ? null : fine;
     if (!g || !scale) return;
-    g.setAttribute('visibility', t == null ? 'hidden' : 'visible');
-    box.classList.toggle('looking', t != null);
-    flag.hidden = t != null && Math.abs(scale.x(t) - scale.nx) < 5.3 * scale.r; // the pointer's own flag is in its place
-    if (framed) say(t); clear();
-    for (const [n] of scale.words ?? []) n.classList.remove('under');
-    if (t == null) return;
-    const { x, within } = scale, at = x(t), [side, turned] = beside(at, t), list = values(reading(last, t), at, side);
-    g.setAttribute('transform', `translate(${f1(at)} 0)`);
-    g.querySelector('.hour').setAttribute('transform', `translate(${f1(within(at, t, 2.9) - at)} 0)`);
-    g.querySelector('.hour text').textContent = at12(t);
+    when = t;
+    if (fresh) {
+      read = t == null ? null : reading(last, t);
+      g.setAttribute('visibility', t == null ? 'hidden' : 'visible');
+      box.classList.toggle('looking', t != null);
+      if (framed) say(t);
+      if (t == null) for (const [n] of scale.words ?? []) n.classList.remove('under');
+    }
+    clear();
+    const { x, within, r } = scale, at = t == null ? null : x(fine), covers = at != null && Math.abs(at - scale.nx) < 5.3 * r;
+    if (flag.hidden !== covers) flag.hidden = covers; // its own flag is in the way of the one for now
+    if (at == null) return;
+    const [side, turned] = beside(at, fine), list = values(read, at, side, fine), [, tide] = g.querySelectorAll('.tide'), moved = fresh || tide.getAttribute('text-anchor') !== turned;
+    aim.style.transform = `translateX(${at.toFixed(2)}px)`;
+    set(g.querySelector('.hour'), 'transform', `translate(${f1(within(at, fine, 2.9) - at)} 0)`);
+    if (fresh) g.querySelector('.hour text').textContent = at12(t);
     for (const dot of g.querySelectorAll('circle')) {
-      const text = dot.nextSibling, v = list.find(q => dot.classList.contains(q.k));
-      dot.setAttribute('opacity', v ? 1 : 0); text.textContent = v?.words ?? '';
-      if (v) { dot.setAttribute('cy', f1(v.at)); text.setAttribute('x', side); text.setAttribute('y', f1(v.base)); text.setAttribute('text-anchor', turned); }
+      const text = dot.nextSibling, v = list.find(q => dot.classList.contains(q.k)), words = v?.words ?? '';
+      set(dot, 'opacity', v ? '1' : '0'); if (text.textContent !== words) text.textContent = words;
+      if (v) { set(dot, 'cy', v.at.toFixed(2)); set(text, 'x', f1(side)); set(text, 'y', f1(v.base)); set(text, 'text-anchor', turned); }
     }
     if (!framed) return;
-    const { r } = scale, q = g.querySelector('text.tide').getBBox(), tide = [at + q.x, q.y, at + q.x + q.width, q.y + q.height]; // words make way for the line, and for the tide's height then
-    for (const [n, [a, b, c, d]] of scale.words) n.classList.toggle('under', a < at + .2 * r && c > at - .2 * r || q.width > 0 && a < tide[2] && c > tide[0] && b < tide[3] && d > tide[1]);
+    const base = list.find(q => q.k === 'tide')?.base; if (moved && base != null) { const q = tide.getBBox(); room = [q.x, q.y - base, q.x + q.width, q.y - base + q.height]; }
+    const around = base == null ? null : [at + room[0], base + room[1], at + room[2], base + room[3]]; // words make way for the line, and for the tide's height then
+    for (const [n, [a, b, c, d]] of scale.words) n.classList.toggle('under', a < at + .2 * r && c > at - .2 * r || !!around && a < around[2] && c > around[0] && b < around[3] && d > around[1]);
   }
   const orNow = t => t != null && Math.abs(t - last.now) <= HOUR / 4 ? null : t; // close enough
-  // The half hour under the pointer, always in the day on show.
-  function under(e, near) { // `near` takes the closest hour when it's off either end
-    const { left, right, width } = scroll.getBoundingClientRect(), px = near ? Math.min(Math.max(e.clientX, left), right) : e.clientX;
-    if (!scale || px < left || px > right) return null;
-    return orNow(scale.t0 + (framed ? Math.round(scroll.scrollLeft / width) : page) * DAY + Math.min(Math.round((px - left) / width * 48), 47) * 1800);
+  // The moment under a point across, to the dot, and the half hour that's for, always in the day on show. `near` takes the closest one when it's off either end.
+  function across(px, near) {
+    const { left, right, width } = scroll.getBoundingClientRect(); if (!near && (px < left || px > right)) return [null, null];
+    const start = scale.t0 + (framed ? Math.round(scroll.scrollLeft / width) : page) * DAY, far = Math.min(Math.max((px - left) / width, 0), .9993) * DAY;
+    return [start + far, orNow(start + Math.min(Math.round(far / HALF), 47) * HALF)];
   }
-  // A finger drags along the hours, and up and down still scrolls the page. The day changes with the switch, with a swipe along the row of hours above the sky, or in the iPhone app with its bar.
-  let press = null, touched = false;
-  box.addEventListener('pointerdown', e => { touched = e.pointerType !== 'mouse'; press = touched ? { x: e.clientX, y: e.clientY, turns: !tabbed() && e.clientY < canvas.getBoundingClientRect().top } : null; });
-  box.addEventListener('pointercancel', () => { press = null; });
-  box.addEventListener('pointerup', e => { const by = press?.on && press.turns ? e.clientX - press.x : 0; press = null; if (Math.abs(by) >= 40) { look(null); slide(+(by < 0)); } });
-  box.addEventListener('pointermove', e => {
-    if (e.pointerType === 'mouse') return look(pick.contains(e.target) || beacon.contains(e.target) ? null : under(e));
-    if (!press) return;
-    const across = Math.abs(e.clientX - press.x); press.on ||= across > 6 && across > Math.abs(e.clientY - press.y);
-    if (press.on && !press.turns) look(under(e, true));
-  });
-  const back = ({ clientX: x, clientY: y }) => { const q = (framed || touched) && last.cursor != null && svg.querySelector('.cursor .hour').getBoundingClientRect(), r = scale?.r; return q && x > q.left - .4 * r && x < q.right + .4 * r && y > q.top - .9 * r && y < q.bottom + .9 * r; }; // press the hour itself to go back to now
-  box.addEventListener('click', e => { if (!pick.contains(e.target) && !beacon.contains(e.target)) look(back(e) ? null : under(e)); });
-  box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') look(null); });
-  box.addEventListener('focusout', () => look(null));
+  // With a finger down the line goes wherever that does. For a mouse or a press it eases over to the nearest half hour, and it settles on that once a finger lifts. The rest of the page only ever hears about half hours.
+  let hand = null, touched = false, spot = null, due = 0, then = 0;
+  const steer = (px, near) => { if (!scale) return; spot = [px, near]; due ||= requestAnimationFrame(glide); }, drop = () => { cancelAnimationFrame(due); due = 0; look(null); };
+  function glide(at) {
+    const [fine, t] = across(...spot), to = hand?.on ? fine : t; let off = t == null || line == null || hand?.on || calm.matches ? 0 : (line - to) * Math.exp(-(at - then < 60 ? at - then : 16) / 30);
+    if (Math.abs(off) * laid < DAY / 2) off = 0; // half a dot
+    due = 0; then = at; slid = performance.now();
+    if (t !== last.cursor) look(t, true);
+    mark(t, false, t == null ? t : to + off);
+    if (off) due = requestAnimationFrame(glide); else if (!hand?.on) look(t);
+  }
+  // A finger slides along the hours, or holds still for a moment to start right there. From then on the page stays put, however the finger curves. Up or down scrolls it as ever.
+  // The day changes with the switch, with a swipe along the row of hours above the sky, or in the iPhone app with its bar.
+  let rolled = -1e9; // when the page last moved
+  addEventListener('scroll', () => { rolled = performance.now(); if (hand && !hand.on) clearTimeout(hand.still); }, { passive: true });
+  const free = () => { const was = hand; clearTimeout(was?.still); hand = null; return was; }, grip = () => { hand.on = true; if (!hand.turns) steer(hand.at, true); };
+  box.addEventListener('touchstart', e => {
+    const was = free(); if (was?.on && !was.turns) steer(was.at, true); // a second finger has come down, to zoom
+    touched = true; if (e.touches.length > 1 || !scale || pick.contains(e.target)) return;
+    const { clientX: x, clientY: y } = e.touches[0]; hand = { x, y, at: x, turns: !tabbed() && y < canvas.getBoundingClientRect().top };
+    if (!hand.turns && performance.now() - rolled > 200) hand.still = setTimeout(grip, beacon.contains(e.target) || back(e.touches[0]) ? 450 : 250); // a slow press on the link or the hour is still a press
+  }, { passive: true });
+  box.addEventListener('touchmove', e => {
+    if (!hand) return; const { clientX: x, clientY: y } = e.touches[0], by = Math.abs(x - hand.x), up = Math.abs(y - hand.y); hand.at = x;
+    if (!hand.on) { // which way is it going?
+      if (!e.cancelable || Math.max(by, up) >= 5 && up > 1.2 * by) return void free(); // that's for the page
+      if (by < 5) return; clearTimeout(hand.still); hand.on = true;
+    }
+    if (e.cancelable) e.preventDefault(); // this is what holds the page still
+    if (!hand.turns) steer(x, true);
+  }, { passive: false });
+  const lifted = e => {
+    const was = free(); if (!was?.on) return;
+    if (e.cancelable) e.preventDefault(); // or it would count as a press as well
+    if (!was.turns) steer(was.at, true); else if (Math.abs(was.at - was.x) >= 40) { drop(); slide(+(was.at < was.x)); }
+  };
+  box.addEventListener('touchend', lifted, { passive: false }); box.addEventListener('touchcancel', lifted);
+  box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') pick.contains(e.target) || beacon.contains(e.target) ? drop() : steer(e.clientX); });
+  const back = ({ clientX: x, clientY: y }) => { const q = (framed || touched) && last.cursor != null && aim.querySelector('.hour').getBoundingClientRect(), r = scale?.r; return q && x > q.left - .4 * r && x < q.right + .4 * r && y > q.top - .9 * r && y < q.bottom + .9 * r; }; // press the hour itself to go back to now
+  box.addEventListener('pointerdown', e => { touched = e.pointerType !== 'mouse'; });
+  box.addEventListener('click', e => { if (!pick.contains(e.target) && !beacon.contains(e.target)) back(e) ? drop() : steer(e.clientX); });
+  box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') drop(); });
+  box.addEventListener('focusout', drop);
   box.addEventListener('keydown', e => {
     const step = { ArrowLeft: -HOUR, ArrowRight: HOUR }[e.key];
-    if (e.key === 'Escape') { look(null); return tabbed() || slide(0); }
+    if (e.key === 'Escape') { drop(); return tabbed() || slide(0); }
     if (!step || !scale) return;
     e.preventDefault();
     const [from, to] = tabbed() ? [scale.t0 + page * DAY, scale.t0 + (page + 1) * DAY - HOUR] : [scale.t0, scale.t1], t = Math.min(Math.max(Math.round(((last.cursor ?? Math.max(last.now, scale.t0 + page * DAY)) + step) / HOUR) * HOUR, from), to); // in the app each day's a screen of its own
     look(orNow(t)); if (page !== +(t >= scale.t0 + DAY)) slide(1 - page);
   });
   new ResizeObserver(() => { if (last) { settle(); draw(last); play(performance.now(), true); } }).observe(box); // too late for the drum, so the new icons are drawn here
-  return { draw, mark, slide, jump, hold, sliding: () => framed && performance.now() - slid < 150 };
+  return { draw, mark: t => { if (!hand?.on) mark(t); }, slide, jump, hold, sliding: () => (framed || hand) && performance.now() - slid < 150 };
 }

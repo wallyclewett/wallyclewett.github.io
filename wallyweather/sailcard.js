@@ -1,5 +1,5 @@
 // The Sail card for anyone with a kite, a wing or a windsurfer: what's best to take, when and where, with each thing you sail along the top and every launch on a map.
-// Which size to take goes by the wind and nothing else. It never asks what you weigh, or what you own: "big" is whichever is your big one. If it's wrong for you, press the one you'd take and it shifts to suit.
+// Which size to take goes by the wind and nothing else. It never asks what you weigh, or what you own: "big" is whichever is your big one. If it's wrong for you, press the one you'd take and it shifts to suit. It says when it has, and one press puts it back.
 import { ratedAt, finest, through, sailing, its, lost } from './ahead.js';
 import { spread, spotsFor, wayOf, kindOf, FLAT } from './rules.js';
 import { there } from './thirds.js';
@@ -19,8 +19,8 @@ const HALF = HOUR / 2, CALLED = { sail: 'Sailboat', kite: 'Kite', wing: 'Wing', 
 export const nameOf = k => CALLED[k];
 const $ = id => document.getElementById(id);
 function put(e, html) { // and keeps your place on the keyboard, if what you pressed has been drawn again
-  if (e.was === html) return; const { craft, size } = e.contains(document.activeElement) ? document.activeElement.dataset : {};
-  e.innerHTML = e.was = html; if (craft || size) e.querySelector(craft ? `[data-craft="${craft}"]` : `[data-size="${size}"]`)?.focus({ preventScroll: true });
+  if (e.was === html) return; const { craft, size, usual } = e.contains(document.activeElement) ? document.activeElement.dataset : {};
+  e.innerHTML = e.was = html; if (craft || size || usual) e.querySelector(craft ? `[data-craft="${craft}"]` : size ? `[data-size="${size}"]` : '.rack [aria-pressed="true"]')?.focus({ preventScroll: true });
 }
 const lower = s => s[0].toLowerCase() + s.slice(1), whole = s => s.replace(/(\d) (kn|km\/h) /g, '$1\u00a0$2\u00a0'); // "11 km/h ENE", kept on one line
 
@@ -31,16 +31,17 @@ const shift = {}; try { const kept = JSON.parse(localStorage.getItem('sizes')); 
 const edges = k => [BIG, SMALL].map(v => +speed(v + (shift[k] ?? 0))), size = (k, kn) => { const [a, b] = edges(k), v = +speed(kn); return v < a ? 0 : v <= b ? 1 : 2; }; // by the numbers on show, so "16 knots" is never under 16
 function learn(k, n, kn) { // the least it can move for that to be the one, with a knot to spare
   if (size(k, kn) === n) return; const was = shift[k] ?? 0, half = (v, way) => Math[way](v * 2) / 2, to = n === 0 ? Math.max(was, half(kn - BIG + 1, 'ceil')) : n === 2 ? Math.min(was, half(kn - SMALL - 1.5, 'floor')) : Math.min(Math.max(was, half(kn - SMALL + .5, 'ceil')), half(kn - BIG - 1, 'floor'));
-  shift[k] = Math.min(Math.max(to, -MOST), MOST); try { localStorage.setItem('sizes', JSON.stringify(shift)); } catch { /* private mode, or full */ }
+  shift[k] = Math.min(Math.max(to, -MOST), MOST); keep();
 }
-const goodFor = (k, n) => { const [a, b] = edges(k), by = units.knots ? 'knots' : 'km/h'; return [`Under ${a} ${by}`, `${a} to ${b} ${by}`, `Over ${b} ${by}`][n]; };
+const keep = () => { try { localStorage.setItem('sizes', JSON.stringify(shift)); } catch { /* private mode, or full */ } };
+const goodFor = (k, n) => { const [a, b] = edges(k); return [`Under ${a}`, `${a} to ${b}`, `Over ${b}`][n]; }, by = () => units.knots ? 'knots' : 'km/h'; // more wind, smaller one
 // Small, middle and big, to scale: what's on the grass beside the car.
 const SHAPE = {
   wing: 'M2 27C8 8 27 1 46 3C66 5 82 15 88 27C80 24 74 27 67 30C59 26 52 28 45 33C38 28 31 26 23 30C16 26 9 25 2 27Z',
   kite: 'M4 33C6 13 24 2 45 2C66 2 84 13 86 33C80 31 77 27 72 24C66 27 60 24 56 20C49 23 41 23 34 20C30 24 24 27 18 24C13 27 10 31 4 33Z',
   windsurf: 'M44 2C60 12 70 32 66 46C58 51 46 53 34 52C37 36 40 18 44 2Z',
 }, BAR = { wing: '<path d="M45 6V31"/>', kite: '', windsurf: '<path d="M37 40L67 41"/>' }, TIGHT = { wing: '0 0 90 36', kite: '0 0 90 36', windsurf: '30 0 40 54' };
-const rack = (k, n) => `<div class="rack" role="group" aria-label="Which you’d take">${[2, 1, 0].map(i => `<button type="button" data-size="${i}" aria-pressed="${i === n}"><svg viewBox="${TIGHT[k]}" style="--big:${[1, .77, .56][i]}" aria-hidden="true"><path d="${SHAPE[k]}"/>${BAR[k]}</svg>${SIZES[i]}</button>`).join('')}</div>`;
+const rack = (k, n) => `<div class="rack" role="group" aria-label="Which you’d take">${[2, 1, 0].map(i => `<button type="button" data-size="${i}" aria-pressed="${i === n}"><svg viewBox="${TIGHT[k]}" style="--big:${[1, .77, .56][i]}" aria-hidden="true"><path d="${SHAPE[k]}"/>${BAR[k]}</svg>${SIZES[i]}<small>${lower(goodFor(k, i))}<span class="unseen"> ${by()}</span></small></button>`).join('')}</div>`;
 // The sizes through the day, along the bottom of its stars. A size that only comes up for one half hour is left out.
 function strip(k, day, n, beach) {
   const all = day.map(({ p }) => p && MANY[p.rating] && p.steps?.length ? size(k, there(p.steps[0], beach).speed) : null), runs = [];
@@ -116,7 +117,7 @@ export function tell(m, { wait, southerly }) {
   const end = t => t > m.days[i].set - HALF ? 'dark' : at12(t), time = none(s) ? bare || !s ? '' : 'Not worth rigging up' : now ? `Now until ${end(s.to)}` : end(s.to) === 'dark' ? `${at12(s.from)} until dark` : span(s.from, s.to);
   const says = wait || (!s ? 'No more good times today' : lost(s) ? 'No forecast right now' : s.none ? whyNot(s) : `${windOf(steps)}${gusts(steps)}. <span>${big(way(beach) + sea(beach))}</span>`);
   put($('card-rows'), `${southerly}<li class="${named(s)}"><h3>${beach?.name ?? (i ? 'Tomorrow' : 'Today')}</h3><p>${time && !wait ? `<b>${time}</b>` : ''}${says}</p><b class="tag">${bare || !s ? '' : stars(s.rating)}</b>${wait ? '' : bars(hours.map(({ t, p }) => ({ t, rating: p?.rating })), i ? 0 : m.now, at12) + (n == null ? '' : strip(k, hours, n, beach))}</li>
-    ${n == null || wait ? '' : `<li class="size"><h3>Which ${RIG[k]}</h3><p><b>Your ${lower(SIZES[n])} one</b><span>${goodFor(k, n)}.</span> <span>Wrong? Press yours</span></p>${rack(k, n)}</li>`}`);
+    ${n == null || wait ? '' : `<li class="size"><h3>Which ${RIG[k]}</h3><p><b>Your ${lower(SIZES[n])} one</b><span>At ${speed(w.mid)} ${by()}.</span> ${shift[k] ? '<span>You changed these.</span><button class="usual" type="button" data-usual="1">Put them back</button>' : '<span>Wrong? Press yours</span>'}</p>${rack(k, n)}</li>`}`);
 
   // Every launch on the map, for the same time.
   const all = steps.length ? spread('sail', steps, m.beaches, [k]).filter(q => q.beach.y < NORTH + DEEP).map(q => ({ ...q, say: big(way(q.beach) + waterAt(q.beach)) })) : [];
@@ -125,8 +126,8 @@ export function tell(m, { wait, southerly }) {
   put($('card-facts'), facts.map(([part, head, text, warn]) => `<li${warn ? ' class="warn"' : ''}><h3>${part}</h3><p><b>${head}</b>${text}</p></li>`).join('')); $('card-facts').hidden = !facts.length;
 }
 function blowing(m, { i, from, steps, wind }) {
-  const rest = m.f.hours.filter(h => h.t > from - HOUR && h.t < m.days[i].set + 2 * HOUR), storm = rest.find(h => h.code >= 95), over = wind.gust - wind.speed, by = units.knots ? 'knots' : 'km/h';
-  return ['Wind', storm ? `Storms possible around ${at12(storm.t)}` : over < 5 ? 'Steady' : over < 10 ? 'A bit gusty' : 'Gusty', `${windOf(steps).split(` ${unit()}`)[0]} ${by}${over < 1 ? '' : `, and up to ${speed(wind.gust)} in the gusts`}${storm ? '. Be off the water well before' : rest.some(h => h.code != null) ? '. No storms forecast' : ''}`, storm];
+  const rest = m.f.hours.filter(h => h.t > from - HOUR && h.t < m.days[i].set + 2 * HOUR), storm = rest.find(h => h.code >= 95), over = wind.gust - wind.speed, kn = by();
+  return ['Wind', storm ? `Storms possible around ${at12(storm.t)}` : over < 5 ? 'Steady' : over < 10 ? 'A bit gusty' : 'Gusty', `${windOf(steps).split(` ${unit()}`)[0]} ${kn}${over < 1 ? '' : `, and up to ${speed(wind.gust)} in the gusts`}${storm ? '. Be off the water well before' : rest.some(h => h.code != null) ? '. No storms forecast' : ''}`, storm];
 }
 function water(m, { k, from, steps, beach }) {
   const turn = m.tide?.turns.find(e => e.t > from), flat = FLAT.includes(beach.name); if (!turn) return null;
@@ -135,8 +136,8 @@ function water(m, { k, from, steps, beach }) {
 }
 // Pressing something in it. True if it was one of the card's own.
 export function press(target) {
-  const { when, craft, size: n } = target.closest('[data-when], [data-craft], [data-size]')?.dataset ?? {};
-  if (when) on.day = +when; else if (craft) on.craft = craft; else if (n && on.wind != null) learn(on.craft, +n, on.wind); else return false;
+  const { when, craft, size: n, usual } = target.closest('[data-when], [data-craft], [data-size], [data-usual]')?.dataset ?? {};
+  if (when) on.day = +when; else if (craft) on.craft = craft; else if (usual) { delete shift[on.craft]; keep(); } else if (n && on.wind != null) learn(on.craft, +n, on.wind); else return false;
   return true;
 }
 

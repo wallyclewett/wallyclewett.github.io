@@ -171,12 +171,19 @@ function drawNow() {
   phone.now({ wind, gust: r.gust, change: live && m.change, waiting: coming('wind', 'airport'), cape: data.cape });
   map.draw({ now: m.now, path: side() === 'shore' && ['stroll', 'run', 'bike'].some(goes) && PATH, beaches: m.beaches, change: live && m.change, wind, waiting: coming('wind', 'airport'), waves: wave, lake, bank, walk: m.acts.includes('walk') ? walk : null, coast: name => upCoast(data.coast, name, t, wind), north: upNorth(data.coast, t, wind), later: live && !!(day || ratedAt(m).dark), pins: drawRates().filter(p => !p.none && p.rating !== 'Poor') }); // pins mark where it's worth going
 }
-let looking;
-function look(t) {
-  if (!m || t === cursor) return;
-  cursor = m.cursor = t; if (t != null) phone.feel('tick');
-  document.documentElement.classList.toggle('aimed', t != null);
-  looking ??= requestAnimationFrame(() => { looking = null; chart.hold(drawNow); chart.mark(cursor); });
+let looking, behind, soonest;
+const aimed = document.documentElement.classList;
+// While it's `moving` the graph looks after its own line, and the rest of the page catches up. With only the stars in sight above the graphs, as on a phone, just those keep up and the rest waits for a pause.
+function look(t, moving) {
+  if (!m) return; aimed.toggle('aimed', t != null || !!moving && aimed.contains('aimed')); // the stars for the hour stay up while a finger crosses now
+  const fresh = t !== cursor; if (fresh) { cursor = m.cursor = t; if (t != null) phone.feel('tick'); }
+  if (!moving) {
+    if (!fresh && !behind) return; clearTimeout(behind); behind = null;
+    looking ??= requestAnimationFrame(() => { looking = null; chart.hold(drawNow); chart.mark(cursor); });
+  } else if (fresh && !looking) {
+    const few = phone.tabbed() || aimed.contains('past'); if (few) { clearTimeout(behind); behind = null; soonest ??= setTimeout(() => { soonest = null; drawGlance(); }, 90); }
+    behind ??= setTimeout(() => { behind = null; chart.hold(drawNow); }, few ? 300 : 110);
+  }
 }
 
 /* ---------- Top right: the day, how each activity rates, and a card for the other day ---------- */
@@ -230,7 +237,7 @@ function drawGlance() {
     const p = its(all, a), li = $('glance').children[i], none = lost(p), rated = none ? 'none' : p.rating.toLowerCase(), wait = none && late(a);
     li.className = wait ? 'none waiting' : rated; li.querySelector('.disc').className = disc(rated); put(li.querySelector('.word'), none ? wait ? 'Loading' : '–' : stars(p.rating));
   });
-  if (cursor == null) return; // the copy that comes down over the graphs keeps its hour while it goes away again
+  if (cursor == null && !aimed.contains('aimed')) return; // the copy that comes down over the graphs keeps its hour while it goes away again
   const [name, row] = $('pin').children; put(name, title); put(row, $('glance').innerHTML.replaceAll('<button', '<button tabindex="-1"'));
 }
 new IntersectionObserver(l => { const e = l.at(-1); document.documentElement.classList.toggle('past', !e.isIntersecting && e.boundingClientRect.top < 0); }).observe($('glance').parentElement); // that only happens once the row itself is out of sight
@@ -253,7 +260,7 @@ function drawDay() {
 // Swap days: press the card, slide the chart sideways, or walk along it with the arrow keys.
 function turn(n) {
   if (n === day || !m) return;
-  day = m.day = n; if (cursor != null && cursor >= m.days[1].start !== !!n) { cursor = m.cursor = null; document.documentElement.classList.remove('aimed'); } // an hour of the day that's gone
+  day = m.day = n; if (cursor != null && cursor >= m.days[1].start !== !!n) { cursor = m.cursor = null; aimed.remove('aimed'); } // an hour of the day that's gone
   $('day').className = `day ${n ? 'from-right' : 'from-left'}`;
   drawDay(); drawNow(); drawTable();
 }
