@@ -35,7 +35,7 @@ const FROM = ['a northerly', 'a north-easterly', 'an easterly', 'a south-easterl
 export function why({ beach, steps }) {
   const dir = meanDir(steps); if (flat(beach)) return `Why: ${IN_PASSAGE[passage(dir)]}.`;
   const wave = mean(steps.map(h => h.wave).filter(v => v != null)), from = meanDir(steps, 'waveDir'), blows = dir == null ? '' : BLOWS.find(([most]) => offOf(dir, beach.faces) < most)[1];
-  const swell = wave == null ? '' : wave >= SWELL ? `there’s ${from == null ? 'a' : FROM[Math.round(from / 45) % 8]} swell to ride in` : 'the waves are small';
+  const swell = wave == null ? '' : wave >= SWELL ? `there’s ${from == null ? 'a' : FROM[Math.round(from / 45) % 8]} swell to ride in` : blows && 'the waves are small'; // small waves are no reason on their own
   return `Why: ${[blows, swell].filter(Boolean).join(', and ') || 'it’s the best of the wave beaches in this wind'}.`;
 }
 
