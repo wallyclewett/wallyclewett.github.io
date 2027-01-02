@@ -9,10 +9,12 @@ first has the land, the second the islands and the sea to the east.
 It's cut and stretched to sit exactly on the radar's own tiles (Web Mercator, zoom 7, 512 dots a tile), from WEST to
 EAST and NORTH to SOUTH in dots from the top left of tile 118/73. radar.js has the same corner and size, and so does
 the TV app's own radar.js for the second one. The page's other map, further out, is make_region_wide.py's.
+The third is for the page's two closer levels: 114 km by 109 km, three times as fine, with Caloundra in the middle.
 
     pip install rasterio pillow numpy
     python make_region.py ../region.webp
     QUALITY=80 python make_region.py ../../apple-tv/app/Map/region.jpg 24 488 305 625
+    FINE=12 QUALITY=25 python make_region.py ../region-near.webp 122 330 365 565
 """
 import concurrent.futures as cf, math, os, sys
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
@@ -25,7 +27,7 @@ from rasterio.transform import Affine
 from rasterio.warp import reproject
 
 WEST, EAST, NORTH, SOUTH = map(int, sys.argv[2:6]) if len(sys.argv) > 2 else (24, 440, 265, 665)
-FINE = 4  # how many dots of the picture to one of the radar's
+FINE = int(os.environ.get("FINE", 4))  # how many dots of the picture to one of the radar's
 PASSES = [("S2A", "20260808", "MS NS MR NR MQ NQ"), ("S2C", "20260812", "NS NR NQ PS PR PQ")]
 BUCKET = "/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/56/J/"
 WORLD = 2 * math.pi * 6378137
@@ -40,7 +42,7 @@ def band(job):
     out = np.zeros(SIZE, "f4")
     try:
         with rasterio.open(BUCKET + scene) as d:
-            n = d.height // 10
+            n = d.height // (4 if FINE > 4 else 10)  # 40 m or 100 m to a dot is plenty
             a = d.read(1, out_shape=(n, n), resampling=Resampling.average).astype("f4")
             reproject(a, out, src_transform=d.transform * Affine.scale(d.width / n), src_crs=d.crs, src_nodata=0, dst_transform=GRID, dst_crs="EPSG:3857", dst_nodata=0, resampling=Resampling.cubic)
     except rasterio.errors.RasterioIOError as e:
@@ -69,7 +71,7 @@ for c, d, squares in PASSES:
     layers.append(a)
 first, second = layers
 have = [(a.min(2) > 0).astype("f4") for a in layers]
-edge = step(blur(have[0], 14), .55, .98)[..., None] * have[0][..., None]  # fades from the first pass into the second
+edge = step(blur(have[0], 3.5 * FINE), .55, .98)[..., None] * have[0][..., None]  # fades from the first pass into the second
 a = np.where(have[1][..., None] > 0, first * edge + second * (1 - edge), first)
 seen = np.maximum(*have)[..., None]
 np.save(os.environ.get("RAW", "/dev/null"), a) if os.environ.get("RAW") else None

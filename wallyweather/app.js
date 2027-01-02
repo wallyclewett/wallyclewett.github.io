@@ -386,7 +386,7 @@ function tell() { // again whenever something changes
   if ($('card-facts')) fill('card-facts', known(shown, p));
   if ($('card-map')) fill('card-map', spots(shown, p.where, p.steps && shown === 'bike' ? heading(p.steps) : ''));
 }
-const rainy = radar($('card'), { level: +store.get('radar-zoom', 0) ? 1 : 0, keep: n => store.set('radar-zoom', n), heard: () => { if (shown === 'radar') tell(); }, coming: () => coming('radar'), named: () => m.wet.near });
+const rainy = radar($('card'), { level: +store.get('radar-zoom', 0), keep: n => store.set('radar-zoom', n), heard: () => { if (shown === 'radar') tell(); }, coming: () => coming('radar'), named: () => m.wet.near });
 const radarSays = () => /^No rain/.test(m.wet.long) && rainy.says() || m.wet.long || (coming('radar') ? 'Loading' : navigator.onLine ? 'Not available right now' : 'No internet'); // the card's pictures reach twice as far
 const PLAIN = { air: ['Weather and sea', ' '], app: ['Send feedback'], radar: ['Rain radar', ' '], likes: ['Activities and beaches', 'Switch off what you don’t want to see'], nudges: ['Nudges'] }; // the cards that aren't about one activity
 function open(a, i = 0) { // `i` is the day to open on, for the one that has a day to itself
