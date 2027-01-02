@@ -5,16 +5,31 @@ import { controlIcon } from './weather-icons.js';
 import { fullDate } from './format.js';
 import { SEEN, VIEW, colours } from './mouth.js';
 
-// Each photo is [its file, what's in it, who took it, where it's kept, its licence]. They've all been cropped to fit.
-const PHOTOS = {};
+// Each photo is [its file, what's in it, who took it, the year, its page on Wikimedia Commons, its licence, and how the place has changed since, if it has]. They've all been cropped to fit.
+const PHOTOS = {
+  'Bribie Island North': [['bribie-island-north', 'The northern end of Bribie Island, with surf down one side and the Passage down the other', 'Vmenkov', 2008, 'Caloundra-Bribie-Island-0979.jpg', 'BY-SA 4.0', 'before the sand moved']],
+  'Bulcock Beach': [['bulcock-beach', 'White sand and lifesavers’ flags at Bulcock Beach, with kites over the bar', 'Damien Dempsey', 2008, 'Caloundra,_Queensland_-_Bulcock_Beach.jpg', 'BY 2.0', 'before the sand moved']],
+  'Currimundi Beach': [['currimundi-beach', 'A timber walkway down to Currimundi Beach', 'Damien Dempsey', 2008, 'Sunshine_Coast,_Queensland_-_Currimundi_Beach.jpg', 'BY 2.0']],
+  'Currimundi Lake': [['currimundi-lake', 'Paddlers on Currimundi Lake, with the sand at its mouth behind them', 'Michael Bednarek', 2016, 'Currimundi_Lake_October_2016.jpg', 'BY-SA 4.0']],
+  'Diamond Head': [['diamond-head', 'A canoe on the grass at Diamond Head', 'Tanya Dedyukhina', 2010, 'Diamond_Head_-_panoramio_(2).jpg', 'BY 3.0'], ['diamond-head-2', 'Houseboats in the Passage off Diamond Head', 'Tanya Dedyukhina', 2010, 'Diamond_Head_-_panoramio_(1).jpg', 'BY 3.0']],
+  'Dicky Beach': [['dicky-beach', 'Small waves at Dicky Beach, with Moffat Headland behind', 'Kgbo', 2018, 'Dicky_Beach_in_winter,_Queensland_03.jpg', 'BY-SA 4.0'], ['dicky-beach-2', 'Lifesavers with their rescue boat beside the wreck of the SS Dicky', 'Kgbo', 2012, 'Dicky_Beach.jpg', 'BY-SA 3.0', 'with the old wreck']],
+  'Golden Beach': [['golden-beach', 'Hire boats on the sand at Golden Beach, looking across to Caloundra', 'thinboyfatter', 2006, 'Caloundra,_Queensland_-_Golden_Beach_2.jpg', 'BY 2.0'], ['golden-beach-2', 'An ibis on the fence at Golden Beach, with a catamaran behind it', 'Tanya Dedyukhina', 2010, 'Golden_Beach_-_panoramio_(5).jpg', 'BY 3.0']],
+  'Happy Valley': [['happy-valley', 'The boardwalk at Happy Valley', 'Damien Dempsey', 2008, 'Caloundra,_Queensland_-_Boardwalk.jpg', 'BY 2.0']],
+  'Kings Beach': [['kings-beach', 'Somebody carrying a paddleboard across Kings Beach', 'Kgbo', 2018, 'Kings_Beach,_Queensland_08.jpg', 'BY-SA 4.0'], ['kings-beach-2', 'Kings Beach from its eastern end', 'Tanya Dedyukhina', 2010, 'Kings_Beach_-_panoramio_(1).jpg', 'BY 3.0']],
+  'Moffat Beach': [['moffat-beach', 'Moffat Beach from its headland', 'Christopher Wood', 2009, 'Moffat_Beach_taken_on_the_Friday,_24th_July_2009_at_9-21am._-_panoramio.jpg', 'BY-SA 3.0']],
+};
 const { round, min, max } = Math, link = (url, words) => `<a href="${url}" target="_blank" rel="noopener">${words}</a>`;
 const licence = code => { const [kind, v] = code.split(' '); return kind === 'CC0' ? link('https://creativecommons.org/publicdomain/zero/1.0/', 'CC0') : link(`https://creativecommons.org/licenses/${kind.toLowerCase()}/${v}/`, `CC ${kind} ${v}`); };
-export const credits = name => { const list = PHOTOS[name] ?? []; return list.length ? `${list.length > 1 ? 'Photos' : 'Photo'} by ${list.map(([, , by, page, code]) => `${link(page, by)} (${licence(code)})`).join(' and ')}, cropped. ` : ''; };
+const filed = (page, words) => link(`https://commons.wikimedia.org/wiki/File:${page}`, words);
+export function credits(name) {
+  const list = PHOTOS[name] ?? []; if (!list.length) return ''; const [[, , who, year, page, code], other] = list, same = other && who === other[2] && year === other[3] && code === other[5];
+  return `${other ? 'Photos' : 'Photo'} by ${same ? `${who}, ${year} (${filed(page, 'first')} and ${filed(other[4], 'second')}, ${licence(code)})` : list.map(([, , by, when, at, c]) => `${filed(at, by)}, ${when} (${licence(c)})`).join(' and ')}, cropped. `;
+}
 
 // `air` is the picture from above. The wind goes over that one and no other, as it's the only one that's a map.
 export function pictures(name, air, lake) {
   const all = [
-    ...(PHOTOS[name] ?? []).map(([file, alt]) => ['photo', `<picture><source type="image/avif" srcset="${file}.avif"><img src="${file}.webp" width="1200" height="600" alt="${alt}"></picture>`]),
+    ...(PHOTOS[name] ?? []).map(([file, alt, , year, , , then]) => [then ? 'photo then' : 'photo', `<picture><source type="image/avif" srcset="photo-${file}.avif"><img src="photo-${file}.webp" width="800" height="400" alt="${alt}"></picture>${then ? `<figcaption>In ${year}, ${then}</figcaption>` : ''}`]),
     ['air', `${air}<canvas></canvas>`], ...lake ? [['space', '<div><img alt="" width="120" height="60"><i></i></div><figcaption></figcaption>']] : [],
   ], many = all.length > 1, turn = (way, words) => `<button class="turn ${way}" type="button" aria-label="${words} picture">${controlIcon(way)}</button>`;
   return `<div class="pics"${many ? ' role="group" aria-roledescription="gallery" aria-label="Pictures" tabindex="0"' : ''}>${all.map(([kind, html], i) => `<figure class="${kind}"${many ? ` role="group" aria-label="${i + 1} of ${all.length}"` : ''}>${html}</figure>`).join('')}</div>${many ? `${turn('back', 'Previous')}${turn('next', 'Next')}<p class="dots" aria-hidden="true">${all.map(() => '<i></i>').join('')}</p>` : ''}`;
