@@ -2,6 +2,7 @@
 // Scores run from 0 to 1. Speeds are knots, heights metres, times Unix seconds.
 import { BANK, BEACHES } from './beaches.js';
 import { there } from './thirds.js';
+import { meanDir } from './local.js';
 
 export const SAIL_RANGE = [12, 18];               // the wind you like, in the sailboat
 const HOURS = { surf: [5, 11], swim: [5, 11], sail: [8, 18], paddle: [5, 19], pool: [7, 19] }; // earliest start and latest finish, while it's light
@@ -40,14 +41,14 @@ const POOL = { name: 'Pool' };
 export const CRAFTS = ['sail', 'kite', 'wing', 'windsurf'];
 const BOAT = CRAFTS.slice(0, 1);
 // `wind` is in knots, and `gusts` how far they go over it. Makers' charts and riding schools have kites and wings going from 12 knots or so, and everyone's happy by 15 or 16. `likes` is the green on the wind's graph.
-// `from` is where each launches, and with the stars equal the first wins: kites where there's the most sand, the others on flat water. Moffat is where wingers go in a south-easterly: it blows along the beach there,
-// and the swell bends in round the headland. Kites are left out of it because of the rocky point.
+// `from` is where each launches, and with the stars equal the first wins, unless another on flat water has a much longer line to sail (`launchOf` below): kites where there's the most sand, the others on flat water. Moffat is where wingers go in a south-easterly: it blows along the beach there,
+// and the swell bends in round the headland. Kites are left out of it because of the rocky point, and out of Diamond Head because there's no room to launch one.
 // After Moffat, Currimundi comes before Dicky for these two because it faces due east, so a northerly and a southerly both blow along it. It's all from riders' guides, some of them older than the sand that closed
 // the channel at Bulcock, so it's a first guess for someone who rides here to put right. Bulcock is left out, as it's closed in now and full of swimmers.
 const RIGS = {
   kite: { wind: [[10, 0], [12, .45], [15, .9], [17, 1], [26, 1], [31, .4], [36, 0]], gusts: [[7, 1], [12, .6], [17, .1]], likes: [14, 27], from: ['Dicky Beach', 'Currimundi Beach', 'Golden Beach', 'Happy Valley'] },
-  wing: { wind: [[10, 0], [12, .5], [14, .9], [16, 1], [25, 1], [31, .45], [36, 0]], gusts: [[8, 1], [14, .7], [20, .3]], likes: [14, 26], from: ['Golden Beach', 'Moffat Beach', 'Currimundi Beach', 'Dicky Beach', 'Happy Valley'] },
-  windsurf: { wind: [[10, 0], [12, .4], [15, .75], [18, 1], [28, 1], [34, .5], [40, 0]], gusts: [[8, 1], [14, .7], [20, .3]], likes: [15, 29], from: ['Golden Beach', 'Moffat Beach', 'Currimundi Beach', 'Dicky Beach', 'Happy Valley'] },
+  wing: { wind: [[10, 0], [12, .5], [14, .9], [16, 1], [25, 1], [31, .45], [36, 0]], gusts: [[8, 1], [14, .7], [20, .3]], likes: [14, 26], from: ['Golden Beach', 'Diamond Head', 'Moffat Beach', 'Currimundi Beach', 'Dicky Beach', 'Happy Valley'] },
+  windsurf: { wind: [[10, 0], [12, .4], [15, .75], [18, 1], [28, 1], [34, .5], [40, 0]], gusts: [[8, 1], [14, .7], [20, .3]], likes: [15, 29], from: ['Golden Beach', 'Diamond Head', 'Moffat Beach', 'Currimundi Beach', 'Dicky Beach', 'Happy Valley'] },
 };
 const LAUNCHES = Object.fromEntries(Object.entries(RIGS).map(([craft, { from }]) => [craft, from.map(n => ({ ...BEACHES.find(b => b.name === n), craft }))])); // each is a beach that knows what it's for
 // Metres of open water upwind, 120 m off the sand, by compass point from north. 5000 is open sea. Measured on the satellite picture of 6 December 2026 (Sentinel-2, 10 m): the run ends at town, or at trees 30 m deep.
@@ -58,11 +59,35 @@ const CLEAR = {
   'Moffat Beach': [5000, 5000, 5000, 5000, 5000, 5000, 520, 340, 260, 230, 240, 260, 270, 230, 280, 1350],
   'Happy Valley': [350, 780, 1070, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 750, 660, 680, 1230, 410, 340],
   'Golden Beach': [2050, 1790, 5000, 5000, 5000, 5000, 5000, 5000, 2830, 5000, 800, 470, 330, 310, 390, 670],
+  'Diamond Head': [480, 2840, 5000, 5000, 5000, 800, 590, 610, 5000, 5000, 480, 230, 170, 160, 180, 280],
 };
 // The same for a wind from any direction, straight across between the two nearest points.
 export const clear = (beach, dir) => {
   const list = CLEAR[beach.name]; if (!list || dir == null) return 5000;
   const at = (dir + 360) % 360 / 22.5, i = Math.floor(at), a = list[i % 16], b = list[(i + 1) % 16]; return a + (b - a) * (at - i);
+};
+// The line to sail from each launch: where it starts, in metres like beaches.js, then its course and how far it goes, for a wind from north, then each compass point round. tools/make_runs.py works it out and prints this.
+// On the open sea it's 800 m out and back, across the wind. There are eight, because the other eight are the same again.
+// On flat water it's the longest clear reach across the wind, 2 km at most, by the map's water and the rough ground that `clear` was measured on. It stops 40 m short of land, and of anywhere with town or 30 m of trees less than 150 m upwind. Null is no line: the town's wind.
+// It knows where the water was on the day of that picture, and nothing about how deep it is.
+const RUNS = {
+  'Currimundi Beach': [[775, -4403], [90, 800], [112, 800], [135, 800], [158, 800], [10, 800], [22, 800], [45, 800], [68, 800]],
+  'Dicky Beach': [[982, -3211], [90, 800], [112, 800], [135, 800], [138, 800], [0, 800], [22, 800], [45, 800], [68, 800]],
+  'Moffat Beach': [[1219, -2500], [90, 800], [112, 800], [115, 800], [2, 800], [5, 800], [22, 800], [45, 800], [68, 800]],
+  'Happy Valley': [[704, -80], [90, 800], [112, 800], [135, 800], [158, 800], [180, 800], [192, 800], [65, 800], [68, 800]],
+  'Golden Beach': [[-728, 552], [110, 820], [108, 770], [110, 720], [188, 690], [15, 960], [22, 1060], [15, 960], [98, 350], [110, 830], [108, 790], [110, 830], null, null, null, null, null],
+  'Diamond Head': [[-1168, 3016], [95, 820], [108, 750], [110, 750], [168, 690], [30, 1470], [28, 2000], [30, 1470], [58, 970], [95, 820], [108, 750], [110, 750], null, null, null, null, null],
+};
+// The one for a wind, by its nearest compass point: { x, y, course, far }, or null.
+export const runOf = (beach, dir) => {
+  const [from, ...runs] = RUNS[beach?.name] ?? [], run = dir == null || !from ? null : runs[Math.round(dir / 22.5) % runs.length];
+  return run ? { x: from[0], y: from[1], course: run[0], far: run[1] } : null;
+};
+// Which launch to go to, out of some with the same stars: the first. But if that's flat water, and another has a line to sail that's at least `LONGER` metres longer, it's that one. Less than that isn't worth going elsewhere for, which is a first guess.
+const LONGER = 200;
+export const launchOf = (list, dir) => {
+  const [a] = list, far = q => runOf(q.beach, dir)?.far ?? 0; if (!a || !FLAT.includes(a.beach.name)) return a;
+  const best = list.filter(q => FLAT.includes(q.beach.name) && q.beach.craft === a.beach.craft).reduce((a, b) => far(b) > far(a) ? b : a); return far(best) >= far(a) + LONGER ? best : a;
 };
 // Rocks close to a launch, as the compass bearings they lie between from 120 m off the sand. Moffat's are the north side of its headland, 260 to 520 m away from the south-east round to the south (the same picture as above).
 // A wind that would carry you onto them costs stars. It's why Moffat is for a wind from the east round to the south, with the headland upwind and open beach downwind. How much it costs is a first guess.
@@ -202,10 +227,10 @@ export const active = (beaches, off, crafts) => Object.keys(PLACES).filter(a => 
 const unknown = spots => ({ beach: only(spots), ...(spots[0]?.craft && { craft: spots[0].craft }) }); // with no forecast, all there is to say is where it would be, if there's only one place, and what you'd sail
 const LIGHT = { surf: 'first', swim: 'rise', sail: 'rise', paddle: 'rise', pool: 'rise', walk: 'first' }; // surfers and dogs can start at first light
 
-// Which of several spots to go with: the best, but a paddle stays at `home`, the first of its spots that's on, unless somewhere else gets more stars. For what you sail it's the first of those with the most.
-function choose(activity, all, home) {
+// Which of several spots to go with: the best, but a paddle stays at `home`, the first of its spots that's on, unless somewhere else gets more stars. For what you sail, `launchOf` picks from those with the most, for a wind from `dir`.
+function choose(activity, all, home, dir) {
   const best = all.reduce((a, b) => b.score > a.score ? b : a), rated = word(activity, best.score), same = q => word(activity, q.score) === rated;
-  return activity === 'paddle' && home && same(home) ? home : activity === 'sail' && rated !== 'Poor' ? all.find(same) : best;
+  return activity === 'paddle' && home && same(home) ? home : activity === 'sail' && rated !== 'Poor' ? launchOf(all.filter(same), dir) : best;
 }
 
 // How each activity rates at one moment, at its best beach. `day` has `first` light, `rise` and `set`. `part` is what holds it back most.
@@ -213,7 +238,7 @@ export function rate(h, day, beaches, off, crafts) {
   return active(beaches, off, crafts).map(activity => {
     const spots = spotsFor(activity, beaches, crafts);
     if (!ready[activity](h)) return { activity, none: true, ...unknown(spots) };
-    const all = spots.map(beach => { const l = parts(activity, h, beach); return { beach, score: Math.max(0, product(l)), part: weakest(l) }; }), best = choose(activity, all, all[0]);
+    const all = spots.map(beach => { const l = parts(activity, h, beach); return { beach, score: Math.max(0, product(l)), part: weakest(l) }; }), best = choose(activity, all, all[0], h.dir);
     const dark = h.t < day[LIGHT[activity]] || h.t > day[activity === 'walk' ? 'last' : 'set'];
     return { activity, ...best, ...(dark && { score: 0, part: 'dark' }), rating: word(activity, dark ? 0 : best.score), steps: [there(h, best.beach)] };
   });
@@ -253,7 +278,7 @@ function sessions(activity, times, at, spots) {
     if (steps[j]?.t !== h.t + length * HOUR) return;
     const all = []; spots.forEach((beach, k) => { const run = scores[k].slice(i, j + 1), score = whole(run); if (score >= WORTH[activity] && Math.min(...run) > .2) all.push({ beach, score }); });
     if (!all.length) return;
-    const { beach, score } = choose(activity, all, all.find(q => q.beach === spots[0]));
+    const { beach, score } = choose(activity, all, all.find(q => q.beach === spots[0]), meanDir(steps.slice(i, j + 1)));
     out.push({ activity, beach, score, worth: score * (1 - .06 * n) * (EXTRA[activity] ?? 1), from: h.t, to: steps[j].t, steps: steps.slice(i, j + 1).map(h => there(h, beach)) });
   }));
   return { out, steps, spots, scores };
