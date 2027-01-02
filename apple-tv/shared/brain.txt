@@ -1697,8 +1697,8 @@
   var BOAT = CRAFTS.slice(0, 1);
   var RIGS = {
     kite: { wind: [[10, 0], [12, 0.45], [15, 0.9], [17, 1], [26, 1], [31, 0.4], [36, 0]], gusts: [[7, 1], [12, 0.6], [17, 0.1]], likes: [14, 27], from: ["Dicky Beach", "Currimundi Beach", "Golden Beach", "Happy Valley"] },
-    wing: { wind: [[10, 0], [12, 0.5], [14, 0.9], [16, 1], [25, 1], [31, 0.45], [36, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [14, 26], from: ["Golden Beach", "Moffat Beach", "Currimundi Beach", "Dicky Beach", "Happy Valley"] },
-    windsurf: { wind: [[10, 0], [12, 0.4], [15, 0.75], [18, 1], [28, 1], [34, 0.5], [40, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [15, 29], from: ["Golden Beach", "Moffat Beach", "Currimundi Beach", "Dicky Beach", "Happy Valley"] }
+    wing: { wind: [[10, 0], [12, 0.5], [14, 0.9], [16, 1], [25, 1], [31, 0.45], [36, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [14, 26], from: ["Golden Beach", "Diamond Head", "Moffat Beach", "Currimundi Beach", "Dicky Beach", "Happy Valley"] },
+    windsurf: { wind: [[10, 0], [12, 0.4], [15, 0.75], [18, 1], [28, 1], [34, 0.5], [40, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [15, 29], from: ["Golden Beach", "Diamond Head", "Moffat Beach", "Currimundi Beach", "Dicky Beach", "Happy Valley"] }
   };
   var LAUNCHES = Object.fromEntries(Object.entries(RIGS).map(([craft, { from: from3 }]) => [craft, from3.map((n) => ({ ...BEACHES.find((b) => b.name === n), craft }))]));
   var CLEAR = {
@@ -1706,13 +1706,30 @@
     "Dicky Beach": [5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 1080, 480, 330, 240, 210, 220, 260, 370, 830],
     "Moffat Beach": [5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 520, 340, 260, 230, 240, 260, 270, 230, 280, 1350],
     "Happy Valley": [350, 780, 1070, 5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 750, 660, 680, 1230, 410, 340],
-    "Golden Beach": [2050, 1790, 5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 2830, 5e3, 800, 470, 330, 310, 390, 670]
+    "Golden Beach": [2050, 1790, 5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 2830, 5e3, 800, 470, 330, 310, 390, 670],
+    "Diamond Head": [480, 2840, 5e3, 5e3, 5e3, 800, 590, 610, 5e3, 5e3, 480, 230, 170, 160, 180, 280]
   };
   var clear = (beach, dir) => {
     const list2 = CLEAR[beach.name];
     if (!list2 || dir == null) return 5e3;
     const at2 = (dir + 360) % 360 / 22.5, i = Math.floor(at2), a = list2[i % 16], b = list2[(i + 1) % 16];
     return a + (b - a) * (at2 - i);
+  };
+  var RUNS = {
+    "Currimundi Beach": [[775, -4403], [90, 800], [112, 800], [135, 800], [158, 800], [10, 800], [22, 800], [45, 800], [68, 800]],
+    "Dicky Beach": [[982, -3211], [90, 800], [112, 800], [135, 800], [138, 800], [0, 800], [22, 800], [45, 800], [68, 800]],
+    "Moffat Beach": [[1219, -2500], [90, 800], [112, 800], [115, 800], [2, 800], [5, 800], [22, 800], [45, 800], [68, 800]],
+    "Happy Valley": [[704, -80], [90, 800], [112, 800], [135, 800], [158, 800], [180, 800], [192, 800], [65, 800], [68, 800]],
+    "Golden Beach": [[-728, 552], [110, 830], [108, 790], [110, 830], [188, 690], [15, 960], [22, 1060], [15, 960], [98, 350]],
+    "Diamond Head": [[-1168, 3016], [95, 820], [108, 750], [110, 750], [188, 2e3], [185, 2e3], [28, 2e3], [30, 1470], [58, 970]]
+  };
+  var runOf = (beach, dir) => {
+    const [from3, ...runs] = RUNS[beach?.name] ?? [], run = dir == null ? null : runs[Math.round(dir / 22.5) % 8];
+    return run ? { x: from3[0], y: from3[1], course: run[0], far: run[1] } : null;
+  };
+  var launchOf = (list2, dir) => {
+    const [a] = list2, far = (q) => runOf(q.beach, dir)?.far ?? 0;
+    return !a || !FLAT.includes(a.beach.name) ? a : list2.filter((q) => FLAT.includes(q.beach.name) && q.beach.craft === a.beach.craft).reduce((a2, b) => far(b) > far(a2) ? b : a2);
   };
   var ROCKS = { "Moffat Beach": [125, 200] };
   var offRocks = (beach, dir) => {
@@ -1854,9 +1871,9 @@
   var active = (beaches3, off2, crafts) => Object.keys(PLACES).filter((a) => !off2?.has(a) && spotsFor(a, beaches3, crafts).length);
   var unknown = (spots5) => ({ beach: only(spots5), ...spots5[0]?.craft && { craft: spots5[0].craft } });
   var LIGHT = { surf: "first", swim: "rise", sail: "rise", paddle: "rise", pool: "rise", walk: "first" };
-  function choose(activity, all, home3) {
+  function choose(activity, all, home3, dir) {
     const best2 = all.reduce((a, b) => b.score > a.score ? b : a), rated2 = word(activity, best2.score), same = (q) => word(activity, q.score) === rated2;
-    return activity === "paddle" && home3 && same(home3) ? home3 : activity === "sail" && rated2 !== "Poor" ? all.find(same) : best2;
+    return activity === "paddle" && home3 && same(home3) ? home3 : activity === "sail" && rated2 !== "Poor" ? launchOf(all.filter(same), dir) : best2;
   }
   function rate(h, day2, beaches3, off2, crafts) {
     return active(beaches3, off2, crafts).map((activity) => {
@@ -1865,7 +1882,7 @@
       const all = spots5.map((beach) => {
         const l = parts(activity, h, beach);
         return { beach, score: Math.max(0, product(l)), part: weakest(l) };
-      }), best2 = choose(activity, all, all[0]);
+      }), best2 = choose(activity, all, all[0], h.dir);
       const dark = h.t < day2[LIGHT[activity]] || h.t > day2[activity === "walk" ? "last" : "set"];
       return { activity, ...best2, ...dark && { score: 0, part: "dark" }, rating: word(activity, dark ? 0 : best2.score), steps: [there(h, best2.beach)] };
     });
@@ -1896,7 +1913,7 @@
         if (score3 >= WORTH[activity] && Math.min(...run) > 0.2) all.push({ beach: beach2, score: score3 });
       });
       if (!all.length) return;
-      const { beach, score: score2 } = choose(activity, all, all.find((q) => q.beach === spots5[0]));
+      const { beach, score: score2 } = choose(activity, all, all.find((q) => q.beach === spots5[0]), meanDir2(steps.slice(i, j + 1)));
       out.push({ activity, beach, score: score2, worth: score2 * (1 - 0.06 * n) * (EXTRA2[activity] ?? 1), from: h.t, to: steps[j].t, steps: steps.slice(i, j + 1).map((h2) => there(h2, beach)) });
     }));
     return { out, steps, spots: spots5, scores };

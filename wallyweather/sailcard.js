@@ -2,7 +2,7 @@
 // Which size to take goes by the wind and nothing else. It never asks what you weigh, or what you own: "big" is whichever is your big one. If it's wrong for you, press the one you'd take and it shifts to suit. It says when it has, and one press puts it back.
 import { ratedAt, finest, through, sailing, its, lost } from './ahead.js';
 import { spread, spotsFor, wayOf, kindOf, FLAT } from './rules.js';
-import { picks, nowhere, why, watch, sandy, arrives } from './launch.js';
+import { picks, nowhere, why, watch, sandy, arrives, line } from './launch.js';
 import { there } from './thirds.js';
 import { meanDir } from './local.js';
 import { windOf, gusts, waterAt, whyNot } from './words.js';
@@ -52,19 +52,52 @@ function strip(k, day, n, beach) {
 }
 
 /* ---------- The launches ---------- */
-// It's laid out 450 dots across, like the other cards' maps, and an em is 16 of those. In metres from the middle of the big map.
-const WEST = -1270, NORTH = -4900, DEEP = 6050, K = 450 / 4640, HIGH = Math.round(DEEP * K), X = x => (x - WEST) * K, Y = y => (y - NORTH) * K, em = v => `${(v / 16).toFixed(2)}em`;
-const MAP = `<div class="land launches" style="--high:${HIGH}"><picture><source type="image/avif" srcset="photo.avif"><img src="photo.webp" alt="" style="left:${em(X(-2700))};top:${em(Y(-9000))};width:${em(7200 * K)};height:${em(16400 * K)}"></picture><canvas></canvas><div id="launches"></div></div>
+// It's laid out 450 dots across, like the other cards' maps, and an em is 16 of those. In metres from the middle of the big map. It goes from Currimundi down to Happy Valley, or as far as the last launch or line to sail.
+// `TALL` is as tall as it gets, in dots: past that it takes in more each way instead, mostly of the sea.
+const WIDE = 4640, WEST = -1270, NORTH = -4900, SOUTH = 1150, TALL = 690, em = v => `${(v / 16).toFixed(2)}em`; let west, north, K, HIGH; const X = x => (x - west) * K, Y = y => (y - north) * K;
+function frame(list, lines) {
+  north = Math.min(NORTH, ...lines.map(l => l.to[1] - 300)); const deep = Math.max(SOUTH, ...list.map(({ beach: b }) => b.y + 420), ...lines.flatMap(l => [l.beach.y + 1000, l.to[1] + 420])) - north, wide = Math.max(WIDE, deep * 450 / TALL);
+  K = 450 / wide; HIGH = Math.round(deep * K); west = Math.min(WEST - (wide - WIDE) * .4, 4490 - wide); const land = $('card-map').firstElementChild, { style } = land.querySelector('img');
+  land.style.setProperty('--high', HIGH); style.left = em(X(-2700)); style.top = em(Y(-9000)); style.width = em(7200 * K); style.height = em(16400 * K);
+}
+const MAP = `<div class="land launches"><picture><source type="image/avif" srcset="photo.avif"><img src="photo.webp" alt=""></picture><canvas></canvas><div id="runs"></div><div id="launches"></div></div>
   <figcaption>These launches come from riders’ guides, some of them old. Check the signs, keep well clear of swimmers, and ask a local before your first time. <a href="https://www.sunshinecoast.qld.gov.au/living-and-community/community-facilities/sports-and-leisure/beaches/patrolled-beaches" target="_blank" rel="noopener">Patrolled beaches</a></figcaption>`;
 const row = n => [0, 1, 2].map(i => `<path${i < n ? ' class="on"' : ''} transform="translate(${i * 17.5})scale(.72)" d="${STAR}"/>`).join('');
-// How each one rates for the same time as the card's words, with the one to go to bigger. Bulcock used to be one of them.
-function launches(k, list, at, wind, bulcock) {
-  const words = list.map(({ beach: b, rating, say }) => { const x = X(b.x) + (b === at ? 28 : 21), y = Y(b.y); return `<text x="${x}" y="${y - 3}">${b.name}</text><g class="stars" transform="translate(${x - 2} ${y + 1})">${row(MANY[rating])}</g><text class="say" x="${x}" y="${y + 31}">${say}</text>`; }).join('');
-  const shut = bulcock && k !== 'sail' ? [X(bulcock.x), Y(bulcock.y)] : null;
-  return `<svg viewBox="0 0 450 ${HIGH}" aria-hidden="true">${words}${shut ? `<text x="${shut[0] - 14}" y="${shut[1] + 1}" text-anchor="end">${bulcock.name}</text><text class="say stay" x="${shut[0] - 14}" y="${shut[1] + 17}" text-anchor="end">Stay off: closed in</text>` : ''}</svg>
+// The words go round the lines, never the other way about. Each goes beside its place if it can, and otherwise a little up or down, or on the other side. `solid` is what's taken: [left, top, right, bottom], or a line.
+const wordy = (s, size) => s.length * size * .52, beside = [0, -12, 12, -20, 20, -28, 28, -36, 36, -46, 46, -56, 56, -68, 68];
+const crosses = ([a, b, c, d], { x1, y1, x2, y2 }) => { for (let i = 0; i <= 50; i++) { const x = x1 + (x2 - x1) * i / 50, y = y1 + (y2 - y1) * i / 50; if (x > a - 5 && x < c + 5 && y > b - 4 && y < d + 4) return true; } return false; };
+const inked = (p, q) => Math.max(0, Math.min(p[2], q[2]) - Math.max(p[0], q[0])) * Math.max(0, Math.min(p[3], q[3]) - Math.max(p[1], q[1])); // how much of one is under the other
+const hits = (p, q) => q.x1 == null ? p[0] < q[2] && p[2] > q[0] && p[1] < q[3] && p[3] > q[1] : crosses(p, q);
+const choices = ({ x, y, reach, wide, up, down, left }, solid) => [left, !left].flatMap((left, n) => beside.map(dy => { // it ends at `tx` if it's on the left, and starts there if not
+  const tx = x + (left ? -reach : reach), box = [left ? tx - wide : tx, y + dy - up, left ? tx : tx + wide, y + dy + down];
+  return { tx, ty: y + dy, left, box, cost: n * 20 + Math.abs(dy) + taken(box, solid) + (box[0] < 5 || box[2] > 445 || box[1] < 3 || box[3] > HIGH - 3 ? 2000 : 0) };
+}));
+const taken = (box, solid) => solid.reduce((a, q) => a + (!hits(box, q) ? 0 : q.x1 == null ? 200 + inked(box, q) : 3000), 0);
+function settle(words, solid) { // each takes its best place, then goes round again in case a later one wants to be where it is. It's done from each of them first, and the best of those is kept
+  const all = words.map(w => choices(w, solid)); let best = null;
+  for (let first = 0; first < all.length; first++) {
+    const at = [], turn = all.map((_, i) => (i + first) % all.length), cost = i => c => c.cost + taken(c.box, Object.values(at).filter(q => q !== at[i]).map(q => q.box));
+    for (let n = 0; n < 4; n++) for (const i of turn) { const of = cost(i); at[i] = all[i].map(c => [of(c), c]).reduce((a, b) => b[0] < a[0] ? b : a)[1]; }
+    const sum = at.reduce((a, c, i) => a + cost(i)(c), 0); if (!best || sum < best.sum) best = { sum, at };
+  }
+  return best?.at ?? [];
+}
+const length = m => m >= 950 ? `${num(m / 1000, 1)} km` : `${Math.round(m / 50) * 50} m`; // it's measured to 10 m, which is finer than anyone sails
+const POINTS = { N: 'north', E: 'east', S: 'south', W: 'west' }, pointed = d => [...compass(d)].map(c => POINTS[c]).join('-');
+// How each one rates for the same time as the card's words, with the one to go to bigger, and the lines to sail. Bulcock used to be one of them.
+function launches(k, list, at, wind, bulcock, lines) {
+  const shut = bulcock && k !== 'sail' ? [X(bulcock.x), Y(bulcock.y)] : null, runs = lines.map(l => ({ ...l, x1: X(l.x), y1: Y(l.y), x2: X(l.to[0]), y2: Y(l.to[1]) }));
+  const solid = [...runs, ...list.map(({ beach: b }) => { const r = b === at ? 23 : 17; return [X(b.x) - r, Y(b.y) - r, X(b.x) + r, Y(b.y) + r]; }), ...runs.map(l => [l.x2 - 6, l.y2 - 6, l.x2 + 6, l.y2 + 6]), ...wind?.dir == null ? [] : [[355, 0, 450, 48]], ...shut ? [[shut[0] - 11, shut[1] - 11, shut[0] + 11, shut[1] + 11]] : []];
+  const places = settle([...list.map(({ beach: b, say }) => ({ x: X(b.x), y: Y(b.y), reach: b === at ? 28 : 21, wide: Math.max(wordy(b.name, 16), wordy(say, 14)), up: 16, down: 35 })), ...runs.map(l => ({ x: l.x2, y: l.y2, reach: 10, wide: wordy(length(l.far), 20), up: 12, down: 12, left: l.x2 < l.x1 })), ...shut ? [{ x: shut[0], y: shut[1], reach: 14, wide: wordy('Stay off: closed in', 14), up: 12, down: 21, left: true }] : []], solid);
+  const end = q => q.left ? ' text-anchor="end"' : '', off = places.at(-1), dots = n => n.toFixed(1);
+  const words = list.map(({ beach: b, rating, say }, i) => { const q = places[i]; return `<text x="${q.tx}" y="${q.ty - 3}"${end(q)}>${b.name}</text><g class="stars" transform="translate(${q.left ? q.tx - 54 : q.tx - 2} ${q.ty + 1})">${row(MANY[rating])}</g><text class="say" x="${q.tx}" y="${q.ty + 31}"${end(q)}>${say}</text>`; }).join('');
+  const ends = runs.map((l, i) => { const q = places[list.length + i], d = `M${dots(l.x1)} ${dots(l.y1)}L${dots(l.x2)} ${dots(l.y2)}`; return `<path class="bed" pathLength="1" d="${d}"/><path pathLength="1" d="${d}"/><g data-run="${l.beach.name}"><circle cx="${dots(l.x2)}" cy="${dots(l.y2)}" r="4.6"/><text x="${dots(q.tx)}" y="${dots(q.ty + 5.5)}"${end(q)}>${length(l.far)}</text></g>`; }).join('');
+  put($('runs'), ends && `<svg viewBox="0 0 450 ${HIGH}" data-for="${on.day} ${k}" aria-hidden="true">${ends}</svg>`);
+  const runFrom = b => { const l = lines.find(l => l.beach.name === b.name); return l ? ` Line to sail: ${length(l.far)} to the ${pointed(l.course)}.` : ''; };
+  return `<svg viewBox="0 0 450 ${HIGH}" aria-hidden="true">${words}${shut ? `<text x="${off.tx}" y="${off.ty + 1}"${end(off)}>${bulcock.name}</text><text class="say stay" x="${off.tx}" y="${off.ty + 17}"${end(off)}>Stay off: closed in</text>` : ''}</svg>
     ${wind?.dir == null ? '' : `<span class="blows"><svg viewBox="0 0 24 24" style="rotate:${Math.round(wind.dir + 180)}deg" aria-hidden="true"><path d="M12 2.5L19 20.5L12 16.4L5 20.5z"/></svg>${compass(wind.dir)}</span>`}${shut ? `<i class="disc shut" style="left:${em(shut[0])};top:${em(shut[1])}"></i>` : ''}
     ${list.map(({ beach: b, rating }) => `<span class="disc ${rating.toLowerCase()}${b === at ? ' chosen' : ''}" style="left:${em(X(b.x))};top:${em(Y(b.y))}">${b === at ? activityIcon(k) : still(k)}</span>`).join('')}
-    <ul class="unseen">${list.map(({ beach: b, rating, say }) => `<li>${b.name}: ${MANY[rating]} out of 3 stars. ${say}</li>`).join('')}${shut ? `<li>${bulcock.name}: stay off, it’s closed in</li>` : ''}</ul>`;
+    <ul class="unseen">${list.map(({ beach: b, rating, say }) => `<li>${b.name}: ${MANY[rating]} out of 3 stars. ${say}.${runFrom(b)}</li>`).join('')}${shut ? `<li>${bulcock.name}: stay off, it’s closed in</li>` : ''}</ul>`;
 }
 let air = null; // the wind over the map: { canvas, blow, wind, at }
 function blown(wind) {
@@ -125,8 +158,9 @@ export function tell(m, { wait, southerly }) {
     ${n == null || wait ? '' : `<li class="size"><h3>Which ${RIG[k]}</h3><p><b>Your ${lower(SIZES[n])} one</b><span>At ${speed(w.mid)} ${by()}.</span> ${shift[k] ? '<span>You changed these.</span><button class="usual" type="button" data-usual="1">Put them back</button>' : '<span>Wrong? Press yours</span>'}</p>${rack(k, n)}</li>`}`);
 
   // Every launch on the map, for the same time.
-  const all = steps.length ? spread('sail', steps, m.beaches, [k]).filter(q => q.beach.y < NORTH + DEEP).map(q => ({ ...q, say: k === 'sail' ? big(way(q.beach) + waterAt(q.beach)) : arrives(q.beach, meanDir(steps.map(h => there(h, q.beach)))) })) : [];
-  $('card-map').hidden = !all.length; $('card-map').lastElementChild.hidden = k === 'sail'; card.classList.toggle('mapped', !!all.length); put($('launches'), all.length ? launches(k, all, beach, wind, m.beaches.find(b => b.name === 'Bulcock Beach')) : ''); blown(wind);
+  const all = steps.length ? spread('sail', steps, m.beaches, [k]).map(q => ({ ...q, say: k === 'sail' ? big(way(q.beach) + waterAt(q.beach)) : arrives(q.beach, meanDir(steps.map(h => there(h, q.beach)))) })) : [];
+  const lines = bare || none(s) ? [] : (two ?? [{ beach, rating: s.rating, steps }]).map(line).filter(Boolean); frame(all, lines);
+  $('card-map').hidden = !all.length; if (!all.length) put($('runs'), ''); $('card-map').lastElementChild.hidden = k === 'sail'; card.classList.toggle('mapped', !!all.length); put($('launches'), all.length ? launches(k, all, beach, wind, m.beaches.find(b => b.name === 'Bulcock Beach'), lines) : ''); blown(wind);
   const sun = sunny('sail', from, m.f.at), facts = none(s) || wait ? [] : [blowing(m, w), water(m, w, !!two && sandy(two[0])), sun && [sun.part, sun.head, sun.text, sun.warn]].filter(Boolean);
   put($('card-facts'), facts.map(([part, head, text, warn]) => `<li${warn ? ' class="warn"' : ''}><h3>${part}</h3><p><b>${head}</b>${text}</p></li>`).join('')); $('card-facts').hidden = !facts.length;
 }
