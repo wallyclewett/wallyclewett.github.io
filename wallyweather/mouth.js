@@ -16,15 +16,15 @@ export const SEEN = { open: true, seen: Date.UTC(2026, 11, 26, 0, 4) / 1000, pas
 /* ---------- Reading a picture ---------- */
 // The files are far too big to fetch whole, but they're made of tiles, and an index at the front says where each one is. So this takes the index, then the one tile with the mouth in it.
 const PATIENT = 9e4, part = (url, from, to, read) => get(url, read, 2, { headers: { range: `bytes=${from}-${to}` }, signal: AbortSignal.timeout(PATIENT) });
-async function dots(url, scale) { // `scale` is how many 10 m dots make one of this picture's
+async function dots(url, scale, { high = SIDE / scale, wide = high, top = ROW / scale - high / 2, left = COLUMN / scale - wide / 2, bands = 1 } = {}) { // `scale` is how many 10 m dots make one of this picture's, and `bands` how many numbers each has
   const v = new DataView(await part(url, 0, 4095, res => res.arrayBuffer())), tags = {}, u16 = i => v.getUint16(i, true), u32 = i => v.getUint32(i, true);
   if (u32(0) !== 0x2a4949) throw new Error('not a picture this can read');
   for (let p = u32(4) + 2, n = u16(p - 2); n--; p += 12) tags[u16(p)] = p + 2;
   const tag = (name, i = 0) => { const p = tags[name], wide = u16(p) === 4 ? 4 : 2, from = u32(p + 2) * wide > 4 ? u32(p + 6) : p + 6; return (wide === 4 ? u32 : u16)(from + i * wide); };
-  const tile = tag(322), side = SIDE / scale, top = ROW / scale - side / 2, left = COLUMN / scale - side / 2, k = floor(top / tile) * ceil(tag(256) / tile) + floor(left / tile), at = tag(324, k);
+  const tile = tag(322), k = floor(top / tile) * ceil(tag(256) / tile) + floor(left / tile), at = tag(324, k);
   const flat = await part(url, at, at + tag(325, k) - 1, res => new Response(res.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
-  const raw = tag(258) === 16 ? new Uint16Array(flat) : new Uint8Array(flat), out = new raw.constructor(side * side), edge = left % tile;
-  for (let r = 0; r < side; r++) for (let c = 0, i = (top % tile + r) * tile, sum = 0; c < edge + side; c++) { sum += raw[i + c]; if (c >= edge) out[r * side + c - edge] = sum; } // each dot is kept as the step from the one before it
+  const raw = tag(258) === 16 ? new Uint16Array(flat) : new Uint8Array(flat), out = new raw.constructor(high * wide * bands), edge = left % tile;
+  for (let r = 0; r < high; r++) for (let b = 0; b < bands; b++) for (let c = 0, i = (top % tile + r) * tile * bands + b, sum = 0; c < edge + wide; c++) { sum += raw[i + c * bands]; if (c >= edge) out[(r * wide + c - edge) * bands + b] = sum; } // each dot is kept as the step from the one before it
   return out;
 }
 
@@ -64,3 +64,7 @@ export async function loadMouth(last = SEEN, now = Date.now() / 1000) {
   }
   return { ...last, tried: [...last.tried, ...tried].slice(-40) };
 }
+
+// The lake from space for its own card: 1.2 km across, as red, green and blue, a little brighter than it comes. It's the one tile again, about 2.5 MB, so it's only for when somebody looks.
+export const VIEW = { top: ROW - 30, left: COLUMN - 66, high: 60, wide: 120, bands: 3 };
+export const colours = async pass => (await dots(`${STORE}${PASSES}${pass}TCI.tif`, 1, VIEW)).map(v => min(255, (v / 255) ** .85 * 286));
