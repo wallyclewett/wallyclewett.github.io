@@ -1,6 +1,7 @@
 // How each activity rates at any moment, its best time from here on, and its stars through the day. Every screen asks here, so they can't disagree.
 import { SHORE, moment, shoreNow, shoreBest, best } from './shore.js';
-import { rate, rank, lasting, plan } from './rules.js';
+import { rate, rank, lasting, plan, restar, shortest } from './rules.js';
+import { there } from './thirds.js';
 import { reading, asHour } from './local.js';
 import { HOUR } from './format.js';
 
@@ -34,12 +35,22 @@ export const finest = (m, a, i) => once(m, `${a} ${i}`, () => {
   if (land(a) || a === 'walk') { const s = its(tops(m, i), a); return !i && !dark && above(p, s) ? { ...p, now: true } : s; }
   const q = its(m.plans[i], a); let s = q.over ? q.later : q; if (i || dark) return s ?? null;
   const at = t => its(rated(m, t, day), a), run = good(p) && (lasting(p, m.now, day, m.f.at, m.plans[0]) ?? { ...p, from: m.now, to: day.set }); // good now, and until when
-  const poor = p.rating === 'Poor'; if (s?.from <= m.now && (poor || !good(p) && above(s, p))) { // it's begun, but it isn't worth it yet, or only just
-    const from = s.steps.find(h => h.t > m.now && (poor ? at(h.t).rating !== 'Poor' : !above(s, at(h.t))))?.t;
-    s = from < s.to ? { ...s, from, steps: s.steps.filter(h => h.t >= from) } : poor ? null : { ...s, rating: p.rating, score: p.score, part: p.part };
+  // The best stretch to come before dark, with stars for the whole of it: one that's long enough first, then the most stars, then the soonest.
+  const least = shortest(a), size = s => Math.min(s.to - s.from, least), beats = (n, s) => size(n) >= least !== size(s) >= least ? size(n) >= least : above(n, s) || !above(s, n) && size(n) > size(s);
+  const soon = () => {
+    let top = null; for (let t = Math.ceil(m.now / HALF) * HALF; t < day.set; t += HALF) {
+      const r = at(t), n = good(r) && lasting(r, t, day, m.f.at, []); if (!n || !good(restar(r, n.steps.slice(0, 1)))) continue; // good at both ends of its first half hour, as the bars are
+      const all = restar(n, [...r.steps, ...n.steps]); if (!top || beats(all, top)) top = all;
+    }
+    return top;
+  };
+  const poor = p.rating === 'Poor'; if (s?.from <= m.now && (poor || !good(p) && above(s, p))) { // it's begun, but it isn't worth it yet, or only just: so when does it come good?
+    const left = s.steps.filter(h => h.t > m.now), from = left.find(h => restar(s, [h]).rating !== 'Poor')?.t;
+    s = soon() ?? (poor ? from < s.to ? { ...restar(s, left.filter(h => h.t >= from)), from } : null : { ...s, beach: p.beach, rating: p.rating, score: p.score, part: p.part, steps: left.length ? left.map(h => there(h, p.beach)) : p.steps });
+    if (s?.rating === 'Poor') s = null;
   }
   if (run && (!s || s.none || s.from <= m.now || above(run, s) || run.to >= s.to && !above(s, run))) s = run;
-  if (!s) for (let t = Math.ceil(m.now / HALF) * HALF; t < day.set; t += HALF) { const r = at(t), n = good(r) && lasting(r, t, day, m.f.at, []); if (n && (!s || above(n, s))) s = n; } // the plan keeps to its usual hours, so once they're gone look through the rest of the day
+  if (!s) s = soon(); // the plan keeps to its usual hours, so once they're gone look through the rest of the day
   return s ?? null;
 });
 
