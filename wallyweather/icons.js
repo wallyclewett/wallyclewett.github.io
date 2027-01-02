@@ -78,5 +78,6 @@ const CONTROL = {
   cloud: '<path d="M14.5 37H34a8.6 8.6 0 0 0 1.3-17.1A12.2 12.2 0 0 0 12 21.6 7.8 7.8 0 0 0 14.5 37z"/>', cloudy: '<path d="M14.5 37H34a8.6 8.6 0 0 0 1.3-17.1A12.2 12.2 0 0 0 12 21.6 7.8 7.8 0 0 0 14.5 37z" fill="currentColor"/>',
   radar: '<circle cx="24" cy="24" r="18"/><path d="M24 24L36.7 11.3"/><path d="M31.4 27a8 8 0 1 1-4.2-10.3"/>', play: '<path d="M17 11.5v25L37 24z" fill="currentColor"/>', pause: '<path d="M17 12v24M31 12v24" stroke-width="7"/>',
   next: '<path d="M18 10l14 14-14 14"/>', back: '<path d="M30 10L16 24l14 14"/>', close: '<path d="M13 13l22 22M35 13L13 35"/>', closer: '<path d="M24 11v26M11 24h26"/>', further: '<path d="M11 24h26"/>',
+  about: '<circle cx="24" cy="24" r="18"/><path d="M24 22.5V33"/><path d="M24 15.2v.1" stroke-width="5"/>',
 };
 export const controlIcon = name => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CONTROL[name]}</svg>`;

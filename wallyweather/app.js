@@ -21,6 +21,7 @@ import { MANY, stars, star, bars } from './stars.js';
 import { seaside } from './map.js';
 import { LEVELS } from './levels.js';
 import { beachcard } from './beachcard.js';
+import { tideGraph, daySwitch } from './tidecard.js';
 import { board } from './board.js';
 import { timesOn, bankOn } from './names.js';
 import { weatherIcon, dayIcon, outside, skyName, sockIcon, tideIcon, waveIcon, thermoIcon, uvIcon, dropIcon, horizonIcon, glowIcon, controlIcon, play } from './weather-icons.js';
@@ -131,7 +132,7 @@ let m = null, cursor = null, day = 0; // the day on show: 0 today, 1 tomorrow
 function think() {
   const o = outlook(data, now(), BEACHES.filter(isOn), off, crafts); if (cursor < o.days[day].start) cursor = null; // midnight has just taken it off the graph
   const r = data.radar, e = r && expect(r, HERE, Math.max(o.now - r.t, 0) / 60);
-  return { ...o, day, cursor, skies: [0, 1].map(i => skies(o, i)), wet: { here: e?.here, near: e?.later ?? e?.near, ...rainWords(e, r?.t, o.now) }, rising: o.tide?.turns.find(e => e.t > o.now)?.high, weather: [data.weather, data.rain, data.sea, data.buoy] };
+  return { ...o, day, cursor, skies: [0, 1].map(i => skies(o, i)), wet: { here: e?.here, near: e?.later ?? e?.near, ...rainWords(e, r?.t, o.now) } };
 }
 // Leaves things be when nothing changed, so icons keep moving smoothly.
 const put = (e, html) => { if (e.was !== html) e.innerHTML = e.was = html; }, fill = (id, html) => put($(id), html);
@@ -149,7 +150,7 @@ function four(at, full) {
   return [
     ['Temperature', thermoIcon(temp), temp == null ? '–' : `${num(temp)}°`, '', temp == null ? none('weather', 'airport') : `Feels like ${num(r.feels ?? temp)}°`, r.humidity == null ? '' : `Humidity ${num(r.humidity)}%`],
     ['UV', full ? uvIcon(band.key, h.uv) : badge(band.key), uv ?? '–', band.name?.toLowerCase(), band.name ?? none('weather'), then ? `${then.name} from ${at12(then.t)}` : '', uv == null ? '' : scale(uv) + (wardrobe(band.key) && wardrobe(band.key) + SUNSCREEN)], // the number on the page, and what it means in the card
-    ['Tide', tideIcon(r.tide == null ? .5 : (r.tide - lo) / (hi - lo || 1), next?.high), r.tide == null ? '–' : `${num(r.tide, 1)}<small>m</small>`, next && (next.high ? 'rising' : 'falling'), next ? `${next.high ? 'Rising' : 'Falling'} to ${num(next.h, 1)} m` : none('tide'), next ? `${next.high ? 'High' : 'Low'} at ${at12(next.t)}` : ''],
+    ['Tide', tideIcon(r.tide == null ? .5 : (r.tide - lo) / (hi - lo || 1), next?.high), r.tide == null ? '–' : `${num(r.tide, 1)}<small>m</small>`, next && (next.high ? 'rising' : 'falling'), next ? `${next.high ? 'Rising' : 'Falling'} to ${num(next.h, 1)} m` : none('tide'), next ? `${next.high ? 'High' : 'Low'} at ${at12(next.t)}` : '', `<div id="card-day">${daySwitch.html}</div><div id="card-tide"></div>`],
     ['Waves', waveIcon(wave), wave ? `${num(wave.h, 1)}<small>m</small>` : '–', '', wave ? [wave.period != null && `${num(wave.period)} seconds`, compass(wave.dir)].filter(Boolean).join(', ') : none('sea', 'buoy'), wave ? [`Biggest ${num(wave.top, 1)} m`, at == null && sst != null && `water ${num(sst)}°`].filter(Boolean).join(', ') : ''],
   ];
 }
@@ -277,16 +278,18 @@ function drawTable() {
       return `<tr${h.t === Math.floor(m.now / HOUR) * HOUR ? ' class="at-now"' : ''}><th scope="row">${shortDay(h.t)} ${at12(h.t)}</th><td>${h.code == null ? '–' : skyName(h.code)}</td><td>${h.temp == null ? '–' : `${num(h.temp)}°`}</td><td>${h.uv == null ? '–' : num(h.uv)}</td><td>${h.rain == null ? '–' : `${Math.round(h.rain * 20) * 5}%`}</td><td>${h.speed == null ? '–' : `${speed(h.speed)} ${unit()} ${compass(h.dir)}`}</td><td>${h.gust == null ? '–' : speed(h.gust)}</td><td>${blew(o)}</td><td>${blew(o && o.air)}</td><td>${blew(h.t <= m.now && nearest(data.cape, h.t, 600))}</td><td>${v == null ? '–' : `${num(v, 1)} m`}</td>${tidal.length ? `<td>${suits}</td>` : ''}<td>${h.wave == null ? '–' : `${num(h.wave, 1)} m, ${num(h.period)} s ${compass(h.waveDir)}`}</td><td>${h.top == null ? '–' : `${num(h.top, 1)} m`}</td><td>${h.chop == null ? '–' : `${num(h.chop, 1)} m`}</td><td>${b ? `${num(b.h, 1)} m, ${num(b.period)} s ${compass(b.dir)}` : ''}</td></tr>`;
     }).join('')}</tbody></table>`;
 }
+let says = '', tuned = false; // the footer's line, which the card of sources says too, and whether both stations have helped with the wind
 function drawSources() {
   // One failed try isn't news while what's showing is fresh: the next is minutes away. The airport's history only fine-tunes the wind, and an old copy will do.
   const extra = s => /month|radar|cape|far|coast/.test(s.k), stale = s => s.at && now() - s.at > 2 * HOUR && s.k !== 'tide' && !extra(s); // the page is whole without the extras, and the tide's tables last all year
   const all = Object.entries(SOURCES).filter(([k]) => inUse(k) && k !== 'mouth').map(([k, [name]]) => ({ k, name, ...status[k] })), quiet = s => s.why !== 'no internet' && (s.k === 'far' || (s.k === 'month' ? s.at || s.fails === 1 : s.at && s.fails === 1 && !stale(s))); // the sunset's own card says when it hasn't heard about the cloud further out
   const failed = all.filter(s => s.error && !quiet(s)), from = Math.min(...all.filter(s => s.at && !extra(s) && (failed.includes(s) || stale(s))).map(s => s.at)); // or old and still on its way, just after you open it
   const old = from < Infinity ? `Data from ${from < m.t0 ? 'yesterday, ' : ''}${clock(from)}` : ''; put($('stale'), old); phone.note(old); // on a phone these lines are a long way down, so the top says it too
-  $('sources').innerHTML = failed.length ? [...new Set(failed.map(s => s.why))].map(why => {
+  tuned = false; says = failed.length ? [...new Set(failed.map(s => s.why))].map(why => {
     const l = failed.filter(s => s.why === why), old = l.filter(s => !extra(s)).map(s => s.at).filter(Boolean);
     return `<span class="fail">${why === 'no internet' ? 'No internet' : `${l.map((s, i) => i ? s.name.replace(/^(Airport|Wind|Weather|Rain|Wave|Tide)/, c => c.toLowerCase()) : s.name).join(', ')}: ${why}`}${old.length ? `, showing data from ${clock(Math.min(...old))}` : ''}. Next try ${clock(Math.min(...l.map(s => s.next)))}.</span>`;
-  }).join(' ') : all.some(s => !s.at && !(s.error && quiet(s))) ? 'Loading' : old ? `Updating. ${old}.` : `Updated ${clock(Math.max(...all.map(s => s.at ?? 0)))}.${m.f.tuned ? ' Wind worked out from Sunshine Coast Airport and Cape Moreton.' : ''}`;
+  }).join(' ') : all.some(s => !s.at && !(s.error && quiet(s))) ? 'Loading' : old ? `Updating. ${old}.` : (tuned = m.f.tuned, `Updated ${clock(Math.max(...all.map(s => s.at ?? 0)))}.`);
+  put($('sources'), says);
   const year = new Date(data.mouth.seen * 1000).getFullYear(); put($('years'), year > 2026 ? `2026–${year % 100}` : '2026'); // the map's satellite picture, and the newest look at the lake
 }
 function drawTheme() {
@@ -308,7 +311,7 @@ function draw() {
 /* ---------- An activity's card ---------- */
 const southerly = c => `${c.cape ? `It reached Cape Moreton at ${at12(c.cape.t)}, ${speed(c.cape.speed)} ${unit()}. ` : ''}Likely here by ${at12(c.by)}${c.speed == null ? '' : `, about ${speed(c.speed)} ${unit()}`}.`;
 // The list rates the moment. Press one for its best times today and tomorrow.
-let shown = null, picked = null; // `picked` is the hour the weather and sea's card is on, or null for now
+let shown = null, picked = null, graphed = 0; // `graphed` is the day on its graph: 0 today, 1 tomorrow. `picked` is the hour the weather and sea's card is on, or null for now
 // Surfing also says why it's that beach, and how the others are going: all of them for right now, and the next best for a `session`. Paddling says where else is good right now.
 const going = list => list.length ? `<ul class="others" aria-label="Other beaches">${nearFirst(list).map(o => `<li><p><b>${o.name}</b>${distance(o.names)} <span>${o.reason}</span></p>${stars(o.rating)}</li>`).join('')}</ul>` : '';
 function surfing(s, session) {
@@ -377,8 +380,11 @@ function tell() { // again whenever something changes
   if (shown === 'beach') return beach.tell(m, ratings(null).title);
   if (shown === 'air') {
     put($('card-name').querySelector('span'), picked == null ? `Right now, ${clock(m.now)}` : `${at12(picked)} ${dated(picked).replace('To', 'to')}`);
-    return fill('card-four', four(picked, true).map(([name, icon, value, , a, b, more = '']) => `<li>${icon}<p class="value"><span class="unseen">${name}: </span>${value}</p><p class="more"><b>${a}</b>${b ? `<span>${b}</span>` : ''}</p>${more}</li>`).join(''));
+    const at = document.activeElement?.dataset.graph; fill('card-four', four(picked, true).map(([name, icon, value, , a, b, more = '']) => `<li>${icon}<p class="value"><span class="unseen">${name}: </span>${value}</p><p class="more"><b>${a}</b>${b ? `<span>${b}</span>` : ''}</p>${more}</li>`).join(''));
+    daySwitch.tell($('card-day'), graphed); if (at && document.activeElement?.dataset.graph !== at) $('card-day').querySelector(`[data-graph="${at}"]`).focus(); // new numbers take the whole list with them
+    $('card-day').hidden = !m.tide; return fill('card-tide', tideGraph(m.tide, m.days[graphed].start, picked ?? m.now, m.acts.includes('swim') && m.beaches.some(b => b.lake))); // on its own, as it moves along every minute
   }
+  if (shown === 'sources') return fill('card-says', `<b>${says}</b>${tuned ? '<span>Wind worked out from Sunshine Coast Airport and Cape Moreton.</span>' : ''}`);
   if (!shown || PLAIN[shown]) return;
   if ($('launches')) return rigs.tell(m, { wait: late('sail') ? WAIT : '', southerly: m.change ? `<li class="none"><h3>Southerly coming</h3><p>${southerly(m.change)}</p></li>` : '' });
   const { p, rated, rows } = story(shown);
@@ -388,12 +394,30 @@ function tell() { // again whenever something changes
 }
 const rainy = radar($('card'), { level: +store.get('radar-zoom', 0) ? 1 : 0, keep: n => store.set('radar-zoom', n), heard: () => { if (shown === 'radar') tell(); }, coming: () => coming('radar'), named: () => m.wet.near });
 const radarSays = () => /^No rain/.test(m.wet.long) && rainy.says() || m.wet.long || (coming('radar') ? 'Loading' : navigator.onLine ? 'Not available right now' : 'No internet'); // the card's pictures reach twice as far
-const PLAIN = { air: ['Weather and sea', ' '], app: ['Send feedback'], radar: ['Rain radar', ' '], likes: ['Activities and beaches', 'Switch off what you don’t want to see'], nudges: ['Nudges'] }; // the cards that aren't about one activity
+// Where it all comes from: each one's link, its terms in its own words, and what the page takes from it.
+const out = (to, name) => `<a href="${to}" target="_blank" rel="noopener">${name}</a>`;
+const ORIGINS = [
+  [out('https://open-meteo.com/', 'Open-Meteo'), 'The forecasts: weather, wind, rain, cloud and waves.'],
+  [`${out('https://www.data.qld.gov.au/', 'Queensland Government')} <small>(CC BY 4.0, tides adapted)</small>`, 'The tides, Golden Beach’s tide gauge and Caloundra’s wave buoy.'],
+  [out('https://mesonet.agron.iastate.edu/', 'Iowa State University'), 'Sunshine Coast Airport’s readings.'],
+  [`${out('https://registry.opendata.aws/wis2-global-cache/', 'Bureau of Meteorology')} <small>(via the WMO)</small>`, 'Cape Moreton’s wind.'],
+  [`${out('https://registry.opendata.aws/noaa-himawari/', 'Himawari-9')} <small>(JMA via NOAA, clouds adapted)</small>`, 'The clouds on the map.'],
+  [out('https://registry.opendata.aws/terrain-tiles/', 'Terrain Tiles'), 'The shape of the hills in the sun and moon’s card.'],
+  [out('https://www.rainviewer.com/', 'RainViewer'), 'The rain radar.'],
+  [`© ${out('https://www.openstreetmap.org/copyright', 'OpenStreetMap')} contributors`, 'Where some of the beaches and other spots are.'],
+];
+const PICTURES = () => [
+  [`${out('https://dataspace.copernicus.eu/', 'Copernicus Sentinel')} <small>(contains modified Copernicus Sentinel data ${$('years').textContent})</small>`, 'The maps, the beaches from above, and whether Currimundi Lake’s mouth is open.'],
+  [`${out('https://www.data.qld.gov.au/dataset/queensland-imagery-latest-state-program-public-basemap-service', 'State of Queensland')} <small>(aerial photo © 2022, ${out('https://creativecommons.org/licenses/by-nc/4.0/', 'CC BY-NC 4.0')}, adapted)</small>`, 'The detail in the closest map, and in every beach from above but Bribie Island South.'],
+];
+const credits = list => `<ul class="origins">${list.map(([name, gives]) => `<li><b>${name}</b><span>${gives}</span></li>`).join('')}</ul>`;
+const origins = () => `<ul class="origins"><li><b>Before you go</b><span>Check ${out('https://www.bom.gov.au/qld/warnings/', 'BOM warnings')} and ${out('https://beachsafe.org.au/', 'BeachSafe')}.</span></li><li id="card-says"></li></ul><h3 class="origins-head">Data</h3>${credits(ORIGINS)}<h3 class="origins-head">Pictures</h3>${credits(PICTURES())}`;
+const PLAIN = { air: ['Weather and sea', ' '], app: ['Send feedback'], radar: ['Rain radar', ' '], likes: ['Activities and beaches', 'Switch off what you don’t want to see'], nudges: ['Nudges'], sources: ['Sources and safety'] }; // the cards that aren't about one activity
 function open(a, i = 0) { // `i` is the day to open on, for the one that has a day to itself
   look(null); shown = a; const more = a === 'sail' && !rigs.simple(m); if (more) rigs.begin(m, i);
   const app = a === 'app', plain = PLAIN[a], { what, where, rated } = plain ? { what: plain[0], where: plain[1] } : story(a), times = app ? [[0]] : plain || rated === 'none' ? [] : moments(); // with no rating there's nothing to ask about
   $('card').className = `card ${plain ? a : more || mapped(a) ? 'mapped' : ''}`;
-  $('card').innerHTML = `${more ? rigs.sheet(m) : `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name" tabindex="-1" autofocus>${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'air' ? '<ul id="card-four" class="four"></ul>' : a === 'likes' ? switches() : a === 'nudges' ? bells() : a === 'radar' ? view() : app ? '' : `<div class="parts"><ul id="card-rows"></ul>${mapped(a) ? '<figure id="card-map" class="spots"></figure>' : ''}<ul id="card-facts"></ul></div>`}`}${a === 'sail' ? `<button id="my-craft" type="button"><span>What you sail</span> <b>${crafts.map(rigs.nameOf).join(', ')}</b>${controlIcon('next')}</button>` : ''}${phone.inApp && CAN.includes(a) ? `<div class="bells one">${phone.bell(a, 'Nudge me when it’s good')}${phone.barred}</div>` : ''}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
+  $('card').innerHTML = `${more ? rigs.sheet(m) : `<div class="sheet"><header>${app ? '<img src="icon.svg" alt="">' : plain ? '' : `<span class="disc">${activityIcon(a)}</span>`}<h2 id="card-name" tabindex="-1" autofocus>${what}${where ? `<span>${where}</span>` : ''}</h2><button class="close" type="button" aria-label="Close">${controlIcon('close')}</button></header>${a === 'air' ? '<ul id="card-four" class="four"></ul>' : a === 'likes' ? switches() : a === 'nudges' ? bells() : a === 'radar' ? view() : a === 'sources' ? origins() : app ? '' : `<div class="parts"><ul id="card-rows"></ul>${mapped(a) ? '<figure id="card-map" class="spots"></figure>' : ''}<ul id="card-facts"></ul></div>`}`}${a === 'sail' ? `<button id="my-craft" type="button"><span>What you sail</span> <b>${crafts.map(rigs.nameOf).join(', ')}</b>${controlIcon('next')}</button>` : ''}${phone.inApp && CAN.includes(a) ? `<div class="bells one">${phone.bell(a, 'Nudge me when it’s good')}${phone.barred}</div>` : ''}${asking && times.length ? '<div id="ask" class="ask"></div>' : ''}</div>`;
   tell(); nudge(); if ($('ask')) ask($('ask'), a, times, t => facts(a, t)); if (mapped(a)) listen($('card-map'), a);
   const p = !plain && its(ratings(null).all, a), at = p && (p.near ?? (p.beach?.x == null ? [] : [p.beach.name])); if (at?.length && phone.onShow('map')) map.see(at); // so its beach is on the map
   $('card').showModal(); phone.card(true); if (a === 'radar') rainy.open(); if (more) tell();
@@ -439,12 +463,14 @@ function aim(a) {
   const { i } = a === 'moon' && next.find(e => e.big) || next[0] || list[0] || { i: 0 }; return [key, i];
 }
 $('gold').lastElementChild.innerHTML = controlIcon('next');
-for (const id of ['gold', 'board', 'card']) $(id).addEventListener('click', e => {
+for (const id of ['gold', 'card']) $(id).addEventListener('click', e => {
   const { sky: key, on, day } = e.target.closest('[data-sky], [data-on]')?.dataset ?? {}; if (!(key || on) || !m) return;
   if (id === 'card') { if (key) sky.key = key; else sky.day = +on; phone.feel('tap'); drawSky(); } else openSky(key, +day);
 });
 $('stats').addEventListener('pointerdown', () => { picked = cursor; }); // before the press lets go of the hour
-$('stats').addEventListener('click', e => { if (!e.detail) picked = cursor; if (m) open('air'); });
+$('credits').innerHTML = `${controlIcon('about')}Sources and safety`; $('credits').onclick = () => { if (m) open('sources'); };
+$('stats').addEventListener('click', e => { if (!e.detail) picked = cursor; if (!m) return; graphed = picked == null ? day : +(picked >= m.days[1].start); open('air'); });
+$('card').addEventListener('click', ({ target }) => { const b = target.closest('[data-graph]'); if (!b || shown !== 'air') return; graphed = +b.dataset.graph; phone.feel('tap'); tell(); });
 $('card').addEventListener('close', () => { if (shown === 'radar') rainy.close(); if (shown === 'beach') beach.close(); shown = null; phone.card(false); });
 $('card').addEventListener('click', e => { if (e.target === $('card') || e.target.closest('.close')) $('card').close(); }); // or press anywhere round it
 const swap = then => { $('card').addEventListener('close', then, { once: true }); $('card').close(); }; // one card for another
@@ -468,7 +494,7 @@ const SET = {
   move(v) { document.documentElement.dataset.move = v; },
 }, chosen = k => store.get(k, Object.keys(OPTIONS.find(o => o[0] === k)[2])[0]);
 OPTIONS.push(OPTION); SET.here = v => locating(v === 'on'); // where you are: see here.js
-$('options').innerHTML = OPTIONS.map(([k, name, list]) => `<div class="pick" role="radiogroup" aria-labelledby="pick-${k}"><b id="pick-${k}">${name}</b><span>${Object.entries(list).map(([v, word]) => `<label><input type="radio" name="${k}" value="${v}"${v === (k === 'show' ? 'board' : chosen(k)) ? ' checked' : ''}><span>${word}</span></label>`).join('')}</span></div>`).join('') + `<div class="last"><button id="likes" type="button">Activities and beaches${controlIcon('next')}</button></div>${phone.inApp ? `<div class="last"><button id="nudges" type="button">Nudges${controlIcon('next')}</button></div>` : ''}` + '<div class="last"><button id="full" type="button"></button><button id="say" type="button">Send feedback</button></div>';
+$('options').innerHTML = OPTIONS.map(([k, name, list]) => `<div class="pick" role="radiogroup" aria-labelledby="pick-${k}"><b id="pick-${k}">${name}</b><span>${Object.entries(list).map(([v, word]) => `<label><input type="radio" name="${k}" value="${v}"${v === (k === 'show' ? 'board' : chosen(k)) ? ' checked' : ''}><span>${word}</span></label>`).join('')}</span></div>`).join('') + `<div class="last"><button id="likes" type="button">Activities and beaches${controlIcon('next')}</button></div>${phone.inApp ? `<div class="last"><button id="nudges" type="button">Nudges${controlIcon('next')}</button></div>` : ''}` + '<div class="last"><button id="full" type="button"></button><button id="say" type="button">Send feedback</button></div>' + `<div class="last"><button id="safety" type="button">Sources and safety${controlIcon('next')}</button></div>`;
 SET.move(chosen('move'));
 $('options').addEventListener('change', ({ target: { name, value } }) => {
   if (name !== 'show') store.set(name, value); phone.feel('tap');
@@ -506,6 +532,7 @@ $('full').onclick = () => { shut(); return document.fullscreenElement ? document
 $('full').hidden = phone.inApp || !document.fullscreenEnabled;
 $('say').onclick = () => { shut(); if (m) open('app'); };
 $('likes').onclick = () => { shut(); if (m) open('likes'); }; if (phone.inApp) $('nudges').onclick = () => { shut(); if (m) open('nudges'); };
+$('safety').onclick = e => { shut(); if (!e.detail) menu.firstElementChild.focus(); if (m) open('sources'); }; // by keyboard, the focus comes back to Options
 $('say').hidden = !asking;
 document.addEventListener('fullscreenchange', fullName);
 // After a few quiet seconds the pointer and controls fade away. After two quiet minutes the page goes back to today.
