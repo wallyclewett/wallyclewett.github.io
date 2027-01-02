@@ -149,6 +149,8 @@ function facts(m, b) {
 }
 
 /* ---------- The card ---------- */
+const NO_AERIAL = ['Bribie Island South']; // its picture is all from the satellite. tools/make_cards.py says when one is
+const AERIAL = 'Aerial photo © <a href="https://www.data.qld.gov.au/dataset/queensland-imagery-latest-state-program-public-basemap-service" target="_blank" rel="noopener">State of Queensland</a> 2022, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>, adapted';
 const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5V4M5.5 10.5L12 4l6.5 6.5"/></svg>';
 const fill = (e, html) => { if (e.was !== html) e.innerHTML = e.was = html; };
 // `order` is every activity in the page's own, `nameOf` what one's called, `late` whether what it's rated on is still on its way, and `when` a stretch of time in words.
@@ -162,7 +164,7 @@ export function beachcard(card, { order, nameOf, called, late, when }) {
       <div class="aerial">${pictures(name, `<picture><source type="image/avif" srcset="${file}.avif"><img src="${file}.webp" width="1600" height="800" alt="${name === 'Sandbank' ? 'The sandbank' : name} from the air"></picture>`, b.lake)}<p class="windy" aria-hidden="true"></p></div>
       <h2 id="card-name" tabindex="-1" autofocus><b>${name}</b><span class="unseen"></span><span class="sea"></span></h2><h3 class="when"></h3><ul class="doing"></ul>
       <div class="head"><h3>Good to know</h3>${page ? `<a href="${new URL(page, DIRECTORY)}" target="_blank" rel="noopener">Council’s page</a>` : ''}</div><dl class="know"></dl>
-      <p class="credit"><span class="sat"></span>Aerial photo © <a href="https://www.data.qld.gov.au/dataset/queensland-imagery-latest-state-program-public-basemap-service" target="_blank" rel="noopener">State of Queensland</a> 2022, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>, adapted</p></div>`;
+      <p class="credit"><span class="sat"></span>${NO_AERIAL.includes(name) ? '' : AERIAL}</p></div>`;
   }
   const later = ({ until, peak, go }) => until ? `Until ${at12(until)}` : peak ? 'As good as today gets' : go ? `${go.i ? 'Tomorrow' : 'Today'}, ${when(go).replace(/^[A-Z]/, c => c.toLowerCase())}` : '';
   const [comma, stop] = [', ', '. '].map(s => `<span class="unseen">${s}</span>`), row = ({ p, day, ...rest }) => { // the stops are for reading it aloud

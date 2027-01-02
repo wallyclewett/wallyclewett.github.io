@@ -5,7 +5,7 @@ From Kings Beach north, the land, sand, surf and the sea's texture are Queenslan
 2022 (Sunshine Coast LGA, 10 cm, asked for here at 50 cm), and the colour of the deeper water is the satellite's, since
 the aerial is pieced together from passes that don't match out there. South of Kings Beach the sand and the channels
 have moved since 2022, so there all the sand and water is the satellite's, soft at 10 m a dot, and the aerial gives only
-the streets, roofs and trees. Each FRAMES entry is the middle of the picture, in metres east and south of
+the streets, roofs and trees (and the concrete in HARD). Each FRAMES entry is the middle of the picture, in metres east and south of
 (-26.81, 153.13) like beaches.js, how many metres it is across, and whether the satellite gives the sand.
 
 Aerial photo: "Queensland imagery latest state program public basemap service", (c) State of Queensland (Department of
@@ -44,8 +44,10 @@ FRAMES = {
     "Bribie Island North": (520, 960, 1800, True),
     "Sandbank": (-280, 1330, 1800, True),
     "Bribie Island South": (180, 1700, 1800, True),
-    "Diamond Head": (-960, 3030, 1900, True),
+    "Diamond Head": (-1010, 3306, 1900, True),
 }
+# Concrete at the water's edge that the satellite is too coarse to see, so the aerial keeps it: west, north, east and south, in the same metres.
+HARD = [(-1883, 3420, -1864, 3450)]  # the June Street boat ramp
 KEEP, OUT, *NAMES = sys.argv[1:]
 SCENE, WEST, NORTH, EAST, SOUTH = "56/J/NR/2026/9/S2B_56JNR_20260920_0_L2A", -2700, -7000, 4500, 5000
 BUCKET = "/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/"
@@ -211,7 +213,10 @@ def picture(name):
         old = cv2.morphologyEx(((by < 160) & (bright > .50) & (even < .075) | (by < 60) & (even < .022)).astype("u1"), cv2.MORPH_OPEN, disc(7))
         old |= cv2.morphologyEx(((by < 45) & (bright > .42) & (even < .09)).astype("u1"), cv2.MORPH_OPEN, disc(3))
         loose = step(blur(np.maximum(loose, cv2.dilate(old, np.ones((5, 5), "u1")).astype("f4")), 1.6), .12, .55)
-        loose = np.clip(up(loose), 0, 1)[..., None]
+        hard = np.zeros(size[::-1], "f4")
+        for a, b, c, d in HARD:
+            hard[max(int((b - top) / DOT), 0):max(int((d - top) / DOT), 0), max(int((a - left) / DOT), 0):max(int((c - left) / DOT), 0)] = 1
+        loose = (np.clip(up(loose), 0, 1) * (1 - blur(hard, 4)))[..., None]
         out = grade(air, np.float32(0)) * (1 - loose) + (grade(dry, np.float32(0)) * (1 - wet) + grade(sea, np.float32(1)) * wet) * loose
     else:
         little = cv2.resize(air, small, interpolation=cv2.INTER_AREA)
@@ -241,7 +246,10 @@ def picture(name):
     if not moved:
         l = grey(out)[..., 0]
         out = out + (l - blur(l, 1))[..., None] * .25
-    else:  # a trace of grain, so the smooth water sits with the sharp town
+    else:
+        if loose[e:-e, e:-e].min() > .99:
+            print(name, "has none of the aerial photo in it, so its card mustn't credit one: see NO_AERIAL in ../beachcard.js")
+        # A trace of grain, so the smooth water sits with the sharp town.
         out = out + np.random.default_rng(1).normal(0, .006, out.shape[:2])[..., None] * cv2.resize(loose[e:-e, e:-e], (1600, 800), interpolation=cv2.INTER_AREA)[..., None]
     out = np.clip(out, 0, 1)
     return Image.fromarray(((out * .7 + .3 * out * out * (3 - 2 * out)) * 255 + .5).astype("u1"))
