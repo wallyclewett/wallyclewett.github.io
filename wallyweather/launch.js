@@ -17,13 +17,13 @@ const bribie = dir => dir == null || clear(HEAD, dir) < 500 ? 'land' : dir < 34 
 const comes = (b, dir) => (head(b) ? bribie : passage)(dir);
 
 /* ---------- Which two ---------- */
-// The session's own beach first, with its own stars, then the best for the other kind of water over the same half hours. With the stars equal it's the one the session would go to: see `launchOf` in rules.js. `longest` is when its line to sail is what put it ahead of the other flat water.
+// The session's own beach first, with its own stars, then the best for the other kind of water over the same half hours. With the stars equal it's the one the session would go to: see `launchOf` in rules.js. `longest` is when its line to sail is what put it ahead of the other flat water, and it's worth saying: two stars or more.
 // `steps` is the time it's for, and `rest` the whole of the session, for its tide. Each has its `beach`, `rating`, `parts` and `steps`, with the wind it gets there.
 export function picks(m, craft, { beach, rating, to }, steps, rest = steps) {
   const all = spread('sail', steps, m.beaches, [craft]), order = spotsFor('sail', m.beaches, [craft]), of = name => all.find(q => q.beach.name === name), from = steps[0].t, tide = { turns: m.tide?.turns ?? [], levels: rest.filter(h => h.tide != null), from, to };
   const make = q => ({ ...q, craft, tide, kind: flat(q.beach) ? 'flat water' : 'waves', steps: steps.map(h => there(h, q.beach)) });
   const dir = meanDir(steps), ranked = order.map(b => of(b.name)), others = ranked.filter(q => flat(q.beach) !== flat(beach)), most = Math.max(...others.map(q => MANY[q.rating])), other = launchOf(others.filter(q => MANY[q.rating] === most), dir);
-  const far = q => runOf(q.beach, dir)?.far ?? 0, longest = q => { const level = ranked.filter(o => o !== q && flat(o.beach) && o.rating === q.rating); return q.rating !== 'Poor' && flat(q.beach) && level.length > 0 && level.every(o => far(q) > far(o)); };
+  const longest = q => { const level = ranked.filter(o => flat(o.beach) && o.rating === q.rating); return MANY[q.rating] >= 2 && flat(q.beach) && level[0] !== q && launchOf(level, dir) === q; };
   return [of(beach.name), other].filter(Boolean).map((q, i) => make({ ...q, longest: longest(q), ...(!i && { rating }) }));
 }
 // Why there's nowhere for the other kind: the nearest thing to it, and the part of its score that's lowest. "Dicky Beach: straight onshore, 14 to 15 kn E".

@@ -1720,16 +1720,19 @@
     "Dicky Beach": [[982, -3211], [90, 800], [112, 800], [135, 800], [138, 800], [0, 800], [22, 800], [45, 800], [68, 800]],
     "Moffat Beach": [[1219, -2500], [90, 800], [112, 800], [115, 800], [2, 800], [5, 800], [22, 800], [45, 800], [68, 800]],
     "Happy Valley": [[704, -80], [90, 800], [112, 800], [135, 800], [158, 800], [180, 800], [192, 800], [65, 800], [68, 800]],
-    "Golden Beach": [[-728, 552], [110, 830], [108, 790], [110, 830], [188, 690], [15, 960], [22, 1060], [15, 960], [98, 350]],
-    "Diamond Head": [[-1168, 3016], [95, 820], [108, 750], [110, 750], [188, 2e3], [185, 2e3], [28, 2e3], [30, 1470], [58, 970]]
+    "Golden Beach": [[-728, 552], [110, 820], [108, 770], [110, 720], [188, 690], [15, 960], [22, 1060], [15, 960], [98, 350], [110, 830], [108, 790], [110, 830], null, null, null, null, null],
+    "Diamond Head": [[-1168, 3016], [95, 820], [108, 750], [110, 750], [168, 690], [30, 1470], [28, 2e3], [30, 1470], [58, 970], [95, 820], [108, 750], [110, 750], null, null, null, null, null]
   };
   var runOf = (beach, dir) => {
-    const [from3, ...runs] = RUNS[beach?.name] ?? [], run = dir == null ? null : runs[Math.round(dir / 22.5) % 8];
+    const [from3, ...runs] = RUNS[beach?.name] ?? [], run = dir == null || !from3 ? null : runs[Math.round(dir / 22.5) % runs.length];
     return run ? { x: from3[0], y: from3[1], course: run[0], far: run[1] } : null;
   };
+  var LONGER = 200;
   var launchOf = (list2, dir) => {
     const [a] = list2, far = (q) => runOf(q.beach, dir)?.far ?? 0;
-    return !a || !FLAT.includes(a.beach.name) ? a : list2.filter((q) => FLAT.includes(q.beach.name) && q.beach.craft === a.beach.craft).reduce((a2, b) => far(b) > far(a2) ? b : a2);
+    if (!a || !FLAT.includes(a.beach.name)) return a;
+    const best2 = list2.filter((q) => FLAT.includes(q.beach.name) && q.beach.craft === a.beach.craft).reduce((a2, b) => far(b) > far(a2) ? b : a2);
+    return far(best2) >= far(a) + LONGER ? best2 : a;
   };
   var ROCKS = { "Moffat Beach": [125, 200] };
   var offRocks = (beach, dir) => {
