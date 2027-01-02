@@ -8,7 +8,7 @@ import { ratedAt, finest, lost } from './ahead.js';
 import { reading, asHour } from './local.js';
 import { there } from './thirds.js';
 import { why, tideAt, from } from './why.js';
-import { whyNot } from './words.js';
+import { leeOf, whyNot } from './words.js';
 import { timed } from './names.js';
 import { MANY, stars } from './stars.js';
 import { calmAir } from './rose.js';
@@ -79,7 +79,7 @@ const HOLDS = {
   bank: { wind: () => 'A breezy paddle over', tide: h => h.tide > 1.2 ? 'Nearly washing over it' : 'Only just enough water', ...SAME, sun: () => 'No shade' }, // a paddle over to the sandbank
   sail: { wind: h => strength(h, 'sail'), tide: () => 'Tide’s low', rain: SAME.rain },
   // for a kite, a wing or a windsurfer, whose beach says which
-  rig: { wind: (h, b) => strength(h, b.craft), gust: h => gusts(h), way: (h, b) => wayOf(h.dir, b.faces), room: (h, b) => b.craft === 'wing' ? 'Shallow for a foil' : 'Not much sand to launch from', waves: () => 'Big waves to get past', rain: SAME.rain },
+  rig: { wind: (h, b) => strength(h, b.craft), gust: h => gusts(h), way: (h, b) => wayOf(h.dir, b.faces), lee: (h, b) => leeOf(b), room: (h, b) => b.craft === 'wing' ? 'Shallow for a foil' : 'Not much sand to launch from', waves: () => 'Big waves to get past', rain: SAME.rain },
 }, FINE = { swim: 'Easy waves, light wind', lake: 'The sea’s running in', paddle: 'Flat water, light wind', walk: 'Firm sand', bank: 'Water all round, light wind' };
 const strength = (h, kind) => { const [least, most] = windFor([kind]); return `${h.speed < (least + most) / 2 ? 'A bit light' : 'A bit strong'}. ${gusts(h)}`; };
 const gusts = (h, to = 'to') => h.gust > h.speed + 1 ? `Gusts ${to} ${speed(h.gust)} ${unit()}` : 'Steady wind';

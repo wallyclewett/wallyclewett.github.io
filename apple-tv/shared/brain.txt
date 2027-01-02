@@ -199,8 +199,8 @@
   function moonAt(t2) {
     const d = days(t2), { lon, ra, dec, near: near3 } = moonPlace(d);
     const age = ((lon - sunLon(d)) / (2 * Math.PI) % 1 + 1) % 1;
-    const height = sinH(dec, turned(d, ra)), clear = height - 0.7275 * near3 + 0.567;
-    return { height, clear, age };
+    const height = sinH(dec, turned(d, ra)), clear2 = height - 0.7275 * near3 + 0.567;
+    return { height, clear: clear2, age };
   }
   function moonLook(t2) {
     const d = days(t2), { ra, dec, near: near3 } = moonPlace(d), way2 = arrow(dec, turned(d, ra)), [e, s2, up2] = way2, sun2 = sunWay(t2), far = 6378.14 / Math.sin(near3 * rad), dot3 = (a) => dot(a, way2);
@@ -1585,11 +1585,11 @@
     };
     const out = by2(data2.far), far = (t2) => {
       const h = Math.floor(t2 / HOUR4) * HOUR4, a = out.get(h), b = out.get(h + HOUR4), at3 = (p, q) => p == null || q == null ? null : mix(p, q, (t2 - h) / HOUR4) / 100;
-      const clear = (k) => {
+      const clear2 = (k) => {
         const l = (a?.[k] ?? []).map(([low, mid], i) => (1 - at3(low, b?.[k][i][0])) * (1 - at3(mid, b?.[k][i][1])));
         return l.length && b ? l.reduce((x, y) => x + y, 0) / l.length : null;
       };
-      return { up: clear("up"), down: clear("down"), sea: at3(a?.sea, b?.sea) };
+      return { up: clear2("up"), down: clear2("down"), sea: at3(a?.sea, b?.sea) };
     };
     return { hours, at: at2, far, tuned: !!tune?.tuned };
   }
@@ -1697,10 +1697,23 @@
   var BOAT = CRAFTS.slice(0, 1);
   var RIGS = {
     kite: { wind: [[10, 0], [12, 0.45], [15, 0.9], [17, 1], [26, 1], [31, 0.4], [36, 0]], gusts: [[7, 1], [12, 0.6], [17, 0.1]], likes: [14, 27], from: ["Dicky Beach", "Currimundi Beach", "Golden Beach", "Happy Valley"] },
-    wing: { wind: [[10, 0], [12, 0.5], [14, 0.9], [16, 1], [25, 1], [31, 0.45], [36, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [14, 26], from: ["Golden Beach", "Dicky Beach", "Currimundi Beach", "Happy Valley"] },
-    windsurf: { wind: [[10, 0], [12, 0.4], [15, 0.75], [18, 1], [28, 1], [34, 0.5], [40, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [15, 29], from: ["Golden Beach", "Dicky Beach", "Currimundi Beach", "Happy Valley"] }
+    wing: { wind: [[10, 0], [12, 0.5], [14, 0.9], [16, 1], [25, 1], [31, 0.45], [36, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [14, 26], from: ["Golden Beach", "Moffat Beach", "Dicky Beach", "Currimundi Beach", "Happy Valley"] },
+    windsurf: { wind: [[10, 0], [12, 0.4], [15, 0.75], [18, 1], [28, 1], [34, 0.5], [40, 0]], gusts: [[8, 1], [14, 0.7], [20, 0.3]], likes: [15, 29], from: ["Golden Beach", "Moffat Beach", "Dicky Beach", "Currimundi Beach", "Happy Valley"] }
   };
   var LAUNCHES = Object.fromEntries(Object.entries(RIGS).map(([craft, { from: from3 }]) => [craft, from3.map((n) => ({ ...BEACHES.find((b) => b.name === n), craft }))]));
+  var CLEAR = {
+    "Currimundi Beach": [5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 1360, 410, 280, 250, 250, 280, 370, 780],
+    "Dicky Beach": [5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 1080, 480, 330, 240, 210, 220, 260, 370, 830],
+    "Moffat Beach": [5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 520, 340, 260, 230, 240, 260, 270, 230, 280, 1350],
+    "Happy Valley": [350, 780, 1070, 5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 750, 660, 680, 1230, 410, 340],
+    "Golden Beach": [2050, 1790, 5e3, 5e3, 5e3, 5e3, 5e3, 5e3, 2830, 5e3, 800, 470, 330, 310, 390, 670]
+  };
+  var clear = (beach, dir) => {
+    const list2 = CLEAR[beach.name];
+    if (!list2 || dir == null) return 5e3;
+    const at2 = (dir + 360) % 360 / 22.5, i = Math.floor(at2), a = list2[i % 16], b = list2[(i + 1) % 16];
+    return a + (b - a) * (at2 - i);
+  };
   var kindOf = (p) => p.beach?.craft ?? p.craft ?? p.activity;
   var windFor = (crafts = BOAT) => {
     const all = crafts.map((k) => RIGS[k]?.likes ?? SAIL_RANGE);
@@ -1721,7 +1734,7 @@
     const d = apart(wind2, faces);
     return d < 60 ? "onshore" : d > 120 ? "offshore" : "cross";
   };
-  var WAYS = [[20, "Straight onshore"], [70, "Cross-onshore"], [100, "Cross-shore"], [125, "Cross-offshore"], [181, "Offshore"]];
+  var WAYS = [[20, "Straight onshore"], [70, "Partly onshore"], [100, "Along the beach"], [125, "Partly offshore"], [181, "Offshore"]];
   var wayOf = (wind2, faces) => WAYS.find(([most2]) => apart(wind2, faces) < most2)[1];
   var by = (wind2, faces, onshore, cross, offshore) => wind2 == null ? cross : ramp(apart(wind2, faces), [45, onshore], [75, cross], [105, cross], [135, offshore]);
   var pour = (h) => ramp(h.mm ?? 0, [2, 1], [6, 0.4]);
@@ -1751,6 +1764,8 @@
       gust: ramp((h.gust ?? h.speed) - h.speed, ...gusts2),
       way: h.dir == null ? 1 : ramp(apart(h.dir, b.faces), [10, 0.5], [30, 1], [100, 1], [125, 0.4], [140, 0]),
       // across the beach, or a bit onto it. Straight on, it's hard to get away, and off it takes you out to sea
+      lee: ramp(clear(b, h.dir), [100, 0.4], [250, 0.7], [500, 1]),
+      // what's close upwind. Trees about 15 m high, and a headland or buildings 25 to 30 m, leave the wind gusty for 7 to 15 times their height, so 100 to 450 m
       room: b.craft === "kite" ? ramp(tide2, [0.9, 1], [1.5, 0.8]) : b.craft === "wing" && flat ? ramp(tide2, [0.3, 0.5], [0.6, 0.85], [0.8, 1]) : 1,
       // sand to launch a kite from, and water under a foil
       waves: flat ? 1 : ramp(h.wave ?? 1, [1.8, 1], [3, 0.4]),
@@ -2019,6 +2034,7 @@
     if (few) return s2.activity === "surf" ? `${num(h.wave, 1)} m, ${wind2 === "No wind" ? "no wind" : relation(h.dir, s2.beach.faces).replace("cross", "cross-shore")}` : s2.activity === "paddle" ? wind2 : because(s2).split(". ")[0];
     return s2.activity === "paddle" && FLAT.includes(s2.beach?.name) ? `${windOf(s2.steps)}${h.tide == null || sealed(s2) ? "" : `. Tide ${num(h.tide, 1)} m, ${turns2?.find((e) => e.t > h.t)?.high ? "rising" : "falling"}`}` : because(s2);
   }
+  var leeOf = (beach) => `Gusty ${beach.name === "Moffat Beach" ? "behind the headland" : "off the land"}`;
   var whyNot = (s2, day2, few) => few && s2.steps.length > 1 ? reason(s2, day2, few).split(", ")[0] : reason(s2, day2, few);
   function reason(s2, day2, few) {
     const { part: part2, steps, activity } = s2, one = steps.length === 1, blow2 = few ? plain : windOf;
@@ -2033,6 +2049,7 @@
     if (part2 === "flat") return `Not flat, ${num(wave, 1)} m waves`;
     if (part2 === "rain") return "Too wet";
     if (craft && part2 === "way") return few || most2 < 0.5 ? wayOf(meanDir2(steps), s2.beach.faces) : `${wayOf(meanDir2(steps), s2.beach.faces)}, ${windOf(steps)}`;
+    if (craft && part2 === "lee") return leeOf(s2.beach);
     if (craft && part2 === "room") return craft === "wing" ? `Too shallow to foil${one ? `, ${num(steps[0].tide, 1)} m` : ""}` : "No sand to launch from";
     if (craft && part2 === "wind" && most2 >= 0.5) {
       const [low, high] = windFor([craft]);
@@ -2640,7 +2657,7 @@
   var GREAT3 = 0.8;
   var GOOD3 = 0.6;
   var FAIR3 = 0.35;
-  var CLEAR = 0.5;
+  var CLEAR2 = 0.5;
   var COLOUR = 10 * MINUTE;
   var NEAR = 6 * HOUR2;
   var UP2 = 20 * MINUTE;
@@ -2648,15 +2665,15 @@
   var word3 = (s2) => s2 >= GREAT3 ? "Great" : s2 >= GOOD3 ? "Good" : s2 >= FAIR3 ? "Fair" : "Poor";
   var below2 = 0.01;
   function colour({ low, mid, high, wet, gap }) {
-    const canvas = 1 - (1 - mid) * (1 - high), out = gap ?? 0.7, lit = canvas * (1 - low) * out, clear = (1 - low) * (0.5 + 0.5 * out);
-    const score2 = Math.max(ramp(lit, [0, 0], [0.15, GOOD3], [0.4, GREAT3], [0.8, 1]), ramp(clear, [FAIR3, 0.1], [0.75, CLEAR]) * (canvas > 0.5 && out < 0.4 ? 0.5 : 1));
+    const canvas = 1 - (1 - mid) * (1 - high), out = gap ?? 0.7, lit = canvas * (1 - low) * out, clear2 = (1 - low) * (0.5 + 0.5 * out);
+    const score2 = Math.max(ramp(lit, [0, 0], [0.15, GOOD3], [0.4, GREAT3], [0.8, 1]), ramp(clear2, [FAIR3, 0.1], [0.75, CLEAR2]) * (canvas > 0.5 && out < 0.4 ? 0.5 : 1));
     const most2 = wet ? 0.3 : low > 0.6 ? GOOD3 - below2 : gap == null ? GREAT3 - below2 : 1, s2 = Math.min(score2, most2);
     const why = wet ? "wet" : low > 0.6 ? "low" : s2 >= GOOD3 ? "lit" : canvas > 0.5 && out < 0.5 ? "grey" : low > 0.35 ? "patchy" : out < 0.5 ? "blocked" : s2 < FAIR3 ? "patchy" : canvas < 0.2 ? "clear" : "some";
     return { score: s2, why, canvas, lit };
   }
   function moonup({ low, mid, wet, sea: sea2, full = 1, sun: sun2 = -6 }) {
-    const clear = (1 - (sea2 ?? low)) * (1 - 0.5 * low) * (1 - 0.7 * mid), sky = ramp(clear, [0.2, 0], [0.45, FAIR3], [0.65, GOOD3], [0.82, GREAT3], [1, 1]), light2 = ramp(sun2, [-1, 1], [3, 0.78], [8, 0.5]) * ramp(full, [0.9, 0.4], [0.96, 0.85], [0.985, 1]);
-    const score2 = wet ? Math.min(0.3, clear) : Math.min(sky * light2, sea2 == null ? GREAT3 - below2 : 1);
+    const clear2 = (1 - (sea2 ?? low)) * (1 - 0.5 * low) * (1 - 0.7 * mid), sky = ramp(clear2, [0.2, 0], [0.45, FAIR3], [0.65, GOOD3], [0.82, GREAT3], [1, 1]), light2 = ramp(sun2, [-1, 1], [3, 0.78], [8, 0.5]) * ramp(full, [0.9, 0.4], [0.96, 0.85], [0.985, 1]);
+    const score2 = wet ? Math.min(0.3, clear2) : Math.min(sky * light2, sea2 == null ? GREAT3 - below2 : 1);
     return { score: score2, why: wet ? "wet" : cloudCode(100 * mid) > 2 ? "over" : (sea2 ?? low) > 0.5 ? "sea" : score2 >= GOOD3 ? "clear" : sky >= 0.75 ? "pale" : low > 0.6 ? "low" : "some" };
   }
   var SUPER = Object.entries({
@@ -2946,12 +2963,12 @@
     const who = list2.map((b) => b.name).join();
     if (who === fitted) return;
     fitted = who;
-    const ys = list2.map((b) => b.y), [first, last4] = ys.length ? [min6(...ys), max6(...ys)] : [-5750, 1780], [west, north2, east, south] = PHOTO, clear = OVER + 2 * R + 6;
+    const ys = list2.map((b) => b.y), [first, last4] = ys.length ? [min6(...ys), max6(...ys)] : [-5750, 1780], [west, north2, east, south] = PHOTO, clear2 = OVER + 2 * R + 6;
     const left = (m3) => max6(min6(714 - 14.4 * m3, east - WIDE5 / REM * m3), west), under = (m3) => list2.filter((b) => (b.x - left(m3)) / m3 > ROSE[0] - R - 1.6);
-    const foot3 = (m3) => max6(OVER + (last4 - first) / m3 + 2.7, ...under(m3).map((b) => clear + (last4 - b.y) / m3 + 1.6));
+    const foot3 = (m3) => max6(OVER + (last4 - first) / m3 + 2.7, ...under(m3).map((b) => clear2 + (last4 - b.y) / m3 + 1.6));
     let m2 = 180;
     while (m2 < 300 && foot3(m2) > LOW2) m2++;
-    const top2 = (first + last4) / 2 - (OVER + LOW2) / 2 * m2, Y3 = (y) => (y - top2) / m2, hid = max6(0, ...under(m2).map((b) => clear - Y3(b.y))), down = min6(hid, max6(0, LOW2 - 1.6 - Y3(last4)));
+    const top2 = (first + last4) / 2 - (OVER + LOW2) / 2 * m2, Y3 = (y) => (y - top2) / m2, hid = max6(0, ...under(m2).map((b) => clear2 - Y3(b.y))), down = min6(hid, max6(0, LOW2 - 1.6 - Y3(last4)));
     K = REM / m2;
     AT = [left(m2), max6(min6(top2 - down * m2, south - TALL3 / REM * m2), north2)];
   }
