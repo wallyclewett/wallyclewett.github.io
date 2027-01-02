@@ -40,14 +40,38 @@ const POOL = { name: 'Pool' };
 export const CRAFTS = ['sail', 'kite', 'wing', 'windsurf'];
 const BOAT = CRAFTS.slice(0, 1);
 // `wind` is in knots, and `gusts` how far they go over it. Makers' charts and riding schools have kites and wings going from 12 knots or so, and everyone's happy by 15 or 16. `likes` is the green on the wind's graph.
-// `from` is where each launches, and with the stars equal the first wins: kites where there's the most sand, the others on flat water. It's from riders' guides, some of them older than the sand that closed
+// `from` is where each launches, and with the stars equal the first wins: kites where there's the most sand, the others on flat water. Moffat is where wingers go in a south-easterly: it blows along the beach there,
+// and the swell bends in round the headland. Kites are left out of it because of the rocky point.
+// After Moffat, Currimundi comes before Dicky for these two because it faces due east, so a northerly and a southerly both blow along it. It's all from riders' guides, some of them older than the sand that closed
 // the channel at Bulcock, so it's a first guess for someone who rides here to put right. Bulcock is left out, as it's closed in now and full of swimmers.
 const RIGS = {
   kite: { wind: [[10, 0], [12, .45], [15, .9], [17, 1], [26, 1], [31, .4], [36, 0]], gusts: [[7, 1], [12, .6], [17, .1]], likes: [14, 27], from: ['Dicky Beach', 'Currimundi Beach', 'Golden Beach', 'Happy Valley'] },
-  wing: { wind: [[10, 0], [12, .5], [14, .9], [16, 1], [25, 1], [31, .45], [36, 0]], gusts: [[8, 1], [14, .7], [20, .3]], likes: [14, 26], from: ['Golden Beach', 'Dicky Beach', 'Currimundi Beach', 'Happy Valley'] },
-  windsurf: { wind: [[10, 0], [12, .4], [15, .75], [18, 1], [28, 1], [34, .5], [40, 0]], gusts: [[8, 1], [14, .7], [20, .3]], likes: [15, 29], from: ['Golden Beach', 'Dicky Beach', 'Currimundi Beach', 'Happy Valley'] },
+  wing: { wind: [[10, 0], [12, .5], [14, .9], [16, 1], [25, 1], [31, .45], [36, 0]], gusts: [[8, 1], [14, .7], [20, .3]], likes: [14, 26], from: ['Golden Beach', 'Moffat Beach', 'Currimundi Beach', 'Dicky Beach', 'Happy Valley'] },
+  windsurf: { wind: [[10, 0], [12, .4], [15, .75], [18, 1], [28, 1], [34, .5], [40, 0]], gusts: [[8, 1], [14, .7], [20, .3]], likes: [15, 29], from: ['Golden Beach', 'Moffat Beach', 'Currimundi Beach', 'Dicky Beach', 'Happy Valley'] },
 };
 const LAUNCHES = Object.fromEntries(Object.entries(RIGS).map(([craft, { from }]) => [craft, from.map(n => ({ ...BEACHES.find(b => b.name === n), craft }))])); // each is a beach that knows what it's for
+// Metres of open water upwind, 120 m off the sand, by compass point from north. 5000 is open sea. Measured on the satellite picture of 6 December 2026 (Sentinel-2, 10 m): the run ends at town, or at trees 30 m deep.
+// Golden Beach's is the best of Ayliffe Park, the gap and the Power Boat Club, since you can launch anywhere along it.
+const CLEAR = {
+  'Currimundi Beach': [5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 1360, 410, 280, 250, 250, 280, 370, 780],
+  'Dicky Beach': [5000, 5000, 5000, 5000, 5000, 5000, 5000, 1080, 480, 330, 240, 210, 220, 260, 370, 830],
+  'Moffat Beach': [5000, 5000, 5000, 5000, 5000, 5000, 520, 340, 260, 230, 240, 260, 270, 230, 280, 1350],
+  'Happy Valley': [350, 780, 1070, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 750, 660, 680, 1230, 410, 340],
+  'Golden Beach': [2050, 1790, 5000, 5000, 5000, 5000, 5000, 5000, 2830, 5000, 800, 470, 330, 310, 390, 670],
+};
+// The same for a wind from any direction, straight across between the two nearest points.
+export const clear = (beach, dir) => {
+  const list = CLEAR[beach.name]; if (!list || dir == null) return 5000;
+  const at = (dir + 360) % 360 / 22.5, i = Math.floor(at), a = list[i % 16], b = list[(i + 1) % 16]; return a + (b - a) * (at - i);
+};
+// Rocks close to a launch, as the compass bearings they lie between from 120 m off the sand. Moffat's are the north side of its headland, 260 to 520 m away from the south-east round to the south (the same picture as above).
+// A wind that would carry you onto them costs stars. It's why Moffat is for a wind from the east round to the south, with the headland upwind and open beach downwind. How much it costs is a first guess.
+const ROCKS = { 'Moffat Beach': [125, 200] };
+// The degrees between where the wind carries you and the nearest of those: none when it's straight at them, and 180 with no rocks about.
+export const offRocks = (beach, dir) => {
+  const rocks = ROCKS[beach.name]; if (!rocks || dir == null) return 180;
+  const to = (dir + 180) % 360, [a, b] = rocks; return to >= a && to <= b ? 0 : Math.min(apart(to, a), apart(to, b));
+};
 export const kindOf = p => p.beach?.craft ?? p.craft ?? p.activity; // 'kite' for a sail that's best by kite
 export const windFor = (crafts = BOAT) => { const all = crafts.map(k => RIGS[k]?.likes ?? SAIL_RANGE); return [Math.min(...all.map(r => r[0])), Math.max(...all.map(r => r[1]))]; };
 
@@ -63,8 +87,9 @@ export const ramp = (v, ...pts) => {
 };
 const apart = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 export const relation = (wind, faces) => { const d = apart(wind, faces); return d < 60 ? 'onshore' : d > 120 ? 'offshore' : 'cross'; };
-// The same in a rider's words, by how far round the wind is from straight on.
-const WAYS = [[20, 'Straight onshore'], [70, 'Cross-onshore'], [100, 'Cross-shore'], [125, 'Cross-offshore'], [181, 'Offshore']];
+export const offOf = (wind, faces) => apart(wind, faces); // the degrees between the wind and straight onshore
+// The same for a rider, by how far round the wind is from straight on.
+const WAYS = [[20, 'Straight onshore'], [70, 'Partly onshore'], [100, 'Along the beach'], [125, 'Partly offshore'], [181, 'Offshore']];
 export const wayOf = (wind, faces) => WAYS.find(([most]) => apart(wind, faces) < most)[1];
 // What each of those would give, or a mix of two near where they meet, so a few degrees' swing can't turn a mess into glass.
 const by = (wind, faces, onshore, cross, offshore) => wind == null ? cross : ramp(apart(wind, faces), [45, onshore], [75, cross], [105, cross], [135, offshore]);
@@ -101,6 +126,8 @@ const RIGGED = (h, b) => {
     wind: ramp(h.speed, ...wind),
     gust: ramp((h.gust ?? h.speed) - h.speed, ...gusts),
     way: h.dir == null ? 1 : ramp(apart(h.dir, b.faces), [10, .5], [30, 1], [100, 1], [125, .4], [140, 0]), // across the beach, or a bit onto it. Straight on, it's hard to get away, and off it takes you out to sea
+    lee: ramp(clear(b, h.dir), [100, .4], [250, .7], [500, 1]), // what's close upwind. Trees about 15 m high, and a headland or buildings 25 to 30 m, leave the wind gusty for 7 to 15 times their height, so 100 to 450 m
+    rocks: ramp(offRocks(b, h.dir), [0, .4], [25, .75], [50, 1]),
     room: b.craft === 'kite' ? ramp(tide, [.9, 1], [1.5, .8]) : b.craft === 'wing' && flat ? ramp(tide, [.3, .5], [.6, .85], [.8, 1]) : 1, // sand to launch a kite from, and water under a foil
     waves: flat ? 1 : ramp(h.wave ?? 1, [1.8, 1], [3, .4]), // to get out through
     rain: ramp(h.rain ?? 0, [.4, 1], [.8, .7]) * pour(h),
